@@ -66,7 +66,8 @@ struct LyricsMotionPolicyTests {
 struct LyricsActiveLineStateTests {
     @Test func openingMidSongSnaps() {
         var state = LyricsActiveLineState()
-        #expect(state.advance(to: 40, immediate: true))
+        let changed = state.advance(to: 40, immediate: true)
+        #expect(changed)
         #expect(state.activeIndex == 40)
         #expect(!state.animatesMotion)
     }
@@ -95,7 +96,8 @@ struct LyricsActiveLineStateTests {
 
     @Test func unchangedIndexLeavesStateUntouched() {
         var state = LyricsActiveLineState(activeIndex: 5, animatesMotion: true)
-        #expect(!state.advance(to: 5, immediate: true))
+        let changed = state.advance(to: 5, immediate: true)
+        #expect(!changed)
         #expect(state.animatesMotion)
     }
 }
@@ -103,11 +105,13 @@ struct LyricsActiveLineStateTests {
 struct LyricsLayoutTests {
     @Test func stacksLinesAroundTheAnchor() {
         let tops = LyricsLayout.tops(heights: [20, 30, 40], baseIndex: 1, paneHeight: 200)
-        #expect(tops == [70 - 16 - 20, 70, 70 + 30 + 16])
+        let expected: [CGFloat] = [34, 70, 116]
+        #expect(tops == expected)
     }
 
     @Test func clampsBaseIndex() {
-        #expect(LyricsLayout.tops(heights: [10, 10], baseIndex: -1, paneHeight: 100) == [35, 61])
+        let clamped: [CGFloat] = [35, 61]
+        #expect(LyricsLayout.tops(heights: [10, 10], baseIndex: -1, paneHeight: 100) == clamped)
         #expect(LyricsLayout.tops(heights: [], baseIndex: 0, paneHeight: 100).isEmpty)
     }
 }
