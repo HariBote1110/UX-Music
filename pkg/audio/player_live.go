@@ -191,12 +191,11 @@ func (p *Player) playLiveSource(source liveSampleSource, gainLinear float64) err
 
 	dec := newLiveTapDecoder(source)
 	p.decoder = dec
-	if err := p.startDecodedPlayback(liveTapSourceLabel); err != nil {
+	if err := p.startDecodedPlayback(liveTapSourceLabel, true); err != nil {
 		p.decoder = nil
 		dec.Close()
 		return err
 	}
-	p.liveSource.Store(true)
 
 	// Arm a short start-of-playback fade-in (interleaved output samples). The
 	// tapped audio is muted at source until the tap is established; this

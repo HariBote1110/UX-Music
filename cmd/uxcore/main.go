@@ -6,7 +6,7 @@ package main
 typedef void (*uxm_event_handler_t)(const char *, const char *);
 typedef void (*uxm_dialog_handler_t)(uint64_t, const char *, const char *);
 typedef void (*uxm_async_handler_t)(uint64_t, const char *);
-typedef struct { double position; double duration; int32_t playing; int32_t paused; } uxm_audio_snapshot_t;
+typedef struct { double position; double duration; int32_t playing; int32_t paused; int32_t live; uint64_t generation; } uxm_audio_snapshot_t;
 static inline void send_event(uxm_event_handler_t h, const char *name, const char *data) { h(name, data); }
 static inline void send_dialog(uxm_dialog_handler_t h, uint64_t id, const char *kind, const char *opts) { h(id, kind, opts); }
 static inline void send_async(uxm_async_handler_t h, uint64_t id, const char *response) { h(id, response); }
@@ -20,6 +20,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"unsafe"
 	"ux-music-sidecar/internal/config"
 	"ux-music-sidecar/internal/diagnostics"
@@ -44,6 +45,7 @@ var handlers struct {
 	async  C.uxm_async_handler_t
 }
 var lifecycleMu sync.Mutex
+var audioApp atomic.Pointer[server.App]
 var diagnosticsOnce sync.Once
 
 func main()             {}
@@ -154,6 +156,7 @@ func uxm_start_gui() (result C.int32_t) {
 	defer func() {
 		if result != 0 {
 			state.Lock()
+			audioApp.Store(nil)
 			state.app = nil
 			state.dispatcher = nil
 			state.broker = nil
@@ -169,6 +172,7 @@ func uxm_start_gui() (result C.int32_t) {
 	state.dispatcher = d
 	state.ctx = ctx
 	state.cancel = cancel
+	audioApp.Store(a)
 	state.Unlock()
 	result = 0
 	return
@@ -210,6 +214,7 @@ func uxm_shutdown() {
 	defer lifecycleMu.Unlock()
 	state.Lock()
 	a, ctx, cancel := state.app, state.ctx, state.cancel
+	audioApp.Store(nil)
 	state.app = nil
 	state.dispatcher = nil
 	state.broker = nil
@@ -338,19 +343,23 @@ func uxm_audio_snapshot(out *C.uxm_audio_snapshot_t) (result C.int32_t) {
 		return
 	}
 	*out = C.uxm_audio_snapshot_t{}
-	a, _ := current()
-	p, d, playing, paused, ok := server.NativeAudioSnapshot(a)
+	a := audioApp.Load()
+	snapshot, ok := server.NativeAudioSnapshot(a)
 	if !ok {
 		return
 	}
-	out.position = C.double(p)
-	out.duration = C.double(d)
-	if playing {
+	out.position = C.double(snapshot.Position)
+	out.duration = C.double(snapshot.Duration)
+	if snapshot.Playing {
 		out.playing = 1
 	}
-	if paused {
+	if snapshot.Paused {
 		out.paused = 1
 	}
+	if snapshot.Live {
+		out.live = 1
+	}
+	out.generation = C.uint64_t(snapshot.Generation)
 	return 0
 }
 
@@ -365,9 +374,8 @@ func uxm_audio_fft(out *C.uint8_t, capacity C.int32_t) (result C.int32_t) {
 	if out == nil || capacity <= 0 {
 		return 0
 	}
-	a, _ := current()
-	bins := server.NativeAudioFFT(a)
-	return C.int32_t(copy(unsafe.Slice((*byte)(unsafe.Pointer(out)), int(capacity)), bins))
+	a := audioApp.Load()
+	return C.int32_t(server.NativeAudioCopyFFT(a, unsafe.Slice((*byte)(unsafe.Pointer(out)), int(capacity))))
 }
 
 //export uxm_catalogue

@@ -19,5 +19,15 @@ generated = set(pattern.findall(Path(sys.argv[2]).read_text()))
 if manual != generated:
     print(f'uxcore ABI mismatch: only in uxcore.h: {sorted(manual-generated)}; only in generated header: {sorted(generated-manual)}', file=sys.stderr)
     sys.exit(1)
-print(f'uxcore ABI verified: {len(manual)} symbols')
+snapshot_pattern = re.compile(r'typedef\s+struct\s*\{([^}]*)\}\s*uxm_audio_snapshot_t\s*;')
+def snapshot_fields(path):
+    match = snapshot_pattern.search(Path(path).read_text())
+    if match is None:
+        print(f'uxcore ABI mismatch: missing uxm_audio_snapshot_t in {path}', file=sys.stderr)
+        sys.exit(1)
+    return ' '.join(match.group(1).split())
+if snapshot_fields(sys.argv[1]) != snapshot_fields(sys.argv[2]):
+    print('uxcore ABI mismatch: uxm_audio_snapshot_t fields differ', file=sys.stderr)
+    sys.exit(1)
+print(f'uxcore ABI verified: {len(manual)} symbols and snapshot fields')
 PY

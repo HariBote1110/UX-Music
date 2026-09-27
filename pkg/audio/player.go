@@ -146,15 +146,18 @@ type Player struct {
 	restartTrack func(position float64) error
 
 	// Playback state (atomic for lock-free access in callback)
-	playing      atomic.Bool
-	paused       atomic.Bool
-	pausedSince  atomic.Int64
-	position     atomic.Int64 // samples played
-	totalSamples int64
-	sampleRate   int
-	channels     int
-	volume       atomic.Uint64 // stored as float64 bits
-	baseGain     atomic.Uint64 // stored as float64 bits, default 1.0 (e.g. Wails loudness)
+	playing            atomic.Bool
+	paused             atomic.Bool
+	pausedSince        atomic.Int64
+	position           atomic.Int64 // samples played
+	totalSamples       int64
+	sampleRate         int
+	totalSamplesAtomic atomic.Int64
+	sampleRateAtomic   atomic.Int64
+	generation         atomic.Uint64
+	channels           int
+	volume             atomic.Uint64 // stored as float64 bits
+	baseGain           atomic.Uint64 // stored as float64 bits, default 1.0 (e.g. Wails loudness)
 	// outputRMS holds the RMS of the most recent output callback buffer
 	// (post volume/baseGain/EQ), stored as float64 bits. Diagnostic probe
 	// used by the E2E volume check; written once per callback (RT-safe).
@@ -641,7 +644,7 @@ func (p *Player) Play(filePath string, gainLinear float64) error {
 			return fmt.Errorf("failed to open remote stream: %w", err)
 		}
 		p.decoder = dec
-		return p.startDecodedPlayback(filePath)
+		return p.startDecodedPlayback(filePath, false)
 	}
 
 	// Open file
@@ -700,12 +703,12 @@ func (p *Player) Play(filePath string, gainLinear float64) error {
 		return fmt.Errorf("unsupported format: %s", ext)
 	}
 
-	return p.startDecodedPlayback(filePath)
+	return p.startDecodedPlayback(filePath, false)
 }
 
 // startDecodedPlayback は決定済みの p.decoder から出力ストリームを組み立てて
 // 再生を開始する。呼び出し元が p.mu を保持していることを前提とする。
-func (p *Player) startDecodedPlayback(filePath string) error {
+func (p *Player) startDecodedPlayback(filePath string, live bool) error {
 	p.sampleRate = p.decoder.SampleRate()
 	p.channels = p.decoder.Channels()
 	p.totalSamples = p.decoder.Length()
@@ -755,6 +758,7 @@ func (p *Player) startDecodedPlayback(filePath string) error {
 	if err := stream.Start(); err != nil {
 		return fmt.Errorf("failed to start stream: %w", err)
 	}
+	p.publishPlaybackState(int64(p.sampleRate), p.totalSamples, p.position.Load(), live)
 
 	outDev := p.resolvedOutputDevice()
 	outName := "unknown"
@@ -1069,6 +1073,13 @@ func (p *Player) GetFrequencyData() []uint8 {
 	return result
 }
 
+// CopyFrequencyData copies the available bins into dst without allocating.
+func (p *Player) CopyFrequencyData(dst []uint8) int {
+	p.fftMu.RLock()
+	defer p.fftMu.RUnlock()
+	return copy(dst, p.fftResult)
+}
+
 // processAudio is called by PortAudio to fill the output buffer
 // CRITICAL: This runs in a real-time audio thread - NO LOCKS, NO ALLOCATIONS
 func (p *Player) processAudio(out []float32) {
@@ -1339,7 +1350,7 @@ func (p *Player) Stop() error {
 	p.playing.Store(false)
 	p.paused.Store(false)
 	p.pausedSince.Store(0)
-	p.position.Store(0)
+	p.publishPosition(0)
 	p.ringAvailable.Store(0)
 	p.ringReadPos.Store(0)
 	p.ringWritePos.Store(0)
@@ -1378,7 +1389,7 @@ func (p *Player) Seek(seconds float64) error {
 	p.ringReadPos.Store(0)
 	p.ringWritePos.Store(0)
 
-	p.position.Store(targetSample)
+	p.publishPosition(targetSample)
 	return nil
 }
 
@@ -1454,6 +1465,53 @@ func (p *Player) SetEqualizer(active bool, preampDB float64, bands []float64) {
 	p.rebuildEqualizerConfig(sampleRate)
 }
 
+// PlaybackSnapshot is a lock-free view of the current playback state.
+type PlaybackSnapshot struct {
+	Position, Duration    float64
+	Playing, Paused, Live bool
+	Generation            uint64
+}
+
+// publishPlaybackState mirrors the locked values and stores the new atomic
+// values before advancing the generation. The caller holds p.mu during playback.
+// Go atomics are sequentially consistent, so observing the new generation
+// also observes these earlier stores.
+func (p *Player) publishPlaybackState(sampleRate, totalSamples, position int64, live bool) {
+	p.sampleRate = int(sampleRate)
+	p.totalSamples = totalSamples
+	p.sampleRateAtomic.Store(sampleRate)
+	p.totalSamplesAtomic.Store(totalSamples)
+	p.position.Store(position)
+	p.liveSource.Store(live)
+	p.generation.Add(1)
+}
+
+func (p *Player) publishPosition(position int64) {
+	p.position.Store(position)
+	p.generation.Add(1)
+}
+
+// Snapshot reads only atomic playback state.
+func (p *Player) Snapshot() PlaybackSnapshot {
+	generation := p.generation.Load()
+	rate := p.sampleRateAtomic.Load()
+	live := p.liveSource.Load()
+	paused := p.paused.Load()
+	snapshot := PlaybackSnapshot{
+		Playing:    p.playing.Load() && !paused,
+		Paused:     paused,
+		Live:       live,
+		Generation: generation,
+	}
+	if rate != 0 {
+		if !live {
+			snapshot.Position = float64(p.position.Load()) / float64(rate)
+		}
+		snapshot.Duration = float64(p.totalSamplesAtomic.Load()) / float64(rate)
+	}
+	return snapshot
+}
+
 // GetPosition returns the current position in seconds
 func (p *Player) GetPosition() float64 {
 	if p.liveSource.Load() {
@@ -1461,9 +1519,7 @@ func (p *Player) GetPosition() float64 {
 		return 0
 	}
 
-	p.mu.RLock()
-	sampleRate := p.sampleRate
-	p.mu.RUnlock()
+	sampleRate := p.sampleRateAtomic.Load()
 
 	if sampleRate == 0 {
 		return 0
@@ -1473,13 +1529,11 @@ func (p *Player) GetPosition() float64 {
 
 // GetDuration returns the total duration in seconds
 func (p *Player) GetDuration() float64 {
-	p.mu.RLock()
-	defer p.mu.RUnlock()
-
-	if p.sampleRate == 0 {
+	sampleRate := p.sampleRateAtomic.Load()
+	if sampleRate == 0 {
 		return 0
 	}
-	return float64(p.totalSamples) / float64(p.sampleRate)
+	return float64(p.totalSamplesAtomic.Load()) / float64(sampleRate)
 }
 
 // IsPlaying returns true if currently playing

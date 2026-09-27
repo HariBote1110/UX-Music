@@ -4,7 +4,7 @@
 typedef void (*uxm_event_handler_t)(const char *name, const char *data_json);
 typedef void (*uxm_dialog_handler_t)(uint64_t dialog_id, const char *kind, const char *opts_json);
 typedef void (*uxm_async_handler_t)(uint64_t request_id, const char *response_json);
-typedef struct { double position; double duration; int32_t playing; int32_t paused; } uxm_audio_snapshot_t;
+typedef struct { double position; double duration; int32_t playing; int32_t paused; int32_t live; uint64_t generation; } uxm_audio_snapshot_t;
 int32_t uxm_start_gui(void);
 int32_t uxm_run_headless(void);
 void uxm_shutdown(void);

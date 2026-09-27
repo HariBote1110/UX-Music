@@ -314,11 +314,12 @@ func (a *App) AudioGetStatus() map[string]interface{} {
 		}
 	}
 
+	snapshot := a.audioPlayer.Snapshot()
 	return map[string]interface{}{
-		"position": sanitizeFiniteFloat64(a.audioPlayer.GetPosition()),
-		"duration": sanitizeFiniteFloat64(a.audioPlayer.GetDuration()),
-		"playing":  a.audioPlayer.IsPlaying(),
-		"paused":   a.audioPlayer.IsPaused(),
+		"position": sanitizeFiniteFloat64(snapshot.Position),
+		"duration": sanitizeFiniteFloat64(snapshot.Duration),
+		"playing":  snapshot.Playing,
+		"paused":   snapshot.Paused,
 	}
 }
 

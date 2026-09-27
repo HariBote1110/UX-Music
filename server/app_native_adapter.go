@@ -1,6 +1,9 @@
 package server
 
-import "context"
+import (
+	"context"
+	"ux-music-sidecar/pkg/audio"
+)
 
 var LifecycleMethods = []string{"Startup", "Shutdown", "BeforeClose"}
 
@@ -29,16 +32,18 @@ func wireNativeRuntime(a *App, emit func(string, interface{}), dialogs DialogPro
 	a.dialogs = dialogs
 }
 
-func NativeAudioSnapshot(a *App) (position, duration float64, playing, paused, ok bool) {
+func NativeAudioSnapshot(a *App) (audio.PlaybackSnapshot, bool) {
 	if a == nil || a.audioPlayer == nil {
-		return
+		return audio.PlaybackSnapshot{}, false
 	}
-	p := a.audioPlayer
-	return sanitizeFiniteFloat64(p.GetPosition()), sanitizeFiniteFloat64(p.GetDuration()), p.IsPlaying(), p.IsPaused(), true
+	snapshot := a.audioPlayer.Snapshot()
+	snapshot.Position = sanitizeFiniteFloat64(snapshot.Position)
+	snapshot.Duration = sanitizeFiniteFloat64(snapshot.Duration)
+	return snapshot, true
 }
-func NativeAudioFFT(a *App) []uint8 {
+func NativeAudioCopyFFT(a *App, dst []uint8) int {
 	if a == nil || a.audioPlayer == nil {
-		return nil
+		return 0
 	}
-	return a.audioPlayer.GetFrequencyData()
+	return a.audioPlayer.CopyFrequencyData(dst)
 }
