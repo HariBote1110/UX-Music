@@ -262,9 +262,8 @@ func TestStopTearsDownLiveSourceAndRestoresNormalState(t *testing.T) {
 
 	// ライブモード解除後は通常の位置計算に戻ること。
 	player.mu.Lock()
-	player.sampleRate = 44100
+	player.publishPlaybackState(44100, player.totalSamples, 44100*2, false)
 	player.mu.Unlock()
-	player.position.Store(44100 * 2)
 	if got := player.GetPosition(); got != 2 {
 		t.Fatalf("position after live teardown: got %g, want 2", got)
 	}

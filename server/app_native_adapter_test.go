@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"testing"
 	"ux-music-sidecar/internal/nativebridge"
+	"ux-music-sidecar/pkg/audio"
 )
 
 func TestNativeWiringAndTray(t *testing.T) {
@@ -32,11 +33,11 @@ func TestNativeWiringAndTray(t *testing.T) {
 }
 func TestNativeAudioNilPlayer(t *testing.T) {
 	for _, a := range []*App{nil, {}} {
-		p, d, playing, paused, ok := NativeAudioSnapshot(a)
-		if p != 0 || d != 0 || playing || paused || ok {
-			t.Fatalf("snapshot: %v %v %v %v %v", p, d, playing, paused, ok)
+		snapshot, ok := NativeAudioSnapshot(a)
+		if snapshot != (audio.PlaybackSnapshot{}) || ok {
+			t.Fatalf("snapshot: %+v %v", snapshot, ok)
 		}
-		if NativeAudioFFT(a) != nil {
+		if NativeAudioCopyFFT(a, make([]uint8, 8)) != 0 {
 			t.Fatal("FFT")
 		}
 	}

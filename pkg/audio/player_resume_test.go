@@ -71,9 +71,8 @@ func TestResumeRestartsTrackAfterLongPause(t *testing.T) {
 	var restartedAt float64
 	restartCalls := 0
 	player := &Player{
-		stream:     stream,
-		decoder:    fakeDecoder{},
-		sampleRate: 44100,
+		stream:  stream,
+		decoder: fakeDecoder{},
 		restartTrack: func(position float64) error {
 			restartCalls++
 			restartedAt = position
@@ -83,7 +82,8 @@ func TestResumeRestartsTrackAfterLongPause(t *testing.T) {
 	player.playing.Store(true)
 	player.paused.Store(true)
 	// Simulate the decoder having advanced to ~10s before the long pause.
-	player.position.Store(int64(10 * 44100))
+	rate := int64(player.decoder.SampleRate())
+	player.publishPlaybackState(rate, player.decoder.Length(), 10*rate, false)
 	player.pausedSince.Store(time.Now().Add(-longPauseStreamRefreshAfter - time.Second).UnixNano())
 
 	if err := player.Resume(); err != nil {
@@ -108,9 +108,8 @@ func TestResumeRestartsTrackWhenReviveFails(t *testing.T) {
 	stream := &failingStartStream{}
 	restartCalls := 0
 	player := &Player{
-		stream:     stream,
-		decoder:    fakeDecoder{},
-		sampleRate: 44100,
+		stream:  stream,
+		decoder: fakeDecoder{},
 		restartTrack: func(_ float64) error {
 			restartCalls++
 			return nil
@@ -118,6 +117,7 @@ func TestResumeRestartsTrackWhenReviveFails(t *testing.T) {
 	}
 	player.playing.Store(true)
 	player.paused.Store(true)
+	player.publishPlaybackState(int64(player.decoder.SampleRate()), player.decoder.Length(), 0, false)
 
 	if err := player.Resume(); err != nil {
 		t.Fatalf("resume failed: %v", err)
