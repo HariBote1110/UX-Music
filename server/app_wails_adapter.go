@@ -55,6 +55,8 @@ func toWailsDialogOptions(opts DialogOptions) wailsRuntime.OpenDialogOptions {
 // safe.
 var windowUnloadWebViewFunc = func(context.Context) {}
 var windowReloadWebViewFunc = func(context.Context) {}
+var trayShowWindowFunc = wailsRuntime.Show
+var trayQuitFunc = wailsRuntime.Quit
 
 // wireWailsRuntime switches the process-wide event emitter, webview-lifecycle
 // hooks, and this App's dialog provider over to their Wails-backed
@@ -72,6 +74,8 @@ func (a *App) wireWailsRuntime() {
 	}
 	windowUnloadWebViewFunc = wailsRuntime.WindowUnloadWebView
 	windowReloadWebViewFunc = wailsRuntime.WindowReloadWebView
+	trayShowWindowFunc = wailsRuntime.Show
+	trayQuitFunc = wailsRuntime.Quit
 	a.dialogs = wailsDialogProvider{}
 }
 
@@ -81,11 +85,11 @@ func (a *App) wireWailsRuntime() {
 // hide call (see progress/menubar-tray-mode.md and
 // progress/background-window-close.md).
 func (a *App) trayShowWindow() {
-	wailsRuntime.Show(a.ctx)
+	trayShowWindowFunc(a.ctx)
 }
 
 // trayQuit triggers the same real-quit path as Cmd+Q / the App-menu Quit
 // item.
 func (a *App) trayQuit() {
-	wailsRuntime.Quit(a.ctx)
+	trayQuitFunc(a.ctx)
 }

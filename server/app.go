@@ -120,8 +120,12 @@ func (a *App) emit(name string, data interface{}) {
 // Startup is called when the app starts. The context is saved
 // so we can call the runtime methods
 func (a *App) Startup(ctx context.Context) {
+	a.startup(ctx, a.wireWailsRuntime)
+}
+
+func (a *App) startup(ctx context.Context, wire func()) {
 	a.ctx = ctx
-	a.wireWailsRuntime()
+	wire()
 
 	// Before binding the LAN server, check whether a resident `--serve` LaunchAgent
 	// is already holding it and hand off if so (Phase 0-3; see
