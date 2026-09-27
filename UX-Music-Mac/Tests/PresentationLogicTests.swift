@@ -185,3 +185,37 @@ struct CollectionSummaryTests {
         #expect(CollectionSummary.text(for: []) == "0曲 · 0:00")
     }
 }
+
+struct NowPlayingDisplayTests {
+    @Test func remainingTimeCountsDownWithAMinusSign() {
+        #expect(TimeFormat.remaining(position: 60, duration: 338.7) == "-4:38")
+        #expect(TimeFormat.remaining(position: 400, duration: 338.7) == "-0:00")
+        #expect(TimeFormat.remaining(position: 0, duration: 0) == "-0:00")
+    }
+
+    @Test func seekBarFractionMapsToSecondsWithinTheTrack() {
+        #expect(SeekBarMath.seconds(forFraction: 0.5, duration: 200) == 100)
+        #expect(SeekBarMath.seconds(forFraction: -0.2, duration: 200) == 0)
+        #expect(SeekBarMath.seconds(forFraction: 1.4, duration: 200) == 200)
+        #expect(SeekBarMath.seconds(forFraction: 0.5, duration: 0) == 0)
+    }
+
+    @Test func progressFractionIsClampedAndSafeWithoutADuration() {
+        #expect(SeekBarMath.fraction(position: 50, duration: 200) == 0.25)
+        #expect(SeekBarMath.fraction(position: 300, duration: 200) == 1)
+        #expect(SeekBarMath.fraction(position: 10, duration: 0) == 0)
+    }
+
+    @Test func keyboardStepsMoveTenSecondsWithinTheTrack() {
+        #expect(SeekBarMath.stepped(from: 50, by: 1, duration: 200) == 60)
+        #expect(SeekBarMath.stepped(from: 5, by: -1, duration: 200) == 0)
+        #expect(SeekBarMath.stepped(from: 195, by: 1, duration: 200) == 200)
+    }
+}
+
+struct SidebarSectionTests {
+    @Test func everySectionHasASymbolAndAUniqueShortcut() {
+        #expect(SidebarSection.allCases.map(\.systemImage) == ["music.note", "square.stack", "sparkles", "music.note.list", "music.mic"])
+        #expect(Set(SidebarSection.allCases.map(\.shortcut)).count == SidebarSection.allCases.count)
+    }
+}
