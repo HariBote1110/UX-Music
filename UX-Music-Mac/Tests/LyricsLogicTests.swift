@@ -174,3 +174,15 @@ struct LyricsDocumentTests {
         #expect(LyricsDisplay.text(for: "words") == "words")
     }
 }
+
+struct LyricsVisibleWindowTests {
+    @Test func keepsLinesWithinHalfAPaneOfTheVisibleArea() {
+        let tops: [CGFloat] = [-300, -120, -20, 70, 200, 290, 460]
+        let heights: [CGFloat] = [40, 40, 40, 40, 40, 40, 40]
+        #expect(LyricsLayout.visibleIndices(tops: tops, heights: heights, paneHeight: 200) == [1, 2, 3, 4, 5])
+    }
+
+    @Test func emptyLyricsHaveNoVisibleLines() {
+        #expect(LyricsLayout.visibleIndices(tops: [], heights: [], paneHeight: 200).isEmpty)
+    }
+}

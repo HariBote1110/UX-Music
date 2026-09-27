@@ -172,3 +172,16 @@ struct LibraryIndexTests {
         #expect(!LibrarySearch.matches([nil], query: "x"))
     }
 }
+
+struct CollectionSummaryTests {
+    private func song(_ id: String, duration: Double?) -> Song {
+        Song(id: id, path: nil, title: id, artist: nil, album: nil, albumArtist: nil, year: nil, genre: nil,
+             duration: duration, trackNumber: nil, discNumber: nil, fileSize: nil, fileType: nil, sampleRate: nil, bitDepth: nil,
+             artworkId: nil, sourceType: nil, sourceURL: nil, hasLocalAudio: nil, customOrder: nil)
+    }
+
+    @Test func countsSongsAndTotalLength() {
+        #expect(CollectionSummary.text(for: [song("a", duration: 60), song("b", duration: 65.5), song("c", duration: nil)]) == "3曲 · 2:05")
+        #expect(CollectionSummary.text(for: []) == "0曲 · 0:00")
+    }
+}
