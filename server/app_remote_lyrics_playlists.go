@@ -2,11 +2,9 @@ package server
 
 import (
 	"net/http"
-	"path/filepath"
 	"strings"
 	"time"
 
-	"ux-music-sidecar/internal/lyrics"
 	"ux-music-sidecar/internal/pathutil"
 	"ux-music-sidecar/internal/playlist"
 	"ux-music-sidecar/internal/store"
@@ -29,41 +27,11 @@ func remoteLyricsHandler(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]interface{}{"found": false})
 		return
 	}
-	title, _ := song["title"].(string)
-	path, _ := song["path"].(string)
-	candidates := make([]string, 0, 3)
-	if t := strings.TrimSpace(title); t != "" {
-		candidates = append(candidates, t)
-	}
-	if base := filepath.Base(path); base != "" {
-		stem := strings.TrimSuffix(base, filepath.Ext(base))
-		if stem != "" {
-			candidates = append(candidates, stem)
-		}
-	}
-	seen := make(map[string]struct{})
-	for _, cand := range candidates {
-		cand = strings.TrimSpace(cand)
-		if cand == "" {
-			continue
-		}
-		if _, dup := seen[cand]; dup {
-			continue
-		}
-		seen[cand] = struct{}{}
-		res, err := lyrics.FindLyrics(cand)
-		if err != nil || res == nil {
-			continue
-		}
-		typ := res["type"]
-		content := res["content"]
-		if strings.TrimSpace(content) == "" {
-			continue
-		}
+	if res, _, found := findSongLyrics(song); found {
 		out := map[string]interface{}{
 			"found":   true,
-			"type":    typ,
-			"content": content,
+			"type":    res["type"],
+			"content": res["content"],
 		}
 		if translationContent := strings.TrimSpace(res["translationContent"]); translationContent != "" {
 			out["translationContent"] = res["translationContent"]
