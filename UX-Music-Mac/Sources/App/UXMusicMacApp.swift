@@ -36,12 +36,47 @@ struct UXMusicMacApp: App {
                     await model.start()
                 }
         }
-        .windowStyle(.hiddenTitleBar)
+        .windowToolbarStyle(.unified)
         .defaultSize(width: 1280, height: 820)
         .commands {
-            // One library window: the model (and the Go core) is shared, so no second window.
-            CommandGroup(replacing: .newItem) {}
+            // One library window: the model (and the Go core) is shared, so no "New Window";
+            // the File menu holds the library command instead.
+            CommandGroup(replacing: .newItem) {
+                Button("ライブラリの場所を選択…") { Task { await model.library.manageLibrary() } }
+                    .keyboardShortcut("o", modifiers: [.command, .shift])
+                    .disabled(model.library.isScanning)
+            }
+            SidebarCommands()
+            NavigationCommands(model: model)
             PlaybackCommands(model: model)
+        }
+
+        Settings {
+            SettingsView()
+                .preferredColorScheme(.dark)
+        }
+    }
+}
+
+/// 設定 (⌘,): Tier 2, so the native Settings window only says 準備中 for now.
+private struct SettingsView: View {
+    var body: some View {
+        EmptyStateView(systemImage: "gearshape", title: "準備中", message: "設定はネイティブ版ではまだ準備中です。")
+            .frame(width: 460, height: 280)
+    }
+}
+
+/// 表示 menu: ⌘1–5 jump to the sidebar sections.
+private struct NavigationCommands: Commands {
+    let model: AppModel
+
+    var body: some Commands {
+        CommandGroup(before: .sidebar) {
+            ForEach(SidebarSection.allCases) { section in
+                Button(section.title) { model.select(section) }
+                    .keyboardShortcut(KeyEquivalent(section.shortcut), modifiers: .command)
+            }
+            Divider()
         }
     }
 }

@@ -21,7 +21,7 @@ struct ViewHeader<Trailing: View>: View {
             trailing
         }
         .padding(.horizontal, Theme.Metrics.contentPadding)
-        .padding(.top, 28)
+        .padding(.top, 20)
         .padding(.bottom, 20)
     }
 }

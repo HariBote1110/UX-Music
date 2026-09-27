@@ -11,7 +11,7 @@ struct RightPaneView: View {
             content(item: item, artworkSide: Self.artworkSide(for: proxy.size))
         }
         .padding(.horizontal, 24)
-        .padding(.top, 24)
+        .padding(.vertical, 20)
     }
 
     /// Full pane width like the web UI, but never more than ~42% of the height so the tabs keep room.

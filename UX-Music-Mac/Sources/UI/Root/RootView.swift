@@ -1,37 +1,77 @@
 import SwiftUI
 
-/// Web UI layout: left sidebar | main content | right now-playing pane, with the rounded player bar
-/// floating along the bottom across the full width.
+/// Native window: `NavigationSplitView` sidebar | detail (main content + the web UI's right pane),
+/// with the transport and now-playing display in the unified window toolbar (like Music.app).
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @AppStorage("rightPaneWidth") private var rightPaneWidth = Double(Theme.Metrics.rightPaneDefaultWidth)
 
     var body: some View {
-        HStack(spacing: 0) {
+        @Bindable var model = model
+        NavigationSplitView(columnVisibility: $model.sidebarVisibility) {
             SidebarView()
-                .frame(width: Theme.Metrics.sidebarWidth)
-                .background(Theme.sidebarBackground.ignoresSafeArea())
-            ContentRouter()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Theme.bgDark.ignoresSafeArea())
-            PaneResizeHandle(width: $rightPaneWidth)
-            RightPaneView()
-                .frame(width: clampedPaneWidth)
-                .background(Theme.bgDark.ignoresSafeArea())
+                .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 280)
+        } detail: {
+            HStack(spacing: 0) {
+                ContentRouter()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                PaneResizeHandle(width: $rightPaneWidth)
+                RightPaneView()
+                    .frame(width: clampedPaneWidth)
+            }
+            .background(Theme.bgDark)
+            .foregroundStyle(Theme.textPrimary)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            PlayerBar()
-                .padding(.horizontal, 20)
-                .padding(.bottom, 20)
-                .padding(.top, 8)
+        .searchable(text: $model.searchText, placement: .sidebar, prompt: "検索")
+        .modifier(SearchFocusShortcut())
+        .toolbar { PlayerToolbar() }
+        .modifier(HiddenWindowTitle())
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+            if abs(model.windowWidth - width) >= 1 { model.windowWidth = width }
         }
-        .background(Theme.bgDark.ignoresSafeArea())
-        .foregroundStyle(Theme.textPrimary)
         .frame(minWidth: 960, minHeight: 640)
     }
 
     private var clampedPaneWidth: CGFloat {
         min(Theme.Metrics.rightPaneMaxWidth, max(Theme.Metrics.rightPaneMinWidth, CGFloat(rightPaneWidth)))
+    }
+}
+
+/// ⌘F focuses the sidebar search field (`searchFocused` needs macOS 15; on 14 the field is clicked).
+private struct SearchFocusShortcut: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 15.0, *) {
+            SearchFocusShortcutBody(content: content)
+        } else {
+            content
+        }
+    }
+}
+
+@available(macOS 15.0, *)
+private struct SearchFocusShortcutBody<Content: View>: View {
+    let content: Content
+    @FocusState private var searchFocused: Bool
+
+    var body: some View {
+        content
+            .searchFocused($searchFocused)
+            .background {
+                Button("") { searchFocused = true }
+                    .keyboardShortcut("f", modifiers: .command)
+                    .hidden()
+            }
+    }
+}
+
+/// Music.app shows no window title in its toolbar; the centre belongs to the now-playing display.
+private struct HiddenWindowTitle: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 15.0, *) {
+            content.toolbar(removing: .title)
+        } else {
+            content
+        }
     }
 }
 
@@ -45,7 +85,6 @@ private struct PaneResizeHandle: View {
         Rectangle()
             .fill(isHovered || startWidth != nil ? Theme.bgHover : Theme.bgLight)
             .frame(width: 1)
-            .ignoresSafeArea()
             .overlay {
                 Color.clear
                     .frame(width: 9)
@@ -80,7 +119,6 @@ private struct ContentRouter: View {
             case .section(.artists): ArtistsView()
             case .section(.playlists): PlaylistsView()
             case .section(.forYou): ComingSoonView(title: "For You")
-            case .settings: ComingSoonView(title: "設定")
             case .album(let key): AlbumDetailView(albumKey: key)
             case .artist(let name): ArtistDetailView(artistName: name)
             case .playlist(let name): PlaylistDetailView(playlistName: name)

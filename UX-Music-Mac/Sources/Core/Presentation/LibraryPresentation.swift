@@ -82,3 +82,12 @@ enum CollectionSummary {
         return "\(songs.count)曲 · \(TimeFormat.string(total))"
     }
 }
+
+enum ToolbarLayout {
+    /// Width of the centre now-playing display. It is the only part of the toolbar that gives way,
+    /// so it grows and shrinks with the window (360pt at 1024pt, 460pt at 1280pt, 200–520pt overall)
+    /// and the transport and volume never overflow into the toolbar's "»" menu.
+    static func nowPlayingWidth(windowWidth: CGFloat) -> CGFloat {
+        min(520, max(200, windowWidth * 0.390625 - 40))
+    }
+}

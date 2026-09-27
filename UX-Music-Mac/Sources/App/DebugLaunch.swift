@@ -6,7 +6,7 @@ import Foundation
 /// `--debug-screen songs|albums|album-detail|artists|artist-detail|playlists|playlist-detail|foryou|settings|lyrics|queue|eq`
 /// `--debug-play-first` / `--debug-play-title <substring>` (starts playback through `QueuePlaySongIDs`)
 /// `--debug-seek <seconds>` `--debug-search <text>` `--debug-density compact|standard|large`
-/// `--debug-window-size <width>x<height>`
+/// `--debug-window-size <width>x<height>` `--debug-collapse-sidebar`
 @MainActor
 enum DebugLaunch {
     static func apply(to model: AppModel) {
@@ -23,6 +23,7 @@ enum DebugLaunch {
                 window.center()
             }
         }
+        if arguments.contains("--debug-collapse-sidebar") { model.sidebarVisibility = .detailOnly }
         if let density = value("--debug-density") { UserDefaults.standard.set(density, forKey: "gridDensity") }
         if let search = value("--debug-search") { model.searchText = search }
 
@@ -33,7 +34,7 @@ enum DebugLaunch {
         case "artists": model.select(.artists)
         case "playlists": model.select(.playlists)
         case "foryou": model.select(.forYou)
-        case "settings": model.showSettings()
+        case "settings": NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
         case "album-detail":
             model.select(.albums)
             if let album = index.collections.albums.first { model.open(.album(key: album.key)) }

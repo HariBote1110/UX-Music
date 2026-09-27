@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import Observation
+import SwiftUI
 
 enum SidebarSection: String, CaseIterable, Identifiable {
     case songs, albums, forYou, playlists, artists
@@ -40,16 +41,14 @@ enum Route: Hashable {
     case album(key: String)
     case artist(name: String)
     case playlist(name: String)
-    case settings
 
     /// The sidebar item highlighted while this route is shown.
-    var sidebarSection: SidebarSection? {
+    var sidebarSection: SidebarSection {
         switch self {
         case .section(let section): section
         case .album: .albums
         case .artist: .artists
         case .playlist: .playlists
-        case .settings: nil
         }
     }
 }
@@ -76,6 +75,9 @@ final class AppModel {
     private var backStack: [Route] = []
     var searchText = ""
     var rightPaneTab: RightPaneTab = .lyrics
+    var sidebarVisibility: NavigationSplitViewVisibility = .all
+    /// The window's width, for sizing the toolbar's now-playing display.
+    var windowWidth: CGFloat = 1280
     private(set) var startupError: String?
 
     @ObservationIgnored private var started = false
@@ -85,11 +87,6 @@ final class AppModel {
     func select(_ section: SidebarSection) {
         backStack.removeAll()
         route = .section(section)
-    }
-
-    func showSettings() {
-        backStack.removeAll()
-        route = .settings
     }
 
     func open(_ destination: Route) {

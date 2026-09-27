@@ -8,7 +8,7 @@ private struct DetailPage<Header: View, Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             DetailBackButton()
-                .padding(.top, 24)
+                .padding(.top, 16)
                 .padding(.bottom, 12)
                 .padding(.horizontal, Theme.Metrics.contentPadding)
             header
@@ -68,7 +68,7 @@ struct ArtistDetailView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     DetailBackButton()
-                        .padding(.top, 24)
+                        .padding(.top, 16)
                         .padding(.bottom, 12)
                     CollectionDetailHeader(kindLabel: "アーティスト", title: artist.name,
                                            meta: "\(albums.count)枚のアルバム · \(CollectionSummary.text(for: songs))",

@@ -32,7 +32,6 @@ enum Theme {
         static let rightPaneMaxWidth: CGFloat = 600
         static let gridSpacing: CGFloat = 24
         static let contentPadding: CGFloat = 24
-        static let footerHeight: CGFloat = 72
     }
 }
 
