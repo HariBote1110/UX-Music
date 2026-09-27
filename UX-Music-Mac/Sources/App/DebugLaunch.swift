@@ -6,7 +6,7 @@ import Foundation
 /// `--debug-screen songs|albums|album-detail|artists|artist-detail|playlists|playlist-detail|foryou|settings|lyrics|queue|eq`
 /// `--debug-play-first` / `--debug-play-title <substring>` (starts playback through `QueuePlaySongIDs`)
 /// `--debug-seek <seconds>` `--debug-search <text>` `--debug-density compact|standard|large`
-/// `--debug-window-size <width>x<height>` `--debug-collapse-sidebar`
+/// `--debug-window-size <width>x<height>` `--debug-collapse-sidebar` `--debug-dump-menus` (menu items to stderr)
 @MainActor
 enum DebugLaunch {
     static func apply(to model: AppModel) {
@@ -23,6 +23,14 @@ enum DebugLaunch {
                 window.center()
             }
         }
+        if arguments.contains("--debug-dump-menus") {
+            for item in NSApp.mainMenu?.items ?? [] {
+                let entries = (item.submenu?.items ?? []).filter { !$0.isSeparatorItem }.map { entry in
+                    entry.keyEquivalent.isEmpty ? entry.title : "\(entry.title) [\(entry.keyEquivalentModifierMask.rawValue >> 17):\(entry.keyEquivalent)]"
+                }
+                FileHandle.standardError.write(Data("[menu] \(item.submenu?.title ?? item.title): \(entries.joined(separator: " | "))\n".utf8))
+            }
+        }
         if arguments.contains("--debug-collapse-sidebar") { model.sidebarVisibility = .detailOnly }
         if let density = value("--debug-density") { UserDefaults.standard.set(density, forKey: "gridDensity") }
         if let search = value("--debug-search") { model.searchText = search }
@@ -34,7 +42,12 @@ enum DebugLaunch {
         case "artists": model.select(.artists)
         case "playlists": model.select(.playlists)
         case "foryou": model.select(.forYou)
-        case "settings": NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+        case "settings":
+            // Same path as choosing 設定… (⌘,) in the app menu.
+            if let appMenu = NSApp.mainMenu?.items.first?.submenu,
+               let index = appMenu.items.firstIndex(where: { $0.keyEquivalent == "," }) {
+                appMenu.performActionForItem(at: index)
+            }
         case "album-detail":
             model.select(.albums)
             if let album = index.collections.albums.first { model.open(.album(key: album.key)) }
