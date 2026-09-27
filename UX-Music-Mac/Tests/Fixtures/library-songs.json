@@ -1,0 +1,25 @@
+[
+  {
+    "album": "Album",
+    "albumartist": "Artist",
+    "artist": "Artist",
+    "artworkId": "custom_local",
+    "customOrder": 2,
+    "duration": 12.5,
+    "hasLocalAudio": true,
+    "id": "local",
+    "path": "/music/local.flac",
+    "title": "Local",
+    "trackNumber": 1
+  },
+  {
+    "album": "Album",
+    "artist": "Artist",
+    "artworkId": "00a6abfe441fc2a49c547372e064d429105906a555c71d1950b052ce0126b5ef",
+    "hasLocalAudio": false,
+    "id": "remote",
+    "sourceURL": "https://example.invalid/video",
+    "title": "Remote",
+    "type": "youtube"
+  }
+]

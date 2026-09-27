@@ -1,0 +1,25 @@
+{
+  "albums": [
+    {
+      "key": "Album",
+      "title": "Album",
+      "artist": "Artist",
+      "artworkId": "custom_local",
+      "songIds": [
+        "local"
+      ]
+    }
+  ],
+  "artists": [
+    {
+      "name": "Artist",
+      "artworkId": "custom_local",
+      "songIds": [
+        "local"
+      ],
+      "albumKeys": [
+        "Album"
+      ]
+    }
+  ]
+}
