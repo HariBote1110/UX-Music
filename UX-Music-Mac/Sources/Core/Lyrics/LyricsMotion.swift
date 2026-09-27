@@ -85,6 +85,14 @@ enum LyricsLayout {
         }
         return tops
     }
+
+    /// Lines within half a pane above or below the visible area. Off-screen lines cannot be seen
+    /// through the edge fade, and animating all of them (with a per-distance stagger of up to several
+    /// seconds) kept the window re-rendering almost continuously during playback.
+    static func visibleIndices(tops: [CGFloat], heights: [CGFloat], paneHeight: CGFloat) -> [Int] {
+        let margin = paneHeight * 0.5
+        return tops.indices.filter { tops[$0] + heights[$0] >= -margin && tops[$0] <= paneHeight + margin }
+    }
 }
 
 /// What the lyrics tab shows for one `GetSongLyrics` result.

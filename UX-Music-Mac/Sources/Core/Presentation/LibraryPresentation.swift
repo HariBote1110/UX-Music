@@ -74,3 +74,11 @@ enum LibrarySearch {
         return songs.filter { matches([$0.title, $0.artist, $0.album], query: query) }
     }
 }
+
+enum CollectionSummary {
+    /// 「13曲 · 1:05:32」 under album / artist / playlist titles.
+    static func text(for songs: [Song]) -> String {
+        let total = songs.reduce(0) { $0 + ($1.duration ?? 0) }
+        return "\(songs.count)曲 · \(TimeFormat.string(total))"
+    }
+}

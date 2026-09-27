@@ -41,7 +41,7 @@ struct AlbumDetailView: View {
             let ids = songs.map(\.id)
             DetailPage {
                 CollectionDetailHeader(kindLabel: "アルバム", title: album.title, subtitle: album.artist,
-                                       meta: CollectionMeta.summary(for: songs), artworkId: album.artworkId,
+                                       meta: CollectionSummary.text(for: songs), artworkId: album.artworkId,
                                        onPlay: { model.player.play(songIDs: ids, startIndex: 0, kind: "album", key: album.key) },
                                        onShuffle: { model.player.shufflePlay(songIDs: ids, kind: "album", key: album.key) })
             } content: {
@@ -71,7 +71,7 @@ struct ArtistDetailView: View {
                         .padding(.top, 24)
                         .padding(.bottom, 12)
                     CollectionDetailHeader(kindLabel: "アーティスト", title: artist.name,
-                                           meta: "\(albums.count)枚のアルバム · \(CollectionMeta.summary(for: songs))",
+                                           meta: "\(albums.count)枚のアルバム · \(CollectionSummary.text(for: songs))",
                                            artworkId: artist.artworkId, circular: true,
                                            onPlay: { model.player.play(songIDs: ids, startIndex: 0) },
                                            onShuffle: { model.player.shufflePlay(songIDs: ids, kind: "", key: "") })
@@ -171,7 +171,7 @@ struct PlaylistDetailView: View {
             let missing = playlist.pathsNotInLibrary?.count ?? 0
             DetailPage {
                 CollectionDetailHeader(kindLabel: "プレイリスト", title: playlist.name,
-                                       meta: CollectionMeta.summary(for: songs) + (missing > 0 ? " · ライブラリにない曲 \(missing)件" : ""),
+                                       meta: CollectionSummary.text(for: songs) + (missing > 0 ? " · ライブラリにない曲 \(missing)件" : ""),
                                        artworkId: index.artworkId(for: playlist),
                                        onPlay: { model.player.play(songIDs: ids, startIndex: 0, kind: "playlist", key: playlist.name) },
                                        onShuffle: { model.player.shufflePlay(songIDs: ids, kind: "playlist", key: playlist.name) })

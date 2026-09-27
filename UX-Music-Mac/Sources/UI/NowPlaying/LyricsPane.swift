@@ -55,7 +55,7 @@ struct SyncedLyricsView: View {
             let tops = LyricsLayout.tops(heights: measured, baseIndex: max(0, state.activeIndex), paneHeight: proxy.size.height)
             let reference = max(0, state.activeIndex)
             ZStack(alignment: .top) {
-                ForEach(Self.visibleIndices(tops: tops, heights: measured, paneHeight: proxy.size.height), id: \.self) { index in
+                ForEach(LyricsLayout.visibleIndices(tops: tops, heights: measured, paneHeight: proxy.size.height), id: \.self) { index in
                     lineView(lines[index], index: index, width: lineWidth)
                         .offset(y: tops[index])
                         .animation(motion(distance: abs(index - reference)), value: state.activeIndex)
@@ -103,14 +103,6 @@ struct SyncedLyricsView: View {
         .accessibilityAddTraits(isActive ? [.isButton, .isSelected] : .isButton)
         .accessibilityHint("この行の位置へ移動します")
         .accessibilityAction { seek(to: line, index: index) }
-    }
-
-    /// Only lines within about half a pane above or below the visible area are built. Off-screen lines
-    /// cannot be seen through the edge fade, but animating all of them (with a per-distance stagger of
-    /// up to several seconds) kept the window re-rendering almost continuously during playback.
-    private static func visibleIndices(tops: [CGFloat], heights: [CGFloat], paneHeight: CGFloat) -> [Int] {
-        let margin = paneHeight * 0.5
-        return tops.indices.filter { tops[$0] + heights[$0] >= -margin && tops[$0] <= paneHeight + margin }
     }
 
     /// `transform 800ms cubic-bezier(0.34, 1.56, 0.64, 1)` staggered by distance, or none (snap).

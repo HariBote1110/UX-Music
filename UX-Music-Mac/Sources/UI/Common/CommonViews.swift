@@ -175,10 +175,3 @@ struct CollectionDetailHeader: View {
         }
     }
 }
-
-enum CollectionMeta {
-    static func summary(for songs: [Song]) -> String {
-        let total = songs.reduce(0) { $0 + ($1.duration ?? 0) }
-        return "\(songs.count)曲 · \(TimeFormat.string(total))"
-    }
-}
