@@ -1,5 +1,7 @@
 name: UXMusicMac
 options:
+  # Japanese UI: system-provided strings (menus, the Settings window title) follow it.
+  developmentLanguage: ja
   deploymentTarget:
     macOS: '14.2'
 settings:
