@@ -12,6 +12,7 @@ package server
 import (
 	"fmt"
 	"math"
+	"sync"
 	"ux-music-sidecar/internal/store"
 	"ux-music-sidecar/internal/youtube"
 	"ux-music-sidecar/pkg/playqueue"
@@ -31,15 +32,59 @@ const (
 // playSong() in playback-manager.ts: settings?.targetLoudness ?? -18.0).
 const defaultQueueLoudnessTargetLUFS = -18.0
 
+var queueCreationMu sync.Mutex
+
 // ensureQueue returns the App's playback queue, lazily creating it. This
 // keeps every method in this file safe to call on an App built directly as
 // a struct literal (as many existing tests do) rather than only via
 // NewApp().
 func (a *App) ensureQueue() *playqueue.Queue {
+	queueCreationMu.Lock()
+	defer queueCreationMu.Unlock()
 	if a.queue == nil {
-		a.queue = playqueue.New()
+		q := playqueue.New()
+		settings, err := store.Instance.LoadMap("settings")
+		if err != nil {
+			fmt.Printf("[Queue] settings restore failed: %v\n", err)
+		} else {
+			if shuffled, ok := settings["isShuffled"].(bool); ok {
+				q.SetShuffle(shuffled)
+			}
+			q.SetLoopMode(loopModeFromSettings(settings["playbackMode"]))
+		}
+		a.queue = q
 	}
 	return a.queue
+}
+
+func loopModeFromSettings(value interface{}) playqueue.LoopMode {
+	switch value {
+	case "loop-all":
+		return playqueue.LoopAll
+	case "loop-one":
+		return playqueue.LoopOne
+	default:
+		return playqueue.LoopOff
+	}
+}
+
+func loopModeForSettings(mode string) string {
+	switch mode {
+	case "all":
+		return "loop-all"
+	case "one":
+		return "loop-one"
+	default:
+		return "normal"
+	}
+}
+
+// resolveEffectiveShuffle mirrors collection-shuffle.ts for new queues.
+func resolveEffectiveShuffle(baseline bool, preference string, isNewQueue bool) bool {
+	if isNewQueue && (preference == "on" || preference == "off") {
+		return preference == "on"
+	}
+	return baseline
 }
 
 // songMapToQueueItem converts a song map (the shape used throughout
@@ -329,6 +374,28 @@ func (a *App) QueueSetWithShuffle(items []map[string]interface{}, startIndex int
 	return a.playCurrentQueueItem()
 }
 
+// QueueStartCollection applies the collection default to a new queue without
+// changing the saved baseline shuffle setting.
+func (a *App) QueueStartCollection(items []map[string]interface{}, startIndex int, kind string, key string) error {
+	baseline := false
+	settings, err := store.Instance.LoadMap("settings")
+	if err != nil {
+		fmt.Printf("[Queue] shuffle baseline load failed: %v\n", err)
+	} else if saved, ok := settings["isShuffled"].(bool); ok {
+		baseline = saved
+	}
+	preference := ""
+	if (kind == "album" || kind == "playlist") && key != "" {
+		preferences, err := a.GetCollectionShufflePreferences()
+		if err != nil {
+			fmt.Printf("[Queue] collection shuffle load failed: %v\n", err)
+		} else {
+			preference = preferences[collectionShufflePreferenceKey(kind, key)]
+		}
+	}
+	return a.QueueSetWithShuffle(items, startIndex, resolveEffectiveShuffle(baseline, preference, true))
+}
+
 // QueueNext advances the queue (honouring loop mode) and plays the result,
 // or stops native playback if the queue ran off the end with loop off. This
 // is the explicit, user/remote-triggered action: unlike the automatic
@@ -391,12 +458,18 @@ func (a *App) QueueJump(index int) error {
 func (a *App) QueueSetShuffle(shuffled bool) {
 	a.ensureQueue().SetShuffle(shuffled)
 	a.emitQueueState()
+	if err := a.SaveSettings(map[string]interface{}{"isShuffled": shuffled}); err != nil {
+		fmt.Printf("[Queue] shuffle setting save failed: %v\n", err)
+	}
 }
 
 // QueueSetLoopMode sets the loop mode directly ("off"/"all"/"one").
 func (a *App) QueueSetLoopMode(mode string) {
 	a.ensureQueue().SetLoopMode(playqueue.LoopMode(mode))
 	a.emitQueueState()
+	if err := a.SaveSettings(map[string]interface{}{"playbackMode": loopModeForSettings(mode)}); err != nil {
+		fmt.Printf("[Queue] loop setting save failed: %v\n", err)
+	}
 }
 
 // QueueGetState returns a full snapshot of the queue for polling/initial UI
