@@ -23,6 +23,7 @@ struct CoreClient {
         .init(name: "AudioSeek", argumentCount: 1),
         .init(name: "AudioSetVolume", argumentCount: 1),
         .init(name: "GetSettings", argumentCount: 0),
+        .init(name: "SaveSettings", argumentCount: 1),
         .init(name: "ScanLibrary", argumentCount: 1),
         .init(name: "SetLibraryPath", argumentCount: 0)
     ]
@@ -47,6 +48,8 @@ struct CoreClient {
     func audioSeek(_ seconds: Double) async throws { let _: JSONValue = try await core.callAsync("AudioSeek", args: [seconds], as: JSONValue.self) }
     func audioSetVolume(_ volume: Double) throws { let _: JSONValue = try core.call("AudioSetVolume", args: [volume], as: JSONValue.self) }
     func getSettings() throws -> [String: JSONValue] { try core.call("GetSettings", args: [], as: [String: JSONValue].self) }
+    /// Go merges `partial` into the saved settings (conditional sync: writes a small file).
+    func saveSettings(_ partial: [String: JSONValue]) throws { let _: JSONValue = try core.call("SaveSettings", args: [partial], as: JSONValue.self) }
     func scanLibrary(_ paths: [String]) async throws -> JSONValue { try await core.callAsync("ScanLibrary", args: [paths], as: JSONValue.self) }
     func setLibraryPath() async throws -> String { try await core.callAsync("SetLibraryPath", args: [], as: String.self) }
 }
