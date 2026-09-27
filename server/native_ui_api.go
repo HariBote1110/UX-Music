@@ -1,0 +1,102 @@
+package server
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+
+	"ux-music-sidecar/internal/store"
+)
+
+func (a *App) GetLibrarySongs() ([]map[string]interface{}, error) {
+	return remoteLibrarySongs()
+}
+
+func (a *App) GetPlaylistSummaries() ([]map[string]interface{}, error) {
+	return remotePlaylistSummaries()
+}
+
+func (a *App) GetArtworkFilePath(artworkID string) (string, error) {
+	if !isServableArtworkStem(artworkID) {
+		return "", nil
+	}
+	dir, err := filepath.Abs(a.GetArtworksDir())
+	if err != nil {
+		return "", err
+	}
+	realDir, err := filepath.EvalSymlinks(dir)
+	if os.IsNotExist(err) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	path := findArtworkByID(artworkID, dir)
+	if path == "" {
+		return "", nil
+	}
+	info, err := os.Stat(path)
+	if os.IsNotExist(err) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	if !info.Mode().IsRegular() {
+		return "", nil
+	}
+	resolved, err := filepath.EvalSymlinks(path)
+	if os.IsNotExist(err) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	relative, err := filepath.Rel(realDir, resolved)
+	if err != nil {
+		return "", err
+	}
+	if relative == ".." || filepath.IsAbs(relative) || len(relative) >= 3 && relative[:3] == ".."+string(filepath.Separator) {
+		return "", nil
+	}
+	return path, nil
+}
+
+func (a *App) QueuePlaySongIDs(songIDs []string, startIndex int, kind string, key string) error {
+	library, err := store.Instance.LoadSlice("library")
+	if err != nil {
+		return err
+	}
+	byID := make(map[string]map[string]interface{}, len(library))
+	for _, value := range library {
+		song, ok := value.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		id, ok := song["id"].(string)
+		if ok {
+			byID[id] = song
+		}
+	}
+	resolved := make([]map[string]interface{}, 0, len(songIDs))
+	adjusted := 0
+	startFound := false
+	for index, id := range songIDs {
+		song, ok := byID[id]
+		if !ok {
+			continue
+		}
+		if index == startIndex {
+			adjusted = len(resolved)
+			startFound = true
+		}
+		resolved = append(resolved, song)
+	}
+	if len(resolved) == 0 {
+		return errors.New("no playable songs")
+	}
+	if !startFound {
+		adjusted = 0
+	}
+	return a.QueueStartCollection(resolved, adjusted, kind, key)
+}

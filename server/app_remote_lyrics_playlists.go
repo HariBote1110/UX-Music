@@ -50,10 +50,18 @@ func remotePlaylistsHandler(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, "GET only", http.StatusMethodNotAllowed)
 		return
 	}
-	names, err := playlist.GetAllPlaylists()
-	if err != nil || len(names) == 0 {
+	playlists, err := remotePlaylistSummaries()
+	if err != nil {
 		writeJSON(w, []interface{}{})
 		return
+	}
+	writeJSON(w, playlists)
+}
+
+func remotePlaylistSummaries() ([]map[string]interface{}, error) {
+	names, err := playlist.GetAllPlaylists()
+	if err != nil || len(names) == 0 {
+		return []map[string]interface{}{}, nil
 	}
 	pathToID := buildPathToIDMap()
 	out := make([]map[string]interface{}, 0, len(names))
@@ -80,7 +88,7 @@ func remotePlaylistsHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, entry)
 	}
-	writeJSON(w, out)
+	return out, nil
 }
 
 // remoteSituationPlaylistsHandler serves `GET /v1/remote/situation-playlists`

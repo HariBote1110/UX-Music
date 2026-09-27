@@ -244,11 +244,22 @@ func lanIPv4Addresses() []string {
 // ─── Handlers ───────────────────────────────────────────────────────────────
 
 func remoteSongsHandler(w http.ResponseWriter, r *http.Request) {
-	// Strip artwork blobs before sending to save bandwidth
-	library, err := store.Instance.LoadSlice("library")
-	if err != nil || len(library) == 0 {
+	songs, err := remoteLibrarySongs()
+	if err != nil {
 		writeJSON(w, []interface{}{})
 		return
+	}
+	writeJSON(w, songs)
+}
+
+func remoteLibrarySongs() ([]map[string]interface{}, error) {
+	// Strip artwork blobs before sending to save bandwidth
+	library, err := store.Instance.LoadSlice("library")
+	if err != nil {
+		return nil, err
+	}
+	if len(library) == 0 {
+		return []map[string]interface{}{}, nil
 	}
 
 	stripped := make([]map[string]interface{}, 0, len(library))
@@ -281,7 +292,7 @@ func remoteSongsHandler(w http.ResponseWriter, r *http.Request) {
 	stripped = dedupRemoteSongs(stripped)
 	ensureRemoteTrackOrder(stripped)
 
-	writeJSON(w, stripped)
+	return stripped, nil
 }
 
 // songHasLocalAudio reports whether a library entry has a playable local
