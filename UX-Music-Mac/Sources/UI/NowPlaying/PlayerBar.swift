@@ -100,40 +100,64 @@ private struct ModeButton: View {
     }
 }
 
-/// Elapsed time, seek slider and total time, redrawn from `PlaybackClock` every frame while playing.
+/// Elapsed time, seek slider and total time, redrawn from `PlaybackClock` while playing.
+///
+/// Uses a 4 Hz periodic timeline rather than `.animation`: an animation schedule drives a display-link
+/// render of the whole window every frame even with `minimumInterval`, which `sample` showed keeping
+/// the main thread 15-30% busy during playback. The labels change once a second and the thumb moves
+/// about a point per second on a typical track, so 4 Hz still reads as continuous.
 private struct ProgressSection: View {
     @Environment(AppModel.self) private var model
     @State private var dragValue: Double?
+    /// Fixed once so re-created timelines keep one cadence instead of restarting on every redraw.
+    @State private var scheduleAnchor = Date()
 
     var body: some View {
         let player = model.player
         // Observed so a paused bar still redraws after a seek or a track change.
         let _ = (player.generation, player.seekRevision, player.currentItem?.id)
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !player.isPlaying || dragValue != nil)) { _ in
-            let timing = player.timing()
-            let duration = max(timing.duration, 0)
-            let shown = dragValue ?? timing.position
-            HStack(spacing: 14) {
-                Text(TimeFormat.string(shown))
-                    .frame(minWidth: 38, alignment: .trailing)
-                Slider(value: Binding(get: { min(shown, max(duration, 0.001)) }, set: { dragValue = $0 }),
-                       in: 0...max(duration, 0.001)) { editing in
-                    if !editing, let target = dragValue {
-                        player.seek(to: target)
-                        dragValue = nil
-                    }
-                }
-                .controlSize(.small)
-                .tint(Theme.textPrimary)
-                .disabled(duration <= 0)
-                .accessibilityLabel("再生位置")
-                .accessibilityValue("\(TimeFormat.string(shown)) / \(TimeFormat.string(duration))")
-                Text(TimeFormat.string(duration))
-                    .frame(minWidth: 38, alignment: .leading)
-            }
-            .font(.system(size: 12).monospacedDigit())
-            .foregroundStyle(Theme.textMuted)
+        TimelineView(PlaybackTickSchedule(anchor: scheduleAnchor, isActive: player.isPlaying && dragValue == nil)) { _ in
+            row(player)
         }
+    }
+
+    private func row(_ player: PlayerStore) -> some View {
+        let timing = player.timing()
+        let duration = max(timing.duration, 0)
+        let shown = dragValue ?? timing.position
+        return HStack(spacing: 14) {
+            Text(TimeFormat.string(shown))
+                .frame(minWidth: 38, alignment: .trailing)
+            Slider(value: Binding(get: { min(shown, max(duration, 0.001)) }, set: { dragValue = $0 }),
+                   in: 0...max(duration, 0.001)) { editing in
+                if !editing, let target = dragValue {
+                    player.seek(to: target)
+                    dragValue = nil
+                }
+            }
+            .controlSize(.small)
+            .tint(Theme.textPrimary)
+            .disabled(duration <= 0)
+            .accessibilityLabel("再生位置")
+            .accessibilityValue("\(TimeFormat.string(shown)) / \(TimeFormat.string(duration))")
+            Text(TimeFormat.string(duration))
+                .frame(minWidth: 38, alignment: .leading)
+        }
+        .font(.system(size: 12).monospacedDigit())
+        .foregroundStyle(Theme.textMuted)
+    }
+}
+
+/// Ticks every 0.25 s (1 s in low-frequency mode) while active; a single entry otherwise, so a
+/// paused bar costs nothing. One view identity either way, so a drag in progress is never torn down.
+private struct PlaybackTickSchedule: TimelineSchedule {
+    let anchor: Date
+    let isActive: Bool
+
+    func entries(from startDate: Date, mode: TimelineScheduleMode) -> AnyIterator<Date> {
+        guard isActive else { return AnyIterator([startDate].makeIterator()) }
+        let interval: TimeInterval = mode == .lowFrequency ? 1 : 0.25
+        return AnyIterator(PeriodicTimelineSchedule(from: anchor, by: interval).entries(from: startDate, mode: mode))
     }
 }
 
