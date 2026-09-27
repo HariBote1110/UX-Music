@@ -1,5 +1,7 @@
 # Progress Index
 
+- [library-collections-in-go.md](library-collections-in-go.md) — ライブラリのアルバム・アーティスト集約と曲順を Go 読み取り API へ移植し、TypeScript 実行で生成した golden と照合
+
 - [native-bridge-call-classes-and-dto.md](native-bridge-call-classes-and-dto.md) — ネイティブ Mac UI: バインディング 134 メソッドの sync/async 区分、DTO は LAN v1 の形に寄せる方針、renderer にだけある判断ロジックの Go 移行候補。hot path は p.mu を取るので lock-free 化が必要
 - [native-bridge-boundary.md](native-bridge-boundary.md) — ネイティブ macOS 境界層の C ABI、API 除外、共有データ保存先、Wails runtime の制約
 - [mobile-lyrics-snap.md](mobile-lyrics-snap.md) — Mobile 同期歌詞（iPhone／iPad Sidecar）: 途中表示と3行以上のジャンプは遷移なしでスナップ、2行以内の行送りだけカスケード（LyricsStageKit の `SidecarLyricsActiveLineState`）、行高の測り直しもアニメーションしない
