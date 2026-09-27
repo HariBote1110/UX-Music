@@ -1,0 +1,42 @@
+import AppKit
+import Foundation
+
+struct CoreEvent: Sendable {
+    let name: String
+    let data: Data
+    func decode<Value: Decodable>(_ type: Value.Type) throws -> Value {
+        try JSONDecoder().decode(type, from: data)
+    }
+    var isNativeTrayShow: Bool { name == "native-tray-show" }
+    var isNativeTrayQuit: Bool { name == "native-tray-quit" }
+    func queueState() throws -> QueueState? { name == "queue-state-changed" ? try decode(QueueState.self) : nil }
+    func queueAdvanced() throws -> QueueAdvanced? { name == "queue-advanced" ? try decode(QueueAdvanced.self) : nil }
+    func loadLibrary() throws -> JSONValue? { name == "load-library" ? try decode(JSONValue.self) : nil }
+    func scanComplete() throws -> JSONValue? { name == "scan-complete" ? try decode(JSONValue.self) : nil }
+    func playlistsUpdated() throws -> JSONValue? { name == "playlists-updated" ? try decode(JSONValue.self) : nil }
+    func lanServerStatus() throws -> JSONValue? { name == "lan-server-status" ? try decode(JSONValue.self) : nil }
+}
+
+@MainActor
+final class CoreEvents {
+    private var listeners: [UUID: AsyncStream<CoreEvent>.Continuation] = [:]
+    func stream() -> AsyncStream<CoreEvent> {
+        let id = UUID()
+        return AsyncStream { continuation in
+            listeners[id] = continuation
+            continuation.onTermination = { @Sendable _ in Task { @MainActor in self.listeners.removeValue(forKey: id) } }
+        }
+    }
+    func emit(_ event: CoreEvent) {
+        for listener in listeners.values { listener.yield(event) }
+        switch event.name {
+        case "native-tray-show":
+            NSApp.activate(ignoringOtherApps: true)
+            NSApp.windows.first?.makeKeyAndOrderFront(nil)
+        case "native-tray-quit":
+            UXCore.shared.shutdown()
+            NSApp.terminate(nil)
+        default: break
+        }
+    }
+}

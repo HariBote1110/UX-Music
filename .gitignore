@@ -31,3 +31,5 @@ UX-Music-Mobile/.tmp/
 UX-Music-Mobile/build/
 /.gocache/
 /build/uxcore/
+UX-Music-Mac/*.xcodeproj/
+UX-Music-Mac/build/

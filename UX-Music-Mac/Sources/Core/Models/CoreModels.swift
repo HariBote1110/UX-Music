@@ -1,0 +1,81 @@
+import Foundation
+
+struct Song: Codable, Sendable, Identifiable {
+    enum SourceType: String, Codable, Sendable { case local, youtube }
+    let id: String
+    let path: String?
+    let title: String?
+    let artist: String?
+    let album: String?
+    let albumArtist: String?
+    let year: Int?
+    let genre: String?
+    let duration: Double?
+    let trackNumber: Int?
+    let discNumber: Int?
+    let fileSize: Int?
+    let fileType: String?
+    let sampleRate: Int?
+    let bitDepth: Int?
+    let artworkId: String?
+    let sourceType: SourceType?
+    let sourceURL: String?
+    let hasLocalAudio: Bool?
+    let customOrder: Int?
+    enum CodingKeys: String, CodingKey {
+        case id, path, title, artist, album, year, genre, duration, trackNumber, discNumber
+        case fileSize, fileType, sampleRate, bitDepth, artworkId, sourceURL, hasLocalAudio, customOrder
+        case albumArtist = "albumartist"
+        case sourceType = "type"
+    }
+}
+
+struct LibraryAlbum: Codable, Sendable { let key: String; let title: String; let artist: String; let artworkId: String; let songIds: [String] }
+struct LibraryArtist: Codable, Sendable { let name: String; let artworkId: String; let songIds: [String]; let albumKeys: [String] }
+struct LibraryCollections: Codable, Sendable { let albums: [LibraryAlbum]; let artists: [LibraryArtist] }
+struct PlaylistSummary: Codable, Sendable { let name: String; let songIds: [String]; let pathsNotInLibrary: [String]? }
+struct QueueItem: Codable, Sendable { let id: String; let type: String; let path: String; let title: String; let artist: String; let album: String; let artworkId: String }
+enum QueueLoopMode: String, Codable, Sendable { case off, all, one }
+struct QueueState: Codable, Sendable { let items: [QueueItem]; let index: Int; let shuffled: Bool; let loopMode: QueueLoopMode; let active: Bool }
+struct QueueAdvanced: Codable, Sendable { let previousId: String; let reason: String }
+struct SongLyrics: Codable, Sendable { let found: Bool; let type: String?; let content: String?; let translationContent: String?; let translationFormat: String?; let lyricsFileBase: String? }
+struct CoreError: Error, Codable, Sendable { let code: String; let message: String }
+
+indirect enum JSONValue: Codable, Equatable, Sendable {
+    case null, bool(Bool), number(Double), string(String), array([JSONValue]), object([String: JSONValue])
+    init(from decoder: Decoder) throws {
+        let value = try decoder.singleValueContainer()
+        if value.decodeNil() { self = .null }
+        else if let bool = try? value.decode(Bool.self) { self = .bool(bool) }
+        else if let number = try? value.decode(Double.self) { self = .number(number) }
+        else if let string = try? value.decode(String.self) { self = .string(string) }
+        else if let array = try? value.decode([JSONValue].self) { self = .array(array) }
+        else { self = .object(try value.decode([String: JSONValue].self)) }
+    }
+    func encode(to encoder: Encoder) throws {
+        var value = encoder.singleValueContainer()
+        switch self {
+        case .null: try value.encodeNil()
+        case .bool(let item): try value.encode(item)
+        case .number(let item): try value.encode(item)
+        case .string(let item): try value.encode(item)
+        case .array(let item): try value.encode(item)
+        case .object(let item): try value.encode(item)
+        }
+    }
+}
+
+struct CoreEnvelope {
+    private struct Header: Decodable { let apiVersion: Int; let error: CoreError? }
+    static func decode<Value: Decodable>(_ type: Value.Type, from data: Data) throws -> Value {
+        let header = try JSONDecoder().decode(Header.self, from: data)
+        guard header.apiVersion == 1 else { throw CoreError(code: "bad_version", message: "Unsupported API version") }
+        if let error = header.error { throw error }
+        guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let result = object["result"] else {
+            throw CoreError(code: "malformed", message: "Missing result")
+        }
+        let resultData = try JSONSerialization.data(withJSONObject: result, options: [.fragmentsAllowed])
+        return try JSONDecoder().decode(type, from: resultData)
+    }
+}
