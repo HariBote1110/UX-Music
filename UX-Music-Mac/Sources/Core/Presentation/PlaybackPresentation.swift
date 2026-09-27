@@ -10,6 +10,31 @@ enum TimeFormat {
         if hours > 0 { return String(format: "%d:%02d:%02d", hours, minutes, secs) }
         return String(format: "%d:%02d", minutes, secs)
     }
+
+    /// Music.app-style remaining time, e.g. `-4:38`.
+    static func remaining(position: Double, duration: Double) -> String {
+        "-" + string(max(0, duration - max(0, position)))
+    }
+}
+
+/// Conversions for the toolbar's thin seek bar.
+enum SeekBarMath {
+    /// Seconds moved by one keyboard / VoiceOver adjustment.
+    static let keyboardStep: Double = 10
+
+    static func seconds(forFraction fraction: Double, duration: Double) -> Double {
+        guard duration > 0 else { return 0 }
+        return min(1, max(0, fraction)) * duration
+    }
+
+    static func fraction(position: Double, duration: Double) -> Double {
+        guard duration > 0 else { return 0 }
+        return min(1, max(0, position / duration))
+    }
+
+    static func stepped(from position: Double, by steps: Int, duration: Double) -> Double {
+        min(max(0, duration), max(0, position + Double(steps) * keyboardStep))
+    }
 }
 
 extension QueueLoopMode {

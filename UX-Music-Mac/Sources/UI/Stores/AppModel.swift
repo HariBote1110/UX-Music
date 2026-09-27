@@ -15,6 +15,15 @@ enum SidebarSection: String, CaseIterable, Identifiable {
         case .artists: "アーティスト"
         }
     }
+    var systemImage: String {
+        switch self {
+        case .songs: "music.note"
+        case .albums: "square.stack"
+        case .forYou: "sparkles"
+        case .playlists: "music.note.list"
+        case .artists: "music.mic"
+        }
+    }
     var shortcut: Character {
         switch self {
         case .songs: "1"
