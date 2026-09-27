@@ -47,6 +47,11 @@ struct SidebarView: View {
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 12)
+        .task {
+            // AppKit makes the first text field key on launch; the library, not search, should start focused.
+            try? await Task.sleep(for: .milliseconds(50))
+            searchFocused = false
+        }
         .background {
             // ⌘F focuses search.
             Button("") { searchFocused = true }.keyboardShortcut("f", modifiers: .command).hidden()

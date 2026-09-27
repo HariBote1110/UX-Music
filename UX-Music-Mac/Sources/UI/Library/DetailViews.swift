@@ -53,6 +53,8 @@ struct AlbumDetailView: View {
     }
 }
 
+/// Artist pages scroll as one column (header, album strip, songs) so the song list keeps its room
+/// even in a short window; the song rows are lightweight rows rather than a second `Table`.
 struct ArtistDetailView: View {
     let artistName: String
     @Environment(AppModel.self) private var model
@@ -63,18 +65,21 @@ struct ArtistDetailView: View {
             let songs = index.songs(for: artist.songIds)
             let albums = index.albums(for: artist)
             let ids = songs.map(\.id)
-            DetailPage {
-                CollectionDetailHeader(kindLabel: "アーティスト", title: artist.name,
-                                       meta: "\(albums.count)枚のアルバム · \(CollectionMeta.summary(for: songs))",
-                                       artworkId: artist.artworkId, circular: true,
-                                       onPlay: { model.player.play(songIDs: ids, startIndex: 0) },
-                                       onShuffle: { model.player.shufflePlay(songIDs: ids, kind: "", key: "") })
-            } content: {
-                VStack(alignment: .leading, spacing: 8) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    DetailBackButton()
+                        .padding(.top, 24)
+                        .padding(.bottom, 12)
+                    CollectionDetailHeader(kindLabel: "アーティスト", title: artist.name,
+                                           meta: "\(albums.count)枚のアルバム · \(CollectionMeta.summary(for: songs))",
+                                           artworkId: artist.artworkId, circular: true,
+                                           onPlay: { model.player.play(songIDs: ids, startIndex: 0) },
+                                           onShuffle: { model.player.shufflePlay(songIDs: ids, kind: "", key: "") })
+                        .padding(.bottom, 28)
                     if !albums.isEmpty {
                         sectionTitle("アルバム")
                         ScrollView(.horizontal) {
-                            LazyHStack(spacing: 16) {
+                            LazyHStack(alignment: .top, spacing: 16) {
                                 ForEach(albums) { album in
                                     CollectionCard(title: album.title, subtitle: album.artist, artworkId: album.artworkId, artworkPointSize: 140) {
                                         model.open(.album(key: album.key))
@@ -82,14 +87,21 @@ struct ArtistDetailView: View {
                                     .frame(width: 150)
                                 }
                             }
-                            .padding(.horizontal, Theme.Metrics.contentPadding)
+                            .padding(.bottom, 8)
                         }
-                        .scrollIndicators(.visible)
-                        .frame(height: 226)
+                        .padding(.bottom, 24)
                     }
                     sectionTitle("曲")
-                    SongTable(songs: songs).padding(.horizontal, 8)
+                    LazyVStack(spacing: 0) {
+                        ForEach(Array(songs.enumerated()), id: \.element.id) { offset, song in
+                            SongListRow(number: offset + 1, song: song, isCurrent: song.id == model.player.currentItem?.id) {
+                                model.player.play(songIDs: ids, startIndex: offset)
+                            }
+                        }
+                    }
                 }
+                .padding(.horizontal, Theme.Metrics.contentPadding)
+                .padding(.bottom, Theme.Metrics.contentPadding)
             }
         } else {
             MissingDetailView(title: "アーティストが見つかりません")
@@ -99,8 +111,51 @@ struct ArtistDetailView: View {
     private func sectionTitle(_ title: String) -> some View {
         Text(title)
             .font(.system(size: 18, weight: .bold))
-            .padding(.horizontal, Theme.Metrics.contentPadding)
+            .padding(.bottom, 12)
             .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A song row for scrolling pages: double-click (or the accessibility action) plays from it.
+private struct SongListRow: View {
+    let number: Int
+    let song: Song
+    let isCurrent: Bool
+    let play: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text("\(number)")
+                .font(.system(size: 12).monospacedDigit())
+                .foregroundStyle(Theme.textMuted)
+                .frame(width: 28, alignment: .trailing)
+            ArtworkView(artworkId: song.artworkId, pointSize: 36).frame(width: 36, height: 36)
+            Text(song.title ?? "不明なタイトル")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(isCurrent ? Theme.highlightPink : Theme.textPrimary)
+                .lineLimit(1).truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(song.album ?? "")
+                .font(.system(size: 13))
+                .foregroundStyle(Theme.textSecondary)
+                .lineLimit(1).truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(TimeFormat.string(song.duration ?? 0))
+                .font(.system(size: 12).monospacedDigit())
+                .foregroundStyle(Theme.textMuted)
+                .frame(width: 48, alignment: .trailing)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(RoundedRectangle(cornerRadius: 6).fill(isCurrent ? Theme.currentRowBackground : (isHovered ? Theme.bgMedium : .clear)))
+        .contentShape(Rectangle())
+        .onHover { isHovered = $0 }
+        .onTapGesture(count: 2, perform: play)
+        .contextMenu { Button("再生", action: play) }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(named: "再生", play)
     }
 }
 

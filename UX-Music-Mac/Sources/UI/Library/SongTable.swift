@@ -34,7 +34,7 @@ struct SongTable: View {
                 .font(.system(size: 12).monospacedDigit())
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .width(min: 28, ideal: 36, max: 56)
+            .width(min: 28, ideal: 32, max: 56)
 
             TableColumn("") { row in
                 ArtworkView(artworkId: row.song.artworkId, pointSize: 36)
@@ -50,17 +50,17 @@ struct SongTable: View {
                     .truncationMode(.tail)
                     .help(row.song.title ?? "")
             }
-            .width(min: 120, ideal: 220)
+            .width(min: 80, ideal: 100)
 
             TableColumn("アーティスト") { row in
                 Text(row.song.artist ?? "").foregroundStyle(Theme.textSecondary).lineLimit(1).truncationMode(.tail)
             }
-            .width(min: 80, ideal: 130)
+            .width(min: 60, ideal: 70)
 
             TableColumn("アルバム") { row in
                 Text(row.song.album ?? "").foregroundStyle(Theme.textSecondary).lineLimit(1).truncationMode(.tail)
             }
-            .width(min: 80, ideal: 150)
+            .width(min: 60, ideal: 70)
 
             TableColumn("長さ") { row in
                 Text(TimeFormat.string(row.song.duration ?? 0))
@@ -68,7 +68,7 @@ struct SongTable: View {
                     .foregroundStyle(Theme.textMuted)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .width(min: 44, ideal: 56, max: 72)
+            .width(min: 44, ideal: 50, max: 72)
         }
         .tableStyle(.inset(alternatesRowBackgrounds: false))
         .scrollContentBackground(.hidden)

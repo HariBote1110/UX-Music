@@ -8,7 +8,7 @@ struct SongsView: View {
         let query = model.searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         let songs = LibrarySearch.filter(all, query: query)
         VStack(spacing: 0) {
-            ViewHeader(title: "曲", subtitle: model.library.phase == .loaded ? "\(songs.count)曲" : nil)
+            ViewHeader(title: "曲", subtitle: model.library.phase == .loaded && !all.isEmpty ? "\(songs.count)曲" : nil)
             if model.library.phase != .loaded {
                 LibraryStatusView(phase: model.library.phase)
             } else if all.isEmpty {
