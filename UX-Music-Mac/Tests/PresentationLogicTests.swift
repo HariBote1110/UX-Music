@@ -219,3 +219,12 @@ struct SidebarSectionTests {
         #expect(Set(SidebarSection.allCases.map(\.shortcut)).count == SidebarSection.allCases.count)
     }
 }
+
+struct ToolbarLayoutTests {
+    @Test func nowPlayingDisplayShrinksWithTheWindowBeforeAnythingElse() {
+        #expect(ToolbarLayout.nowPlayingWidth(windowWidth: 1024) == 360)
+        #expect(ToolbarLayout.nowPlayingWidth(windowWidth: 1280) == 460)
+        #expect(ToolbarLayout.nowPlayingWidth(windowWidth: 2400) == 520)
+        #expect(ToolbarLayout.nowPlayingWidth(windowWidth: 400) == 200)
+    }
+}
