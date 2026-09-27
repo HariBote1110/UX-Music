@@ -1,5 +1,7 @@
 # Progress Index
 
+- [native-bridge-call-classes-and-dto.md](native-bridge-call-classes-and-dto.md) — ネイティブ Mac UI: バインディング 134 メソッドの sync/async 区分、DTO は LAN v1 の形に寄せる方針、renderer にだけある判断ロジックの Go 移行候補。hot path は p.mu を取るので lock-free 化が必要
+- [native-bridge-boundary.md](native-bridge-boundary.md) — ネイティブ macOS 境界層の C ABI、API 除外、共有データ保存先、Wails runtime の制約
 - [mobile-lyrics-snap.md](mobile-lyrics-snap.md) — Mobile 同期歌詞（iPhone／iPad Sidecar）: 途中表示と3行以上のジャンプは遷移なしでスナップ、2行以内の行送りだけカスケード（LyricsStageKit の `SidecarLyricsActiveLineState`）、行高の測り直しもアニメーションしない
 - [desktop-lyrics-snap-and-tap-seek.md](desktop-lyrics-snap-and-tap-seek.md) — Desktop 同期歌詞: 途中で開く／大きくシークすると全行が一斉に流れる問題を修正（3行以上のジャンプと表示開始は遷移なしスナップ、判定は lyrics-motion.ts で共有）、LRC 行クリックでその時刻へシーク
 - [mtp-hotplug-monitor.md](mtp-hotplug-monitor.md) — MTP端末検知をlibusbホットプラグ通知に置換（macOS/Linux）。到着は500msで束ねて最大3回試行、抜去時は1回だけ確認、Windowsは従来ポーリングのまま保留
