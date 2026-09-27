@@ -1,0 +1,176 @@
+{
+  "albums": [
+    {
+      "key": "Ordered",
+      "title": "Ordered",
+      "artist": "Lead",
+      "artworkFull": "art/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp",
+      "songIds": [
+        "order-zero",
+        "order-a",
+        "order-b",
+        "order-none"
+      ]
+    },
+    {
+      "key": "Multi Tag",
+      "title": "Multi Tag",
+      "artist": "Various Artists",
+      "artworkFull": "art/custom_cover-1.jpg",
+      "songIds": [
+        "multi-a",
+        "multi-b"
+      ]
+    },
+    {
+      "key": "Mix",
+      "title": "Mix",
+      "artist": "Various Artists",
+      "artworkFull": "art/unsupported.gif",
+      "songIds": [
+        "mix-d",
+        "mix-b",
+        "mix-c",
+        "mix-a"
+      ]
+    },
+    {
+      "key": "Space",
+      "title": "Space",
+      "artist": "Actual",
+      "artworkFull": "art/custom_space.png",
+      "songIds": [
+        "space-artist"
+      ]
+    },
+    {
+      "key": "Unknown Album",
+      "title": "Unknown Album",
+      "artist": "Unknown Artist",
+      "artworkFull": "",
+      "songIds": [
+        "unknown-space",
+        "unknown-empty",
+        "unknown-missing"
+      ]
+    },
+    {
+      "key": "Path Album",
+      "title": "Path Album",
+      "artist": "Path Artist",
+      "artworkFull": "art/custom_path.jpeg",
+      "songIds": [
+        "/music/fallback.flac"
+      ]
+    },
+    {
+      "key": "Other Album",
+      "title": "Other Album",
+      "artist": "Alpha",
+      "artworkFull": "",
+      "songIds": [
+        "cross"
+      ]
+    }
+  ],
+  "artists": [
+    {
+      "name": "  Lead  ",
+      "artworkFull": "art/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp",
+      "songIds": [
+        "order-b"
+      ],
+      "albumKeys": [
+        "Ordered"
+      ]
+    },
+    {
+      "name": "Lead",
+      "artworkFull": "art/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp",
+      "songIds": [
+        "order-a",
+        "order-none",
+        "order-zero"
+      ],
+      "albumKeys": [
+        "Ordered"
+      ]
+    },
+    {
+      "name": "First",
+      "artworkFull": "art/custom_cover-1.jpg",
+      "songIds": [
+        "multi-a"
+      ],
+      "albumKeys": [
+        "Multi Tag"
+      ]
+    },
+    {
+      "name": "Second",
+      "artworkFull": "art/custom_cover-1.jpg",
+      "songIds": [
+        "multi-b"
+      ],
+      "albumKeys": [
+        "Multi Tag"
+      ]
+    },
+    {
+      "name": "Alpha",
+      "artworkFull": "art/unsupported.gif",
+      "songIds": [
+        "mix-a",
+        "mix-c",
+        "mix-d",
+        "cross"
+      ],
+      "albumKeys": [
+        "Mix",
+        "Other Album"
+      ]
+    },
+    {
+      "name": "Beta",
+      "artworkFull": "art/unsupported.gif",
+      "songIds": [
+        "mix-b"
+      ],
+      "albumKeys": [
+        "Mix"
+      ]
+    },
+    {
+      "name": "   ",
+      "artworkFull": "art/custom_space.png",
+      "songIds": [
+        "space-artist"
+      ],
+      "albumKeys": [
+        "Space"
+      ]
+    },
+    {
+      "name": "Unknown Artist",
+      "artworkFull": "",
+      "songIds": [
+        "unknown-space",
+        "unknown-empty",
+        "unknown-missing"
+      ],
+      "albumKeys": [
+        "Unknown Album"
+      ]
+    },
+    {
+      "name": "Path Artist",
+      "artworkFull": "art/custom_path.jpeg",
+      "songIds": [
+        "/music/fallback.flac"
+      ],
+      "albumKeys": [
+        "Path Album"
+      ]
+    }
+  ]
+}

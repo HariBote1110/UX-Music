@@ -1,0 +1,19 @@
+[
+  {"id":"order-b","title":"Order B","album":"  Ordered  ","artist":"  One  ","albumartist":"  Lead  ","customOrder":2,"discNumber":2,"trackNumber":1,"artwork":{"full":"art/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp"}},
+  {"id":"order-a","title":"Order A","album":"Ordered","artist":"Two","albumartist":"Lead","customOrder":"1","discNumber":1,"trackNumber":2},
+  {"id":"order-none","title":"Order None","album":"Ordered","artist":"Three","albumartist":"Lead","discNumber":1,"trackNumber":1},
+  {"id":"order-zero","title":"Order Zero","album":"Ordered","artist":"Four","albumartist":"Lead","customOrder":0},
+  {"id":"multi-a","title":"Multi A","album":"Multi Tag","artist":"A","albumartist":"First","artwork":{"full":"art/custom_cover-1.jpg"}},
+  {"id":"multi-b","title":"Multi B","album":"Multi Tag","artist":"B","albumartist":"Second"},
+  {"id":"mix-a","title":"Mix A","album":"Mix","artist":"Alpha","discNumber":2,"trackNumber":1,"artwork":{"full":"art/unsupported.gif"}},
+  {"id":"mix-b","title":"Mix B","album":"Mix","artist":"Beta","discNumber":"1","trackNumber":"2"},
+  {"id":"mix-c","title":"Mix C","album":"Mix","artist":"Alpha","discNumber":1,"trackNumber":2},
+  {"id":"mix-d","title":"Mix D","album":"Mix","artist":"Alpha","discNumber":1,"trackNumber":1},
+  {"id":"space-artist","title":"Space Artist","album":"Space","albumartist":"   ","artist":"Actual","artwork":{"full":"art/custom_space.png"}},
+  {"id":"unknown-space","title":"Unknown Space","album":"   ","artist":"","artwork":{"full":"art/custom_should_skip.png"}},
+  {"id":"unknown-empty","title":"Unknown Empty","album":"","artist":""},
+  {"id":"unknown-missing","title":"Unknown Missing"},
+  {"path":"/music/fallback.flac","title":"Fallback","album":"Path Album","artist":"Path Artist","artwork":{"full":"art/custom_path.jpeg"}},
+  {"id":"cross","title":"Cross","album":"Other Album","artist":"Alpha"},
+  {"id":"youtube","title":"YouTube","album":"Ignored","artist":"Ignored","sourceURL":"https://youtu.be/test","artwork":{"full":"art/custom_youtube.jpg"}}
+]
