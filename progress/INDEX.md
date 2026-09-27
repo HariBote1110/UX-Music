@@ -1,5 +1,6 @@
 # Progress Index
 
+- [song-lyrics-resolution.md](song-lyrics-resolution.md) — 曲の歌詞ファイル解決を stem 優先で共通化し、LAN API と曲 ID バインドを統一
 - [library-collections-in-go.md](library-collections-in-go.md) — ライブラリのアルバム・アーティスト集約と曲順を Go 読み取り API へ移植し、TypeScript 実行で生成した golden と照合
 
 - [native-bridge-call-classes-and-dto.md](native-bridge-call-classes-and-dto.md) — ネイティブ Mac UI: バインディング 134 メソッドの sync/async 区分、DTO は LAN v1 の形に寄せる方針、renderer にだけある判断ロジックの Go 移行候補。hot path は p.mu を取るので lock-free 化が必要
