@@ -1,5 +1,6 @@
 # Progress Index
 
+- [native-mac-app-foundation.md](native-mac-app-foundation.md) — SwiftUI Mac アプリの基盤、Go UI API、型付きブリッジと fixture 生成
 - [queue-shuffle-loop-persistence.md](queue-shuffle-loop-persistence.md) — Go キューでシャッフル・ループを保存／復元し、コレクションの既定値を新規キューへ一時適用
 - [song-lyrics-resolution.md](song-lyrics-resolution.md) — 曲の歌詞ファイル解決を stem 優先で共通化し、LAN API と曲 ID バインドを統一
 - [library-collections-in-go.md](library-collections-in-go.md) — ライブラリのアルバム・アーティスト集約と曲順を Go 読み取り API へ移植し、TypeScript 実行で生成した golden と照合
