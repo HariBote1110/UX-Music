@@ -1,0 +1,249 @@
+import SwiftUI
+
+/// The song list shared by 曲 and the album / playlist pages, built like the web UI's
+/// `#music-list` (views.css, element-factory.ts, list-renderer.ts): a header row, then 56px rows
+/// with no separators, in a lazily built stack. A click plays from that row (the visible order is
+/// the queue); ⌘-click selects. Right-click on the header chooses the visible columns.
+struct SongList: View {
+    let songs: [Song]
+    /// `QueuePlaySongIDs` context: "" / "album" / "playlist".
+    var kind = ""
+    var key = ""
+
+    @Environment(AppModel.self) private var model
+    @AppStorage("songColumnsHidden") private var hiddenColumns = ""
+
+    private var visibleColumns: [SongColumn] {
+        let hidden = Set(hiddenColumns.split(separator: ",").map(String.init))
+        return SongColumn.allCases.filter { $0.isLocked || !hidden.contains($0.rawValue) }
+    }
+
+    var body: some View {
+        let index = model.library.index
+        let albumKeys = songs.map { index.albumKey(forSongID: $0.id) }
+        let positions = AlbumRun.positions(forAlbumKeys: albumKeys)
+        let ids = songs.map(\.id)
+        let currentID = model.player.currentItem?.id
+        let counts = model.library.playCounts
+        GeometryReader { proxy in
+            let placed = SongColumnLayout.resolve(availableWidth: proxy.size.width, visible: visibleColumns)
+            VStack(spacing: 0) {
+                SongListHeader(placed: placed, hiddenColumns: $hiddenColumns)
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        ForEach(Array(songs.enumerated()), id: \.element.id) { offset, song in
+                            SongRow(song: song, number: offset + 1, placed: placed, position: positions[offset],
+                                    isPlaying: song.id == currentID, playCount: PlayCounts.value(forPath: song.path, in: counts),
+                                    isSelected: model.selectedSongIDs.contains(song.id)) {
+                                activate(song, at: offset, ids: ids)
+                            }
+                        }
+                    }
+                    .padding(.bottom, Theme.Metrics.footerHeight)
+                }
+            }
+        }
+        .accessibilityLabel("曲の一覧")
+    }
+
+    /// Single click plays; ⌘-click (or ctrl-click) toggles the selection (`handleSongItemClick`).
+    private func activate(_ song: Song, at offset: Int, ids: [String]) {
+        let flags = NSEvent.modifierFlags
+        if flags.contains(.command) || flags.contains(.control) {
+            if model.selectedSongIDs.contains(song.id) { model.selectedSongIDs.remove(song.id) } else { model.selectedSongIDs.insert(song.id) }
+        } else {
+            model.player.play(songIDs: ids, startIndex: offset, kind: kind, key: key)
+        }
+    }
+}
+
+/// `#music-list-header`: 40px, muted labels, a faint divider at each column edge.
+private struct SongListHeader: View {
+    let placed: [SongColumnLayout.Placed]
+    @Binding var hiddenColumns: String
+
+    var body: some View {
+        HStack(spacing: SongColumnLayout.gap) {
+            ForEach(placed, id: \.column) { item in
+                Text(item.column.label)
+                    .font(.system(size: item.column == .hires ? 14.4 : 16))
+                    .foregroundStyle(item.column == .hires ? Theme.hiResGold : Theme.textMuted)
+                    .lineLimit(1)
+                    .frame(width: item.width, height: 40, alignment: centred(item.column) ? .center : .leading)
+                    .clipped()
+                    .overlay(alignment: .trailing) {
+                        if item.column != placed.last?.column {
+                            Theme.bgLight.frame(width: 1).padding(.vertical, 6).offset(x: SongColumnLayout.gap / 2)
+                        }
+                    }
+            }
+        }
+        .padding(.horizontal, SongColumnLayout.horizontalPadding)
+        .frame(height: 40)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.bgDark)
+        .overlay(alignment: .bottom) { Theme.bgLight.frame(height: 1) }
+        .contextMenu {
+            ForEach(SongColumn.allCases.filter { !$0.isLocked }) { column in
+                Toggle(column.label, isOn: Binding(
+                    get: { !hiddenSet.contains(column.rawValue) },
+                    set: { isOn in
+                        var set = hiddenSet
+                        if isOn { set.remove(column.rawValue) } else { set.insert(column.rawValue) }
+                        hiddenColumns = SongColumn.allCases.map(\.rawValue).filter(set.contains).joined(separator: ",")
+                    }))
+            }
+        }
+    }
+
+    private var hiddenSet: Set<String> { Set(hiddenColumns.split(separator: ",").map(String.init)) }
+    private func centred(_ column: SongColumn) -> Bool { column == .index || column == .hires }
+}
+
+/// One `.song-item`.
+private struct SongRow: View {
+    let song: Song
+    let number: Int
+    let placed: [SongColumnLayout.Placed]
+    let position: AlbumRun.Position
+    let isPlaying: Bool
+    let playCount: Int
+    let isSelected: Bool
+    let activate: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        HStack(spacing: SongColumnLayout.gap) {
+            ForEach(placed, id: \.column) { item in
+                cell(item.column).frame(width: item.width, height: Theme.Metrics.songRowHeight, alignment: alignment(item.column))
+            }
+        }
+        .padding(.horizontal, SongColumnLayout.horizontalPadding)
+        .frame(height: Theme.Metrics.songRowHeight)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 4).fill(background))
+        .overlay(alignment: .leading) {
+            if isSelected { Theme.selectedRowEdge.frame(width: 2) }
+        }
+        .contentShape(Rectangle())
+        .onHover { isHovered = $0 }
+        .onTapGesture(perform: activate)
+        .contextMenu { Button("再生", action: activate) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([song.title, song.artist, song.album].compactMap { $0 }.joined(separator: "、"))
+        .accessibilityValue(isPlaying ? "再生中" : "")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(named: "再生", activate)
+    }
+
+    private var background: Color {
+        if isSelected { return isHovered ? Theme.selectedRowHoverBackground : Theme.selectedRowBackground }
+        if isPlaying { return Theme.currentRowBackground }
+        return isHovered ? Theme.bgLight : .clear
+    }
+
+    private func alignment(_ column: SongColumn) -> Alignment {
+        column == .index || column == .hires || column == .artwork ? .center : .leading
+    }
+
+    @ViewBuilder
+    private func cell(_ column: SongColumn) -> some View {
+        switch column {
+        case .index:
+            ZStack {
+                Text("\(number)").font(.system(size: 16)).foregroundStyle(Theme.textMuted).opacity(isPlaying ? 0 : 1)
+                if isPlaying { PlayingIndicator() }
+            }
+        case .artwork:
+            AlbumRunArtwork(song: song, position: position)
+        case .title:
+            text(song.title ?? "不明なタイトル")
+        case .artist:
+            text(song.artist ?? "")
+        case .album:
+            text(song.album ?? "")
+        case .hires:
+            if HiResRule.isHiRes(song) { HiResBadge() }
+        case .duration:
+            Text(TimeFormat.string(song.duration ?? 0))
+                .font(.system(size: 16)).foregroundStyle(Theme.textPrimary).fontWeight(isPlaying ? .bold : .regular)
+                .padding(.leading, 10)
+        case .playCount:
+            Text("\(playCount)")
+                .font(.system(size: 16)).foregroundStyle(Theme.textPrimary).fontWeight(isPlaying ? .bold : .regular)
+                .padding(.leading, 10)
+        }
+    }
+
+    private func text(_ value: String) -> some View {
+        Text(value)
+            .font(.system(size: 16, weight: isPlaying ? .bold : .regular))
+            .foregroundStyle(Theme.textPrimary)
+            .lineLimit(1)
+            .truncationMode(.tail)
+    }
+}
+
+/// `.song-artwork-col`: the 40px thumbnail on the first row of an album run; on the following rows
+/// a vertical bracket line (`--text-muted`), ending in a short tick on the last one.
+private struct AlbumRunArtwork: View {
+    let song: Song
+    let position: AlbumRun.Position
+
+    var body: some View {
+        ZStack {
+            if position.showsArtwork {
+                ArtworkView(artworkId: song.artworkId, pointSize: 40, shape: .rounded(4))
+                    .frame(width: 40, height: 40)
+            } else {
+                GeometryReader { proxy in
+                    let x = proxy.size.width / 2
+                    let height = proxy.size.height
+                    Path { path in
+                        path.move(to: CGPoint(x: x, y: 0))
+                        path.addLine(to: CGPoint(x: x, y: position == .last ? height / 2 : height))
+                        if position == .last {
+                            path.move(to: CGPoint(x: x, y: height / 2))
+                            path.addLine(to: CGPoint(x: proxy.size.width, y: height / 2))
+                        }
+                    }
+                    .stroke(Theme.textMuted, lineWidth: 1)
+                }
+            }
+        }
+    }
+}
+
+/// `.hires-icon`: a 24x14 gold outlined "HR".
+private struct HiResBadge: View {
+    var body: some View {
+        Text("HR")
+            .font(.system(size: 9, weight: .bold))
+            .foregroundStyle(Theme.hiResGold)
+            .frame(width: 24, height: 14)
+            .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(Theme.hiResGold.opacity(0.8), lineWidth: 1))
+    }
+}
+
+/// `.playing-indicator`: six small bars with the pink → blue gradient, moving with playback.
+/// Redrawn at the playback tick (4 Hz) and only for the current row.
+private struct PlayingIndicator: View {
+    @Environment(AppModel.self) private var model
+    @State private var anchor = Date()
+
+    var body: some View {
+        TimelineView(PlaybackTickSchedule(anchor: anchor, isActive: model.player.isPlaying)) { context in
+            let phase = model.player.isPlaying ? context.date.timeIntervalSinceReferenceDate * 4 : 0
+            HStack(spacing: 2) {
+                ForEach(0..<6, id: \.self) { bar in
+                    let height = model.player.isPlaying ? 4 + 12 * abs(sin(phase + Double(bar) * 1.3)) : 4
+                    RoundedRectangle(cornerRadius: 1.25)
+                        .fill(LinearGradient(colors: [Theme.highlightPink, Theme.highlightBlue], startPoint: .bottomLeading, endPoint: .topTrailing))
+                        .frame(width: 2.5, height: height)
+                }
+            }
+            .frame(height: 20)
+        }
+        .accessibilityLabel("再生中")
+    }
+}

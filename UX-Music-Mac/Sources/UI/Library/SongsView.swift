@@ -4,21 +4,23 @@ struct SongsView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let all = model.library.index.songs
+        let index = model.library.index
+        let all = index.songs
         let query = model.searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let songs = LibrarySearch.filter(all, query: query)
+        let ordered = TrackListOrdering.ordered(all) { index.albumKey(forSongID: $0.id) }
+        let songs = LibrarySearch.filter(ordered, query: query)
         VStack(spacing: 0) {
-            ViewHeader(title: "曲", subtitle: model.library.phase == .loaded && !all.isEmpty ? "\(songs.count)曲" : nil)
+            ViewHeader(title: "曲")
             if model.library.phase != .loaded {
                 LibraryStatusView(phase: model.library.phase)
             } else if all.isEmpty {
-                EmptyStateView(systemImage: "music.note.list", title: "曲がありません",
+                EmptyStateView(title: "曲がありません",
                                message: "「+ ライブラリを管理」から音楽フォルダを選ぶと、ここに曲が並びます。")
             } else if songs.isEmpty {
-                EmptyStateView(systemImage: "magnifyingglass", title: "「\(query)」に一致する曲はありません")
+                EmptyStateView(title: "「\(query)」に一致する曲はありません")
             } else {
-                SongTable(songs: songs)
-                    .padding(.horizontal, 8)
+                SongList(songs: songs)
+                    .padding(.horizontal, Theme.Metrics.contentPadding)
             }
         }
     }
