@@ -157,9 +157,11 @@ struct LibraryIndexTests {
         #expect(index.albums(for: artist).map(\.key) == ["k2", "k1"])
     }
 
-    @Test func playlistArtworkIsTheFirstResolvableSongWithArtwork() {
-        #expect(index.artworkId(for: index.playlists[0]) == "art2")
-        #expect(index.artworkId(for: PlaylistSummary(name: "Empty", songIds: [], pathsNotInLibrary: nil)) == nil)
+    @Test func songsKnowTheAlbumGoGroupedThemInto() {
+        #expect(index.albumKey(forSongID: "1") == "k1")
+        #expect(index.albumKey(forSongID: "3") == "k2")
+        #expect(index.albumKey(forSongID: "unknown") == "")
+        #expect(index.song(forID: "2")?.title == "Beta")
     }
 
     @Test func searchMatchesTitleArtistAndAlbumIgnoringCaseAndWidth() {

@@ -57,14 +57,6 @@ struct LibraryIndex {
     func artist(named name: String) -> LibraryArtist? { artistsByName[name] }
     func playlist(named name: String) -> PlaylistSummary? { playlists.first { $0.name == name } }
     func albums(for artist: LibraryArtist) -> [LibraryAlbum] { artist.albumKeys.compactMap { albumsByKey[$0] } }
-
-    /// The first song of the playlist that exists in the library and has artwork.
-    func artworkId(for playlist: PlaylistSummary) -> String? {
-        for id in playlist.songIds {
-            if let artwork = songsByID[id]?.artworkId, !artwork.isEmpty { return artwork }
-        }
-        return nil
-    }
 }
 
 enum LibrarySearch {
