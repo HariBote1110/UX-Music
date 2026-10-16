@@ -54,11 +54,12 @@ struct VolumeLevelTests {
         #expect(VolumeLevel.initial(from: [:]) == nil)
     }
 
-    @Test func picksASpeakerSymbol() {
-        #expect(VolumeLevel.symbolName(for: 0) == "speaker.slash.fill")
-        #expect(VolumeLevel.symbolName(for: 0.2) == "speaker.wave.1.fill")
-        #expect(VolumeLevel.symbolName(for: 0.5) == "speaker.wave.2.fill")
-        #expect(VolumeLevel.symbolName(for: 0.9) == "speaker.wave.3.fill")
+    @Test func picksTheWebVolumeGlyph() {
+        #expect(VolumeLevel.glyph(for: 0) == .mute)
+        #expect(VolumeLevel.glyph(for: 0.2) == .small)
+        #expect(VolumeLevel.glyph(for: 0.49) == .small)
+        #expect(VolumeLevel.glyph(for: 0.5) == .big)
+        #expect(VolumeLevel.glyph(for: 1) == .big)
     }
 }
 
@@ -181,8 +182,12 @@ struct CollectionSummaryTests {
     }
 
     @Test func countsSongsAndTotalLength() {
-        #expect(CollectionSummary.text(for: [song("a", duration: 60), song("b", duration: 65.5), song("c", duration: nil)]) == "3曲 · 2:05")
-        #expect(CollectionSummary.text(for: []) == "0曲 · 0:00")
+        #expect(CollectionSummary.text(for: [song("a", duration: 60), song("b", duration: 65.5), song("c", duration: nil)]) == "3 曲, 2:05")
+        #expect(CollectionSummary.text(for: []) == "0 曲, 0:00")
+    }
+
+    @Test func longCollectionsCountMinutesPastAnHourLikeTheWebUI() {
+        #expect(CollectionSummary.text(for: [song("a", duration: 3932)]) == "1 曲, 65:32")
     }
 }
 
@@ -214,17 +219,7 @@ struct NowPlayingDisplayTests {
 }
 
 struct SidebarSectionTests {
-    @Test func everySectionHasASymbolAndAUniqueShortcut() {
-        #expect(SidebarSection.allCases.map(\.systemImage) == ["music.note", "square.stack", "sparkles", "music.note.list", "music.mic"])
+    @Test func everySectionHasAUniqueShortcut() {
         #expect(Set(SidebarSection.allCases.map(\.shortcut)).count == SidebarSection.allCases.count)
-    }
-}
-
-struct ToolbarLayoutTests {
-    @Test func nowPlayingDisplayShrinksWithTheWindowBeforeAnythingElse() {
-        #expect(ToolbarLayout.nowPlayingWidth(windowWidth: 1024) == 360)
-        #expect(ToolbarLayout.nowPlayingWidth(windowWidth: 1280) == 460)
-        #expect(ToolbarLayout.nowPlayingWidth(windowWidth: 2400) == 520)
-        #expect(ToolbarLayout.nowPlayingWidth(windowWidth: 400) == 200)
     }
 }
