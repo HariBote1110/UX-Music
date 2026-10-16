@@ -35,7 +35,9 @@ struct SongList: View {
                             SongRow(song: song, number: offset + 1, placed: placed, position: positions[offset],
                                     isPlaying: song.id == currentID, playCount: PlayCounts.value(forPath: song.path, in: counts),
                                     isSelected: model.selectedSongIDs.contains(song.id)) {
-                                activate(song, at: offset, ids: ids)
+                                play(at: offset, ids: ids)
+                            } toggleSelection: {
+                                toggleSelection(song)
                             }
                         }
                     }
@@ -46,14 +48,14 @@ struct SongList: View {
         .accessibilityLabel("曲の一覧")
     }
 
-    /// Single click plays; ⌘-click (or ctrl-click) toggles the selection (`handleSongItemClick`).
-    private func activate(_ song: Song, at offset: Int, ids: [String]) {
-        let flags = NSEvent.modifierFlags
-        if flags.contains(.command) || flags.contains(.control) {
-            if model.selectedSongIDs.contains(song.id) { model.selectedSongIDs.remove(song.id) } else { model.selectedSongIDs.insert(song.id) }
-        } else {
-            model.player.play(songIDs: ids, startIndex: offset, kind: kind, key: key)
-        }
+    /// A plain click plays from the row (`handleSongItemClick`); ⌘-click toggles the selection (see
+    /// `SongRow`). Ctrl-click is the secondary click on macOS and only opens the context menu.
+    private func play(at offset: Int, ids: [String]) {
+        model.player.play(songIDs: ids, startIndex: offset, kind: kind, key: key)
+    }
+
+    private func toggleSelection(_ song: Song) {
+        if model.selectedSongIDs.contains(song.id) { model.selectedSongIDs.remove(song.id) } else { model.selectedSongIDs.insert(song.id) }
     }
 }
 
@@ -110,6 +112,7 @@ private struct SongRow: View {
     let playCount: Int
     let isSelected: Bool
     let activate: () -> Void
+    let toggleSelection: () -> Void
     @State private var isHovered = false
 
     var body: some View {
@@ -127,6 +130,10 @@ private struct SongRow: View {
         }
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
+        // The SwiftUI tap gestures read the modifiers of the click itself. ⌘ toggles the selection;
+        // ctrl-click is swallowed so it can never play (it opens the context menu instead).
+        .highPriorityGesture(TapGesture().modifiers(.command).onEnded(toggleSelection))
+        .highPriorityGesture(TapGesture().modifiers(.control).onEnded {})
         .onTapGesture(perform: activate)
         .contextMenu { Button("再生", action: activate) }
         .accessibilityElement(children: .ignore)
