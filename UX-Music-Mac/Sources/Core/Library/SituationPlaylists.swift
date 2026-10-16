@@ -11,5 +11,27 @@ struct SituationPlaylist: Equatable, Sendable, Identifiable {
 
 enum SituationPlaylists {
     /// Go answers with an object keyed by bucket (`recently_added`, `most_played`, …).
-    static func parse(_ data: Data) -> [SituationPlaylist] { [] }
+    ///
+    /// The cards come out in key order: Go's JSON encoder sorts a map's keys, and the web UI lists the
+    /// object in that order.
+    static func parse(_ data: Data) -> [SituationPlaylist] {
+        guard let entries = try? JSONDecoder().decode([String: Entry].self, from: data) else { return [] }
+        return entries.keys.sorted().compactMap { key in
+            entries[key].map { entry in
+                SituationPlaylist(key: key,
+                                  title: entry.title ?? entry.name ?? "",
+                                  description: entry.description.flatMap { $0.isEmpty ? nil : $0 },
+                                  songIDs: (entry.songs ?? []).compactMap(\.id))
+            }
+        }
+    }
+
+    /// One bucket as Go writes it. The web UI accepts both `{name, songs}` and `{title, songs}`.
+    private struct Entry: Decodable {
+        let title: String?
+        let name: String?
+        let description: String?
+        let songs: [SongRef]?
+    }
+    private struct SongRef: Decodable { let id: String? }
 }
