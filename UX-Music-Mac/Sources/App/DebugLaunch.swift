@@ -8,6 +8,7 @@ import Foundation
 /// `--debug-seek <seconds>` `--debug-search <text>` `--debug-density compact|standard|large`
 /// `--debug-settings-section general|playback|library|appearance|youtube|advanced` (with `--debug-screen settings`) `--debug-settings-query <text>`
 /// `--debug-window-size <width>x<height>` `--debug-library-popup` (opens the 「+ ライブラリを管理」 popup) `--debug-dump-menus` (menu items to stderr)
+/// `--debug-pane-collapsed` folds the right pane.
 /// `--debug-scan <folder>` scans a folder into the library (only when `UXM_USER_DATA_PATH` is a `fixture-data` directory)
 /// `--debug-drop-overlay` shows the drag-and-drop feedback without a drag
 /// `--debug-input-script <file>` runs `DebugInputScript` (synthetic events to this app only, state logged to stderr)
@@ -43,6 +44,7 @@ enum DebugLaunch {
                 FileHandle.standardError.write(Data("[debug] --debug-scan refused: UXM_USER_DATA_PATH is not a fixture-data directory\n".utf8))
             }
         }
+        if arguments.contains("--debug-pane-collapsed") { model.isRightPaneCollapsed = true }
         if arguments.contains("--debug-library-popup") { model.isLibraryPopupOpen = true }
         if let density = value("--debug-density") { model.settings.save("gridDensity", .string(density)) }
         if let search = value("--debug-search") { model.searchText = search }

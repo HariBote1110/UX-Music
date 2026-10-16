@@ -54,31 +54,20 @@ private struct PlayButtonSurface: ViewModifier {
     }
 }
 
-/// `.footer-artwork-container` and the title beside it, shown while something is loaded.
+/// `#footer-artwork-container` (`.hidden` unless the right pane is folded, `collapseSidebar`): just the 40px
+/// rounded artwork with an 8px margin. The web UI's default theme shows no title or artist here (that is the
+/// MusicCenter theme's `#mc-footer-info`), at any window width: the right pane carries the title while open.
 private struct FooterNowPlaying: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        if let item = model.player.currentItem {
-            HStack(spacing: 8) {
-                ArtworkView(artworkId: item.artworkId, pointSize: 40, shape: .rounded(6))
-                    .frame(width: 40, height: 40)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(item.title.nonEmpty ?? "不明なタイトル")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Theme.textPrimary)
-                        .lineLimit(1).truncationMode(.tail)
-                    Text(item.artist)
-                        .font(.system(size: 12))
-                        .foregroundStyle(Theme.textSecondary)
-                        .lineLimit(1).truncationMode(.tail)
-                }
-                .frame(maxWidth: 150, alignment: .leading)
-            }
-            .padding(.trailing, 16)
-            .layoutPriority(-1)
-            .help([item.title, item.artist].filter { !$0.isEmpty }.joined(separator: " — "))
-            .accessibilityElement(children: .combine)
+        if model.isRightPaneCollapsed, let item = model.player.currentItem {
+            ArtworkView(artworkId: item.artworkId, pointSize: 40, shape: .rounded(6))
+                .frame(width: 40, height: 40)
+                .padding(.trailing, 8)
+                .layoutPriority(-1)
+                .help([item.title, item.artist].filter { !$0.isEmpty }.joined(separator: " — "))
+                .accessibilityLabel("再生中のアートワーク")
         }
     }
 }

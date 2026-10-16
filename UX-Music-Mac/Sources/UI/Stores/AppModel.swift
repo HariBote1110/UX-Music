@@ -92,6 +92,9 @@ final class AppModel {
     var settingsQuery = ""
     /// The output-device popup next to the volume slider.
     var isDevicePopupOpen = false
+    /// The right pane folded away (`collapseSidebar` in `init-listeners.ts`): dragging its edge under 150pt folds it,
+    /// clicking the edge opens it again. Not persisted, like the web UI; the width is kept for the reopening.
+    var isRightPaneCollapsed = false
     private(set) var startupError: String?
     #if DEBUG
     /// Shows the drop feedback without a drag (`--debug-drop-overlay`).

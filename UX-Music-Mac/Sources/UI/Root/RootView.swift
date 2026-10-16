@@ -29,13 +29,16 @@ struct RootView: View {
                             ContentRouter().scrollIndicatorsAboveFloatingBar()
                         }
                     }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        // `minWidth: 0` + clipping: whatever the page asks for, it never pushes the columns around it.
+                        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
+                        .clipped()
                         .background(Theme.bgDark)
                         .foregroundStyle(Theme.textPrimary)
-                    PaneResizeHandle(width: $rightPaneWidth)
+                    PaneResizeHandle(width: $rightPaneWidth, isCollapsed: Binding(get: { model.isRightPaneCollapsed }, set: { model.isRightPaneCollapsed = $0 }))
                     RightPaneView()
                         .scrollIndicatorsAboveFloatingBar()
-                        .frame(width: clampedPaneWidth)
+                        .frame(width: model.isRightPaneCollapsed ? 0 : clampedPaneWidth)
+                        .clipped()
                 }
             }
             .modifier(BottomFade())
@@ -84,6 +87,7 @@ struct RootView: View {
             }
         }
         .animation(.easeOut(duration: 0.35), value: model.fullscreen.isOpen)
+        .animation(.easeOut(duration: 0.25), value: model.isRightPaneCollapsed)
         .animation(.easeOut(duration: 0.15), value: model.isSettingsOpen)
         .animation(.easeOut(duration: 0.15), value: model.modals.input?.id)
         .animation(.easeOut(duration: 0.15), value: model.modals.albumOrder?.id)
@@ -126,8 +130,12 @@ private struct BottomFade: ViewModifier {
 /// invisibly for dragging; pink → blue on hover.
 private struct PaneResizeHandle: View {
     @Binding var width: Double
+    /// `collapseSidebar` / `expandSidebar`: under 150pt while dragging folds the pane, a press on the edge reopens it.
+    @Binding var isCollapsed: Bool
     @State private var startWidth: Double?
+    @State private var isDragFinished = false
     @State private var isHovered = false
+    private static let collapseThreshold = 150.0
 
     var body: some View {
         HStack(spacing: 0) {
@@ -148,14 +156,24 @@ private struct PaneResizeHandle: View {
                     if hovering { NSCursor.resizeLeftRight.push() } else { NSCursor.pop() }
                 }
                 .gesture(
-                    DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                    DragGesture(minimumDistance: 0, coordinateSpace: .global)
                         .onChanged { value in
-                            let base = startWidth ?? width
-                            if startWidth == nil { startWidth = width }
-                            width = min(Double(Theme.Metrics.rightPaneMaxWidth),
-                                        max(Double(Theme.Metrics.rightPaneMinWidth), base - value.translation.width))
+                            if startWidth == nil {
+                                // Press: a folded pane reopens straight away and ignores the rest of the drag.
+                                startWidth = width
+                                isDragFinished = isCollapsed
+                                if isCollapsed { isCollapsed = false; return }
+                            }
+                            guard !isDragFinished, let base = startWidth else { return }
+                            let raw = base - value.translation.width
+                            if raw < Self.collapseThreshold {
+                                isCollapsed = true
+                                isDragFinished = true
+                                return
+                            }
+                            width = min(Double(Theme.Metrics.rightPaneMaxWidth), max(Double(Theme.Metrics.rightPaneMinWidth), raw))
                         }
-                        .onEnded { _ in startWidth = nil }
+                        .onEnded { _ in startWidth = nil; isDragFinished = false }
                 )
         }
         .animation(.easeOut(duration: 0.2), value: isHovered)
@@ -170,14 +188,18 @@ private struct ContentRouter: View {
 
     var body: some View {
         let detail = detailRoute
-        ZStack {
+        ZStack(alignment: .topLeading) {
             sectionPage(model.baseSection)
+                // `minWidth: 0`: a page that asks for more than it is offered must not widen the stack (and with it
+                // the detail page above) beyond the column.
+                .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
                 .id(model.baseSection)
                 .opacity(detail == nil ? 1 : 0)
                 .allowsHitTesting(detail == nil)
                 .accessibilityHidden(detail != nil)
             if let detail {
                 detailPage(detail)
+                    .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
                     .id(detail)
                     .background(Theme.bgDark)
             }
