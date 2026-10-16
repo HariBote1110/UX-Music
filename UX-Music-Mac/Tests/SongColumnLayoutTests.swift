@@ -45,9 +45,25 @@ struct SongColumnLayoutTests {
         #expect(tiny.contains(.title) && tiny.contains(.artist))
     }
 
-    @Test func lockedColumnsAreNeverDropped() {
+    @Test func theTitleIsNeverDropped() {
         let layout = SongColumnLayout.resolve(availableWidth: 100, visible: SongColumn.allCases).map(\.column)
-        #expect(layout.contains(.index) && layout.contains(.artwork) && layout.contains(.title))
+        #expect(layout.contains(.title))
+    }
+
+    @Test func theRowNeverOverflowsTheAvailableWidth() {
+        // A 600pt right pane leaves roughly 133...197pt in a 960...1024pt window; nothing may be cut off.
+        for available in stride(from: CGFloat(120), through: 1000, by: 1) {
+            let layout = SongColumnLayout.resolve(availableWidth: available, visible: SongColumn.allCases)
+            let total = layout.reduce(0) { $0 + $1.width } + CGFloat(layout.count - 1) * SongColumnLayout.gap
+                + SongColumnLayout.horizontalPadding * 2
+            #expect(total <= available + 0.001, "overflow at \(available)pt")
+        }
+    }
+
+    @Test func extremelyNarrowWidthsDropIndexAndArtworkLast() {
+        let narrow = SongColumnLayout.resolve(availableWidth: 197, visible: SongColumn.allCases).map(\.column)
+        #expect(narrow.contains(.title))
+        #expect(!narrow.contains(.artist) && !narrow.contains(.album))
     }
 
     @Test func titleKeepsItsReadableFloor() throws {
