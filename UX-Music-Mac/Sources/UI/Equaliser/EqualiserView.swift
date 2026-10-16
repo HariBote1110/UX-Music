@@ -23,7 +23,10 @@ struct EqualiserView: View {
         let store = model.equaliser
         VStack(spacing: 12) {
             HStack(spacing: 10) {
-                EqualiserSwitch(isOn: Binding(get: { store.settings.active }, set: { store.setActive($0) }))
+                Toggle("イコライザー", isOn: Binding(get: { store.settings.active }, set: { store.setActive($0) }))
+                    .toggleStyle(.switch)
+                    .labelsHidden()
+                    .controlSize(.small)
                 PresetMenu()
                 Button { store.reset() } label: {
                     Text("リセット")
@@ -44,26 +47,6 @@ struct EqualiserView: View {
             .allowsHitTesting(store.settings.active)
         }
         .animation(.easeOut(duration: 0.3), value: store.settings.active)
-    }
-}
-
-/// `.switch`: a 34x20 pill, `--bg-light` off and the pink → blue gradient on, with a 14px white knob.
-struct EqualiserSwitch: View {
-    @Binding var isOn: Bool
-
-    var body: some View {
-        Button { isOn.toggle() } label: {
-            ZStack(alignment: .leading) {
-                Capsule().fill(isOn ? AnyShapeStyle(Theme.accentGradient) : AnyShapeStyle(Theme.bgLight))
-                Circle().fill(Color.white).frame(width: 14, height: 14).offset(x: isOn ? 17 : 3)
-            }
-            .frame(width: 34, height: 20)
-            .animation(.easeInOut(duration: 0.4), value: isOn)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("イコライザー")
-        .accessibilityValue(isOn ? "オン" : "オフ")
-        .accessibilityAddTraits(.isToggle)
     }
 }
 

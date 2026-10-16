@@ -242,7 +242,7 @@ private struct RadioRow: View {
     }
 }
 
-/// A `.checkbox-group` row: title and detail on the left, the pill switch on the right.
+/// A `.checkbox-group` row: title and detail on the left, the OS-standard switch on the right.
 struct ToggleRow: View {
     let title: String
     let detail: String
@@ -251,39 +251,19 @@ struct ToggleRow: View {
     let onChange: (Bool) -> Void
 
     var body: some View {
-        Button { onChange(!isOn) } label: {
-            HStack(spacing: 16) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.textPrimary)
-                    Text(detail).font(.system(size: 12)).foregroundStyle(Theme.textSecondary).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                PillSwitch(isOn: isOn)
+        HStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.textPrimary)
+                Text(detail).font(.system(size: 12)).foregroundStyle(Theme.textSecondary).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.vertical, 10)
-            .contentShape(Rectangle())
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Toggle(title, isOn: Binding(get: { isOn }, set: onChange))
+                .toggleStyle(.switch)
+                .labelsHidden()
         }
-        .buttonStyle(.plain)
+        .padding(.vertical, 10)
         .overlay(alignment: .top) { if showsDivider { Color.white.opacity(0.06).frame(height: 1) } }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title)
-        .accessibilityValue(isOn ? "オン" : "オフ")
-        .accessibilityAddTraits(.isToggle)
-    }
-}
-
-/// The 38x22 toggle of the settings page: dark track with a grey knob, the gradient with a white knob when on.
-private struct PillSwitch: View {
-    let isOn: Bool
-
-    var body: some View {
-        ZStack(alignment: .leading) {
-            Capsule().fill(isOn ? AnyShapeStyle(LinearGradient(colors: [Theme.highlightPink, Theme.highlightBlue], startPoint: .bottomLeading, endPoint: .topTrailing)) : AnyShapeStyle(Theme.bgDarkest))
-            Capsule().strokeBorder(isOn ? Color.clear : Theme.bgLight, lineWidth: 1)
-            Circle().fill(isOn ? Color.white : Theme.textSecondary).frame(width: 18, height: 18).offset(x: isOn ? 17 : 1)
-        }
-        .frame(width: 38, height: 22)
-        .animation(.easeOut(duration: 0.15), value: isOn)
+        .accessibilityElement(children: .contain)
     }
 }
 
@@ -366,27 +346,21 @@ private struct DeviceCheckRow: View {
     @State private var isHovered = false
 
     var body: some View {
-        Button {
-            let hidden = OutputDeviceList.hiddenIDs(settingVisible: !row.isVisible, id: row.id, devices: model.devices.devices,
-                                                    currentHidden: model.settings.values.hiddenDeviceIds)
-            model.settings.save("hiddenDeviceIds", .array(hidden.map { .string($0) }))
-        } label: {
-            HStack(spacing: 15) {
-                Image(systemName: row.isVisible ? "checkmark.square.fill" : "square")
-                    .font(.system(size: 18))
-                    .foregroundStyle(row.isVisible ? Theme.accent : Theme.textSecondary)
-                Text(row.title).font(.system(size: 14)).foregroundStyle(Theme.textPrimary)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 15).padding(.vertical, 12)
-            .background(RoundedRectangle(cornerRadius: 4).fill(isHovered ? Theme.bgHover : .clear))
-            .contentShape(Rectangle())
+        HStack(spacing: 15) {
+            Text(row.title).font(.system(size: 14)).foregroundStyle(Theme.textPrimary)
+            Spacer(minLength: 0)
+            Toggle(row.title, isOn: Binding(get: { row.isVisible }, set: { visible in
+                let hidden = OutputDeviceList.hiddenIDs(settingVisible: visible, id: row.id, devices: model.devices.devices,
+                                                        currentHidden: model.settings.values.hiddenDeviceIds)
+                model.settings.save("hiddenDeviceIds", .array(hidden.map { .string($0) }))
+            }))
+            .toggleStyle(.switch)
+            .labelsHidden()
+            .controlSize(.small)
         }
-        .buttonStyle(.plain)
+        .padding(.horizontal, 15).padding(.vertical, 8)
+        .background(RoundedRectangle(cornerRadius: 4).fill(isHovered ? Theme.bgHover : .clear))
         .onHover { isHovered = $0 }
-        .accessibilityLabel(row.title)
-        .accessibilityValue(row.isVisible ? "表示" : "非表示")
-        .accessibilityAddTraits(.isToggle)
     }
 }
 
