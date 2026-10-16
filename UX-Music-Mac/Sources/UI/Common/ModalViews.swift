@@ -254,7 +254,7 @@ struct TranslationPasteHost: View {
                     .lineSpacing(13 * 0.45 - 3)
                     .scrollContentBackground(.hidden)
                     .padding(6)
-                    .frame(minHeight: 200)
+                    .frame(height: 220)
                     .background(RoundedRectangle(cornerRadius: 4).fill(Theme.bgDark))
                     .overlay(alignment: .topLeading) {
                         if text.isEmpty {

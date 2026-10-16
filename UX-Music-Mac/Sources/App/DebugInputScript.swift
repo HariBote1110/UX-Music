@@ -209,6 +209,8 @@ final class DebugInputScript {
             emit("paste-save: hint=\(reason ?? "-") toast='\(model.toasts.current?.message ?? "-")'")
         case "toast": emit("toast='\(model.toasts.current?.message ?? "-")' menu=\(LyricsMenu.items(context: model.lyrics.context, hasSong: model.player.currentItem != nil).map(\.label))")
         case "fs-open": model.fullscreen.open(tab: rest.first == "queue" ? .queue : .lyrics)
+        case "fs-dump": emit("fs-dump: isOpen=\(model.fullscreen.isOpen) windowFullScreen=\(window?.styleMask.contains(.fullScreen) ?? false) frame=\(window?.frame.size ?? .zero)")
+        case "window-normal": if let window, window.styleMask.contains(.fullScreen) { window.toggleFullScreen(nil) } // undo a restored full-screen state before a test
         case "fs-close": model.fullscreen.close()
         case "fs-inwindow": model.fullscreen.staysInWindow = true // shows the view in the normal window, no real full screen
         case "lrc-help": model.lrcEditor?.isHelpVisible = true
