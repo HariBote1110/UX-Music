@@ -13,6 +13,7 @@ struct PlaybackBar: View {
             PlaybackProgress()
             AudioInfoBadge()
             VolumeControl()
+            DeviceControl()
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 8)
@@ -244,32 +245,73 @@ struct PlaybackTickSchedule: TimelineSchedule {
     }
 }
 
-/// `#audio-info-btn`: the outlined waveform badge; gold for hi-res, details in its tooltip.
-private struct AudioInfoBadge: View {
+/// `.audio-info-container`: the outlined waveform badge (gold for hi-res) and, on hover, the tooltip with
+/// sample rate, bit depth and file format of the playing song.
+struct AudioInfoBadge: View {
     @Environment(AppModel.self) private var model
+    @State private var isHovered = false
+    #if DEBUG
+    /// `--debug-audio-info`: shows the tooltip without a pointer (screenshots only).
+    static var debugForceHover = false
+    #endif
 
     var body: some View {
+        #if DEBUG
+        let isHovered = isHovered || Self.debugForceHover
+        #endif
         let song = model.player.currentItem.flatMap { model.library.index.song(forID: $0.id) }
-        let isHiRes = song.map(HiResRule.isHiRes) ?? false
-        let tint = isHiRes ? Color(hex: 0xD4AF37) : Theme.textSecondary
+        let info = AudioInfo(song: model.player.currentItem == nil ? nil : song)
+        let tint: Color = info.isHiRes ? (isHovered ? Color(hex: 0xF0C93A) : Color(hex: 0xD4AF37)) : (isHovered ? Theme.textPrimary : Theme.textSecondary)
+        let border: Color = info.isHiRes ? (isHovered ? Color(hex: 0xF0C93A) : Color(hex: 0xC8A228)) : (isHovered ? Theme.textPrimary : Theme.textMuted)
+        let hoverFill: Color = info.isHiRes ? Color(red: 212 / 255, green: 175 / 255, blue: 55 / 255, opacity: 0.12) : Color.white.opacity(0.08)
         WaveformShape()
             .stroke(tint, lineWidth: 0.8)
             .frame(width: 40, height: 20)
             .padding(.horizontal, 4).padding(.vertical, 2)
             .frame(width: 48, height: 24)
-            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(isHiRes ? Color(hex: 0xC8A228) : Theme.textMuted, lineWidth: 1))
+            .background(RoundedRectangle(cornerRadius: 4).fill(isHovered ? hoverFill : .clear))
+            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(border, lineWidth: 1))
             .frame(width: 36)
             .padding(.trailing, 8)
-            .help(Self.details(for: song))
+            .onHover { self.isHovered = $0 }
+            .animation(.easeOut(duration: 0.2), value: isHovered)
+            .overlay(alignment: .top) {
+                AudioInfoTooltip(info: info)
+                    .opacity(isHovered ? 1 : 0)
+                    .offset(y: isHovered ? 0 : 6)
+                    .animation(.easeOut(duration: 0.16), value: isHovered)
+                    .alignmentGuide(.top) { $0[.bottom] + 10 }
+                    .allowsHitTesting(false)
+                    .fixedSize()
+            }
+            .zIndex(2)
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel("音声情報")
+            .accessibilityValue(info.rows.map { "\($0.label) \($0.value)" }.joined(separator: "、"))
     }
+}
 
-    private static func details(for song: Song?) -> String {
-        guard let song else { return "サンプリングレート: -\nビット数: -\nファイル形式: -" }
-        let rate = song.sampleRate.map { String(format: "%g kHz", Double($0) / 1000) } ?? "-"
-        let depth = song.bitDepth.map { "\($0) bit" } ?? "-"
-        let format = (song.fileType ?? "").trimmingCharacters(in: CharacterSet(charactersIn: ".")).uppercased().nonEmpty ?? "-"
-        return "サンプリングレート: \(rate)\nビット数: \(depth)\nファイル形式: \(format)"
+/// `.audio-info-tooltip`: 240px minimum, `rgba(18, 18, 20, 0.95)`, a faint white border and rows of
+/// muted label / white bold value.
+private struct AudioInfoTooltip: View {
+    let info: AudioInfo
+
+    var body: some View {
+        VStack(spacing: 4) {
+            ForEach(info.rows, id: \.label) { row in
+                HStack(spacing: 10) {
+                    Text(row.label).foregroundStyle(Theme.textMuted)
+                    Spacer(minLength: 0)
+                    Text(row.value).fontWeight(.semibold).foregroundStyle(Theme.textPrimary)
+                }
+                .font(.system(size: 12))
+            }
+        }
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .frame(minWidth: 240)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color(red: 18 / 255, green: 18 / 255, blue: 20 / 255, opacity: 0.95)))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.white.opacity(0.16), lineWidth: 1))
+        .shadow(color: .black.opacity(0.35), radius: 12, y: 8)
     }
 }
 
@@ -318,5 +360,78 @@ private struct VolumeControl: View {
                 .accessibilityValue("\(Int((player.volume * 100).rounded()))%")
         }
         .frame(width: 180)
+    }
+}
+
+/// `.device-container`: the output-device button (`#device-select-button`, 24px icon, 5px padding) and its
+/// popup above it (`.device-popup`: 250px wide, 200px high at most, the current device pink and bold).
+private struct DeviceControl: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Button { model.toggleDevicePopup() } label: {
+            WebIconView(icon: .device).padding(5)
+        }
+        .buttonStyle(IconButtonStyle())
+        .padding(.leading, 20)
+        .help("出力デバイス")
+        .accessibilityLabel("出力デバイス")
+        .overlay(alignment: .topTrailing) {
+            if model.isDevicePopupOpen {
+                DevicePopup()
+                    .fixedSize()
+                    .offset(y: -(min(184, CGFloat(model.deviceEntries.count) * 40 + 4) + 16 + 15))
+                    .transition(.opacity.combined(with: .offset(y: 10)))
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: model.isDevicePopupOpen)
+        .zIndex(3)
+    }
+}
+
+private struct DevicePopup: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                ForEach(model.deviceEntries) { entry in
+                    DevicePopupItem(entry: entry)
+                }
+            }
+        }
+        .frame(width: 234, height: min(184, CGFloat(model.deviceEntries.count) * 40 + 4))
+        .padding(8)
+        .liquidGlass(in: RoundedRectangle(cornerRadius: 12), fallback: Theme.bgLight)
+        .shadow(color: .black.opacity(0.5), radius: 6, y: 4)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("出力デバイス")
+    }
+}
+
+private struct DevicePopupItem: View {
+    let entry: OutputDeviceList.Entry
+    @Environment(AppModel.self) private var model
+    @State private var isHovered = false
+
+    var body: some View {
+        Button { model.selectOutputDevice(entry.id) } label: {
+            Text(entry.title)
+                .font(.system(size: 16, weight: entry.isActive ? .bold : .regular))
+                .foregroundStyle(entry.isActive ? Theme.highlightPink : Theme.textPrimary)
+                .lineLimit(1).truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 12).padding(.vertical, 10)
+                .background(RoundedRectangle(cornerRadius: 4).fill(entry.isActive ? Color.white.opacity(0.05) : (isHovered ? Theme.bgHover : .clear)))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .overlay(alignment: .bottom) { if entry.id == OutputDeviceList.systemDefaultID { Color(hex: 0x333344).frame(height: 1) } }
+        .contextMenu {
+            if entry.canHide { Button("このデバイスを非表示にする") { model.hideOutputDevice(entry.id) } }
+        }
+        .accessibilityAddTraits(entry.isActive ? [.isSelected] : [])
+        .accessibilityLabel(entry.title)
     }
 }
