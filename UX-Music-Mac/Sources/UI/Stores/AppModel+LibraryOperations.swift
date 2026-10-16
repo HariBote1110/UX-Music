@@ -147,13 +147,11 @@ extension AppModel {
     // MARK: - Import
 
     /// Files and folders dropped on the window go to the library scan, as in the web UI. Lyrics files
-    /// (.lrc / .txt) are not handled by the native app yet.
+    /// (.lrc / .txt) go to `handleLyricsDrop`.
     func importDropped(_ paths: [String]) {
         let split = DroppedPaths.split(paths)
-        if split.music.isEmpty {
-            if !split.lyrics.isEmpty { toasts.show("歌詞ファイルの取り込みはネイティブ版ではまだ対応していません。", duration: 4) }
-            return
-        }
+        importLyricsFiles(split.lyrics)
+        if split.music.isEmpty { return }
         Task {
             if let failure = await library.scan(split.music) { toasts.show(failure, duration: 4) }
         }

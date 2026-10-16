@@ -15,6 +15,8 @@ struct CoreEvent: Sendable {
     func scanComplete() throws -> JSONValue? { name == "scan-complete" ? try decode(JSONValue.self) : nil }
     func playlistsUpdated() throws -> JSONValue? { name == "playlists-updated" ? try decode(JSONValue.self) : nil }
     func playCounts() -> [String: Int]? { name == "play-counts-updated" ? PlayCounts.parse(data) : nil }
+    /// How many lyrics files a drop copied (`lyrics-added-notification`).
+    func lyricsAddedCount() -> Int? { name == "lyrics-added-notification" ? LyricsDropFeedback.count(from: data) : nil }
     func lanServerStatus() throws -> JSONValue? { name == "lan-server-status" ? try decode(JSONValue.self) : nil }
 }
 

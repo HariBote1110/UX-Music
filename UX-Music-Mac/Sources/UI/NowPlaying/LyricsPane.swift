@@ -23,6 +23,28 @@ struct LyricsPane: View {
                 }
             }
         }
+        .contentShape(Rectangle())
+        .contextMenu { LyricsContextMenu() }
+    }
+}
+
+/// `handleLyricsContextMenu`: edit / create, copy the translation prompt, paste a translation. Items the
+/// state does not allow are omitted, as in the web UI.
+struct LyricsContextMenu: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let items = LyricsMenu.items(context: model.lyrics.context, hasSong: model.player.currentItem != nil)
+        ForEach(items, id: \.action) { item in
+            if item.separatorBefore { Divider() }
+            Button(item.label) {
+                switch item.action {
+                case .openEditor: model.openLrcEditor()
+                case .copyPrompt: model.copyTranslationPrompt()
+                case .pasteTranslation: model.presentTranslationPaste()
+                }
+            }
+        }
     }
 }
 

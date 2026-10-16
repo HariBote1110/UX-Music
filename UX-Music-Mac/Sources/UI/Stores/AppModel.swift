@@ -179,6 +179,11 @@ final class AppModel {
             }
             return
         }
+        if let count = event.lyricsAddedCount() {
+            toasts.show(LyricsDropFeedback.message(count: count), duration: 3)
+            lyrics.reload()
+            return
+        }
         if event.name == "audio-devices-changed" || event.name == "audio-default-device-changed" { await devices.refresh(); return }
         if event.name == "playlists-updated" { await shuffle.reload() } // Go moves or drops a playlist's preference too
         await library.handle(event)

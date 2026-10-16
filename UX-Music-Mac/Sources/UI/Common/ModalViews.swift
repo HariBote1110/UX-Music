@@ -59,7 +59,7 @@ struct InputModalHost: View {
 }
 
 /// `.modal-buttons button` + `#modal-cancel-btn`: transparent, white bold text, `--bg-hover` on hover.
-private struct ModalCancelButton: View {
+struct ModalCancelButton: View {
     let title: String
     let action: () -> Void
     @State private var isHovered = false
@@ -79,7 +79,7 @@ private struct ModalCancelButton: View {
 }
 
 /// `#modal-ok-btn`: the pink → blue gradient.
-private struct ModalOKButton: View {
+struct ModalOKButton: View {
     let title: String
     let action: () -> Void
     @State private var isHovered = false
@@ -225,4 +225,80 @@ private struct AlbumOrderRow: View {
         .overlay(alignment: .bottom) { Color.white.opacity(0.04).frame(height: 1) }
         .onHover { isHovered = $0 }
     }
+}
+
+/// `#lyrics-translation-modal`: the pasted translation, a hint line (orange) and 保存して再読み込み.
+struct TranslationPasteHost: View {
+    let request: TranslationPasteRequest
+    @Environment(AppModel.self) private var model
+    @State private var text = ""
+    @State private var hint = ""
+    @State private var isSaving = false
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.7)
+                .contentShape(Rectangle())
+                .onTapGesture { model.modals.closeTranslationPaste() }
+            VStack(alignment: .leading, spacing: 0) {
+                Text("和訳の貼り付け")
+                    .font(.system(size: 18.72, weight: .bold))
+                    .padding(.bottom, 8)
+                    .accessibilityAddTraits(.isHeader)
+                Text(Self.description)
+                    .font(.system(size: 14))
+                    .foregroundStyle(Theme.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                TextEditor(text: $text)
+                    .font(.system(size: 13, design: .monospaced))
+                    .lineSpacing(13 * 0.45 - 3)
+                    .scrollContentBackground(.hidden)
+                    .padding(6)
+                    .frame(minHeight: 200)
+                    .background(RoundedRectangle(cornerRadius: 4).fill(Theme.bgDark))
+                    .overlay(alignment: .topLeading) {
+                        if text.isEmpty {
+                            Text("1. こんにちは\n2. 世界")
+                                .font(.system(size: 13, design: .monospaced))
+                                .foregroundStyle(Theme.textMuted)
+                                .padding(.horizontal, 11).padding(.vertical, 6)
+                                .allowsHitTesting(false)
+                        }
+                    }
+                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color(hex: 0x535353), lineWidth: 1))
+                    .padding(.vertical, 8)
+                    .accessibilityLabel("和訳テキスト")
+                Text(hint)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Color(hex: 0xF59E0B))
+                    .frame(minHeight: 14.4, alignment: .leading)
+                    .padding(.bottom, 8)
+                HStack(spacing: 10) {
+                    Spacer(minLength: 0)
+                    ModalCancelButton(title: "キャンセル") { model.modals.closeTranslationPaste() }
+                    ModalOKButton(title: "保存して再読み込み") { save() }
+                }
+                .padding(.top, 12)
+            }
+            .padding(25)
+            .frame(maxWidth: 560)
+            .liquidGlass(in: RoundedRectangle(cornerRadius: 8), fallback: Theme.bgLight)
+            .shadow(color: .black.opacity(0.5), radius: 15, y: 5)
+            .padding(24)
+            .accessibilityElement(children: .contain)
+            .accessibilityAddTraits(.isModal)
+        }
+        .onAppear { hint = request.openingHint }
+    }
+
+    private func save() {
+        guard !isSaving else { return }
+        isSaving = true
+        Task {
+            if let reason = await model.saveTranslation(pasted: text) { hint = reason }
+            isSaving = false
+        }
+    }
+
+    private static let description = "LLM の返答（番号付き 1. 2. … 推奨）を貼り付け、保存で歌詞ディレクトリに反映します。英語の空行（間奏）は番号をずらさないよう 1 行そろえてください。アプリ側では和訳は表示・保存とも出しません（タイムスタンプのみ、または空行）。"
 }

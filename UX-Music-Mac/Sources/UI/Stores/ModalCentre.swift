@@ -23,18 +23,30 @@ struct AlbumOrderRequest: Identifiable {
     let songs: [Song]
 }
 
+/// The 和訳の貼り付け modal (`#lyrics-translation-modal-overlay`): how many lines the paste must have.
+struct TranslationPasteRequest: Identifiable {
+    let id = UUID()
+    let expectedCount: Int
+
+    /// `lyrics-translation-paste-hint` when the modal opens.
+    var openingHint: String { "英語歌詞 \(expectedCount) 行分の和訳に合わせて貼り付けます。" }
+}
+
 /// The modals above the window. Only one of each kind is open at a time.
 @MainActor
 @Observable
 final class ModalCentre {
     private(set) var input: InputModalRequest?
     private(set) var albumOrder: AlbumOrderRequest?
+    private(set) var translationPaste: TranslationPasteRequest?
 
-    var isPresenting: Bool { input != nil || albumOrder != nil }
+    var isPresenting: Bool { input != nil || albumOrder != nil || translationPaste != nil }
 
     func present(_ request: InputModalRequest) { input = request }
     func presentAlbumOrder(_ request: AlbumOrderRequest) { albumOrder = request }
     func closeAlbumOrder() { albumOrder = nil }
+    func present(_ request: TranslationPasteRequest) { translationPaste = request }
+    func closeTranslationPaste() { translationPaste = nil }
 
     /// OK: a modal that needs input ignores an empty value; otherwise the callback runs, then it closes.
     func submit(_ text: String) {
@@ -52,6 +64,6 @@ final class ModalCentre {
 
     /// Esc: closes whichever modal is open.
     func dismissTopmost() {
-        if albumOrder != nil { albumOrder = nil } else { cancelInput() }
+        if translationPaste != nil { translationPaste = nil } else if albumOrder != nil { albumOrder = nil } else { cancelInput() }
     }
 }
