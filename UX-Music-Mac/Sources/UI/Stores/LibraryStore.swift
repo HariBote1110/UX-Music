@@ -12,6 +12,8 @@ final class LibraryStore {
     private(set) var phase = Phase.loading
     private(set) var isScanning = false
     private(set) var scanMessage: String?
+    /// Play count per file path, from Go's `play-counts-updated` event.
+    private(set) var playCounts: [String: Int] = [:]
 
     @ObservationIgnored private let client = CoreClient()
 
@@ -22,6 +24,7 @@ final class LibraryStore {
             async let playlists = client.getPlaylistSummaries()
             index = LibraryIndex(songs: try await songs, collections: try await collections, playlists: try await playlists)
             phase = .loaded
+            try? await client.loadPlayCounts()
         } catch is CancellationError {
             return
         } catch {
@@ -58,6 +61,8 @@ final class LibraryStore {
         case "scan-complete", "load-library":
             isScanning = false
             await reload()
+        case "play-counts-updated":
+            if let counts = event.playCounts() { playCounts = counts }
         case "playlists-updated":
             await reloadPlaylists()
         default:

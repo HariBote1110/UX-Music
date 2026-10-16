@@ -55,13 +55,12 @@ enum VolumeLevel {
         return min(1, max(0, value))
     }
 
-    static func symbolName(for volume: Double) -> String {
-        switch volume {
-        case ..<0.001: "speaker.slash.fill"
-        case ..<0.34: "speaker.wave.1.fill"
-        case ..<0.67: "speaker.wave.2.fill"
-        default: "speaker.wave.3.fill"
-        }
+    /// The web UI's volume icon (`player-ui.ts`): mute at 0, the small speaker below 0.5, else the big one.
+    enum Glyph: Equatable { case mute, small, big }
+
+    static func glyph(for volume: Double) -> Glyph {
+        if volume <= 0 { return .mute }
+        return volume < 0.5 ? .small : .big
     }
 }
 

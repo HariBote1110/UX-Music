@@ -25,7 +25,8 @@ struct CoreClient {
         .init(name: "GetSettings", argumentCount: 0),
         .init(name: "SaveSettings", argumentCount: 1),
         .init(name: "ScanLibrary", argumentCount: 1),
-        .init(name: "SetLibraryPath", argumentCount: 0)
+        .init(name: "SetLibraryPath", argumentCount: 0),
+        .init(name: "LoadPlayCounts", argumentCount: 0)
     ]
     private let core: UXCore
     init(core: UXCore = .shared) { self.core = core }
@@ -52,4 +53,6 @@ struct CoreClient {
     func saveSettings(_ partial: [String: JSONValue]) throws { let _: JSONValue = try core.call("SaveSettings", args: [partial], as: JSONValue.self) }
     func scanLibrary(_ paths: [String]) async throws -> JSONValue { try await core.callAsync("ScanLibrary", args: [paths], as: JSONValue.self) }
     func setLibraryPath() async throws -> String { try await core.callAsync("SetLibraryPath", args: [], as: String.self) }
+    /// Asks Go to publish the play counts; they arrive as the `play-counts-updated` event.
+    func loadPlayCounts() async throws { let _: JSONValue = try await core.callAsync("LoadPlayCounts", args: [], as: JSONValue.self) }
 }

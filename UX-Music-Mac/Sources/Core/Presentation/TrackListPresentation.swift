@@ -101,3 +101,18 @@ enum PlaylistCollage {
         }
     }
 }
+
+/// Play counts as Go publishes them (`LoadPlayCounts` → `play-counts-updated`): a map of file path
+/// to an entry with a `count` (`songPlayCountValue` in `element-factory.ts`).
+enum PlayCounts {
+    private struct Entry: Decodable { let count: Int? }
+
+    static func parse(_ data: Data) -> [String: Int] {
+        guard let entries = try? JSONDecoder().decode([String: Entry?].self, from: data) else { return [:] }
+        return entries.compactMapValues { $0?.count }
+    }
+
+    static func value(forPath path: String?, in counts: [String: Int]) -> Int {
+        path.flatMap { counts[$0] } ?? 0
+    }
+}

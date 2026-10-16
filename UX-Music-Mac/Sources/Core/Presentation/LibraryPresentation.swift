@@ -32,6 +32,7 @@ struct LibraryIndex {
     let playlists: [PlaylistSummary]
     private let songsByID: [String: Song]
     private let albumsByKey: [String: LibraryAlbum]
+    private let albumKeysBySongID: [String: String]
     private let artistsByName: [String: LibraryArtist]
 
     init(songs: [Song], collections: LibraryCollections, playlists: [PlaylistSummary]) {
@@ -40,12 +41,18 @@ struct LibraryIndex {
         self.playlists = playlists
         songsByID = Dictionary(songs.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         albumsByKey = Dictionary(collections.albums.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
+        var albumKeys: [String: String] = [:]
+        for album in collections.albums { for id in album.songIds where albumKeys[id] == nil { albumKeys[id] = album.key } }
+        albumKeysBySongID = albumKeys
         artistsByName = Dictionary(collections.artists.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
     static let empty = LibraryIndex(songs: [], collections: LibraryCollections(albums: [], artists: []), playlists: [])
 
     func songs(for ids: [String]) -> [Song] { ids.compactMap { songsByID[$0] } }
+    /// The key of the album Go grouped the song into (`song.albumKey` in the web UI); empty when none.
+    func albumKey(forSongID id: String) -> String { albumKeysBySongID[id] ?? "" }
+    func song(forID id: String) -> Song? { songsByID[id] }
     func album(forKey key: String) -> LibraryAlbum? { albumsByKey[key] }
     func artist(named name: String) -> LibraryArtist? { artistsByName[name] }
     func playlist(named name: String) -> PlaylistSummary? { playlists.first { $0.name == name } }
@@ -76,18 +83,10 @@ enum LibrarySearch {
 }
 
 enum CollectionSummary {
-    /// 「13曲 · 1:05:32」 under album / artist / playlist titles.
+    /// 「13 曲, 65:32」 under album / playlist titles (`formatTime`: minutes keep counting past an hour).
     static func text(for songs: [Song]) -> String {
         let total = songs.reduce(0) { $0 + ($1.duration ?? 0) }
-        return "\(songs.count)曲 · \(TimeFormat.string(total))"
-    }
-}
-
-enum ToolbarLayout {
-    /// Width of the centre now-playing display. It is the only part of the toolbar that gives way,
-    /// so it grows and shrinks with the window (360pt at 1024pt, 460pt at 1280pt, 200–520pt overall)
-    /// and the transport and volume never overflow into the toolbar's "»" menu.
-    static func nowPlayingWidth(windowWidth: CGFloat) -> CGFloat {
-        min(520, max(200, windowWidth * 0.390625 - 40))
+        let seconds = Int(total.rounded(.down))
+        return "\(songs.count) 曲, \(seconds / 60):" + String(format: "%02d", seconds % 60)
     }
 }
