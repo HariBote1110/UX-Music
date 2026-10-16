@@ -56,8 +56,9 @@ private struct WindowDragArea: NSViewRepresentable {
 }
 
 /// Window-level keys the web UI handles: Space toggles playback, 0 seeks to the start (neither
-/// while a text field is being edited), and Esc clears the song selection (or closes the library
-/// popup) before it falls through to its "back" behaviour.
+/// while a text field is being edited), Esc clears the song selection (or closes the library
+/// popup, or an open modal) before it falls through to its "back" behaviour, Delete / Backspace
+/// removes the selected songs after a confirmation, and ⌘C / ⌘V copy and paste songs.
 @MainActor
 final class KeyCommandMonitor {
     private var monitor: Any?
@@ -100,19 +101,47 @@ final class KeyCommandMonitor {
 
     private static func handle(_ event: NSEvent, model: AppModel) -> Bool {
         let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.capsLock, .numericPad])
-        guard modifiers.isEmpty else { return false }
         let isEditingText = event.window?.firstResponder is NSText
+        if model.modals.isPresenting { return handleModalKey(event, modifiers: modifiers, model: model) }
+        if modifiers == .command, !isEditingText {
+            switch event.keyCode {
+            case 8: model.copySelection(); return true // ⌘C
+            case 9: model.pasteIntoOpenPlaylist(); return true // ⌘V
+            default: return false
+            }
+        }
+        guard modifiers.isEmpty else { return false }
         switch event.keyCode {
         case 53: // Esc
             if isEditingText { event.window?.makeFirstResponder(nil); return true }
             if model.isLibraryPopupOpen { model.isLibraryPopupOpen = false; return true }
             if !model.selectedSongIDs.isEmpty { model.selectedSongIDs.removeAll(); return true }
             return false
+        case 51 where !isEditingText && !model.selectedSongIDs.isEmpty, 117 where !isEditingText && !model.selectedSongIDs.isEmpty: // Backspace / Delete
+            model.confirmDeleteSelection()
+            return true
         case 49 where !isEditingText: // Space
             model.player.togglePlayPause()
             return true
         case 29 where !isEditingText: // 0 (main row)
             model.player.seek(to: 0)
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// While a modal is open: Esc closes it, Return confirms a modal without an input field; every
+    /// other key goes to the modal's own fields (Space and 0 must not control playback behind it).
+    private static func handleModalKey(_ event: NSEvent, modifiers: NSEvent.ModifierFlags, model: AppModel) -> Bool {
+        guard modifiers.isEmpty else { return false }
+        switch event.keyCode {
+        case 53:
+            model.modals.dismissTopmost()
+            return true
+        case 36, 76:
+            guard let request = model.modals.input, !request.requiresInput else { return false }
+            model.modals.submit("")
             return true
         default:
             return false

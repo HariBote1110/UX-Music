@@ -1,7 +1,7 @@
 import Foundation
 
 /// A collection's default shuffle (`collection-shuffle.ts`): unset follows the global setting.
-enum ShufflePreference: Equatable, Sendable {
+enum ShufflePreference: Hashable, Sendable {
     case unset, on, off
 
     enum Icon: Equatable, Sendable { case neutral, shuffle, ordered }

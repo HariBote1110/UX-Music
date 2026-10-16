@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Native window laid out like the web UI (`index.html`): a 32px title strip on top, then the flat
 /// left sidebar | main content | resizer | right pane, with the floating playback bar over the
@@ -7,6 +8,7 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @AppStorage("rightPaneWidth") private var rightPaneWidth = Double(Theme.Metrics.rightPaneDefaultWidth)
     @State private var keyMonitor = KeyCommandMonitor()
+    @State private var isDropTargeted = false
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -40,6 +42,23 @@ struct RootView: View {
                     // Above "+ ライブラリを管理": footer, two 40px buttons and the 8px gaps.
                     .padding(.bottom, Theme.Metrics.footerHeight + 96)
             }
+
+            if isDropTargeted { DropOverlay() }
+
+            ToastHost()
+
+            if let request = model.modals.albumOrder {
+                AlbumOrderEditorHost(request: request).id(request.id).transition(.opacity)
+            }
+            if let request = model.modals.input {
+                InputModalHost(request: request).id(request.id).transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.15), value: model.modals.input?.id)
+        .animation(.easeOut(duration: 0.15), value: model.modals.albumOrder?.id)
+        .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
+            DroppedFiles.load(from: providers) { model.importDropped($0) }
+            return true
         }
         .background(Theme.bgDark)
         .background(WindowChrome())
@@ -156,6 +175,46 @@ private struct ContentRouter: View {
         case .artist(let name): ArtistDetailView(artistName: name)
         case .playlist(let name): PlaylistDetailView(playlistName: name)
         case .section: EmptyView()
+        }
+    }
+}
+
+/// Feedback while files are dragged over the window: the web UI's `#drop-zone.drag-over` rule, a 2px
+/// dashed `--highlight-pink` border (it fades in over 0.3s there).
+private struct DropOverlay: View {
+    @State private var isShown = false
+
+    var body: some View {
+        Rectangle()
+            .strokeBorder(Theme.highlightPink, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
+            .padding(.top, Theme.Metrics.titleBarHeight)
+            .opacity(isShown ? 1 : 0)
+            .allowsHitTesting(false)
+            .onAppear { withAnimation(.easeOut(duration: 0.3)) { isShown = true } }
+            .accessibilityHidden(true)
+    }
+}
+
+/// Turns the dropped items into file paths.
+@MainActor
+enum DroppedFiles {
+    static func load(from providers: [NSItemProvider], then handle: @escaping @MainActor ([String]) -> Void) {
+        Task {
+            var paths: [String] = []
+            for provider in providers where provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
+                if let url = await fileURL(from: provider) { paths.append(url.path) }
+            }
+            handle(paths)
+        }
+    }
+
+    private static func fileURL(from provider: NSItemProvider) async -> URL? {
+        await withCheckedContinuation { continuation in
+            provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, _ in
+                if let data = item as? Data { continuation.resume(returning: URL(dataRepresentation: data, relativeTo: nil)) }
+                else if let url = item as? URL { continuation.resume(returning: url) }
+                else { continuation.resume(returning: nil) }
+            }
         }
     }
 }

@@ -91,6 +91,19 @@ struct NeutralBarsShape: Shape {
     }
 }
 
+/// `ORDERED_ICON_SVG` of `collection-shuffle-control.ts`: three bars with chevrons, "順番通り".
+struct OrderedBarsShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let p = unit(rect)
+        var path = Path()
+        for y: CGFloat in [6, 12, 18] { path.move(to: p(3, y)); path.addLine(to: p(17, y)) }
+        for y: CGFloat in [4, 10, 16] {
+            path.move(to: p(19, y)); path.addLine(to: p(22, y + 2)); path.addLine(to: p(19, y + 4))
+        }
+        return path
+    }
+}
+
 /// The play / pause morph of `#play-pause-btn`: a triangle split in two halves that become the
 /// two pause bars (`components.css`); `progress` 0 is play, 1 is pause.
 struct PlayPauseShape: Shape {

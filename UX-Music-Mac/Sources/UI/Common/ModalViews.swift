@@ -1,0 +1,228 @@
+import SwiftUI
+
+/// `#modal-overlay` / `#modal`: a 70% black scrim and a `--bg-light` panel (25px padding, 8px radius,
+/// up to 500px wide) with a title, an optional grey message, an optional input and the buttons.
+/// macOS 26 draws the panel as Liquid Glass; macOS 14/15 keep the web's flat fill.
+struct InputModalHost: View {
+    let request: InputModalRequest
+    @Environment(AppModel.self) private var model
+    @State private var text = ""
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.7)
+                .contentShape(Rectangle())
+                .onTapGesture { model.modals.cancelInput() }
+            VStack(alignment: .leading, spacing: 0) {
+                Text(request.title)
+                    .font(.system(size: 18.72, weight: .bold))
+                    .padding(.bottom, 8)
+                    .accessibilityAddTraits(.isHeader)
+                if let message = request.message {
+                    Text(message)
+                        .font(.system(size: 14))
+                        .foregroundStyle(Theme.textMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.bottom, 14)
+                }
+                if request.requiresInput {
+                    TextField(request.placeholder, text: $text)
+                        .textFieldStyle(.plain)
+                        .font(.system(size: 13.33))
+                        .padding(10)
+                        .background(RoundedRectangle(cornerRadius: 4).fill(Theme.bgDark))
+                        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color(hex: 0x535353), lineWidth: 1))
+                        .focused($isFocused)
+                        .onSubmit { model.modals.submit(text) }
+                        .padding(.top, 10).padding(.bottom, 20)
+                        .accessibilityLabel(request.placeholder)
+                } else {
+                    Spacer().frame(height: 20)
+                }
+                HStack(spacing: 10) {
+                    Spacer(minLength: 0)
+                    ModalCancelButton(title: request.cancelText) { model.modals.cancelInput() }
+                    ModalOKButton(title: request.okText) { model.modals.submit(text) }
+                }
+            }
+            .padding(25)
+            .frame(maxWidth: 500)
+            .liquidGlass(in: RoundedRectangle(cornerRadius: 8), fallback: Theme.bgLight)
+            .shadow(color: .black.opacity(0.5), radius: 15, y: 5)
+            .padding(24)
+            .accessibilityElement(children: .contain)
+            .accessibilityAddTraits(.isModal)
+        }
+        .onAppear { if request.requiresInput { isFocused = true } }
+    }
+}
+
+/// `.modal-buttons button` + `#modal-cancel-btn`: transparent, white bold text, `--bg-hover` on hover.
+private struct ModalCancelButton: View {
+    let title: String
+    let action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 13.33, weight: .bold))
+                .foregroundStyle(Theme.textPrimary)
+                .padding(.horizontal, 20).padding(.vertical, 10)
+                .background(RoundedRectangle(cornerRadius: 4).fill(isHovered ? Theme.bgHover : .clear))
+                .contentShape(RoundedRectangle(cornerRadius: 4))
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+    }
+}
+
+/// `#modal-ok-btn`: the pink → blue gradient.
+private struct ModalOKButton: View {
+    let title: String
+    let action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 13.33, weight: .bold))
+                .foregroundStyle(Theme.textPrimary)
+                .padding(.horizontal, 20).padding(.vertical, 10)
+                .background(RoundedRectangle(cornerRadius: 4).fill(Theme.accentGradient))
+                .opacity(isHovered ? 0.9 : 1)
+                .contentShape(RoundedRectangle(cornerRadius: 4))
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+    }
+}
+
+/// `.album-order-overlay` / `.album-order-modal`: a 60% scrim and a 560 x 600 `--bg-medium` panel
+/// (12px radius) with a header, one numbered row per song (52px), and リセット / キャンセル / 確定.
+struct AlbumOrderEditorHost: View {
+    let request: AlbumOrderRequest
+    @Environment(AppModel.self) private var model
+    @State private var editor: AlbumOrderEditor
+    @State private var isSaving = false
+
+    init(request: AlbumOrderRequest) {
+        self.request = request
+        _editor = State(initialValue: AlbumOrderEditor(songs: request.songs))
+    }
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.6)
+                .contentShape(Rectangle())
+                .onTapGesture { model.modals.closeAlbumOrder() }
+            VStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("曲順を編集")
+                        .font(.system(size: 16, weight: .semibold))
+                        .accessibilityAddTraits(.isHeader)
+                    Text("\(request.albumTitle) — 番号を入力して確定してください")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 24).padding(.top, 20).padding(.bottom, 14)
+                .overlay(alignment: .bottom) { Color.white.opacity(0.07).frame(height: 1) }
+
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        ForEach(editor.rows) { row in
+                            AlbumOrderRow(row: row) { editor.setOrder($0, for: row.id) }
+                        }
+                    }
+                }
+
+                HStack(spacing: 8) {
+                    Spacer(minLength: 0)
+                    footerButton("リセット", primary: false) { editor.reset() }
+                    footerButton("キャンセル", primary: false) { model.modals.closeAlbumOrder() }
+                    footerButton(isSaving ? "保存中..." : "確定", primary: true) { save() }
+                }
+                .disabled(isSaving)
+                .padding(.horizontal, 20).padding(.vertical, 14)
+                .overlay(alignment: .top) { Color.white.opacity(0.07).frame(height: 1) }
+            }
+            .frame(width: 560, height: 600)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Theme.bgMedium))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .shadow(color: .black.opacity(0.6), radius: 30, y: 20)
+            .accessibilityElement(children: .contain)
+            .accessibilityAddTraits(.isModal)
+        }
+    }
+
+    private func save() {
+        isSaving = true
+        let ids = editor.orderedIDs
+        Task {
+            let saved = await model.saveAlbumOrder(albumKey: request.albumKey, orderedIDs: ids)
+            if !saved { isSaving = false }
+        }
+    }
+
+    /// `.album-order-modal__btn`: 13px, 6px radius; secondary `--bg-light`, primary `--accent`.
+    private func footerButton(_ title: String, primary: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 13))
+                .foregroundStyle(primary ? Color.white : Theme.textSecondary)
+                .padding(.horizontal, 16).padding(.vertical, 6)
+                .background(RoundedRectangle(cornerRadius: 6).fill(primary ? Theme.accent : Theme.bgLight))
+                .contentShape(RoundedRectangle(cornerRadius: 6))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// `.album-order-row`: the number field (52px) beside the title and "artist · time".
+private struct AlbumOrderRow: View {
+    let row: AlbumOrderEditor.Row
+    let commit: (String) -> Void
+    @State private var draft: String
+    @State private var isHovered = false
+    @FocusState private var isFocused: Bool
+
+    init(row: AlbumOrderEditor.Row, commit: @escaping (String) -> Void) {
+        self.row = row
+        self.commit = commit
+        _draft = State(initialValue: String(row.order))
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            TextField("", text: $draft)
+                .textFieldStyle(.plain)
+                .font(.system(size: 13))
+                .multilineTextAlignment(.center)
+                .frame(width: 40)
+                .padding(.horizontal, 6).padding(.vertical, 4)
+                .background(RoundedRectangle(cornerRadius: 5).fill(Theme.bgDark))
+                .overlay(RoundedRectangle(cornerRadius: 5)
+                    .strokeBorder(isFocused ? Theme.accent : Color.white.opacity(0.15), lineWidth: 1))
+                .focused($isFocused)
+                .onChange(of: draft) { _, value in commit(value) }
+                .onChange(of: row.order) { _, order in if !isFocused { draft = String(order) } }
+                .onChange(of: isFocused) { _, focused in if !focused { draft = String(row.order) } }
+                .accessibilityLabel("\(row.title) の曲順")
+            VStack(alignment: .leading, spacing: 2) {
+                Text(row.title).font(.system(size: 13)).lineLimit(1).truncationMode(.tail)
+                Text(row.subtitle).font(.system(size: 11)).foregroundStyle(Theme.textMuted).lineLimit(1).truncationMode(.tail)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 20)
+        .frame(height: 52)
+        .background(isHovered ? Theme.bgLight : .clear)
+        .overlay(alignment: .bottom) { Color.white.opacity(0.04).frame(height: 1) }
+        .onHover { isHovered = $0 }
+    }
+}

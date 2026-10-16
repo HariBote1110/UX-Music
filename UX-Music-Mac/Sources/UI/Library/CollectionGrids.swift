@@ -88,9 +88,33 @@ struct AlbumsView: View {
                                    artworkPointSize: density.minItemWidth * 1.4) {
                         model.open(.album(key: album.key))
                     }
+                    .contextMenu { AlbumContextMenu(album: album) }
                 }
             }
         }
+    }
+}
+
+/// `grid-renderer.ts` album menu: プレイリストに追加 ▸ / 曲順を編集... / 既定のシャッフル ▸ / アートワークを変更...
+private struct AlbumContextMenu: View {
+    let album: LibraryAlbum
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let playlists = model.library.index.playlists
+        Menu("プレイリストに追加") {
+            if playlists.isEmpty {
+                Button("（追加可能なプレイリスト無し）") {}.disabled(true)
+            } else {
+                ForEach(playlists) { playlist in
+                    Button(playlist.name) { model.addAlbum(album, songs: model.albumSongs(album), toPlaylist: playlist.name) }
+                }
+            }
+        }
+        Divider()
+        Button("曲順を編集...") { model.openAlbumOrderEditor(album) }
+        Menu("既定のシャッフル") { ShufflePreferencePicker(ref: CollectionRef(kind: .album, key: album.key)) }
+        Button("アートワークを変更...") { model.changeArtwork(of: album) }
     }
 }
 
@@ -124,11 +148,16 @@ struct PlaylistsView: View {
         let index = model.library.index
         let playlists = index.playlists.filter { LibrarySearch.matches([$0.name], query: model.searchText) }
         VStack(spacing: 0) {
-            ViewHeader(title: "プレイリスト") { GridDensityPicker() }
+            ViewHeader(title: "プレイリスト") {
+                HStack(spacing: 12) {
+                    CreatePlaylistButton()
+                    GridDensityPicker()
+                }
+            }
             if model.library.phase != .loaded {
                 LibraryStatusView(phase: model.library.phase)
             } else if playlists.isEmpty {
-                EmptyStateView(title: model.searchText.isEmpty ? "プレイリストがありません" : "一致するプレイリストはありません")
+                EmptyStateView(title: model.searchText.isEmpty ? "プレイリストはまだありません。「+ 新規作成」から作成できます。" : "一致するプレイリストはありません")
             } else {
                 CollectionGrid(items: playlists) { playlist, density in
                     CollectionCard(title: playlist.name) {
@@ -137,8 +166,33 @@ struct PlaylistsView: View {
                         PlaylistArtworkView(layout: PlaylistCollage.layout(for: index.songs(for: playlist.songIds)),
                                             pointSize: density.minItemWidth * 1.4)
                     }
+                    .contextMenu {
+                        Button("名前を変更") { model.promptRenamePlaylist(playlist) }
+                        Menu("既定のシャッフル") { ShufflePreferencePicker(ref: CollectionRef(kind: .playlist, key: playlist.name)) }
+                        Button("削除") { model.promptDeletePlaylist(playlist) }
+                    }
                 }
             }
         }
+    }
+}
+
+/// `#create-playlist-btn-main` (`.header-button`): `#333` pill, bold 14px, `#444` on hover.
+private struct CreatePlaylistButton: View {
+    @Environment(AppModel.self) private var model
+    @State private var isHovered = false
+
+    var body: some View {
+        Button { model.promptCreatePlaylist() } label: {
+            Text("+ 新規作成")
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(Theme.textPrimary)
+                .padding(.horizontal, 16).padding(.vertical, 8)
+                .liquidGlass(in: Capsule(), interactive: true, fallback: Color(hex: isHovered ? 0x444444 : 0x333333))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .accessibilityLabel("プレイリストを新規作成")
     }
 }

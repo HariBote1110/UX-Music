@@ -16,6 +16,8 @@ final class PlayerStore {
     private(set) var seekRevision = 0
     private(set) var volume: Double = 1
     private(set) var lastError: String?
+    /// Called with the message of every failed control, so the window can show it as a toast.
+    @ObservationIgnored var errorReporter: (@MainActor (String) -> Void)?
 
     @ObservationIgnored private let client = CoreClient()
     @ObservationIgnored private let clock = PlaybackClock()
@@ -62,16 +64,6 @@ final class PlayerStore {
     func play(songIDs: [String], startIndex: Int, kind: String = "", key: String = "") {
         guard !songIDs.isEmpty else { return }
         perform { try await $0.queuePlaySongIDs(songIDs, startIndex: startIndex, kind: kind, key: key) }
-    }
-
-    /// シャッフル再生: starts from a random track, then turns the queue's shuffle on.
-    func shufflePlay(songIDs: [String], kind: String, key: String) {
-        guard !songIDs.isEmpty else { return }
-        let start = Int.random(in: 0..<songIDs.count)
-        perform { client in
-            try await client.queuePlaySongIDs(songIDs, startIndex: start, kind: kind, key: key)
-            if self.queue?.shuffled != true { try client.queueSetShuffle(true) }
-        }
     }
 
     func togglePlayPause() {
@@ -128,6 +120,7 @@ final class PlayerStore {
             } catch is CancellationError {
             } catch {
                 lastError = error.localizedDescription
+                errorReporter?(error.localizedDescription)
                 onError?()
             }
             refreshClock()

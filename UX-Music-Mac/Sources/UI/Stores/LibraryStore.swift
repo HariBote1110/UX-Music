@@ -46,19 +46,32 @@ final class LibraryStore {
         do {
             let path = try await client.setLibraryPath()
             guard !path.isEmpty else { return }
-            isScanning = true
-            scanMessage = "スキャン中…"
-            _ = try await client.scanLibrary([path])
-            scanMessage = nil
+            _ = await scan([path])
         } catch {
             scanMessage = "スキャンに失敗しました: \(error.localizedDescription)"
         }
-        isScanning = false
+    }
+
+    /// Scans files or folders (also what a drop on the window does). Returns the failure message, if any.
+    func scan(_ paths: [String]) async -> String? {
+        guard !isScanning else { return nil }
+        isScanning = true
+        scanMessage = "スキャン中…"
+        defer { isScanning = false }
+        do {
+            _ = try await client.scanLibrary(paths)
+            scanMessage = nil
+            return nil
+        } catch {
+            let message = "スキャンに失敗しました: \(error.localizedDescription)"
+            scanMessage = message
+            return message
+        }
     }
 
     func handle(_ event: CoreEvent) async {
         switch event.name {
-        case "scan-complete", "load-library":
+        case "scan-complete", "load-library", "songs-deleted", "album-order-saved", "artwork-changed":
             isScanning = false
             await reload()
         case "play-counts-updated":

@@ -61,6 +61,9 @@ enum RightPaneTab: String, CaseIterable, Identifiable {
 final class AppModel {
     let library = LibraryStore()
     let player = PlayerStore()
+    let toasts = ToastCentre()
+    let modals = ModalCentre()
+    let shuffle = ShuffleStore()
 
     private(set) var route: Route = .section(.songs)
     private var backStack: [Route] = []
@@ -70,6 +73,8 @@ final class AppModel {
     var isLibraryPopupOpen = false
     /// Songs selected with ⌘-click in the visible list; Esc clears them.
     var selectedSongIDs = Set<String>()
+    /// Songs copied with ⌘C, pasted into an open playlist with ⌘V.
+    var copiedSongIDs: [String] = []
     private(set) var startupError: String?
 
     @ObservationIgnored private var started = false
@@ -92,6 +97,9 @@ final class AppModel {
         route = destination
     }
 
+    /// Swaps the current page for another of the same kind (a renamed playlist keeps the page open).
+    func replaceRoute(_ destination: Route) { route = destination }
+
     func goBack() {
         guard let previous = backStack.popLast() else { return }
         selectedSongIDs.removeAll()
@@ -102,15 +110,18 @@ final class AppModel {
     func start() async {
         guard !started else { return }
         started = true
+        player.errorReporter = { [toasts] message in toasts.show("プレイヤーの操作に失敗しました: \(message)", duration: 4) }
         do {
             try UXCore.shared.start()
         } catch {
             startupError = error.localizedDescription
+            toasts.show("Go コアを起動できませんでした: \(error.localizedDescription)", duration: nil)
             library.markFailed(error.localizedDescription)
             return
         }
         let events = UXCore.shared.events.stream()
         player.loadInitialState()
+        await shuffle.reload()
         Task { await player.runClockPolling() }
         await library.reload()
         #if DEBUG
@@ -126,6 +137,7 @@ final class AppModel {
             if let state = try? event.queueState() { player.apply(state) }
             return
         }
+        if event.name == "playlists-updated" { await shuffle.reload() } // Go moves or drops a playlist's preference too
         await library.handle(event)
     }
 }

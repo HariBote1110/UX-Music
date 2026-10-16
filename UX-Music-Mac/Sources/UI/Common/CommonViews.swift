@@ -159,7 +159,8 @@ struct CollectionDetailHeader<Artwork: View>: View {
     let title: String
     var lines: [String] = []
     var onPlay: (() -> Void)?
-    var onShuffle: (() -> Void)?
+    /// The album / playlist the round "≡" button sets the default shuffle of.
+    var shuffleRef: CollectionRef?
     @ViewBuilder let artwork: Artwork
 
     var body: some View {
@@ -190,7 +191,7 @@ struct CollectionDetailHeader<Artwork: View>: View {
                                 .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
-                        if let onShuffle { CollectionShuffleButton(action: onShuffle) }
+                        if let shuffleRef { CollectionShuffleButton(ref: shuffleRef) }
                     }
                 }
             }
@@ -201,24 +202,65 @@ struct CollectionDetailHeader<Artwork: View>: View {
     }
 }
 
-/// `.collection-shuffle-btn`: a 40px round "≡" button. The web UI cycles a default-shuffle preference
-/// with it; the native app has no such setting yet, so it starts a shuffled play of the collection.
+/// The three choices of a collection's default shuffle, as menu items with a check on the current one.
+struct ShufflePreferencePicker: View {
+    let ref: CollectionRef
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Picker("既定のシャッフル", selection: Binding(
+            get: { model.shuffle.preference(for: ref) },
+            set: { model.setShufflePreference($0, for: ref) })) {
+            ForEach(ShufflePreference.menuOrder, id: \.self) { Text($0.label).tag($0) }
+        }
+        .pickerStyle(.inline)
+        .labelsHidden()
+    }
+}
+
+/// `.collection-shuffle-btn`: a 40px round button showing the collection's default shuffle (neutral
+/// bars, shuffle arrows in pink, ordered bars in white). Clicking opens the three choices.
 private struct CollectionShuffleButton: View {
-    let action: () -> Void
+    let ref: CollectionRef
+    @Environment(AppModel.self) private var model
     @State private var isHovered = false
 
     var body: some View {
-        Button(action: action) {
-            StrokeIconView(shape: NeutralBarsShape(), size: 18)
-                .foregroundStyle(isHovered ? Theme.textPrimary : Theme.textSecondary)
+        let preference = model.shuffle.preference(for: ref)
+        Menu {
+            ShufflePreferencePicker(ref: ref)
+        } label: {
+            icon(for: preference)
+                .foregroundStyle(tint(for: preference))
                 .frame(width: 40, height: 40)
                 .liquidGlass(in: Circle(), interactive: true, fallback: Color.white.opacity(0.08))
                 .contentShape(Circle())
         }
+        .menuStyle(.button)
         .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
         .onHover { isHovered = $0 }
-        .help("シャッフル再生")
-        .accessibilityLabel("シャッフル再生")
+        .help(preference.tooltip)
+        .accessibilityLabel(preference.accessibilityLabel)
+    }
+
+    /// `.is-on` pink, `.is-off` white, otherwise grey that turns white on hover.
+    private func tint(for preference: ShufflePreference) -> Color {
+        switch preference {
+        case .on: Theme.highlightPink
+        case .off: Theme.textPrimary
+        case .unset: isHovered ? Theme.textPrimary : Theme.textSecondary
+        }
+    }
+
+    @ViewBuilder
+    private func icon(for preference: ShufflePreference) -> some View {
+        switch preference.icon {
+        case .neutral: StrokeIconView(shape: NeutralBarsShape(), size: 18)
+        case .shuffle: StrokeIconView(shape: ShuffleShape(), size: 18)
+        case .ordered: StrokeIconView(shape: OrderedBarsShape(), size: 18)
+        }
     }
 }
 

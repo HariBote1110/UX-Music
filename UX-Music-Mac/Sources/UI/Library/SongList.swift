@@ -39,6 +39,7 @@ struct SongList: View {
                             } toggleSelection: {
                                 toggleSelection(song)
                             }
+                            .contextMenu { contextMenu(for: song, at: offset, ids: ids) }
                         }
                     }
                     .padding(.bottom, Theme.Metrics.footerHeight)
@@ -52,6 +53,24 @@ struct SongList: View {
     /// `SongRow`). Ctrl-click is the secondary click on macOS and only opens the context menu.
     private func play(at offset: Int, ids: [String]) {
         model.player.play(songIDs: ids, startIndex: offset, kind: kind, key: key)
+    }
+
+    /// `list-renderer.ts` row menu: 再生 / プレイリストに追加 ▸ / ライブラリから削除. The actions apply to
+    /// the whole selection when the row is part of it.
+    @ViewBuilder
+    private func contextMenu(for song: Song, at offset: Int, ids: [String]) -> some View {
+        let targets = SongActionTargets.songs(clicked: song, selection: model.selectedSongIDs, in: songs)
+        let playlists = model.library.index.playlists
+        Button("再生") { play(at: offset, ids: ids) }
+        if !playlists.isEmpty {
+            Menu("プレイリストに追加") {
+                ForEach(playlists) { playlist in
+                    Button(playlist.name) { model.addSongs(targets, toPlaylist: playlist.name) }
+                }
+            }
+        }
+        Divider()
+        Button(SongActionTargets.deleteMenuTitle(count: targets.count), role: .destructive) { model.confirmDelete(targets) }
     }
 
     private func toggleSelection(_ song: Song) {
@@ -131,7 +150,6 @@ private struct SongRow: View {
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
         .onTapGesture { click() }
-        .contextMenu { Button("再生", action: activate) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([song.title, song.artist, song.album].compactMap { $0 }.joined(separator: "、"))
         .accessibilityValue(isPlaying ? "再生中" : "")

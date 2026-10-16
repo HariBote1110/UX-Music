@@ -40,7 +40,7 @@ struct AlbumDetailView: View {
             DetailPage {
                 CollectionDetailHeader(title: album.title, lines: [album.artist, CollectionSummary.text(for: songs)],
                                        onPlay: { model.player.play(songIDs: ids, startIndex: 0, kind: "album", key: album.key) },
-                                       onShuffle: { model.player.shufflePlay(songIDs: ids, kind: "album", key: album.key) }) {
+                                       shuffleRef: CollectionRef(kind: .album, key: album.key)) {
                     ArtworkView(artworkId: album.artworkId, pointSize: 200, shape: .rounded(8))
                 }
             } content: {
@@ -114,7 +114,7 @@ struct PlaylistDetailView: View {
                 CollectionDetailHeader(title: playlist.name,
                                        lines: [CollectionSummary.text(for: songs) + (missing > 0 ? " · ライブラリにない曲 \(missing)件" : "")],
                                        onPlay: { model.player.play(songIDs: ids, startIndex: 0, kind: "playlist", key: playlist.name) },
-                                       onShuffle: { model.player.shufflePlay(songIDs: ids, kind: "playlist", key: playlist.name) }) {
+                                       shuffleRef: CollectionRef(kind: .playlist, key: playlist.name)) {
                     PlaylistArtworkView(layout: PlaylistCollage.layout(for: songs), pointSize: 200, cornerRadius: 8)
                 }
             } content: {
