@@ -165,6 +165,10 @@ struct LrcEditorModel: Equatable, Sendable {
 
     /// `getAdjacentTimestampInfo`: the nearest line before (`direction < 0`) or after with a timestamp.
     func adjacentTimestamp(of index: Int, direction: Int) -> (index: Int, timestamp: Double)? {
+        Self.adjacentTimestamp(in: lines, of: index, direction: direction)
+    }
+
+    static func adjacentTimestamp(in lines: [LrcEditorLine], of index: Int, direction: Int) -> (index: Int, timestamp: Double)? {
         guard direction != 0 else { return nil }
         let step = direction > 0 ? 1 : -1
         var candidate = index + step

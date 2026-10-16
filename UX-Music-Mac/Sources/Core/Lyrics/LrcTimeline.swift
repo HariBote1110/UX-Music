@@ -64,30 +64,15 @@ enum LrcTimeline {
     /// `renderTimelineClips`.
     static func clips(lines: [LrcEditorLine], duration: Double) -> [Clip] {
         guard duration > 0 else { return [] }
-        let model = ModelView(lines: lines)
         return lines.indices.compactMap { index in
             guard let timestamp = lines[index].timestamp else { return nil }
             let start = clamp(timestamp, 0, duration)
-            let next = model.adjacent(of: index, direction: 1)
+            let next = LrcEditorModel.adjacentTimestamp(in: lines, of: index, direction: 1)
             var end = next?.timestamp ?? duration
             if end <= start { end = min(duration, start + minimumClipWidth) }
             let left = clamp(start / duration * 100, 0, 99.2)
             let width = clamp(max((end - start) / duration * 100, 0.8), 0.8, max(100 - left, 0.8))
             return Clip(index: index, start: start, leftPercent: left, widthPercent: width, hasNext: next != nil)
-        }
-    }
-
-    /// The neighbour search over bare lines (the model's own works on its stored lines).
-    private struct ModelView {
-        let lines: [LrcEditorLine]
-
-        func adjacent(of index: Int, direction: Int) -> (index: Int, timestamp: Double)? {
-            var candidate = index + direction
-            while lines.indices.contains(candidate) {
-                if let timestamp = lines[candidate].timestamp { return (candidate, timestamp) }
-                candidate += direction
-            }
-            return nil
         }
     }
 
