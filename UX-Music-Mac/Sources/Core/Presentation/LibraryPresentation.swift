@@ -82,3 +82,22 @@ enum CollectionSummary {
         return "\(songs.count) 曲, \(seconds / 60):" + String(format: "%02d", seconds % 60)
     }
 }
+
+/// Browsers keep a bracketed run such as 「[Disc 1]」 on one line when it fits; SwiftUI's `Text`
+/// breaks at every space. Joining the spaces inside brackets with no-break spaces gives the web
+/// UI's wrapping for album titles.
+enum DetailTitleWrapping {
+    private static let openers: Set<Character> = ["[", "(", "【", "（", "「", "『", "［"]
+    private static let closers: Set<Character> = ["]", ")", "】", "）", "」", "』", "］"]
+
+    static func keepingBracketedRunsTogether(_ title: String) -> String {
+        var depth = 0
+        var result = ""
+        for character in title {
+            if openers.contains(character) { depth += 1 }
+            else if closers.contains(character) { depth = max(0, depth - 1) }
+            result.append(character == " " && depth > 0 ? "\u{00A0}" : character)
+        }
+        return result
+    }
+}

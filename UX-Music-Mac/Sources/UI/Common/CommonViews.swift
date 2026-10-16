@@ -154,7 +154,7 @@ struct CollectionDetailHeader<Artwork: View>: View {
                 .frame(width: 200, height: 200)
                 .shadow(color: .black.opacity(0.5), radius: 30, y: 4)
             VStack(alignment: .leading, spacing: 0) {
-                Text(title)
+                Text(DetailTitleWrapping.keepingBracketedRunsTogether(title))
                     .font(.system(size: 32, weight: .black))
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.bottom, 16)

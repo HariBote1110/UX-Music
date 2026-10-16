@@ -47,7 +47,8 @@ enum Theme {
         static let footerHeight: CGFloat = 86
         static let songRowHeight: CGFloat = 56
         static let gridSpacing: CGFloat = 24
-        static let contentPadding: CGFloat = 24
+        /// `.main-content .view-container { padding: 10px }` (layout.css).
+        static let contentPadding: CGFloat = 10
     }
 }
 
