@@ -26,7 +26,17 @@ struct CoreClient {
         .init(name: "SaveSettings", argumentCount: 1),
         .init(name: "ScanLibrary", argumentCount: 1),
         .init(name: "SetLibraryPath", argumentCount: 0),
-        .init(name: "LoadPlayCounts", argumentCount: 0)
+        .init(name: "LoadPlayCounts", argumentCount: 0),
+        .init(name: "CreatePlaylist", argumentCount: 1),
+        .init(name: "RenamePlaylist", argumentCount: 1),
+        .init(name: "DeletePlaylist", argumentCount: 1),
+        .init(name: "AddSongsToPlaylist", argumentCount: 1),
+        .init(name: "AddAlbumToPlaylist", argumentCount: 1),
+        .init(name: "DeleteSongs", argumentCount: 2),
+        .init(name: "SaveAlbumSongOrder", argumentCount: 2),
+        .init(name: "SelectAndChangeAlbumArtwork", argumentCount: 1),
+        .init(name: "GetCollectionShufflePreferences", argumentCount: 0),
+        .init(name: "SetCollectionShufflePreference", argumentCount: 3)
     ]
     private let core: UXCore
     init(core: UXCore = .shared) { self.core = core }
@@ -55,4 +65,37 @@ struct CoreClient {
     func setLibraryPath() async throws -> String { try await core.callAsync("SetLibraryPath", args: [], as: String.self) }
     /// Asks Go to publish the play counts; they arrive as the `play-counts-updated` event.
     func loadPlayCounts() async throws { let _: JSONValue = try await core.callAsync("LoadPlayCounts", args: [], as: JSONValue.self) }
+
+    // MARK: - Library operations (Go emits `playlists-updated`, `songs-deleted`, `album-order-saved`, `artwork-changed`)
+
+    func createPlaylist(_ name: String) async throws { let _: JSONValue = try await core.callAsync("CreatePlaylist", args: [name], as: JSONValue.self) }
+    func renamePlaylist(from oldName: String, to newName: String) async throws {
+        let _: JSONValue = try await core.callAsync("RenamePlaylist", args: [RenamePlaylistPayload(oldName: oldName, newName: newName)], as: JSONValue.self)
+    }
+    func deletePlaylist(_ name: String) async throws { let _: JSONValue = try await core.callAsync("DeletePlaylist", args: [name], as: JSONValue.self) }
+    /// Returns how many songs were added (those already in the playlist are skipped).
+    func addSongsToPlaylist(_ payload: PlaylistAddPayload) async throws -> Int { try await core.callAsync("AddSongsToPlaylist", args: [payload], as: Int.self) }
+    func addAlbumToPlaylist(_ payload: AlbumAddPayload) async throws -> Int {
+        try await core.callAsync("AddAlbumToPlaylist", args: [payload], as: AlbumAddResult.self).addedCount
+    }
+    /// Removes the songs from the library. `deleteFiles` stays false in the app, as in the web UI.
+    func deleteSongs(paths: [String], deleteFiles: Bool) async throws -> [String] {
+        try await core.callAsync("DeleteSongs", args: [paths, deleteFiles], as: [String].self)
+    }
+    func saveAlbumSongOrder(albumKey: String, orderedSongIDs: [String]) async throws {
+        let _: JSONValue = try await core.callAsync("SaveAlbumSongOrder", args: [albumKey, orderedSongIDs], as: JSONValue.self)
+    }
+    /// Go opens the image picker through the bridge's dialog handler; cancelling is not an error.
+    func selectAndChangeAlbumArtwork(albumKey: String) async throws {
+        let _: JSONValue = try await core.callAsync("SelectAndChangeAlbumArtwork", args: [albumKey], as: JSONValue.self)
+    }
+    func getCollectionShufflePreferences() async throws -> [String: String] {
+        try await core.callAsync("GetCollectionShufflePreferences", args: [], as: [String: String].self)
+    }
+    func setCollectionShufflePreference(_ preference: ShufflePreference, for ref: CollectionRef) async throws {
+        let _: JSONValue = try await core.callAsync("SetCollectionShufflePreference", args: [ref.kindName, ref.key, preference.goValue], as: JSONValue.self)
+    }
 }
+
+private struct RenamePlaylistPayload: Encodable { let oldName: String; let newName: String }
+private struct AlbumAddResult: Decodable { let success: Bool; let addedCount: Int }
