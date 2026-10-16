@@ -56,7 +56,7 @@ struct RightPaneView: View {
 
             Group {
                 switch model.rightPaneTab {
-                case .lyrics: LyricsPane(songID: item?.id)
+                case .lyrics: LyricsPane()
                 case .queue: QueuePane()
                 case .equaliser: EqualiserPane(windowHeight: windowHeight)
                 }

@@ -71,6 +71,7 @@ final class AppModel {
     let equaliser = EqualiserStore()
     let devices = DeviceStore()
     let situation = SituationStore()
+    let lyrics = LyricsStore()
 
     private(set) var route: Route = .section(.songs)
     private var backStack: [Route] = []
@@ -151,6 +152,7 @@ final class AppModel {
         }
         let events = UXCore.shared.events.stream()
         player.loadInitialState()
+        lyrics.sync(to: player.currentItem)
         await shuffle.reload()
         settings.reload()
         equaliser.load(saved: settings.raw["equalizer"])
@@ -166,7 +168,10 @@ final class AppModel {
 
     private func handle(_ event: CoreEvent) async {
         if event.name == "queue-state-changed" {
-            if let state = try? event.queueState() { player.apply(state) }
+            if let state = try? event.queueState() {
+                player.apply(state)
+                lyrics.sync(to: player.currentItem)
+            }
             return
         }
         if event.name == "audio-devices-changed" || event.name == "audio-default-device-changed" { await devices.refresh(); return }

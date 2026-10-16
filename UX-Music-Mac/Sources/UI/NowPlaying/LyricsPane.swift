@@ -1,36 +1,43 @@
 import SwiftUI
 
-/// Loads `GetSongLyrics` for the current queue item and shows synced or plain lyrics.
+/// The lyrics of the playing song (`LyricsStore`, loaded from `GetSongLyrics`): synced or plain, or the
+/// web's guidance when there is none (`displayNoLyrics`).
 struct LyricsPane: View {
-    let songID: String?
-
-    @State private var document: LyricsDocument = .none
-    @State private var loadedID: String?
+    @Environment(AppModel.self) private var model
 
     var body: some View {
+        let store = model.lyrics
         Group {
-            if songID == nil {
-                EmptyStateView(title: "歌詞はありません")
-            } else if loadedID != songID {
+            if model.player.currentItem == nil {
+                NoLyricsText(lines: [LyricsGuidance.noSong])
+            } else if store.phase != .loaded {
                 ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                switch document {
+                switch store.document {
                 case .none:
-                    EmptyStateView(title: "曲名と同じ名前の .lrc または .txt ファイルが見つかりませんでした。")
+                    NoLyricsText(lines: LyricsGuidance.noLyricsLines)
                 case .synced(let lines):
-                    SyncedLyricsView(lines: lines).id(songID)
+                    SyncedLyricsView(lines: lines).id(store.revision)
                 case .plain(let lines):
                     PlainLyricsView(lines: lines)
                 }
             }
         }
-        .task(id: songID) {
-            guard let songID else { document = .none; loadedID = nil; return }
-            let lyrics = try? await CoreClient().getSongLyrics(songID)
-            guard !Task.isCancelled else { return }
-            document = LyricsDocument(lyrics)
-            loadedID = songID
-        }
+    }
+}
+
+/// `.no-lyrics`: centred, `--text-muted`, line-height 1.6; the lines are the `<br>`-separated parts.
+struct NoLyricsText: View {
+    let lines: [String]
+    var fontSize: CGFloat = 19.2
+
+    var body: some View {
+        Text(lines.joined(separator: "\n"))
+            .font(.system(size: fontSize))
+            .lineSpacing(fontSize * 0.6 - fontSize * 0.2)
+            .foregroundStyle(Theme.textMuted)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
