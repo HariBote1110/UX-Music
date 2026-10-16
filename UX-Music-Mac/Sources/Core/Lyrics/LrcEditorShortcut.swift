@@ -9,6 +9,21 @@ enum LrcEditorShortcut: Equatable {
     static let arrowDownKeyCode: UInt16 = 125
     static let spaceKeyCode: UInt16 = 49
 
-    /// Red-phase stub.
-    static func resolve(keyCode: UInt16, character: String?, command: Bool, control: Bool, option: Bool, shift: Bool) -> LrcEditorShortcut? { nil }
+    /// `character` is the key without modifiers (`charactersIgnoringModifiers`). The web accepts T and I with
+    /// ⌘ or ⌃ held too; the native app leaves those chords alone, which also keeps ⌘T-style shortcuts free.
+    static func resolve(keyCode: UInt16, character: String?, command: Bool, control: Bool, option: Bool, shift: Bool) -> LrcEditorShortcut? {
+        let key = character?.lowercased()
+        if command || control { return key == "z" ? .undo : nil }
+        switch keyCode {
+        case arrowUpKeyCode: return .previousLine
+        case arrowDownKeyCode: return .nextLine
+        case spaceKeyCode: return option || shift ? nil : .togglePlayback
+        default: break
+        }
+        switch key {
+        case "t": return .timestamp
+        case "i": return .interlude
+        default: return nil
+        }
+    }
 }
