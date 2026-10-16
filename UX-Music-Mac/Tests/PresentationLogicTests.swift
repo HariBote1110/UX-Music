@@ -130,7 +130,7 @@ struct LibraryIndexTests {
     private func song(_ id: String, title: String, artist: String = "Artist", album: String = "Album", artworkId: String? = nil) -> Song {
         Song(id: id, path: nil, title: title, artist: artist, album: album, albumArtist: nil, year: nil, genre: nil,
              duration: 60, trackNumber: nil, discNumber: nil, fileSize: nil, fileType: nil, sampleRate: nil, bitDepth: nil,
-             artworkId: artworkId, sourceType: .local, sourceURL: nil, hasLocalAudio: true, customOrder: nil)
+             artworkId: artworkId, sourceType: .local, sourceURL: nil, hasLocalAudio: true, customOrder: nil, isHiRes: nil)
     }
 
     private var index: LibraryIndex {
@@ -177,7 +177,7 @@ struct CollectionSummaryTests {
     private func song(_ id: String, duration: Double?) -> Song {
         Song(id: id, path: nil, title: id, artist: nil, album: nil, albumArtist: nil, year: nil, genre: nil,
              duration: duration, trackNumber: nil, discNumber: nil, fileSize: nil, fileType: nil, sampleRate: nil, bitDepth: nil,
-             artworkId: nil, sourceType: nil, sourceURL: nil, hasLocalAudio: nil, customOrder: nil)
+             artworkId: nil, sourceType: nil, sourceURL: nil, hasLocalAudio: nil, customOrder: nil, isHiRes: nil)
     }
 
     @Test func countsSongsAndTotalLength() {

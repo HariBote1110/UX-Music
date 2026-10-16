@@ -22,9 +22,11 @@ struct Song: Codable, Sendable, Identifiable {
     let sourceURL: String?
     let hasLocalAudio: Bool?
     let customOrder: Int?
+    /// Flag stored by the library scanner; absent on older entries (see `HiResRule`).
+    let isHiRes: Bool?
     enum CodingKeys: String, CodingKey {
         case id, path, title, artist, album, year, genre, duration, trackNumber, discNumber
-        case fileSize, fileType, sampleRate, bitDepth, artworkId, sourceURL, hasLocalAudio, customOrder
+        case fileSize, fileType, sampleRate, bitDepth, artworkId, sourceURL, hasLocalAudio, customOrder, isHiRes
         case albumArtist = "albumartist"
         case sourceType = "type"
     }
