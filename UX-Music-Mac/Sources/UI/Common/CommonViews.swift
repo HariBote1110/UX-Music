@@ -49,13 +49,13 @@ extension View {
 
 /// 小 / 標準 / 大, persisted across launches and shared by every grid (`.grid-density-control`).
 struct GridDensityPicker: View {
-    @AppStorage("gridDensity") private var storedDensity = GridDensity.standard.rawValue
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         HStack(spacing: 2) {
             ForEach(GridDensity.allCases) { density in
-                let isActive = GridDensity(storedValue: storedDensity) == density
-                Button { storedDensity = density.rawValue } label: {
+                let isActive = model.settings.values.gridDensity == density
+                Button { model.settings.save("gridDensity", .string(density.rawValue)) } label: {
                     Text(density.label)
                         .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(isActive ? Theme.textPrimary : Theme.textSecondary)

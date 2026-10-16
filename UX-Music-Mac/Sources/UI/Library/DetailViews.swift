@@ -57,14 +57,13 @@ struct AlbumDetailView: View {
 struct ArtistDetailView: View {
     let artistName: String
     @Environment(AppModel.self) private var model
-    @AppStorage("gridDensity") private var storedDensity = GridDensity.standard.rawValue
 
     var body: some View {
         let index = model.library.index
         if let artist = index.artist(named: artistName) {
             let songs = index.songs(for: artist.songIds)
             let albums = index.albums(for: artist)
-            let density = GridDensity(storedValue: storedDensity)
+            let density = model.settings.values.gridDensity
             DetailPage {
                 CollectionDetailHeader(title: artist.name, lines: ["\(albums.count)枚のアルバム, \(songs.count)曲"]) {
                     ArtworkView(artworkId: artist.artworkId, pointSize: 200, shape: .circle)

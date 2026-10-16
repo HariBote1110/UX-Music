@@ -52,10 +52,10 @@ extension CollectionCard where Artwork == AnyView {
 struct CollectionGrid<Item: Identifiable, Card: View>: View {
     let items: [Item]
     @ViewBuilder let card: (Item, GridDensity) -> Card
-    @AppStorage("gridDensity") private var storedDensity = GridDensity.standard.rawValue
+    @Environment(AppModel.self) private var model
 
     var body: some View {
-        let density = GridDensity(storedValue: storedDensity)
+        let density = model.settings.values.gridDensity
         ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: density.minItemWidth), spacing: Theme.Metrics.gridSpacing, alignment: .top)],
                       spacing: Theme.Metrics.gridSpacing) {
