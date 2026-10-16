@@ -1,0 +1,42 @@
+import Foundation
+
+/// When the playing indicator moves and how, from the visualiser mode, playback and visibility.
+enum VisualiserPolicy {
+    enum Mode: Equatable, Sendable {
+        case active, `static`
+        /// The saved `visualizerMode`; anything but "static" is active, as in the web UI.
+        init(setting: String) { self = .active }
+    }
+
+    enum Activity: Equatable, Sendable {
+        /// Bars rest at the minimum height and nothing is polled.
+        case idle
+        /// Go's frequency data is polled and mapped to the bars.
+        case live
+        /// The looping decorative animation of `static-visualizer.svg`; Go is not polled.
+        case staticAnimation
+    }
+
+    /// `eco` (on by default) stops everything while the indicator is not on screen, like the web UI's
+    /// IntersectionObserver; with it off the indicator keeps running while playback continues.
+    static func activity(mode: Mode, isPlaying: Bool, isVisible: Bool, eco: Bool) -> Activity { .idle }
+
+    /// The poll interval of `AudioGetFrequencyData` (`GO_VISUALIZER_FETCH_INTERVAL_MS`).
+    static let pollIntervalMs = 40
+}
+
+/// The bars of `static-visualizer.svg`: six 1.5 x 16 bars at a 2.7 pitch scaling between 0.25 and 1 in a
+/// 1.2 s ease-in-out loop, each shifted by a further 0.2 s.
+enum StaticBars {
+    static let period = 1.2
+    static let minScale = 0.25
+    static let barWidth = 1.5
+    static let pitch = 2.7
+    static let height = 16.0
+
+    /// CSS `ease-in-out`, `cubic-bezier(0.42, 0, 0.58, 1)`.
+    static func easeInOut(_ progress: Double) -> Double { 0 }
+
+    /// `scaleY` of a bar `seconds` into the animation (`animation-delay: -0.2s * (bar + 1)`).
+    static func scale(bar: Int, at seconds: Double) -> Double { 0 }
+}
