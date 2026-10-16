@@ -19,11 +19,38 @@ struct LyricsContext: Equatable {
 
     init() {}
 
-    /// Red-phase stub.
-    init(lyrics: SongLyrics?, path: String?, title: String?) {}
+    /// `loadLyricsForSong`: a synced file that yields no timed line counts as no lyrics at all.
+    init(lyrics: SongLyrics?, path: String?, title: String?) {
+        guard let lyrics, lyrics.found, let content = lyrics.content else { return }
+        let translation = lyrics.translationContent?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let base = LyricsTranslation.fileBase(goBase: lyrics.lyricsFileBase, path: path, title: title)
+        switch lyrics.type {
+        case "lrc":
+            let parsed = LyricsTranslation.parseLRC(content)
+            guard !parsed.isEmpty else { return }
+            kind = .lrc
+            timedLines = parsed
+            promptLines = parsed.map(\.text)
+            fileBase = base
+        case "txt":
+            kind = .txt
+            promptLines = translation.isEmpty
+                ? content.components(separatedBy: "\n")
+                : LyricsTranslationMerger.mergePlainWithJaTxt(primaryText: content, translationText: translation).map(\.text)
+            fileBase = base
+        default:
+            return
+        }
+    }
 
     /// `getExpectedTranslationLineCount`: how many lines a pasted translation must have.
-    var expectedTranslationCount: Int { 0 }
+    var expectedTranslationCount: Int {
+        switch kind {
+        case .lrc: timedLines.count
+        case .txt: promptLines.count
+        case nil: 0
+        }
+    }
 }
 
 /// The lyrics context menu (`handleLyricsContextMenu`): items the state does not allow are left out, not greyed.
@@ -35,20 +62,32 @@ struct LyricsMenuItem: Equatable {
 }
 
 enum LyricsMenu {
-    static func items(context: LyricsContext, hasSong: Bool) -> [LyricsMenuItem] { [] }
+    static func items(context: LyricsContext, hasSong: Bool) -> [LyricsMenuItem] {
+        guard hasSong else { return [] }
+        var items = [LyricsMenuItem(action: .openEditor, label: context.kind == .lrc ? "同期歌詞を編集..." : "同期歌詞を作成...", separatorBefore: false)]
+        if context.kind != nil, !context.promptLines.isEmpty {
+            items.append(LyricsMenuItem(action: .copyPrompt, label: "和訳用プロンプトをコピー", separatorBefore: true))
+        }
+        if context.kind != nil, context.expectedTranslationCount > 0 {
+            items.append(LyricsMenuItem(action: .pasteTranslation, label: "和訳の貼り付けで保存...", separatorBefore: false))
+        }
+        return items
+    }
 }
 
 /// Texts of the lyrics pane and the fullscreen view when there is nothing to show.
 enum LyricsGuidance {
     /// `displayNoLyrics` (`<br>` after the first line).
-    static let noLyricsLines = ["", ""]
+    static let noLyricsLines = ["曲名と同じ名前の", ".lrc または .txt ファイルが見つかりませんでした。"]
     /// `#lyrics-view` before a song is loaded, and the fullscreen view's `.fs-no-lyrics`.
-    static let noSong = ""
+    static let noSong = "歌詞はありません"
 }
 
 /// Feedback for lyrics files dropped on the window (`lyrics-added-notification`).
 enum LyricsDropFeedback {
-    static func message(count: Int) -> String { "" }
+    static func message(count: Int) -> String { "\(count)個の歌詞ファイルが追加されました。" }
     /// The event's payload is the number of files copied.
-    static func count(from payload: Data) -> Int? { nil }
+    static func count(from payload: Data) -> Int? {
+        (try? JSONDecoder().decode(Int.self, from: payload)).flatMap { $0 >= 0 ? $0 : nil }
+    }
 }
