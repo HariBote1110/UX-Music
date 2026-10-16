@@ -87,7 +87,7 @@ struct FullscreenMetricsTests {
 
     @Test func theMediaFollowsTheHeightAt56PercentWhenThatIsSmaller() {
         let metrics = FullscreenMetrics(windowSize: CGSize(width: 1920, height: 900))
-        #expect(metrics.mediaSize == 504)
+        #expect(abs(metrics.mediaSize - 504) < 1e-9)
         #expect(metrics.leftPadding == 36)
         #expect(abs(metrics.mediaBottomMargin - 28.8) < 1e-9)
     }
@@ -102,7 +102,7 @@ struct FullscreenMetricsTests {
         let metrics = FullscreenMetrics(windowSize: CGSize(width: 900, height: 1200))
         #expect(metrics.leftWidth == 450)
         #expect(abs(metrics.leftPadding - 32) < 1e-9)
-        #expect(metrics.mediaSize == 450 - 2 * 32)
+        #expect(abs(metrics.mediaSize - (450 - 2 * 32)) < 1e-9)
         #expect(metrics.rightHorizontalPadding == 32)
         #expect(metrics.rightVerticalPadding == 40)
     }
