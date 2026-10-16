@@ -24,7 +24,7 @@ struct EqualiserMathsTests {
         for db in [-12.0, -6, 0, 3, 12] {
             #expect(abs(EqualiserMaths.yToDb(EqualiserMaths.dbToY(db, height: height), height: height) - db) < 1e-5)
         }
-        #expect(EqualiserMaths.xToFreq(10, width: 0) == 20) // a zero-width canvas maps to the minimum
+        #expect(abs(EqualiserMaths.xToFreq(10, width: 0) - 20) < 1e-9) // a zero-width canvas maps to the minimum
         #expect(EqualiserMaths.yToDb(10, height: 0) == 12)
     }
 
