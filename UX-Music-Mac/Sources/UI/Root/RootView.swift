@@ -12,6 +12,10 @@ struct RootView: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
+            if model.fullscreen.isOpen {
+                // Replaces the page, sidebar and bar while open: nothing underneath keeps drawing or polling.
+                FullscreenView().transition(.opacity)
+            } else {
             VStack(spacing: 0) {
                 // Drawn above the columns: their backgrounds reach up into the title-bar safe area.
                 TitleBarStrip().zIndex(1)
@@ -29,18 +33,21 @@ struct RootView: View {
                 }
             }
             .modifier(BottomFade())
+            }
 
-            if model.isDevicePopupOpen {
+            if !model.fullscreen.isOpen && model.isDevicePopupOpen {
                 Color.black.opacity(0.001)
                     .contentShape(Rectangle())
                     .onTapGesture { model.isDevicePopupOpen = false }
             }
 
-            PlaybackBar()
-                .padding(.horizontal, 20)
-                .padding(.bottom, 20)
+            if !model.fullscreen.isOpen {
+                PlaybackBar()
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 20)
+            }
 
-            if model.isLibraryPopupOpen {
+            if !model.fullscreen.isOpen && model.isLibraryPopupOpen {
                 Color.black.opacity(0.001)
                     .contentShape(Rectangle())
                     .onTapGesture { model.isLibraryPopupOpen = false }
@@ -70,6 +77,7 @@ struct RootView: View {
                 InputModalHost(request: request).id(request.id).transition(.opacity)
             }
         }
+        .animation(.easeOut(duration: 0.35), value: model.fullscreen.isOpen)
         .animation(.easeOut(duration: 0.15), value: model.isSettingsOpen)
         .animation(.easeOut(duration: 0.15), value: model.modals.input?.id)
         .animation(.easeOut(duration: 0.15), value: model.modals.albumOrder?.id)

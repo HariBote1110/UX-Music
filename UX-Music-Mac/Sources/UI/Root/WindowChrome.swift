@@ -39,7 +39,7 @@ struct TitleBarStrip: View {
     }
 }
 
-private struct WindowDragArea: NSViewRepresentable {
+struct WindowDragArea: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView { DragView() }
     func updateNSView(_ nsView: NSView, context: Context) {}
 
@@ -103,6 +103,7 @@ final class KeyCommandMonitor {
         let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.capsLock, .numericPad])
         let isEditingText = event.window?.firstResponder is NSText
         if model.modals.isPresenting { return handleModalKey(event, modifiers: modifiers, model: model) }
+        if model.fullscreen.isOpen, modifiers.isEmpty, event.keyCode == 53 { model.fullscreen.close(); return true }
         // The settings page closes on Esc even from its search box, like the web page's document listener.
         if model.isSettingsOpen, modifiers.isEmpty, event.keyCode == 53 { model.closeSettings(); return true }
         if model.isDevicePopupOpen, modifiers.isEmpty, event.keyCode == 53 { model.isDevicePopupOpen = false; return true }

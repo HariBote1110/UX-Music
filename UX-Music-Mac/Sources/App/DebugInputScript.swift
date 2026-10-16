@@ -191,6 +191,9 @@ final class DebugInputScript {
             let data = (try? CoreClient().audioGetFrequencyData()) ?? []
             emit("freq: count=\(data.count) max=\(data.max() ?? 0) sum=\(data.reduce(0) { $0 + Int($1) })")
         case "route-foryou": model.select(.forYou)
+        case "fs-open": model.fullscreen.open(tab: rest.first == "queue" ? .queue : .lyrics)
+        case "fs-close": model.fullscreen.close()
+        case "fs-window": model.fullscreen.staysInWindow = rest.first == "off"
         case "lrc-open": model.openLrcEditor()
         case "lrc-close": model.closeLrcEditor()
         case "lrc-save": model.lrcEditor?.save()

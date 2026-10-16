@@ -5,6 +5,7 @@ import SwiftUI
 struct RightPaneView: View {
     @Environment(AppModel.self) private var model
     @Namespace private var tabUnderline
+    @State private var artworkHovered = false
 
     var body: some View {
         let item = model.player.currentItem
@@ -28,8 +29,10 @@ struct RightPaneView: View {
                 .frame(width: artworkSide, height: artworkSide)
                 .shadow(color: .black.opacity(0.5), radius: 30, y: 4)
                 .frame(maxWidth: .infinity)
+                .overlay(alignment: .topTrailing) { ArtworkFullscreenButton(isVisible: artworkHovered && item != nil) }
+                .onHover { artworkHovered = $0 }
+                .contextMenu { ArtworkMenu() }
                 .padding(.bottom, 24)
-                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 8) {
                 Text(item?.title.nonEmpty ?? (item == nil ? "曲を選択してください" : "不明なタイトル"))
@@ -48,6 +51,7 @@ struct RightPaneView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .bottomLeading) { HubLinkButton().offset(y: 30) }
             // `#hub-link-container { margin-top: 20px }` plus the line the web UI keeps for the artist.
             .padding(.bottom, 27)
             .accessibilityElement(children: .combine)
@@ -112,4 +116,59 @@ private struct EqualiserPane: View {
 
 extension String {
     var nonEmpty: String? { trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : self }
+}
+
+/// `#now-playing-fullscreen-btn`: a 34px dark square on the artwork's corner, shown on hover.
+private struct ArtworkFullscreenButton: View {
+    let isVisible: Bool
+    @Environment(AppModel.self) private var model
+    @State private var isHovered = false
+
+    var body: some View {
+        Button { model.fullscreen.open() } label: {
+            ExpandGlyph().fill(.white).frame(width: 20, height: 20)
+                .frame(width: 34, height: 34)
+                .background(RoundedRectangle(cornerRadius: 8).fill(.black.opacity(isHovered ? 0.8 : 0.55)))
+                .contentShape(RoundedRectangle(cornerRadius: 8))
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .padding(10)
+        .opacity(isVisible ? 1 : 0)
+        .animation(.easeOut(duration: 0.2), value: isVisible)
+        .allowsHitTesting(isVisible)
+        .help("フルスクリーンで表示")
+        .accessibilityLabel("フルスクリーンで表示")
+        .accessibilityHidden(!isVisible)
+    }
+}
+
+private struct ExpandGlyph: Shape {
+    func path(in rect: CGRect) -> Path {
+        SVGPathParser.fit(SVGPathParser.path(from: "M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"),
+                          viewBox: CGSize(width: 24, height: 24), into: rect)
+    }
+}
+
+/// `.hub-link-button-small`: opens the song's `hubUrl` in the browser (`open-external-link`).
+struct HubLinkButton: View {
+    @Environment(AppModel.self) private var model
+    @State private var isHovered = false
+
+    var body: some View {
+        if let item = model.player.currentItem, let url = HubLink.url(from: model.library.index.song(forID: item.id)?.hubUrl) {
+            Button { NSWorkspace.shared.open(url) } label: {
+                Text(HubLink.title)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .padding(.horizontal, 10).padding(.vertical, 4)
+                    .background(Capsule().fill(isHovered ? Theme.bgHover : Theme.bgLight))
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .onHover { isHovered = $0 }
+            .help(url.absoluteString)
+            .accessibilityLabel(HubLink.title)
+        }
+    }
 }

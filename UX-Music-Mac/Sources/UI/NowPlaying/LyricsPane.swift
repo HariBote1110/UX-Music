@@ -66,22 +66,69 @@ struct NoLyricsText: View {
 /// Timed lyrics laid out like the web UI's sidebar (`#lyrics-view.lyrics-mode-lrc`): each line is
 /// positioned independently around a 35% anchor; adjacent steps cascade with an 800ms overshoot,
 /// jumps and the first display snap (Mobile's `LyricsStageKit` rules). Clicking a line seeks there.
+/// How `SyncedLyricsView` is drawn: the sidebar's centred type or the fullscreen view's large left-aligned one.
+struct LyricsStyle: Sendable {
+    var fontSize: CGFloat
+    var translationFontSize: CGFloat
+    var weight: Font.Weight
+    var alignment: HorizontalAlignment
+    var inactiveScale: CGFloat
+    var activeScale: CGFloat
+    var scaleAnchor: UnitPoint
+    var inactiveOpacity: Double
+    var inactiveTextOpacity: Double
+    var hoverTextOpacity: Double
+    var horizontalInset: CGFloat
+    var linePadding: EdgeInsets
+    var lineSpacing: CGFloat
+    var gap: CGFloat
+    var edgeFadeStops: [Gradient.Stop]
+    var curve: @Sendable (Double) -> Animation
+    /// The fraction of the available width a line may use (`calc(100% / 1.091)` in the fullscreen view).
+    var widthFraction: CGFloat = 1
+
+    /// `#lyrics-view.lyrics-mode-lrc` in the right sidebar.
+    static let sidebar = LyricsStyle(
+        fontSize: 18, translationFontSize: 15, weight: .semibold, alignment: .center,
+        inactiveScale: 0.9, activeScale: 1, scaleAnchor: .top,
+        inactiveOpacity: 0.42, inactiveTextOpacity: 0.62, hoverTextOpacity: 1,
+        horizontalInset: 4, linePadding: EdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 14), lineSpacing: 3,
+        gap: LyricsLayout.interBlockGap,
+        edgeFadeStops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.08),
+                        .init(color: .black, location: 0.88), .init(color: .clear, location: 1)],
+        curve: { .timingCurve(0.34, 1.56, 0.64, 1, duration: $0) })
+
+    /// `.fs-lyrics-inner.fs-lrc p`: 2.2rem bold, left-aligned, the active line scaled 1.091 about its left edge.
+    static let fullscreen = LyricsStyle(
+        fontSize: 35.2, translationFontSize: 24.64, weight: .bold, alignment: .leading,
+        inactiveScale: 1, activeScale: 1.091, scaleAnchor: .leading,
+        inactiveOpacity: 1, inactiveTextOpacity: 0.45, hoverTextOpacity: 0.72,
+        horizontalInset: 0, linePadding: EdgeInsets(), lineSpacing: 9,
+        gap: LyricsLayout.interBlockGap,
+        // `.fs-lyrics-container` mask: transparent 0, black 8%, black 70%, transparent 100%.
+        edgeFadeStops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.08),
+                        .init(color: .black, location: 0.70), .init(color: .clear, location: 1)],
+        // CSS `ease`.
+        curve: { .timingCurve(0.25, 0.1, 0.25, 1, duration: $0) },
+        widthFraction: 1 / 1.091)
+}
+
 struct SyncedLyricsView: View {
     let lines: [TranslatedTimedLine]
+    var style: LyricsStyle = .sidebar
 
     @Environment(AppModel.self) private var model
     @State private var state = LyricsActiveLineState()
     @State private var heights: [Int: CGFloat] = [:]
     @State private var hoveredIndex: Int?
 
-    private static let horizontalInset: CGFloat = 4
     private static let estimatedHeight: CGFloat = 44
 
     var body: some View {
         GeometryReader { proxy in
-            let lineWidth = max(40, proxy.size.width - Self.horizontalInset * 2)
+            let lineWidth = max(40, (proxy.size.width - style.horizontalInset * 2) * style.widthFraction)
             let measured = lines.indices.map { heights[$0] ?? Self.estimatedHeight }
-            let tops = LyricsLayout.tops(heights: measured, baseIndex: max(0, state.activeIndex), paneHeight: proxy.size.height)
+            let tops = LyricsLayout.tops(heights: measured, baseIndex: max(0, state.activeIndex), paneHeight: proxy.size.height, interBlockGap: style.gap)
             let reference = max(0, state.activeIndex)
             ZStack(alignment: .top) {
                 ForEach(LyricsLayout.visibleIndices(tops: tops, heights: measured, paneHeight: proxy.size.height), id: \.self) { index in
@@ -90,7 +137,7 @@ struct SyncedLyricsView: View {
                         .animation(motion(distance: abs(index - reference)), value: state.activeIndex)
                 }
             }
-            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
+            .frame(width: proxy.size.width, height: proxy.size.height, alignment: style.alignment == .leading ? .topLeading : .top)
         }
         .clipped()
         .mask(edgeFade)
@@ -101,28 +148,30 @@ struct SyncedLyricsView: View {
 
     private func lineView(_ line: TranslatedTimedLine, index: Int, width: CGFloat) -> some View {
         let isActive = index == state.activeIndex
-        return VStack(spacing: 4) {
+        let isHovered = hoveredIndex == index
+        let textColour: Color = isActive ? .white : .white.opacity(isHovered ? style.hoverTextOpacity : style.inactiveTextOpacity)
+        let textAlignment: TextAlignment = style.alignment == .leading ? .leading : .center
+        return VStack(alignment: style.alignment, spacing: 4) {
             Text(LyricsDisplay.text(for: line.text))
-                .font(.system(size: 18, weight: .semibold))
+                .font(.system(size: style.fontSize, weight: style.weight))
             if let translation = line.translation {
                 Text(translation)
-                    .font(.system(size: 15, weight: .regular))
+                    .font(.system(size: style.translationFontSize, weight: .regular))
                     .foregroundStyle(.white.opacity(isActive ? 0.78 : 0.58))
             }
         }
-        .foregroundStyle(isActive || hoveredIndex == index ? Color.white : Color.white.opacity(0.62))
-        .multilineTextAlignment(.center)
-        .lineSpacing(3)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .frame(width: width)
+        .foregroundStyle(textColour)
+        .multilineTextAlignment(textAlignment)
+        .lineSpacing(style.lineSpacing)
+        .padding(style.linePadding)
+        .frame(width: width, alignment: style.alignment == .leading ? .leading : .center)
         .fixedSize(horizontal: false, vertical: true)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
             if heights[index] != height { heights[index] = height }
         }
         .shadow(color: isActive ? .black.opacity(0.42) : .clear, radius: 4, y: 2)
-        .scaleEffect(isActive ? 1 : 0.9, anchor: .top)
-        .opacity(isActive ? 1 : 0.42)
+        .scaleEffect(isActive ? style.activeScale : style.inactiveScale, anchor: style.scaleAnchor)
+        .opacity(isActive ? 1 : style.inactiveOpacity)
         .contentShape(Rectangle())
         .onTapGesture { seek(to: line, index: index) }
         .onHover { hovering in
@@ -137,7 +186,7 @@ struct SyncedLyricsView: View {
     /// `transform 800ms cubic-bezier(0.34, 1.56, 0.64, 1)` staggered by distance, or none (snap).
     private func motion(distance: Int) -> Animation? {
         guard state.animatesMotion else { return nil }
-        return .timingCurve(0.34, 1.56, 0.64, 1, duration: LyricsMotionPolicy.duration)
+        return style.curve(LyricsMotionPolicy.duration)
             .delay(LyricsMotionPolicy.staggerDelay(forDistance: distance))
     }
 
@@ -159,12 +208,7 @@ struct SyncedLyricsView: View {
 
     /// Web: `mask-image: linear-gradient(transparent 0%, #000 6%, #000 90%, transparent 100%)`.
     private var edgeFade: some View {
-        LinearGradient(stops: [
-            .init(color: .clear, location: 0),
-            .init(color: .black, location: 0.08),
-            .init(color: .black, location: 0.88),
-            .init(color: .clear, location: 1)
-        ], startPoint: .top, endPoint: .bottom)
+        LinearGradient(stops: style.edgeFadeStops, startPoint: .top, endPoint: .bottom)
     }
 }
 

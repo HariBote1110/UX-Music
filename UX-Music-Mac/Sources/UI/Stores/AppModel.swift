@@ -72,6 +72,7 @@ final class AppModel {
     let devices = DeviceStore()
     let situation = SituationStore()
     let lyrics = LyricsStore()
+    let fullscreen = FullscreenStore()
     /// The synced-lyrics editor, shown in place of the page while it is open (`#lrc-editor-view`).
     var lrcEditor: LrcEditorStore?
 
@@ -140,6 +141,7 @@ final class AppModel {
     func start() async {
         guard !started else { return }
         started = true
+        fullscreen.attach(self)
         player.errorReporter = { [toasts] message in toasts.show("プレイヤーの操作に失敗しました: \(message)", duration: 4) }
         let report: @MainActor (String) -> Void = { [toasts] message in toasts.show(message, duration: 4) }
         settings.errorReporter = report
@@ -176,6 +178,7 @@ final class AppModel {
             if let state = try? event.queueState() {
                 player.apply(state)
                 lyrics.sync(to: player.currentItem)
+                fullscreen.songDidChange(to: player.currentItem)
             }
             return
         }
