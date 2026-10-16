@@ -126,3 +126,4 @@
 - [mobile-nowplaying-visuals.md](mobile-nowplaying-visuals.md) — UX Music Mobile: 再生画面スワイプ時のセーフエリア帯グラデーション侵食バグ修正（`nowPlayingSidePanelCoverage` による黒被覆レイヤー）と、歌詞画面（`NowPlayingLyricsScreen`）の Apple Music 風環境光デザイン刷新（背景共有・エッジフェード・タップシーク・自動スクロール一時停止）
 - [native-mac-library-operations.md](native-mac-library-operations.md) — ネイティブ Mac 版: Web のライブラリ操作（トースト・モーダル・プレイリスト・曲/アルバムの右クリック・曲順エディタ・既定シャッフル・ドロップ取り込み）の移植と、Web 側の不具合（⌘V・モーダル説明文・#drop-zone）の扱い
 - [native-mac-playback-settings.md](native-mac-playback-settings.md) — ネイティブ Mac 版: Web の設定画面（カテゴリ・検索・デバイス管理）・グラフィック EQ・出力デバイス・音声情報・For You・ビジュアライザー（エコモード）の移植と、Go 設定を正本にする方針・検証上の注意
+- [native-mac-lyrics-fullscreen.md](native-mac-lyrics-fullscreen.md) — ネイティブ Mac 版: 歌詞の右クリックメニュー・同期歌詞（LRC）エディタ・和訳のコピー/貼り付け保存・歌詞ファイルのドロップ・実ウィンドウ全画面の今再生中ビューと公式リンクの移植、歌詞の書き込み先（ユーザーデータの Lyrics のみ）、Web 側の `_` 保存名の不具合
