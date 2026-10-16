@@ -116,6 +116,8 @@ private struct NavLink: View {
 struct LibraryActionsPopup: View {
     @Environment(AppModel.self) private var model
 
+    private var isGlass: Bool { if #available(macOS 26.0, *) { true } else { false } }
+
     var body: some View {
         VStack(spacing: 0) {
             PopupActionButton(title: "ライブラリ場所設定") {
@@ -125,8 +127,8 @@ struct LibraryActionsPopup: View {
         }
         .padding(8)
         .frame(width: Theme.Metrics.sidebarWidth - 40)
-        .background(RoundedRectangle(cornerRadius: 4).fill(Theme.bgLight))
-        .shadow(color: .black.opacity(0.3), radius: 6, y: -4)
+        .liquidGlass(in: RoundedRectangle(cornerRadius: 12), fallback: Theme.bgLight)
+        .shadow(color: .black.opacity(isGlass ? 0 : 0.3), radius: 6, y: -4)
         .disabled(model.library.isScanning)
     }
 }

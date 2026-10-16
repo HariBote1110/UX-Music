@@ -33,6 +33,20 @@ extension ViewHeader where Trailing == EmptyView {
     }
 }
 
+extension View {
+    /// macOS 26: Liquid Glass in `shape`. macOS 14/15: the web's flat `fallback` fill (the caller's
+    /// hand-made look), so a surface switches material with one modifier. The faint white tint keeps
+    /// the shape readable over flat dark content and in an inactive window, where bare glass vanishes.
+    @ViewBuilder
+    func liquidGlass<S: Shape, F: ShapeStyle>(in shape: S, interactive: Bool = false, fallback: F) -> some View {
+        if #available(macOS 26.0, *) {
+            glassEffect(interactive ? Glass.regular.tint(.white.opacity(0.1)).interactive() : Glass.regular.tint(.white.opacity(0.1)), in: shape)
+        } else {
+            background(shape.fill(fallback))
+        }
+    }
+}
+
 /// 小 / 標準 / 大, persisted across launches and shared by every grid (`.grid-density-control`).
 struct GridDensityPicker: View {
     @AppStorage("gridDensity") private var storedDensity = GridDensity.standard.rawValue
@@ -46,15 +60,15 @@ struct GridDensityPicker: View {
                         .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(isActive ? Theme.textPrimary : Theme.textSecondary)
                         .padding(.horizontal, 12).padding(.vertical, 6)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(isActive ? Theme.bgLight : .clear))
-                        .contentShape(RoundedRectangle(cornerRadius: 14))
+                        .background(Capsule().fill(isActive ? Color.white.opacity(0.18) : .clear))
+                        .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(isActive ? .isSelected : [])
             }
         }
         .padding(2)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Color(hex: 0x2A2A2C)))
+        .liquidGlass(in: Capsule(), fallback: Color(hex: 0x2A2A2C))
         .fixedSize()
         .accessibilityElement(children: .contain)
         .accessibilityLabel("表示サイズ")
@@ -125,7 +139,7 @@ struct DetailBackButton: View {
                 .font(.system(size: 20, weight: .bold))
                 .foregroundStyle(Theme.textPrimary)
                 .frame(width: 36, height: 36)
-                .background(Circle().fill(Color(hex: isHovered ? 0x444444 : 0x333333)))
+                .liquidGlass(in: Circle(), interactive: true, fallback: Color(hex: isHovered ? 0x444444 : 0x333333))
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -198,7 +212,7 @@ private struct CollectionShuffleButton: View {
             StrokeIconView(shape: NeutralBarsShape(), size: 18)
                 .foregroundStyle(isHovered ? Theme.textPrimary : Theme.textSecondary)
                 .frame(width: 40, height: 40)
-                .background(Circle().fill(Color.white.opacity(0.08)))
+                .liquidGlass(in: Circle(), interactive: true, fallback: Color.white.opacity(0.08))
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
