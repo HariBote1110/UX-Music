@@ -24,13 +24,7 @@ struct RootView: View {
                         .frame(width: clampedPaneWidth)
                 }
             }
-            .mask {
-                VStack(spacing: 0) {
-                    Rectangle().fill(.black)
-                    LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
-                        .frame(height: Theme.Metrics.footerHeight * 0.6)
-                }
-            }
+            .modifier(BottomFade())
 
             PlaybackBar()
                 .padding(.horizontal, 20)
@@ -56,6 +50,24 @@ struct RootView: View {
 
     private var clampedPaneWidth: CGFloat {
         min(Theme.Metrics.rightPaneMaxWidth, max(Theme.Metrics.rightPaneMinWidth, CGFloat(rightPaneWidth)))
+    }
+}
+
+/// The web's `.container` mask fades the content out towards the bottom edge. Not on macOS 26: the
+/// playback bar is Liquid Glass there and needs the content to stay visible underneath to refract it.
+private struct BottomFade: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *) {
+            content
+        } else {
+            content.mask {
+                VStack(spacing: 0) {
+                    Rectangle().fill(.black)
+                    LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                        .frame(height: Theme.Metrics.footerHeight * 0.6)
+                }
+            }
+        }
     }
 }
 

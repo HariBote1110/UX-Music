@@ -17,12 +17,39 @@ struct PlaybackBar: View {
         .padding(.horizontal, 24)
         .padding(.vertical, 8)
         .frame(minHeight: 40)
-        // rgba(20, 20, 22, 0.15) over the faded content, 1px rgba(255, 255, 255, 0.2) border.
-        .background(RoundedRectangle(cornerRadius: 16).fill(Color(red: 20 / 255, green: 20 / 255, blue: 22 / 255, opacity: 0.15)))
-        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.white.opacity(0.2), lineWidth: 1))
-        .shadow(color: .black.opacity(0.5), radius: 20, y: 12)
+        .modifier(BarSurface())
         .accessibilityElement(children: .contain)
         .accessibilityLabel("再生バー")
+    }
+}
+
+/// The bar's material. macOS 26: real Liquid Glass (`glassEffect`) in a `GlassEffectContainer`, so the
+/// content scrolling underneath is refracted. macOS 14/15: the web's hand-made translucent fill,
+/// 1px border and shadow (rgba(20, 20, 22, 0.15), rgba(255, 255, 255, 0.2)).
+private struct BarSurface: ViewModifier {
+    private static let corner: CGFloat = 16
+
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *) {
+            GlassEffectContainer { content.glassEffect(.regular, in: .rect(cornerRadius: Self.corner)) }
+        } else {
+            content
+                .background(RoundedRectangle(cornerRadius: Self.corner).fill(Color(red: 20 / 255, green: 20 / 255, blue: 22 / 255, opacity: 0.15)))
+                .overlay(RoundedRectangle(cornerRadius: Self.corner).strokeBorder(Color.white.opacity(0.2), lineWidth: 1))
+                .shadow(color: .black.opacity(0.5), radius: 20, y: 12)
+        }
+    }
+}
+
+/// The round white play button: an interactive white-tinted glass circle on macOS 26, a plain white
+/// circle before.
+private struct PlayButtonSurface: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *) {
+            content.glassEffect(.regular.tint(Theme.textPrimary).interactive(), in: .circle)
+        } else {
+            content.background(Circle().fill(Theme.textPrimary))
+        }
     }
 }
 
@@ -76,7 +103,7 @@ private struct TransportControls: View {
                     .fill(Theme.bgDark)
                     .frame(width: 24, height: 24)
                     .frame(width: 40, height: 40)
-                    .background(Circle().fill(Theme.textPrimary))
+                    .modifier(PlayButtonSurface())
                     .animation(.timingCurve(0.4, 0, 0.2, 1, duration: 0.25), value: player.isPlaying)
             }
             .buttonStyle(IconButtonStyle(tint: Theme.textPrimary, hoverScale: 1.05))
