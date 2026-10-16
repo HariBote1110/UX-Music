@@ -6,6 +6,7 @@ import Foundation
 /// `--debug-screen songs|albums|album-detail|artists|artist-detail|playlists|playlist-detail|foryou|settings|lyrics|queue|eq`
 /// `--debug-play-first` / `--debug-play-title <substring>` (starts playback through `QueuePlaySongIDs`)
 /// `--debug-seek <seconds>` `--debug-search <text>` `--debug-density compact|standard|large`
+/// `--debug-settings-section general|playback|library|appearance|youtube|advanced` (with `--debug-screen settings`) `--debug-settings-query <text>`
 /// `--debug-window-size <width>x<height>` `--debug-library-popup` (opens the 「+ ライブラリを管理」 popup) `--debug-dump-menus` (menu items to stderr)
 /// `--debug-scan <folder>` scans a folder into the library (only when `UXM_USER_DATA_PATH` is a `fixture-data` directory)
 /// `--debug-drop-overlay` shows the drag-and-drop feedback without a drag
@@ -43,8 +44,10 @@ enum DebugLaunch {
             }
         }
         if arguments.contains("--debug-library-popup") { model.isLibraryPopupOpen = true }
-        if let density = value("--debug-density") { UserDefaults.standard.set(density, forKey: "gridDensity") }
+        if let density = value("--debug-density") { model.settings.save("gridDensity", .string(density)) }
         if let search = value("--debug-search") { model.searchText = search }
+        if let query = value("--debug-settings-query") { model.settingsQuery = query }
+        if arguments.contains("--debug-audio-info") { AudioInfoBadge.debugForceHover = true }
 
         let index = model.library.index
         switch value("--debug-screen") {
@@ -54,11 +57,7 @@ enum DebugLaunch {
         case "playlists": model.select(.playlists)
         case "foryou": model.select(.forYou)
         case "settings":
-            // Same path as choosing 設定… (⌘,) in the app menu.
-            if let appMenu = NSApp.mainMenu?.items.first?.submenu,
-               let index = appMenu.items.firstIndex(where: { $0.keyEquivalent == "," }) {
-                appMenu.performActionForItem(at: index)
-            }
+            model.openSettings(section: value("--debug-settings-section").flatMap(SettingsSection.init(rawValue:)))
         case "album-detail":
             model.select(.albums)
             if let album = index.collections.albums.first { model.open(.album(key: album.key)) }

@@ -68,6 +68,7 @@ final class DebugInputScript {
             case "key": key(args)
             case "click": click(args, secondary: false)
             case "rightclick": click(args, secondary: true)
+            case "hover": hover(args)
             case "scroll": scroll(args)
             case "scrollto": scrollTo(args)
             case "menu-pick", "type", "drop":
@@ -77,6 +78,8 @@ final class DebugInputScript {
                 else { model.importDropped(args) }
             case "menu-hold": holdNextMenu = true
             case "dump": await dump(args.joined(separator: " "))
+            case "state": await state(args.joined(separator: " "))
+            case "call": await directCall(args)
             case "quit": NSApp.terminate(nil)
             default: emit("unknown command: \(line)")
             }
@@ -146,6 +149,51 @@ final class DebugInputScript {
              "copied=\(model.copiedSongIDs.count) selected=\(model.selectedSongIDs.count) route=\(model.route) scanning=\(model.library.isScanning)")
     }
 
+    /// Go-side state of the wave 2 features: the saved settings keys, the equaliser, the output devices and For You.
+    private func state(_ label: String) async {
+        let client = CoreClient()
+        let saved = (try? client.getSettings()) ?? [:]
+        func json(_ key: String) -> String {
+            guard let value = saved[key], let data = try? JSONEncoder().encode(value) else { return "-" }
+            return String(decoding: data, as: UTF8.self)
+        }
+        let devices = ((try? await client.audioListDevices()) ?? []).map { "\($0.id):\($0.name)\($0.isDefault ? "*" : "")" }
+        let current = (try? client.audioGetCurrentDevice()) ?? "?"
+        let situations = ((try? await client.getSituationPlaylists()) ?? []).map { "\($0.key)=\($0.songIDs.count)" }
+        emit("state \(label): saved{equalizer=\(json("equalizer")) audioOutputId=\(json("audioOutputId")) hiddenDeviceIds=\(json("hiddenDeviceIds")) " +
+             "visualizerMode=\(json("visualizerMode")) gridDensity=\(json("gridDensity")) analysedQueue=\(json("analysedQueue")) importMode=\(json("importMode")) " +
+             "cdRipMode=\(json("cdRipMode")) enableEasterEggs=\(json("enableEasterEggs")) youtubePlaybackMode=\(json("youtubePlaybackMode")) volume=\(json("volume"))} " +
+             "goCurrentDevice=\(current) devices=[\(devices.joined(separator: ", "))] forYou=[\(situations.joined(separator: ", "))] " +
+             "eqStore(active=\(model.equaliser.settings.active) bands=\(model.equaliser.settings.bands) preset=\(model.equaliser.matchedPreset ?? "custom")) " +
+             "devicePopup=\(model.isDevicePopupOpen) settingsOpen=\(model.isSettingsOpen) visualiserPolls=\(VisualiserBarsView.totalPolls) windowVisible=\(window?.isVisible ?? false) occlusionVisible=\(window?.occlusionState.contains(.visible) ?? false)")
+    }
+
+    /// Direct handler call (not synthetic input): `call eq-preset Rock`, `call eq-active on`, `call eq-drag 3 5.5`, `call setting key json`.
+    private func directCall(_ args: [String]) async {
+        guard let name = args.first else { return }
+        let rest = Array(args.dropFirst())
+        switch name {
+        case "eq-preset": model.equaliser.applyPreset(rest.joined(separator: " "))
+        case "eq-active": model.equaliser.setActive(rest.first == "on")
+        case "eq-drag":
+            if rest.count >= 2, let band = Int(rest[0]), let db = Double(rest[1]) { model.equaliser.drag(band: band, db: db); model.equaliser.endDrag() }
+        case "eq-reset": model.equaliser.reset()
+        case "setting":
+            if rest.count >= 2, let data = rest.dropFirst().joined(separator: " ").data(using: .utf8),
+               let value = try? JSONDecoder().decode(JSONValue.self, from: data) { model.settings.save(rest[0], value) }
+        case "select-device": if let id = rest.first { model.selectOutputDevice(id) }
+        case "hide-device": if let id = rest.first { model.hideOutputDevice(id) }
+        case "open-settings": model.openSettings(section: rest.first.flatMap(SettingsSection.init(rawValue:)))
+        case "close-settings": model.closeSettings()
+        case "device-popup": model.toggleDevicePopup()
+        case "freq":
+            let data = (try? CoreClient().audioGetFrequencyData()) ?? []
+            emit("freq: count=\(data.count) max=\(data.max() ?? 0) sum=\(data.reduce(0) { $0 + Int($1) })")
+        case "route-foryou": model.select(.forYou)
+        default: emit("call: unknown \(name)")
+        }
+    }
+
     private func windowPoint(_ args: [String]) -> NSPoint? {
         guard let window, let contentView = window.contentView, args.count >= 2, let x = Double(args[0]), let y = Double(args[1]) else { return nil }
         return NSPoint(x: x, y: contentView.bounds.height - y)
@@ -168,6 +216,14 @@ final class DebugInputScript {
         ClickModifiers.debugOverride = modifiers
         NSApp.sendEvent(events[0])
         ClickModifiers.debugOverride = nil
+    }
+
+    private func hover(_ args: [String]) {
+        guard let window, let point = windowPoint(args) else { return }
+        eventNumber += 1
+        guard let event = NSEvent.mouseEvent(with: .mouseMoved, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                             windowNumber: window.windowNumber, context: nil, eventNumber: eventNumber, clickCount: 0, pressure: 0) else { return }
+        NSApp.sendEvent(event)
     }
 
     private func scrollView(at args: [String]) -> NSScrollView? {
