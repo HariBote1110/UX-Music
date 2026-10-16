@@ -15,6 +15,10 @@
 - 状態の正本は Go のまま。UI は `queue-state-changed`／`QueueGetState` と `PlaybackClock` を写すだけ。アプリはダーク固定（`NSApp.appearance = .darkAqua`）。歌詞の解析と行送りは Mobile 由来の `Sources/Core/Lyrics/` のまま。「+ ライブラリを管理」と音量保存（`SaveSettings({"volume": v})`）も従来どおり。
 - 配色・寸法は `Sources/UI/Theme.swift` にだけ置き、CSS の出典を短く添える。
 
+- 再生バーは macOS 26 では本物の Liquid Glass にする（ユーザー要望、2026-10-16）。`GlassEffectContainer` の中で `glassEffect(.regular, in: .rect(cornerRadius: 16))`、再生ボタンは白の `tint` を付けた `.interactive()` の円。レイアウト・大きさ・位置は Web のまま。手作りの半透明の塗り・縁・影は 26 では使わない。macOS 14/15 は従来の見た目（`BarSurface` / `PlayButtonSurface` の 1 つの modifier で切り替え）。
+- 26 では Web の `.container` の下端フェード（マスク）を外す。フェードで内容が消えると、ガラスが屈折させるものがなくなるため。一覧・グリッド・詳細は元から下端まで伸びていて、下余白（`footerHeight`）だけ持つので、最後の行は余白分スクロールすればバーの上に出る。
+- 背面（`-g`）起動のウインドウはガラスが非アクティブ表示になり、縁や反射が弱く、再生ボタンの白も灰色寄りになる。屈折（ぼかし）自体はスクリーンショットでも確認できる。
+
 ## Alternatives considered
 
 - 画面の骨格は Web UI を基本にしつつ、左の列と再生操作は macOS 標準の部品にした（2026-09-28 のユーザー要望、2026-10-16 に撤回）。`NavigationSplitView` の標準サイドバー（`List(selection:)`＋`.listStyle(.sidebar)`、検索は `.searchable(placement: .sidebar)`）、再生操作は Music.app 風にウインドウのツールバーへ（左に操作・中央にアートワークと細いシークバー・右に音量、幅は `ToolbarLayout`）、曲一覧は標準 `Table`、グリッドは `LazyVGrid`、アイコンは SF Symbols、右ペインは inspector にせず詳細列内の HStack。却下の理由: Mac の標準の操作感（選択・キーボード・折り畳み・半透明）は得られたが、サイドバーの浮いた角丸パネルとシステムの素材で背景が #1c1c1e/#1a1a1c より明るく（#222223/#2a2a2b）、ツールバーのカプセルと極細シークバーも Web の下端バーと別物になり、ネイティブ版が Web UI から離れすぎた。
