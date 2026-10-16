@@ -46,3 +46,9 @@ private struct CatalogueEnvelope: Decodable {
     let result: [Entry]
     struct Entry: Decodable { let name: String; let numIn: Int }
 }
+
+struct CoreErrorDescriptionTests {
+    @Test func theGoMessageIsTheLocalisedDescription() {
+        #expect(CoreError(code: "x", message: "playlist already exists").localizedDescription == "playlist already exists")
+    }
+}

@@ -42,6 +42,8 @@ struct QueueState: Codable, Sendable { let items: [QueueItem]; let index: Int; l
 struct QueueAdvanced: Codable, Sendable { let previousId: String; let reason: String }
 struct SongLyrics: Codable, Sendable { let found: Bool; let type: String?; let content: String?; let translationContent: String?; let translationFormat: String?; let lyricsFileBase: String? }
 struct CoreError: Error, Codable, Sendable { let code: String; let message: String }
+/// Go's message is what a toast should show; without this `localizedDescription` reads "CoreError エラー1".
+extension CoreError: LocalizedError { var errorDescription: String? { message } }
 
 indirect enum JSONValue: Codable, Equatable, Sendable {
     case null, bool(Bool), number(Double), string(String), array([JSONValue]), object([String: JSONValue])

@@ -187,6 +187,8 @@ private struct CreatePlaylistButton: View {
             Text("+ 新規作成")
                 .font(.system(size: 14, weight: .bold))
                 .foregroundStyle(Theme.textPrimary)
+                .lineLimit(1)
+                .fixedSize()
                 .padding(.horizontal, 16).padding(.vertical, 8)
                 .liquidGlass(in: Capsule(), interactive: true, fallback: Color(hex: isHovered ? 0x444444 : 0x333333))
                 .contentShape(Capsule())

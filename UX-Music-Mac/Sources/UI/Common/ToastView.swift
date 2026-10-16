@@ -24,12 +24,19 @@ struct ToastHost: View {
 private struct ToastCard: View {
     let message: String
 
-    var body: some View {
+    private var label: some View {
         Text(message)
             .font(.system(size: 16))
             .foregroundStyle(Theme.textPrimary)
             .multilineTextAlignment(.leading)
-            .frame(maxWidth: 420, alignment: .leading)
+    }
+
+    var body: some View {
+        // As wide as the text, up to 420pt (then it wraps), like the web toast's shrink-to-fit box.
+        ViewThatFits(in: .horizontal) {
+            label.fixedSize()
+            label.frame(width: 420, alignment: .leading)
+        }
             .padding(.horizontal, 20).padding(.vertical, 12)
             .liquidGlass(in: RoundedRectangle(cornerRadius: 8), fallback: Theme.bgLight)
             .shadow(color: .black.opacity(0.5), radius: 12, y: 4)
