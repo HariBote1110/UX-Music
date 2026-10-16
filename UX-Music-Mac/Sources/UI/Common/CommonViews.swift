@@ -7,10 +7,11 @@ struct ViewHeader<Trailing: View>: View {
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
+        // `.view-header` (justify space-between, margin-bottom 20px) with an `h1` (2em, weight 900).
         HStack(alignment: .center, spacing: 16) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(title)
-                    .font(.system(size: 30, weight: .bold))
+                    .font(.system(size: 32, weight: .black))
                     .lineLimit(1)
                     .accessibilityAddTraits(.isHeader)
                 if let subtitle {
@@ -21,7 +22,7 @@ struct ViewHeader<Trailing: View>: View {
             trailing
         }
         .padding(.horizontal, Theme.Metrics.contentPadding)
-        .padding(.top, 20)
+        .padding(.top, Theme.Metrics.contentPadding)
         .padding(.bottom, 20)
     }
 }
@@ -32,38 +33,49 @@ extension ViewHeader where Trailing == EmptyView {
     }
 }
 
-/// 小 / 標準 / 大, persisted across launches and shared by every grid (as in the web UI).
+/// 小 / 標準 / 大, persisted across launches and shared by every grid (`.grid-density-control`).
 struct GridDensityPicker: View {
     @AppStorage("gridDensity") private var storedDensity = GridDensity.standard.rawValue
 
     var body: some View {
-        Picker("表示サイズ", selection: $storedDensity) {
+        HStack(spacing: 2) {
             ForEach(GridDensity.allCases) { density in
-                Text(density.label).tag(density.rawValue)
+                let isActive = GridDensity(storedValue: storedDensity) == density
+                Button { storedDensity = density.rawValue } label: {
+                    Text(density.label)
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(isActive ? Theme.textPrimary : Theme.textSecondary)
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .background(RoundedRectangle(cornerRadius: 14).fill(isActive ? Theme.bgLight : .clear))
+                        .contentShape(RoundedRectangle(cornerRadius: 14))
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isActive ? .isSelected : [])
             }
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
+        .padding(2)
+        .background(RoundedRectangle(cornerRadius: 16).fill(Color(hex: 0x2A2A2C)))
         .fixedSize()
+        .accessibilityElement(children: .contain)
         .accessibilityLabel("表示サイズ")
     }
 }
 
+/// `.placeholder` / `.no-lyrics`: centred muted text, no icon.
 struct EmptyStateView: View {
-    let systemImage: String
     let title: String
     var message: String?
 
     var body: some View {
         VStack(spacing: 10) {
-            Image(systemName: systemImage)
-                .font(.system(size: 36, weight: .light))
+            Text(title)
+                .font(.system(size: 19.2))
                 .foregroundStyle(Theme.textMuted)
-            Text(title).font(.system(size: 16, weight: .semibold))
+                .multilineTextAlignment(.center)
             if let message {
                 Text(message)
                     .font(.system(size: 13))
-                    .foregroundStyle(Theme.textSecondary)
+                    .foregroundStyle(Theme.textMuted)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 320)
             }
@@ -81,7 +93,7 @@ struct ComingSoonView: View {
     var body: some View {
         VStack(spacing: 0) {
             if let title { ViewHeader(title: title) }
-            EmptyStateView(systemImage: "hammer", title: "準備中", message: "この画面はネイティブ版ではまだ準備中です。")
+            EmptyStateView(title: "準備中", message: "この画面はネイティブ版ではまだ準備中です。")
         }
     }
 }
@@ -94,25 +106,30 @@ struct LibraryStatusView: View {
         case .loading:
             ProgressView("読み込み中…").controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
         case .failed(let message):
-            EmptyStateView(systemImage: "exclamationmark.triangle", title: "ライブラリを読み込めませんでした", message: message)
+            EmptyStateView(title: "ライブラリを読み込めませんでした", message: message)
         case .loaded:
             EmptyView()
         }
     }
 }
 
-/// Circular back button used at the top of detail pages (`.detail-back-btn`). Escape and ⌘[ also go back.
+/// Circular back button at the top of detail pages (`.detail-back-btn`: 36px, `#333`, "‹").
+/// Escape and ⌘[ also go back.
 struct DetailBackButton: View {
     @Environment(AppModel.self) private var model
+    @State private var isHovered = false
 
     var body: some View {
         Button { model.goBack() } label: {
-            Image(systemName: "chevron.left")
-                .font(.system(size: 14, weight: .bold))
+            Text("‹")
+                .font(.system(size: 20, weight: .bold))
+                .foregroundStyle(Theme.textPrimary)
                 .frame(width: 36, height: 36)
-                .background(Circle().fill(Theme.bgMedium))
+                .background(Circle().fill(Color(hex: isHovered ? 0x444444 : 0x333333)))
+                .contentShape(Circle())
         }
-        .buttonStyle(IconButtonStyle(tint: Theme.textPrimary))
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
         .keyboardShortcut("[", modifiers: .command)
         .background {
             Button("") { model.goBack() }.keyboardShortcut(.cancelAction).hidden()
@@ -122,56 +139,102 @@ struct DetailBackButton: View {
     }
 }
 
-/// Header for album / artist / playlist pages: artwork, kind label, title, subtitle and play buttons.
-struct CollectionDetailHeader: View {
-    let kindLabel: String
+/// `.detail-header`: artwork 200px beside the title (32px / 900), grey info lines and, for albums and
+/// playlists, the gradient "▶ すべて再生" button with the round "≡" button.
+struct CollectionDetailHeader<Artwork: View>: View {
     let title: String
-    var subtitle: String?
-    var meta: String?
-    let artworkId: String?
-    var circular = false
-    let onPlay: () -> Void
-    let onShuffle: () -> Void
+    var lines: [String] = []
+    var onPlay: (() -> Void)?
+    var onShuffle: (() -> Void)?
+    @ViewBuilder let artwork: Artwork
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 24) {
-            ArtworkView(artworkId: artworkId, pointSize: 180, shape: circular ? .circle : .rounded(6))
-                .frame(width: 180, height: 180)
-                .shadow(color: .black.opacity(0.4), radius: 15, y: 4)
-            VStack(alignment: .leading, spacing: 6) {
-                Text(kindLabel).font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.textSecondary)
+            artwork
+                .frame(width: 200, height: 200)
+                .shadow(color: .black.opacity(0.5), radius: 30, y: 4)
+            VStack(alignment: .leading, spacing: 0) {
                 Text(title)
-                    .font(.system(size: 28, weight: .bold))
-                    .lineLimit(2)
-                    .truncationMode(.tail)
+                    .font(.system(size: 32, weight: .black))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, 16)
                     .accessibilityAddTraits(.isHeader)
-                if let subtitle, !subtitle.isEmpty {
-                    Text(subtitle).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.textSecondary).lineLimit(1)
+                ForEach(lines.filter { !$0.isEmpty }, id: \.self) { line in
+                    Text(line)
+                        .font(.system(size: 16))
+                        .foregroundStyle(Theme.textSecondary)
+                        .padding(.bottom, 16)
                 }
-                if let meta {
-                    Text(meta).font(.system(size: 12)).foregroundStyle(Theme.textMuted).lineLimit(1)
-                }
-                HStack(spacing: 10) {
-                    Button(action: onPlay) {
-                        Label("再生", systemImage: "play.fill")
-                            .font(.system(size: 13, weight: .semibold))
-                            .padding(.horizontal, 18).padding(.vertical, 8)
-                            .background(Capsule().fill(Theme.highlightPink))
-                            .foregroundStyle(.white)
+                if let onPlay {
+                    HStack(spacing: 8) {
+                        Button(action: onPlay) {
+                            Text("▶ すべて再生")
+                                .font(.system(size: 16, weight: .bold))
+                                .foregroundStyle(Theme.textPrimary)
+                                .padding(.horizontal, 24).padding(.vertical, 12)
+                                .background(Capsule().fill(Theme.accentGradient))
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        if let onShuffle { CollectionShuffleButton(action: onShuffle) }
                     }
-                    .buttonStyle(.plain)
-                    Button(action: onShuffle) {
-                        Label("シャッフル", systemImage: "shuffle")
-                            .font(.system(size: 13, weight: .semibold))
-                            .padding(.horizontal, 18).padding(.vertical, 8)
-                            .background(Capsule().fill(Theme.bgLight))
-                            .foregroundStyle(Theme.textPrimary)
-                    }
-                    .buttonStyle(.plain)
                 }
-                .padding(.top, 8)
             }
             Spacer(minLength: 0)
         }
+        .padding(.horizontal, Theme.Metrics.contentPadding)
+        .padding(.bottom, 20)
+    }
+}
+
+/// `.collection-shuffle-btn`: a 40px round "≡" button. The web UI cycles a default-shuffle preference
+/// with it; the native app has no such setting yet, so it starts a shuffled play of the collection.
+private struct CollectionShuffleButton: View {
+    let action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            StrokeIconView(shape: NeutralBarsShape(), size: 18)
+                .foregroundStyle(isHovered ? Theme.textPrimary : Theme.textSecondary)
+                .frame(width: 40, height: 40)
+                .background(Circle().fill(Color.white.opacity(0.08)))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .help("シャッフル再生")
+        .accessibilityLabel("シャッフル再生")
+    }
+}
+
+/// Playlist artwork (`createPlaylistArtwork`): a 2x2 collage of four artworks, the first one alone
+/// when there are fewer, the default artwork when there are none.
+struct PlaylistArtworkView: View {
+    let layout: PlaylistCollage.Layout
+    var pointSize: CGFloat = 200
+    var cornerRadius: CGFloat = 4
+
+    var body: some View {
+        Group {
+            switch layout {
+            case .none:
+                ArtworkView(artworkId: nil, pointSize: pointSize, shape: .rounded(0))
+            case .single(let id):
+                ArtworkView(artworkId: id, pointSize: pointSize, shape: .rounded(0))
+            case .grid(let ids):
+                VStack(spacing: 0) {
+                    HStack(spacing: 0) { tile(ids[0]); tile(ids[1]) }
+                    HStack(spacing: 0) { tile(ids[2]); tile(ids[3]) }
+                }
+            }
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .background(Theme.bgLight)
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+    }
+
+    private func tile(_ id: String) -> some View {
+        ArtworkView(artworkId: id, pointSize: pointSize / 2, shape: .rounded(0))
     }
 }

@@ -1,34 +1,30 @@
 import SwiftUI
 
-/// One card of the album / artist / playlist grids (`.album-grid-item` in views.css).
-struct CollectionCard: View {
+/// One card of the album / artist / playlist grids (`.album-grid-item` in views.css): `--bg-medium`
+/// tile, 8px radius, 16px padding, bold 16px title and a bold grey 14px subtitle.
+struct CollectionCard<Artwork: View>: View {
     let title: String
     var subtitle: String?
-    let artworkId: String?
-    var circular = false
-    var artworkPointSize: CGFloat = 220
     let action: () -> Void
+    @ViewBuilder let artwork: Artwork
 
     var body: some View {
         Button(action: action) {
-            VStack(alignment: circular ? .center : .leading, spacing: 0) {
-                ArtworkView(artworkId: artworkId, pointSize: artworkPointSize, shape: circular ? .circle : .rounded(4))
-                    .shadow(color: circular ? .black.opacity(0.4) : .clear, radius: 15, y: 4)
-                    .padding(.bottom, 12)
+            VStack(alignment: .leading, spacing: 0) {
+                artwork.padding(.bottom, 12)
                 Text(title.isEmpty ? "不明" : title)
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
                     .truncationMode(.tail)
-                    .frame(maxWidth: .infinity, alignment: circular ? .center : .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 if let subtitle {
                     Text(subtitle)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(Theme.textSecondary)
                         .lineLimit(1)
                         .truncationMode(.tail)
-                        .frame(maxWidth: .infinity, alignment: circular ? .center : .leading)
-                        .padding(.top, 2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
             .padding(16)
@@ -41,7 +37,18 @@ struct CollectionCard: View {
     }
 }
 
-/// Scrollable adaptive grid whose minimum item width follows the 小 / 標準 / 大 setting.
+extension CollectionCard where Artwork == AnyView {
+    init(title: String, subtitle: String? = nil, artworkId: String?, circular: Bool = false,
+         artworkPointSize: CGFloat = 220, action: @escaping () -> Void) {
+        self.init(title: title, subtitle: subtitle, action: action) {
+            AnyView(ArtworkView(artworkId: artworkId, pointSize: artworkPointSize, shape: circular ? .circle : .rounded(4))
+                .shadow(color: circular ? .black.opacity(0.4) : .clear, radius: 15, y: 4))
+        }
+    }
+}
+
+/// Scrollable adaptive grid whose minimum item width follows the 小 / 標準 / 大 setting
+/// (`repeat(auto-fill, minmax(var(--grid-item-min), 1fr))`, gap 24px).
 struct CollectionGrid<Item: Identifiable, Card: View>: View {
     let items: [Item]
     @ViewBuilder let card: (Item, GridDensity) -> Card
@@ -55,7 +62,7 @@ struct CollectionGrid<Item: Identifiable, Card: View>: View {
                 ForEach(items) { card($0, density) }
             }
             .padding(.horizontal, Theme.Metrics.contentPadding)
-            .padding(.bottom, Theme.Metrics.contentPadding)
+            .padding(.bottom, Theme.Metrics.footerHeight)
         }
     }
 }
@@ -74,7 +81,7 @@ struct AlbumsView: View {
             if model.library.phase != .loaded {
                 LibraryStatusView(phase: model.library.phase)
             } else if albums.isEmpty {
-                EmptyStateView(systemImage: "square.stack", title: model.searchText.isEmpty ? "アルバムがありません" : "一致するアルバムはありません")
+                EmptyStateView(title: model.searchText.isEmpty ? "アルバムがありません" : "一致するアルバムはありません")
             } else {
                 CollectionGrid(items: albums) { album, density in
                     CollectionCard(title: album.title, subtitle: album.artist, artworkId: album.artworkId,
@@ -97,7 +104,7 @@ struct ArtistsView: View {
             if model.library.phase != .loaded {
                 LibraryStatusView(phase: model.library.phase)
             } else if artists.isEmpty {
-                EmptyStateView(systemImage: "music.mic", title: model.searchText.isEmpty ? "アーティストがいません" : "一致するアーティストはいません")
+                EmptyStateView(title: model.searchText.isEmpty ? "アーティストがいません" : "一致するアーティストはいません")
             } else {
                 CollectionGrid(items: artists) { artist, density in
                     CollectionCard(title: artist.name, artworkId: artist.artworkId, circular: true,
@@ -121,13 +128,14 @@ struct PlaylistsView: View {
             if model.library.phase != .loaded {
                 LibraryStatusView(phase: model.library.phase)
             } else if playlists.isEmpty {
-                EmptyStateView(systemImage: "music.note.list", title: model.searchText.isEmpty ? "プレイリストがありません" : "一致するプレイリストはありません")
+                EmptyStateView(title: model.searchText.isEmpty ? "プレイリストがありません" : "一致するプレイリストはありません")
             } else {
                 CollectionGrid(items: playlists) { playlist, density in
-                    CollectionCard(title: playlist.name, subtitle: "\(playlist.songIds.count)曲",
-                                   artworkId: index.artworkId(for: playlist),
-                                   artworkPointSize: density.minItemWidth * 1.4) {
+                    CollectionCard(title: playlist.name) {
                         model.open(.playlist(name: playlist.name))
+                    } artwork: {
+                        PlaylistArtworkView(layout: PlaylistCollage.layout(for: index.songs(for: playlist.songIds)),
+                                            pointSize: density.minItemWidth * 1.4)
                     }
                 }
             }

@@ -10,13 +10,13 @@ struct LyricsPane: View {
     var body: some View {
         Group {
             if songID == nil {
-                EmptyStateView(systemImage: "quote.bubble", title: "再生中の曲はありません")
+                EmptyStateView(title: "歌詞はありません")
             } else if loadedID != songID {
                 ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 switch document {
                 case .none:
-                    EmptyStateView(systemImage: "quote.bubble", title: "歌詞がありません")
+                    EmptyStateView(title: "曲名と同じ名前の .lrc または .txt ファイルが見つかりませんでした。")
                 case .synced(let lines):
                     SyncedLyricsView(lines: lines).id(songID)
                 case .plain(let lines):
