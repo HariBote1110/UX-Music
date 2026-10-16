@@ -28,6 +28,12 @@ struct RootView: View {
             }
             .modifier(BottomFade())
 
+            if model.isDevicePopupOpen {
+                Color.black.opacity(0.001)
+                    .contentShape(Rectangle())
+                    .onTapGesture { model.isDevicePopupOpen = false }
+            }
+
             PlaybackBar()
                 .padding(.horizontal, 20)
                 .padding(.bottom, 20)
@@ -48,6 +54,8 @@ struct RootView: View {
             if model.debugShowDropOverlay { DropOverlay() }
             #endif
 
+            if model.isSettingsOpen { SettingsOverlay() }
+
             ToastHost()
 
             if let request = model.modals.albumOrder {
@@ -57,6 +65,7 @@ struct RootView: View {
                 InputModalHost(request: request).id(request.id).transition(.opacity)
             }
         }
+        .animation(.easeOut(duration: 0.15), value: model.isSettingsOpen)
         .animation(.easeOut(duration: 0.15), value: model.modals.input?.id)
         .animation(.easeOut(duration: 0.15), value: model.modals.albumOrder?.id)
         .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
@@ -167,7 +176,7 @@ private struct ContentRouter: View {
         case .albums: AlbumsView()
         case .artists: ArtistsView()
         case .playlists: PlaylistsView()
-        case .forYou: ComingSoonView(title: "For You")
+        case .forYou: SituationView()
         }
     }
 
@@ -177,6 +186,7 @@ private struct ContentRouter: View {
         case .album(let key): AlbumDetailView(albumKey: key)
         case .artist(let name): ArtistDetailView(artistName: name)
         case .playlist(let name): PlaylistDetailView(playlistName: name)
+        case .situation(let key): SituationDetailView(key: key)
         case .section: EmptyView()
         }
     }

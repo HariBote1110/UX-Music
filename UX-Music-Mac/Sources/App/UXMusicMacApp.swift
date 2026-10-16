@@ -46,22 +46,14 @@ struct UXMusicMacApp: App {
                     .keyboardShortcut("o", modifiers: [.command, .shift])
                     .disabled(model.library.isScanning)
             }
+            // ⌘, opens the in-window settings page (there is no separate Settings window).
+            CommandGroup(replacing: .appSettings) {
+                Button("設定…") { model.openSettings() }.keyboardShortcut(",", modifiers: .command)
+            }
             NavigationCommands(model: model)
             PlaybackCommands(model: model)
         }
 
-        Settings {
-            SettingsView()
-                .preferredColorScheme(.dark)
-        }
-    }
-}
-
-/// 設定 (⌘,): Tier 2, so the native Settings window only says 準備中 for now.
-private struct SettingsView: View {
-    var body: some View {
-        EmptyStateView(title: "準備中", message: "設定はネイティブ版ではまだ準備中です。")
-            .frame(width: 460, height: 280)
     }
 }
 

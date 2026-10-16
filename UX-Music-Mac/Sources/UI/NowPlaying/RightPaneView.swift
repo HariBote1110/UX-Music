@@ -9,7 +9,7 @@ struct RightPaneView: View {
     var body: some View {
         let item = model.player.currentItem
         GeometryReader { proxy in
-            content(item: item, artworkSide: Self.artworkSide(for: proxy.size))
+            content(item: item, artworkSide: Self.artworkSide(for: proxy.size), windowHeight: proxy.size.height + 56)
         }
         .padding(24)
         .padding(.bottom, 0)
@@ -22,7 +22,7 @@ struct RightPaneView: View {
         max(80, min(size.width, size.height * 0.55))
     }
 
-    private func content(item: QueueItem?, artworkSide: CGFloat) -> some View {
+    private func content(item: QueueItem?, artworkSide: CGFloat, windowHeight: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ArtworkView(artworkId: item?.artworkId, pointSize: Theme.Metrics.rightPaneMaxWidth, shape: .rounded(8))
                 .frame(width: artworkSide, height: artworkSide)
@@ -58,7 +58,7 @@ struct RightPaneView: View {
                 switch model.rightPaneTab {
                 case .lyrics: LyricsPane(songID: item?.id)
                 case .queue: QueuePane()
-                case .equaliser: EmptyStateView(title: "準備中", message: "イコライザーはネイティブ版ではまだ準備中です。")
+                case .equaliser: EqualiserPane(windowHeight: windowHeight)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -93,6 +93,20 @@ struct RightPaneView: View {
             }
         }
         .overlay(alignment: .bottom) { Theme.bgLight.frame(height: 1) }
+    }
+}
+
+/// `#equalizer-view`: the shared equaliser, scrolling, with the footer's height left free at the bottom.
+private struct EqualiserPane: View {
+    let windowHeight: CGFloat
+
+    var body: some View {
+        ScrollView {
+            EqualiserView(layout: .sidebar, windowHeight: windowHeight)
+                .padding(.top, 12)
+                .padding(.bottom, Theme.Metrics.footerHeight)
+        }
+        .scrollIndicators(.hidden)
     }
 }
 

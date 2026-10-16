@@ -103,6 +103,9 @@ final class KeyCommandMonitor {
         let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.capsLock, .numericPad])
         let isEditingText = event.window?.firstResponder is NSText
         if model.modals.isPresenting { return handleModalKey(event, modifiers: modifiers, model: model) }
+        // The settings page closes on Esc even from its search box, like the web page's document listener.
+        if model.isSettingsOpen, modifiers.isEmpty, event.keyCode == 53 { model.closeSettings(); return true }
+        if model.isDevicePopupOpen, modifiers.isEmpty, event.keyCode == 53 { model.isDevicePopupOpen = false; return true }
         if modifiers == .command, !isEditingText {
             switch event.keyCode {
             case 8: model.copySelection(); return true // ⌘C

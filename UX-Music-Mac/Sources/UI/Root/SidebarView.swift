@@ -4,7 +4,6 @@ import SwiftUI
 /// `#1a1a1c`, text-only navigation and the two full-width action buttons at the bottom.
 struct SidebarView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.openSettings) private var openSettings
     @FocusState private var searchFocused: Bool
 
     var body: some View {
@@ -62,7 +61,7 @@ struct SidebarView: View {
                 .buttonStyle(HoverHighlightStyle(normal: Theme.bgLight, hovered: Theme.bgHover, cornerRadius: 4))
                 .accessibilityLabel("ライブラリを管理")
 
-                Button { openSettings() } label: {
+                Button { model.openSettings() } label: {
                     Text("設定").sidebarButtonLabel()
                 }
                 .buttonStyle(HoverHighlightStyle(normal: Theme.bgLight, hovered: Theme.bgHover, cornerRadius: 4))
