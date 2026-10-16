@@ -6,21 +6,33 @@ struct ViewHeader<Trailing: View>: View {
     var subtitle: String?
     @ViewBuilder var trailing: Trailing
 
+    private var titleRow: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(title)
+                .font(.system(size: 32, weight: .black))
+                .lineLimit(1)
+                .accessibilityAddTraits(.isHeader)
+            if let subtitle {
+                Text(subtitle).font(.system(size: 13)).foregroundStyle(Theme.textMuted).lineLimit(1)
+            }
+        }
+    }
+
     var body: some View {
         // `.view-header` (justify space-between, margin-bottom 20px) with an `h1` (2em, weight 900).
-        HStack(alignment: .center, spacing: 16) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(title)
-                    .font(.system(size: 32, weight: .black))
-                    .lineLimit(1)
-                    .accessibilityAddTraits(.isHeader)
-                if let subtitle {
-                    Text(subtitle).font(.system(size: 13)).foregroundStyle(Theme.textMuted).lineLimit(1)
-                }
+        // The trailing controls drop under the title when the page is too narrow for both.
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: 16) {
+                titleRow
+                Spacer(minLength: 0)
+                trailing
             }
-            Spacer(minLength: 0)
-            trailing
+            VStack(alignment: .leading, spacing: 12) {
+                titleRow
+                trailing
+            }
         }
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Theme.Metrics.contentPadding)
         .padding(.top, Theme.Metrics.contentPadding)
         .padding(.bottom, 20)
@@ -163,42 +175,72 @@ struct CollectionDetailHeader<Artwork: View>: View {
     var shuffleRef: CollectionRef?
     @ViewBuilder let artwork: Artwork
 
+    /// The text column's ideal width for `ViewThatFits`: the side-by-side layout is chosen only when the
+    /// artwork (200), the gap and this much text fit.
+    private var textIdealWidth: CGFloat { 240 }
+
     var body: some View {
-        HStack(alignment: .bottom, spacing: 24) {
-            artwork
-                .frame(width: 200, height: 200)
-                .shadow(color: .black.opacity(0.5), radius: 30, y: 4)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(DetailTitleWrapping.keepingBracketedRunsTogether(title))
-                    .font(.system(size: 32, weight: .black))
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .bottom, spacing: 24) {
+                artworkView(side: 200)
+                textColumn(isStacked: false).frame(idealWidth: textIdealWidth)
+                Spacer(minLength: 0)
+            }
+            // A wide right pane can leave the page well under 400pt: the artwork moves above the text.
+            VStack(alignment: .leading, spacing: 16) {
+                artworkView(side: 120)
+                textColumn(isStacked: true).frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Theme.Metrics.contentPadding)
+        .padding(.bottom, 20)
+    }
+
+    private func artworkView(side: CGFloat) -> some View {
+        artwork
+            .frame(width: side, height: side)
+            .shadow(color: .black.opacity(0.5), radius: 30, y: 4)
+    }
+
+    private func textColumn(isStacked: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(DetailTitleWrapping.keepingBracketedRunsTogether(title))
+                .font(.system(size: isStacked ? 20 : 32, weight: .black))
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.bottom, isStacked ? 10 : 16)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(lines.filter { !$0.isEmpty }, id: \.self) { line in
+                Text(line)
+                    .font(.system(size: 16))
+                    .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.bottom, 16)
-                    .accessibilityAddTraits(.isHeader)
-                ForEach(lines.filter { !$0.isEmpty }, id: \.self) { line in
-                    Text(line)
-                        .font(.system(size: 16))
-                        .foregroundStyle(Theme.textSecondary)
-                        .padding(.bottom, 16)
+            }
+            if let onPlay {
+                let play = Button(action: onPlay) {
+                    Text("▶ すべて再生")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(Theme.textPrimary)
+                        .lineLimit(1)
+                        .padding(.horizontal, 24).padding(.vertical, 12)
+                        .background(Capsule().fill(Theme.accentGradient))
+                        .contentShape(Capsule())
                 }
-                if let onPlay {
+                .buttonStyle(.plain)
+                // The "≡" button drops under the play button when the page is too narrow for both.
+                ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) {
-                        Button(action: onPlay) {
-                            Text("▶ すべて再生")
-                                .font(.system(size: 16, weight: .bold))
-                                .foregroundStyle(Theme.textPrimary)
-                                .padding(.horizontal, 24).padding(.vertical, 12)
-                                .background(Capsule().fill(Theme.accentGradient))
-                                .contentShape(Capsule())
-                        }
-                        .buttonStyle(.plain)
+                        play
+                        if let shuffleRef { CollectionShuffleButton(ref: shuffleRef) }
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        play
                         if let shuffleRef { CollectionShuffleButton(ref: shuffleRef) }
                     }
                 }
             }
-            Spacer(minLength: 0)
         }
-        .padding(.horizontal, Theme.Metrics.contentPadding)
-        .padding(.bottom, 20)
     }
 }
 

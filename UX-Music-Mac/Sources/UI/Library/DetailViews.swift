@@ -69,6 +69,7 @@ struct ArtistDetailView: View {
                     ArtworkView(artworkId: artist.artworkId, pointSize: 200, shape: .circle)
                 }
             } content: {
+                GeometryReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         Text("アルバム")
@@ -78,7 +79,7 @@ struct ArtistDetailView: View {
                         if albums.isEmpty {
                             EmptyStateView(title: "このアーティストのアルバムは見つかりません")
                         } else {
-                            LazyVGrid(columns: [GridItem(.adaptive(minimum: density.minItemWidth), spacing: Theme.Metrics.gridSpacing, alignment: .top)],
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: max(1, min(density.minItemWidth, proxy.size.width - 2 * Theme.Metrics.contentPadding))), spacing: Theme.Metrics.gridSpacing, alignment: .top)],
                                       spacing: Theme.Metrics.gridSpacing) {
                                 ForEach(albums) { album in
                                     CollectionCard(title: album.title, subtitle: album.artist, artworkId: album.artworkId,
@@ -91,6 +92,7 @@ struct ArtistDetailView: View {
                     }
                     .padding(.horizontal, Theme.Metrics.contentPadding)
                     .padding(.bottom, Theme.Metrics.footerHeight)
+                }
                 }
             }
         } else {

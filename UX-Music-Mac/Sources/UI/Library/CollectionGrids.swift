@@ -56,13 +56,17 @@ struct CollectionGrid<Item: Identifiable, Card: View>: View {
 
     var body: some View {
         let density = model.settings.values.gridDensity
-        ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: density.minItemWidth), spacing: Theme.Metrics.gridSpacing, alignment: .top)],
-                      spacing: Theme.Metrics.gridSpacing) {
-                ForEach(items) { card($0, density) }
+        GeometryReader { proxy in
+            // A column never asks for more than the page has (a wide right pane can leave under 200pt).
+            let columnMinimum = max(1, min(density.minItemWidth, proxy.size.width - 2 * Theme.Metrics.contentPadding))
+            ScrollView {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: columnMinimum), spacing: Theme.Metrics.gridSpacing, alignment: .top)],
+                          spacing: Theme.Metrics.gridSpacing) {
+                    ForEach(items) { card($0, density) }
+                }
+                .padding(.horizontal, Theme.Metrics.contentPadding)
+                .padding(.bottom, Theme.Metrics.footerHeight)
             }
-            .padding(.horizontal, Theme.Metrics.contentPadding)
-            .padding(.bottom, Theme.Metrics.footerHeight)
         }
     }
 }
@@ -149,9 +153,15 @@ struct PlaylistsView: View {
         let playlists = index.playlists.filter { LibrarySearch.matches([$0.name], query: model.searchText) }
         VStack(spacing: 0) {
             ViewHeader(title: "プレイリスト") {
-                HStack(spacing: 12) {
-                    CreatePlaylistButton()
-                    GridDensityPicker()
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) {
+                        CreatePlaylistButton()
+                        GridDensityPicker()
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        CreatePlaylistButton()
+                        GridDensityPicker()
+                    }
                 }
             }
             if model.library.phase != .loaded {
