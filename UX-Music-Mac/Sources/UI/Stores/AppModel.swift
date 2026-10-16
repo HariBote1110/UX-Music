@@ -32,6 +32,8 @@ enum Route: Hashable {
     case album(key: String)
     case artist(name: String)
     case playlist(name: String)
+    /// A For You card's page.
+    case situation(key: String)
 
     /// The sidebar item highlighted while this route is shown.
     var sidebarSection: SidebarSection {
@@ -40,6 +42,7 @@ enum Route: Hashable {
         case .album: .albums
         case .artist: .artists
         case .playlist: .playlists
+        case .situation: .forYou
         }
     }
 }
@@ -64,6 +67,10 @@ final class AppModel {
     let toasts = ToastCentre()
     let modals = ModalCentre()
     let shuffle = ShuffleStore()
+    let settings = SettingsStore()
+    let equaliser = EqualiserStore()
+    let devices = DeviceStore()
+    let situation = SituationStore()
 
     private(set) var route: Route = .section(.songs)
     private var backStack: [Route] = []
@@ -75,6 +82,12 @@ final class AppModel {
     var selectedSongIDs = Set<String>()
     /// Songs copied with ⌘C, pasted into an open playlist with ⌘V.
     var copiedSongIDs: [String] = []
+    /// The in-window settings page (`#settings-modal-overlay`): open flag, category and search text.
+    private(set) var isSettingsOpen = false
+    var settingsSection: SettingsSection = .general
+    var settingsQuery = ""
+    /// The output-device popup next to the volume slider.
+    var isDevicePopupOpen = false
     private(set) var startupError: String?
     #if DEBUG
     /// Shows the drop feedback without a drag (`--debug-drop-overlay`).
@@ -82,6 +95,13 @@ final class AppModel {
     #endif
 
     @ObservationIgnored private var started = false
+
+    func openSettings(section: SettingsSection? = nil) {
+        if let section { settingsSection = section }
+        isSettingsOpen = true
+        settings.reload()
+    }
+    func closeSettings() { isSettingsOpen = false }
 
     var canGoBack: Bool { !backStack.isEmpty }
 
@@ -115,6 +135,12 @@ final class AppModel {
         guard !started else { return }
         started = true
         player.errorReporter = { [toasts] message in toasts.show("プレイヤーの操作に失敗しました: \(message)", duration: 4) }
+        let report: @MainActor (String) -> Void = { [toasts] message in toasts.show(message, duration: 4) }
+        settings.errorReporter = report
+        equaliser.errorReporter = report
+        devices.errorReporter = report
+        situation.errorReporter = report
+        equaliser.saveHandler = { [settings] json in settings.save("equalizer", json) }
         do {
             try UXCore.shared.start()
         } catch {
@@ -126,6 +152,8 @@ final class AppModel {
         let events = UXCore.shared.events.stream()
         player.loadInitialState()
         await shuffle.reload()
+        settings.reload()
+        equaliser.load(saved: settings.raw["equalizer"])
         Task { await player.runClockPolling() }
         await library.reload()
         #if DEBUG
@@ -141,6 +169,7 @@ final class AppModel {
             if let state = try? event.queueState() { player.apply(state) }
             return
         }
+        if event.name == "audio-devices-changed" || event.name == "audio-default-device-changed" { await devices.refresh(); return }
         if event.name == "playlists-updated" { await shuffle.reload() } // Go moves or drops a playlist's preference too
         await library.handle(event)
     }

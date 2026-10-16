@@ -36,7 +36,13 @@ struct CoreClient {
         .init(name: "SaveAlbumSongOrder", argumentCount: 2),
         .init(name: "SelectAndChangeAlbumArtwork", argumentCount: 1),
         .init(name: "GetCollectionShufflePreferences", argumentCount: 0),
-        .init(name: "SetCollectionShufflePreference", argumentCount: 3)
+        .init(name: "SetCollectionShufflePreference", argumentCount: 3),
+        .init(name: "AudioSetEqualizer", argumentCount: 1),
+        .init(name: "AudioListDevices", argumentCount: 0),
+        .init(name: "AudioSetDevice", argumentCount: 1),
+        .init(name: "AudioGetCurrentDevice", argumentCount: 0),
+        .init(name: "AudioGetFrequencyData", argumentCount: 0),
+        .init(name: "GetSituationPlaylists", argumentCount: 0)
     ]
     private let core: UXCore
     init(core: UXCore = .shared) { self.core = core }
@@ -94,6 +100,23 @@ struct CoreClient {
     }
     func setCollectionShufflePreference(_ preference: ShufflePreference, for ref: CollectionRef) async throws {
         let _: JSONValue = try await core.callAsync("SetCollectionShufflePreference", args: [ref.kindName, ref.key, preference.goValue], as: JSONValue.self)
+    }
+
+    // MARK: - Playback settings, output devices, For You
+
+    /// Applies the equaliser to the running audio engine; Go keeps no copy (the app saves `equalizer` itself).
+    func audioSetEqualizer(_ payload: EqualiserBackendPayload) throws {
+        let _: JSONValue = try core.call("AudioSetEqualizer", args: [payload], as: JSONValue.self)
+    }
+    func audioListDevices() async throws -> [OutputDevice] { try await core.callAsync("AudioListDevices", args: [], as: [OutputDevice].self) }
+    func audioSetDevice(_ id: String) async throws { let _: JSONValue = try await core.callAsync("AudioSetDevice", args: [id], as: JSONValue.self) }
+    /// The name of the device Go is outputting to; empty until a choice has been made.
+    func audioGetCurrentDevice() throws -> String { try core.call("AudioGetCurrentDevice", args: [], as: String.self) }
+    /// The FFT bytes (0–255, dB scale) for the visualiser. A synchronous call: it only copies a small buffer.
+    func audioGetFrequencyData() throws -> [UInt8] { [UInt8](try core.call("AudioGetFrequencyData", args: [], as: Data.self)) }
+    func getSituationPlaylists() async throws -> [SituationPlaylist] {
+        let raw = try await core.callAsync("GetSituationPlaylists", args: [], as: JSONValue.self)
+        return SituationPlaylists.parse((try? JSONEncoder().encode(raw)) ?? Data())
     }
 }
 
