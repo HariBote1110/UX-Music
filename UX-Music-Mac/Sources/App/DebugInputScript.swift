@@ -14,13 +14,22 @@ import ObjectiveC
 /// - `click <x> <y> [cmd] [ctrl] [shift]` and `rightclick <x> <y>`: mouse down + up
 /// - `scroll <x> <y> <dy>`: a scroll-wheel event delivered to the scroll view under the point
 /// - `scrollto <x> <y> <offset>`: sets the scroll view's offset through AppKit (not an event)
-/// - `menu-pick <title>`: when the next context menu opens, run the item with that title through
-///   `NSMenu.performActionForItem` (not a mouse click), then close the menu
+/// - `menu-pick <title>` or `<menu> > <item>`: when the next context menu opens, run the item with that
+///   title (inside a submenu with `>`) through `NSMenu.performActionForItem` (not a mouse click), then close it
+/// - `menu-hold`: the next context menu stays open (for a screenshot of the whole screen)
+/// - `type <text>`: one synthetic key event per character, delivered to the focused field
+/// - `dump <label>`: logs Go's own state (songs, playlists, album order, default shuffle) read through the
+///   bridge, plus the toast / modal the window shows
+/// - `drop <path…>`: calls the drop handler directly (a real drag cannot be synthesised; handler call)
+/// Mutating commands (`type`, `drop`, `menu-pick`, Return / Delete keys) are refused unless the data
+/// directory is a `fixture-data` copy (`DebugSafety`).
 @MainActor
 final class DebugInputScript {
     private let model: AppModel
     private lazy var window: NSWindow? = NSApp.windows.first { $0.isVisible && $0.frame.width > 600 && $0.frame.width < 4000 && $0.title == "UX Music" } ?? NSApp.windows.first
     private var pendingMenuPick: String?
+    /// `menu-hold`: leaves the next context menu open so it can be photographed.
+    private var holdNextMenu = false
     private var eventNumber = 100
     private var menuObserver: NSObjectProtocol?
 
@@ -61,7 +70,13 @@ final class DebugInputScript {
             case "rightclick": click(args, secondary: true)
             case "scroll": scroll(args)
             case "scrollto": scrollTo(args)
-            case "menu-pick": pendingMenuPick = args.joined(separator: " ")
+            case "menu-pick", "type", "drop":
+                guard DebugSafety.isFixtureData else { emit("refused '\(command)': UXM_USER_DATA_PATH is not a fixture-data directory"); continue }
+                if command == "menu-pick" { pendingMenuPick = args.joined(separator: " ") }
+                else if command == "type" { type(line.drop(while: { $0 != " " }).dropFirst()) }
+                else { model.importDropped(args) }
+            case "menu-hold": holdNextMenu = true
+            case "dump": await dump(args.joined(separator: " "))
             case "quit": NSApp.terminate(nil)
             default: emit("unknown command: \(line)")
             }
@@ -81,8 +96,13 @@ final class DebugInputScript {
 
     private func key(_ args: [String]) {
         guard let window, let name = args.first else { return }
+        if ["return", "delete", "backspace"].contains(name), !DebugSafety.isFixtureData {
+            emit("refused 'key \(name)': UXM_USER_DATA_PATH is not a fixture-data directory")
+            return
+        }
         let table: [String: (code: UInt16, chars: String)] = [
-            "space": (49, " "), "esc": (53, "\u{1B}"), "0": (29, "0"), "f": (3, "f"), "return": (36, "\r")
+            "space": (49, " "), "esc": (53, "\u{1B}"), "0": (29, "0"), "f": (3, "f"), "return": (36, "\r"),
+            "delete": (117, "\u{F728}"), "backspace": (51, "\u{7F}"), "c": (8, "c"), "v": (9, "v")
         ]
         let entry = table[name] ?? (0, name)
         let modifiers = flags(Array(args.dropFirst()))
@@ -95,6 +115,37 @@ final class DebugInputScript {
         }
     }
 
+    private func type(_ text: Substring) {
+        guard let window else { return }
+        for character in text {
+            let chars = String(character)
+            for type in [NSEvent.EventType.keyDown, .keyUp] {
+                guard let event = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: [],
+                                                   timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                                                   context: nil, characters: chars, charactersIgnoringModifiers: chars,
+                                                   isARepeat: false, keyCode: 0) else { continue }
+                NSApp.sendEvent(event)
+            }
+        }
+    }
+
+    /// Go's state, read through the bridge rather than from the UI's copy.
+    private func dump(_ label: String) async {
+        let client = CoreClient()
+        let songs = (try? await client.getLibrarySongs()) ?? []
+        let playlists = ((try? await client.getPlaylistSummaries()) ?? []).map { "\($0.name)=\($0.songIds.count)" }
+        let shuffle = ((try? await client.getCollectionShufflePreferences()) ?? [:]).sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }
+        var albums: [String: [(Int, String)]] = [:]
+        for song in songs { albums[song.album ?? "", default: []].append((song.customOrder ?? 0, song.title ?? "")) }
+        let order = albums.sorted { $0.key < $1.key }.map { name, rows in
+            "\(name): " + rows.sorted { ($0.0, $0.1) < ($1.0, $1.1) }.map { "\($0.1)#\($0.0)" }.joined(separator: ", ")
+        }
+        emit("dump \(label): songs=\(songs.count) playlists=[\(playlists.joined(separator: ", "))] shuffle=[\(shuffle.joined(separator: ", "))] " +
+             "albumOrder=[\(order.joined(separator: " | "))] uiSongs=\(model.library.index.songs.count) uiPlaylists=\(model.library.index.playlists.count) " +
+             "toast='\(model.toasts.current?.message ?? "-")' modal=\(model.modals.input?.title ?? (model.modals.albumOrder != nil ? "albumOrder" : "-")) " +
+             "copied=\(model.copiedSongIDs.count) selected=\(model.selectedSongIDs.count) route=\(model.route) scanning=\(model.library.isScanning)")
+    }
+
     private func windowPoint(_ args: [String]) -> NSPoint? {
         guard let window, let contentView = window.contentView, args.count >= 2, let x = Double(args[0]), let y = Double(args[1]) else { return nil }
         return NSPoint(x: x, y: contentView.bounds.height - y)
@@ -104,15 +155,19 @@ final class DebugInputScript {
         guard let window, let point = windowPoint(args) else { return }
         let modifiers = flags(Array(args.dropFirst(2)))
         let types: [NSEvent.EventType] = secondary ? [.rightMouseDown, .rightMouseUp] : [.leftMouseDown, .leftMouseUp]
-        for type in types {
+        let events: [NSEvent] = types.compactMap { type in
             eventNumber += 1
-            guard let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: modifiers,
-                                                 timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
-                                                 context: nil, eventNumber: eventNumber, clickCount: 1, pressure: 1) else { continue }
-            ClickModifiers.debugOverride = modifiers
-            NSApp.sendEvent(event)
-            ClickModifiers.debugOverride = nil
+            return NSEvent.mouseEvent(with: type, location: point, modifierFlags: modifiers,
+                                      timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                                      context: nil, eventNumber: eventNumber, clickCount: 1, pressure: 1)
         }
+        guard events.count == 2 else { return }
+        // A text field's mouseDown runs its own tracking loop until the mouse-up arrives, so the
+        // mouse-up is queued first; the mouse-down is then handed straight to the app.
+        NSApp.postEvent(events[1], atStart: false)
+        ClickModifiers.debugOverride = modifiers
+        NSApp.sendEvent(events[0])
+        ClickModifiers.debugOverride = nil
     }
 
     private func scrollView(at args: [String]) -> NSScrollView? {
@@ -147,11 +202,24 @@ final class DebugInputScript {
                 guard let self, let menu else { return }
                 let titles = menu.items.map(\.title).filter { !$0.isEmpty }
                 self.emit("context-menu requested: items=\(titles)")
-                if let pick = self.pendingMenuPick, let index = menu.items.firstIndex(where: { $0.title == pick }) {
-                    self.pendingMenuPick = nil
-                    self.emit("context-menu: running item '\(pick)' with performActionForItem (handler call, not a click)")
-                    menu.performActionForItem(at: index)
+                for item in menu.items where item.hasSubmenu {
+                    self.emit("context-menu submenu '\(item.title)': items=\(item.submenu?.items.map(\.title) ?? [])")
                 }
+                if let pick = self.pendingMenuPick {
+                    var target = menu
+                    var found: Int?
+                    for part in pick.components(separatedBy: " > ") {
+                        guard let index = target.items.firstIndex(where: { $0.title == part }) else { found = nil; break }
+                        found = index
+                        if part != pick.components(separatedBy: " > ").last, let sub = target.items[index].submenu { target = sub }
+                    }
+                    if let found {
+                        self.pendingMenuPick = nil
+                        self.emit("context-menu: running item '\(pick)' with performActionForItem (handler call, not a click)")
+                        target.performActionForItem(at: found)
+                    }
+                }
+                if self.holdNextMenu { self.holdNextMenu = false; self.emit("context-menu: held open for a screenshot"); return }
                 // Closes the menu: it tracks modally, so this runs from a common-mode timer.
                 let timer = Timer(timeInterval: 0.3, repeats: false) { _ in
                     nonisolated(unsafe) let captured = menu
@@ -181,7 +249,7 @@ final class DebugInputScript {
     private func log(_ label: String) {
         let timing = model.player.timing()
         let hidden = UserDefaults.standard.string(forKey: "songColumnsHidden") ?? ""
-        emit("\(label): active=\(NSApp.isActive) key=\(window?.isKeyWindow ?? false) selected=\(model.selectedSongIDs.count) isPlaying=\(model.player.isPlaying) position=\(String(format: "%.1f", timing.position)) " +
+        emit("\(label): active=\(NSApp.isActive) key=\(window?.isKeyWindow ?? false) selected=\(model.selectedSongIDs.count) isPlaying=\(model.player.isPlaying) shuffled=\(model.player.isShuffled) position=\(String(format: "%.1f", timing.position)) " +
              "current=\(model.player.currentItem?.title ?? "-") queue=\(model.player.queue?.items.count ?? -1)@\(model.player.queue?.index ?? -1) error=\(model.player.lastError ?? "-") route=\(model.route) popup=\(model.isLibraryPopupOpen) " +
              "search='\(model.searchText)' hiddenColumns='\(hidden)' scroll=\(scrollOffsets())")
     }

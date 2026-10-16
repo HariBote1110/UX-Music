@@ -76,6 +76,10 @@ final class AppModel {
     /// Songs copied with ⌘C, pasted into an open playlist with ⌘V.
     var copiedSongIDs: [String] = []
     private(set) var startupError: String?
+    #if DEBUG
+    /// Shows the drop feedback without a drag (`--debug-drop-overlay`).
+    var debugShowDropOverlay = false
+    #endif
 
     @ObservationIgnored private var started = false
 

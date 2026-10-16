@@ -44,6 +44,9 @@ struct RootView: View {
             }
 
             if isDropTargeted { DropOverlay() }
+            #if DEBUG
+            if model.debugShowDropOverlay { DropOverlay() }
+            #endif
 
             ToastHost()
 

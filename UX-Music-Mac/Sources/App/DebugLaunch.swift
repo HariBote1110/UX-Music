@@ -7,6 +7,8 @@ import Foundation
 /// `--debug-play-first` / `--debug-play-title <substring>` (starts playback through `QueuePlaySongIDs`)
 /// `--debug-seek <seconds>` `--debug-search <text>` `--debug-density compact|standard|large`
 /// `--debug-window-size <width>x<height>` `--debug-library-popup` (opens the 「+ ライブラリを管理」 popup) `--debug-dump-menus` (menu items to stderr)
+/// `--debug-scan <folder>` scans a folder into the library (only when `UXM_USER_DATA_PATH` is a `fixture-data` directory)
+/// `--debug-drop-overlay` shows the drag-and-drop feedback without a drag
 /// `--debug-input-script <file>` runs `DebugInputScript` (synthetic events to this app only, state logged to stderr)
 @MainActor
 enum DebugLaunch {
@@ -30,6 +32,14 @@ enum DebugLaunch {
                     entry.keyEquivalent.isEmpty ? entry.title : "\(entry.title) [\(entry.keyEquivalentModifierMask.rawValue >> 17):\(entry.keyEquivalent)]"
                 }
                 FileHandle.standardError.write(Data("[menu] \(item.submenu?.title ?? item.title): \(entries.joined(separator: " | "))\n".utf8))
+            }
+        }
+        if arguments.contains("--debug-drop-overlay") { model.debugShowDropOverlay = true }
+        if let folder = value("--debug-scan") {
+            if DebugSafety.isFixtureData {
+                Task { _ = await model.library.scan([folder]) }
+            } else {
+                FileHandle.standardError.write(Data("[debug] --debug-scan refused: UXM_USER_DATA_PATH is not a fixture-data directory\n".utf8))
             }
         }
         if arguments.contains("--debug-library-popup") { model.isLibraryPopupOpen = true }
@@ -83,6 +93,14 @@ enum DebugLaunch {
                 }
             }
         }
+    }
+}
+
+/// The mutating harness features (scan, playlists, deleting songs, order, artwork, import) may only run
+/// against a throw-away fixture library, never the user's real data.
+enum DebugSafety {
+    static var isFixtureData: Bool {
+        (ProcessInfo.processInfo.environment["UXM_USER_DATA_PATH"] ?? "").contains("fixture-data")
     }
 }
 #endif
