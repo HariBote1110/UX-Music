@@ -70,12 +70,12 @@ private struct NavigationCommands: Commands {
     let model: AppModel
 
     var body: some Commands {
-        CommandGroup(before: .sidebar) {
+        // Replaces the standard sidebar group: the web layout's sidebar cannot be collapsed.
+        CommandGroup(replacing: .sidebar) {
             ForEach(SidebarSection.allCases) { section in
                 Button(section.title) { model.select(section) }
                     .keyboardShortcut(KeyEquivalent(section.shortcut), modifiers: .command)
             }
-            Divider()
         }
     }
 }

@@ -6,7 +6,7 @@ import Foundation
 /// `--debug-screen songs|albums|album-detail|artists|artist-detail|playlists|playlist-detail|foryou|settings|lyrics|queue|eq`
 /// `--debug-play-first` / `--debug-play-title <substring>` (starts playback through `QueuePlaySongIDs`)
 /// `--debug-seek <seconds>` `--debug-search <text>` `--debug-density compact|standard|large`
-/// `--debug-window-size <width>x<height>` `--debug-dump-menus` (menu items to stderr)
+/// `--debug-window-size <width>x<height>` `--debug-library-popup` (opens the 「+ ライブラリを管理」 popup) `--debug-dump-menus` (menu items to stderr)
 @MainActor
 enum DebugLaunch {
     static func apply(to model: AppModel) {
@@ -31,6 +31,7 @@ enum DebugLaunch {
                 FileHandle.standardError.write(Data("[menu] \(item.submenu?.title ?? item.title): \(entries.joined(separator: " | "))\n".utf8))
             }
         }
+        if arguments.contains("--debug-library-popup") { model.isLibraryPopupOpen = true }
         if let density = value("--debug-density") { UserDefaults.standard.set(density, forKey: "gridDensity") }
         if let search = value("--debug-search") { model.searchText = search }
 

@@ -52,7 +52,7 @@ struct RightPaneView: View {
             .padding(.bottom, 27)
             .accessibilityElement(children: .combine)
 
-            tabBar.padding(.top, 0)
+            tabBar.padding(.top, 24)
 
             Group {
                 switch model.rightPaneTab {
