@@ -68,6 +68,12 @@ private struct NavigationCommands: Commands {
                 Button(section.title) { model.select(section) }
                     .keyboardShortcut(KeyEquivalent(section.shortcut), modifiers: .command)
             }
+            Divider()
+            Button(RightPaneToggle.title(isCollapsed: model.isRightPaneCollapsed)) {
+                withAnimation(.easeOut(duration: 0.25)) { model.toggleRightPane() }
+            }
+            .keyboardShortcut("s", modifiers: [.command, .option])
+            .disabled(!model.canToggleRightPane)
         }
     }
 }

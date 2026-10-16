@@ -110,6 +110,12 @@ final class AppModel {
     }
     func closeSettings() { isSettingsOpen = false }
 
+    /// 表示 ▸ 右ペインを隠す／表示 (⌘⌥S): the same state the edge drag and click flip; the width is kept.
+    func toggleRightPane() { isRightPaneCollapsed.toggle() }
+    var canToggleRightPane: Bool {
+        RightPaneToggle.isEnabled(isSettingsOpen: isSettingsOpen, isFullscreenOpen: fullscreen.isOpen)
+    }
+
     var canGoBack: Bool { !backStack.isEmpty }
 
     /// The page underneath the detail pages (the section the user came from). It stays mounted while
@@ -194,4 +200,12 @@ final class AppModel {
         if event.name == "playlists-updated" { await shuffle.reload() } // Go moves or drops a playlist's preference too
         await library.handle(event)
     }
+}
+
+
+/// The 表示 menu's right-pane command: its title follows the state, and it is off while the pane is covered
+/// (the settings page and the fullscreen view both replace the whole window, so the pane is not on screen).
+enum RightPaneToggle {
+    static func title(isCollapsed: Bool) -> String { isCollapsed ? "右ペインを表示" : "右ペインを隠す" }
+    static func isEnabled(isSettingsOpen: Bool, isFullscreenOpen: Bool) -> Bool { !isSettingsOpen && !isFullscreenOpen }
 }
