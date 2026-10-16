@@ -36,7 +36,7 @@ struct UXMusicMacApp: App {
                     await model.start()
                 }
         }
-        .windowToolbarStyle(.unified)
+        .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1280, height: 820)
         .commands {
             // One library window: the model (and the Go core) is shared, so no "New Window";
@@ -46,7 +46,6 @@ struct UXMusicMacApp: App {
                     .keyboardShortcut("o", modifiers: [.command, .shift])
                     .disabled(model.library.isScanning)
             }
-            SidebarCommands()
             NavigationCommands(model: model)
             PlaybackCommands(model: model)
         }
@@ -61,7 +60,7 @@ struct UXMusicMacApp: App {
 /// 設定 (⌘,): Tier 2, so the native Settings window only says 準備中 for now.
 private struct SettingsView: View {
     var body: some View {
-        EmptyStateView(systemImage: "gearshape", title: "準備中", message: "設定はネイティブ版ではまだ準備中です。")
+        EmptyStateView(title: "準備中", message: "設定はネイティブ版ではまだ準備中です。")
             .frame(width: 460, height: 280)
     }
 }

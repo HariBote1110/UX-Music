@@ -125,3 +125,13 @@ struct PlayPauseShape: Shape {
         return path
     }
 }
+
+extension VolumeLevel.Glyph {
+    var icon: WebIcon {
+        switch self {
+        case .mute: .mute
+        case .small: .volumeSmall
+        case .big: .volumeBig
+        }
+    }
+}

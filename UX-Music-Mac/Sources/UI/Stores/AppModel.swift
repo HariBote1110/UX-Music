@@ -16,15 +16,6 @@ enum SidebarSection: String, CaseIterable, Identifiable {
         case .artists: "アーティスト"
         }
     }
-    var systemImage: String {
-        switch self {
-        case .songs: "music.note"
-        case .albums: "square.stack"
-        case .forYou: "sparkles"
-        case .playlists: "music.note.list"
-        case .artists: "music.mic"
-        }
-    }
     var shortcut: Character {
         switch self {
         case .songs: "1"
@@ -75,27 +66,35 @@ final class AppModel {
     private var backStack: [Route] = []
     var searchText = ""
     var rightPaneTab: RightPaneTab = .lyrics
-    var sidebarVisibility: NavigationSplitViewVisibility = .all
-    /// The window's width, for sizing the toolbar's now-playing display.
-    var windowWidth: CGFloat = 1280
+    /// The "+ ライブラリを管理" popup of the sidebar (`#library-actions-popup`).
+    var isLibraryPopupOpen = false
+    /// Songs selected with ⌘-click in the visible list; Esc clears them.
+    var selectedSongIDs = Set<String>()
     private(set) var startupError: String?
 
     @ObservationIgnored private var started = false
 
     var canGoBack: Bool { !backStack.isEmpty }
 
+    /// The page underneath the detail pages (the section the user came from). It stays mounted while
+    /// a detail page is open, so it keeps its scroll position on return.
+    var baseSection: SidebarSection { (backStack.first ?? route).sidebarSection }
+
     func select(_ section: SidebarSection) {
         backStack.removeAll()
+        selectedSongIDs.removeAll()
         route = .section(section)
     }
 
     func open(_ destination: Route) {
         backStack.append(route)
+        selectedSongIDs.removeAll()
         route = destination
     }
 
     func goBack() {
         guard let previous = backStack.popLast() else { return }
+        selectedSongIDs.removeAll()
         route = previous
     }
 

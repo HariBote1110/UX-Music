@@ -95,21 +95,23 @@ struct HoverHighlightStyle: ButtonStyle {
 /// Icon-only transport buttons: secondary grey, white on hover, `scale(1.1)` like the web UI.
 struct IconButtonStyle: ButtonStyle {
     var tint: Color = Theme.textSecondary
+    var hoverScale: CGFloat = 1.1
 
     func makeBody(configuration: Configuration) -> some View {
-        IconButtonBody(configuration: configuration, tint: tint)
+        IconButtonBody(configuration: configuration, tint: tint, hoverScale: hoverScale)
     }
 
     private struct IconButtonBody: View {
         let configuration: ButtonStyleConfiguration
         let tint: Color
+        let hoverScale: CGFloat
         @State private var isHovered = false
 
         var body: some View {
             configuration.label
                 .foregroundStyle(isHovered && tint == Theme.textSecondary ? Theme.textPrimary : tint)
                 .contentShape(Rectangle())
-                .scaleEffect(configuration.isPressed ? 0.95 : (isHovered ? 1.1 : 1))
+                .scaleEffect(configuration.isPressed ? 0.95 : (isHovered ? hoverScale : 1))
                 .onHover { isHovered = $0 }
                 .animation(.easeOut(duration: 0.15), value: isHovered)
         }

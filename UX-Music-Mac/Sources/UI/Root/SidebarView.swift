@@ -1,64 +1,152 @@
 import SwiftUI
 
-/// Native source-list sidebar: system material, selection highlight, keyboard navigation and
-/// collapsing come from `List(selection:)` + `.listStyle(.sidebar)`.
+/// The web UI's left column (`.sidebar.left-sidebar`, index.html): flat, full height, 220px wide on
+/// `#1a1a1c`, text-only navigation and the two full-width action buttons at the bottom.
 struct SidebarView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openSettings) private var openSettings
+    @FocusState private var searchFocused: Bool
 
     var body: some View {
-        List(selection: selection) {
-            Section("ライブラリ") {
+        @Bindable var model = model
+        VStack(alignment: .leading, spacing: 0) {
+            Text("UX Music")
+                .font(.system(size: 16))
+                .foregroundStyle(Theme.textPrimary)
+                .padding(.vertical, 16)
+
+            // `.search-box-container { padding: 0 20px 15px 20px }`, `#search-input` inline style.
+            TextField("", text: $model.searchText, prompt: Text("検索...").foregroundStyle(Color(hex: 0x757575)))
+                .textFieldStyle(.plain)
+                .font(.system(size: 13))
+                .foregroundStyle(Theme.textPrimary)
+                .focused($searchFocused)
+                .padding(.horizontal, 8)
+                .frame(height: 32)
+                .background(RoundedRectangle(cornerRadius: 4).fill(Color(hex: 0x2A2A2A)))
+                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color(hex: 0x444444), lineWidth: 1))
+                .padding(.horizontal, 20)
+                .padding(.bottom, 15)
+                .background {
+                    Button("") { searchFocused = true }.keyboardShortcut("f", modifiers: .command).hidden()
+                }
+                .accessibilityLabel("検索")
+
+            VStack(spacing: 0) {
                 ForEach(SidebarSection.allCases) { section in
-                    Label(section.title, systemImage: section.systemImage)
-                        .tag(section)
+                    NavLink(section: section)
                 }
             }
-        }
-        .listStyle(.sidebar)
-        .safeAreaInset(edge: .bottom, spacing: 0) { SidebarFooter() }
-    }
 
-    /// Detail pages keep their section highlighted (an open album shows アルバム). The list reports
-    /// only real selection changes, so leaving a detail page is the back button's job.
-    private var selection: Binding<SidebarSection?> {
-        Binding(get: { model.route.sidebarSection }, set: { section in
-            if let section { model.select(section) }
-        })
+            Spacer(minLength: 0)
+
+            VStack(spacing: 8) {
+                if let message = model.library.scanMessage {
+                    Text(message)
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.textMuted)
+                        .lineLimit(2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                Button {
+                    model.isLibraryPopupOpen.toggle()
+                } label: {
+                    HStack(spacing: 4) {
+                        Text("+")
+                        Text("ライブラリを管理")
+                        Spacer(minLength: 0)
+                        if model.library.isScanning { ProgressView().controlSize(.mini) }
+                    }
+                    .sidebarButtonLabel()
+                }
+                .buttonStyle(HoverHighlightStyle(normal: Theme.bgLight, hovered: Theme.bgHover, cornerRadius: 4))
+                .accessibilityLabel("ライブラリを管理")
+
+                Button { openSettings() } label: {
+                    Text("設定").sidebarButtonLabel()
+                }
+                .buttonStyle(HoverHighlightStyle(normal: Theme.bgLight, hovered: Theme.bgHover, cornerRadius: 4))
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 20)
+        .padding(.bottom, Theme.Metrics.footerHeight)
+        .frame(width: Theme.Metrics.sidebarWidth)
+        .frame(maxHeight: .infinity)
+        .background(Theme.sidebarBackground)
     }
 }
 
-/// Finder / Music style strip pinned to the bottom of the sidebar.
-private struct SidebarFooter: View {
+private extension View {
+    /// `.sidebar-action-button`: 14px, left aligned, 10px padding.
+    func sidebarButtonLabel() -> some View {
+        self.font(.system(size: 14))
+            .foregroundStyle(Theme.textPrimary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(10)
+            .frame(height: 40)
+    }
+}
+
+/// `.nav-link`: bold 16px, secondary grey; white on `--bg-light` when hovered or active.
+private struct NavLink: View {
+    let section: SidebarSection
+    @Environment(AppModel.self) private var model
+    @State private var isHovered = false
+
+    var body: some View {
+        let isActive = model.route.sidebarSection == section
+        Button { model.select(section) } label: {
+            Text(section.title)
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(isActive || isHovered ? Theme.textPrimary : Theme.textSecondary)
+                .padding(.horizontal, 12)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 4).fill(isActive || isHovered ? Theme.bgLight : .clear))
+                .contentShape(RoundedRectangle(cornerRadius: 4))
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .accessibilityAddTraits(isActive ? .isSelected : [])
+    }
+}
+
+/// `#library-actions-popup`: bottom-anchored list above "+ ライブラリを管理". Only what the native app
+/// can do today: choosing the library folder (then scanning it).
+struct LibraryActionsPopup: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        HStack(spacing: 8) {
-            Button {
+        VStack(spacing: 0) {
+            PopupActionButton(title: "ライブラリ場所設定") {
+                model.isLibraryPopupOpen = false
                 Task { await model.library.manageLibrary() }
-            } label: {
-                Image(systemName: "plus")
-                    .font(.system(size: 13, weight: .medium))
-                    .frame(width: 22, height: 22)
-                    .contentShape(Rectangle())
             }
-            .buttonStyle(.borderless)
-            .disabled(model.library.isScanning)
-            .help("ライブラリの場所を選択…")
-            .accessibilityLabel("ライブラリの場所を選択")
-
-            if model.library.isScanning { ProgressView().controlSize(.small) }
-            if let message = model.library.scanMessage {
-                Text(message)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .help(message)
-            }
-            Spacer(minLength: 0)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .overlay(alignment: .top) { Divider() }
+        .padding(8)
+        .frame(width: Theme.Metrics.sidebarWidth - 40)
+        .background(RoundedRectangle(cornerRadius: 4).fill(Theme.bgLight))
+        .shadow(color: .black.opacity(0.3), radius: 6, y: -4)
+        .disabled(model.library.isScanning)
+    }
+}
+
+private struct PopupActionButton: View {
+    let title: String
+    let action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 13))
+                .foregroundStyle(isHovered ? Theme.textPrimary : Theme.textSecondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(10)
+                .background(RoundedRectangle(cornerRadius: 4).fill(isHovered ? Theme.bgHover : .clear))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
     }
 }
