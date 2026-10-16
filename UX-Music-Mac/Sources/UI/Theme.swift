@@ -52,6 +52,15 @@ enum Theme {
     }
 }
 
+extension View {
+    /// Keeps the scroll indicators above the floating playback bar. The content itself still scrolls
+    /// underneath it (the Liquid Glass bar needs something to refract); only the indicator's track and thumb stop
+    /// at the bar's top edge. Applied once to each region the bar overlaps, and read by every scroll view inside.
+    func scrollIndicatorsAboveFloatingBar() -> some View {
+        contentMargins(.bottom, Theme.Metrics.footerHeight, for: .scrollIndicators)
+    }
+}
+
 extension Color {
     init(hex: UInt32, opacity: Double = 1) {
         self.init(.sRGB,

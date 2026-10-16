@@ -22,13 +22,19 @@ struct RootView: View {
                 HStack(spacing: 0) {
                     SidebarView()
                     Group {
-                        if let editor = model.lrcEditor { LrcEditorView(editor: editor) } else { ContentRouter() }
+                        if let editor = model.lrcEditor {
+                            // The editor already keeps the bar's height free inside its padding, so its scrollers need no inset.
+                            LrcEditorView(editor: editor)
+                        } else {
+                            ContentRouter().scrollIndicatorsAboveFloatingBar()
+                        }
                     }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(Theme.bgDark)
                         .foregroundStyle(Theme.textPrimary)
                     PaneResizeHandle(width: $rightPaneWidth)
                     RightPaneView()
+                        .scrollIndicatorsAboveFloatingBar()
                         .frame(width: clampedPaneWidth)
                 }
             }
