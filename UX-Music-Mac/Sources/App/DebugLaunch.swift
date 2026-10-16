@@ -16,6 +16,7 @@ import Foundation
 enum DebugLaunch {
     /// Menu items and shortcuts (`[modifier bits:key]`) to stderr; also the input script's `menus` command.
     static func dumpMenus() {
+        NSApp.mainMenu?.update() // refresh enabled state, as AppKit does when a menu is about to open
         for item in NSApp.mainMenu?.items ?? [] {
             let entries = (item.submenu?.items ?? []).filter { !$0.isSeparatorItem }.map { entry in
                 let flag = entry.isEnabled ? "" : "(disabled)"

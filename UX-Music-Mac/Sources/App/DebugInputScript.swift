@@ -10,7 +10,7 @@ import ObjectiveC
 ///
 /// Commands (one per line, `#` starts a comment, coordinates are window points from the top-left):
 /// - `sleep <seconds>` · `log <label>` · `quit`
-/// - `key <space|esc|0|f|…> [cmd] [ctrl] [shift]`: key down + up through `NSApp.sendEvent`
+/// - `key <space|esc|0|f|…> [cmd] [alt] [ctrl] [shift]`: key down + up through `NSApp.sendEvent`
 /// - `click <x> <y> [cmd] [ctrl] [shift]` and `rightclick <x> <y>`: mouse down + up
 /// - `scroll <x> <y> <dy>`: a scroll-wheel event delivered to the scroll view under the point
 /// - `scrollto <x> <y> <offset>`: sets the scroll view's offset through AppKit (not an event)
@@ -95,6 +95,7 @@ final class DebugInputScript {
         if names.contains("cmd") { flags.insert(.command) }
         if names.contains("ctrl") { flags.insert(.control) }
         if names.contains("shift") { flags.insert(.shift) }
+        if names.contains("alt") { flags.insert(.option) }
         return flags
     }
 
@@ -116,6 +117,14 @@ final class DebugInputScript {
                                                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
                                                context: nil, characters: entry.chars, charactersIgnoringModifiers: entry.chars,
                                                isARepeat: false, keyCode: entry.code) else { continue }
+            // An inactive app (`open -g`) never offers ⌘-key events to its menu bar, so offer them the way
+            // AppKit does for the key window: the window's responder chain first (a focused field gets the
+            // first say), then the main menu.
+            if type == .keyDown, modifiers.contains(.command), !NSApp.isActive {
+                let consumed = window.performKeyEquivalent(with: event) || (NSApp.mainMenu?.performKeyEquivalent(with: event) ?? false)
+                emit("key-equivalent \(name) offered to window then menu bar: consumed=\(consumed)")
+                continue
+            }
             NSApp.sendEvent(event)
         }
     }
