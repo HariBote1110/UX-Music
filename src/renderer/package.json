@@ -1,7 +1,7 @@
 {
   "name": "ux-music-renderer",
   "private": true,
-  "version": "1.0.0-Beta-79b",
+  "version": "1.0.0-Beta-80a",
   "type": "module",
   "scripts": {
     "dev": "vite",
