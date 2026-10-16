@@ -22,6 +22,16 @@ enum Theme {
     static let sliderTrack = Color(hex: 0x4D4D4D)
     /// `.queue-item.playing { background-color: rgba(255, 255, 255, 0.1) }` (views.css).
     static let currentRowBackground = Color.white.opacity(0.1)
+    /// `.title-bar { background-color: var(--bg-light) }` height (layout.css).
+    static let titleBarBackground = bgLight
+    /// `#music-list-header .song-hires { color: #D9A300 }` (views.css) and the HR badge stroke.
+    static let hiResGold = Color(hex: 0xD9A300)
+    /// `.song-item.selected { background-color: rgba(80, 120, 220, 0.25) }` (views.css).
+    static let selectedRowBackground = Color(red: 80 / 255, green: 120 / 255, blue: 220 / 255, opacity: 0.25)
+    static let selectedRowHoverBackground = Color(red: 80 / 255, green: 120 / 255, blue: 220 / 255, opacity: 0.4)
+    static let selectedRowEdge = Color(red: 90 / 255, green: 130 / 255, blue: 255 / 255, opacity: 0.7)
+    /// `.play-all-btn { background: linear-gradient(90deg, pink, blue) }` (views.css).
+    static let accentGradient = LinearGradient(colors: [highlightPink, highlightBlue], startPoint: .leading, endPoint: .trailing)
     /// The cream music note drawn on the default artwork.
     static let placeholderNote = Color(hex: 0xFBE9DF)
 
@@ -30,6 +40,12 @@ enum Theme {
         static let rightPaneDefaultWidth: CGFloat = 300
         static let rightPaneMinWidth: CGFloat = 240
         static let rightPaneMaxWidth: CGFloat = 600
+        /// `.title-bar { height: 32px }` (layout.css).
+        static let titleBarHeight: CGFloat = 32
+        /// Space the floating playback bar takes at the window's bottom (`--footer-height`):
+        /// the bar's own height plus its 20px offset, measured from the web UI's layout.
+        static let footerHeight: CGFloat = 86
+        static let songRowHeight: CGFloat = 56
         static let gridSpacing: CGFloat = 24
         static let contentPadding: CGFloat = 24
     }
