@@ -24,9 +24,11 @@ struct Song: Codable, Sendable, Identifiable {
     let customOrder: Int?
     /// Flag stored by the library scanner; absent on older entries (see `HiResRule`).
     let isHiRes: Bool?
+    /// The official link a YouTube song carries (`hubUrl`); absent on local songs.
+    var hubUrl: String? = nil
     enum CodingKeys: String, CodingKey {
         case id, path, title, artist, album, year, genre, duration, trackNumber, discNumber
-        case fileSize, fileType, sampleRate, bitDepth, artworkId, sourceURL, hasLocalAudio, customOrder, isHiRes
+        case fileSize, fileType, sampleRate, bitDepth, artworkId, sourceURL, hasLocalAudio, customOrder, isHiRes, hubUrl
         case albumArtist = "albumartist"
         case sourceType = "type"
     }
