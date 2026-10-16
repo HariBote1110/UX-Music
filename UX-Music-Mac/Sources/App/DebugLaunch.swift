@@ -7,6 +7,7 @@ import Foundation
 /// `--debug-play-first` / `--debug-play-title <substring>` (starts playback through `QueuePlaySongIDs`)
 /// `--debug-seek <seconds>` `--debug-search <text>` `--debug-density compact|standard|large`
 /// `--debug-window-size <width>x<height>` `--debug-library-popup` (opens the 「+ ライブラリを管理」 popup) `--debug-dump-menus` (menu items to stderr)
+/// `--debug-input-script <file>` runs `DebugInputScript` (synthetic events to this app only, state logged to stderr)
 @MainActor
 enum DebugLaunch {
     static func apply(to model: AppModel) {
@@ -64,6 +65,8 @@ enum DebugLaunch {
         case "eq": model.rightPaneTab = .equaliser
         default: break
         }
+
+        if let script = value("--debug-input-script") { DebugInputScript.run(path: script, model: model) }
 
         let songs = index.songs
         var start: Int?
