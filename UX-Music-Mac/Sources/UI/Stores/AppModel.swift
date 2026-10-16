@@ -72,6 +72,8 @@ final class AppModel {
     let devices = DeviceStore()
     let situation = SituationStore()
     let lyrics = LyricsStore()
+    /// The synced-lyrics editor, shown in place of the page while it is open (`#lrc-editor-view`).
+    var lrcEditor: LrcEditorStore?
 
     private(set) var route: Route = .section(.songs)
     private var backStack: [Route] = []
@@ -113,12 +115,14 @@ final class AppModel {
     func select(_ section: SidebarSection) {
         backStack.removeAll()
         selectedSongIDs.removeAll()
+        lrcEditor = nil
         route = .section(section)
     }
 
     func open(_ destination: Route) {
         backStack.append(route)
         selectedSongIDs.removeAll()
+        lrcEditor = nil
         route = destination
     }
 
@@ -128,6 +132,7 @@ final class AppModel {
     func goBack() {
         guard let previous = backStack.popLast() else { return }
         selectedSongIDs.removeAll()
+        lrcEditor = nil
         route = previous
     }
 

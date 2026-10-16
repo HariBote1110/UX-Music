@@ -17,7 +17,9 @@ struct RootView: View {
                 TitleBarStrip().zIndex(1)
                 HStack(spacing: 0) {
                     SidebarView()
-                    ContentRouter()
+                    Group {
+                        if let editor = model.lrcEditor { LrcEditorView(editor: editor) } else { ContentRouter() }
+                    }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(Theme.bgDark)
                         .foregroundStyle(Theme.textPrimary)

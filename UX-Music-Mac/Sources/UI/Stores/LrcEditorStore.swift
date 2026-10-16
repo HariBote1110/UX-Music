@@ -1,0 +1,207 @@
+import Foundation
+import Observation
+
+/// The synced-lyrics editor of one song (`lrc-editor.ts`'s module state). The editing rules live in
+/// `LrcEditorModel` / `LrcTimeline`; this class loads and saves through Go and gives the view its inputs.
+@MainActor
+@Observable
+final class LrcEditorStore {
+    /// What the line list shows instead of lines.
+    enum Placeholder: Equatable { case none, notFound, loadError, empty }
+
+    struct ActiveDrag: Equatable {
+        var drag: LrcTimeline.Drag
+        var moved = false
+    }
+
+    /// Asks the list and the timeline to bring a line into view (`scrollIntoView`).
+    struct ScrollRequest: Equatable {
+        let index: Int
+        let id: Int
+        var scrollsTimeline = true
+    }
+
+    let song: QueueItem
+    private(set) var model = LrcEditorModel()
+    private(set) var isLoaded = false
+    private(set) var placeholder = Placeholder.none
+    private(set) var isSaving = false
+    private(set) var activeDrag: ActiveDrag?
+    private(set) var scrollRequest: ScrollRequest?
+    /// The paste area and its 「テキストを読み込む」 button, shown while no lyrics were found.
+    var showsTextInput = false
+    var pastedText = ""
+    var isHelpVisible = false
+    var zoom = LrcTimeline.zoomDefault
+
+    @ObservationIgnored private weak var app: AppModel?
+    @ObservationIgnored private let client = CoreClient()
+    @ObservationIgnored private var scrollCounter = 0
+
+    init(song: QueueItem, app: AppModel) {
+        self.song = song
+        self.app = app
+    }
+
+    // MARK: - Player
+
+    var isPlaying: Bool { app?.player.isPlaying ?? false }
+    func timing() -> (position: Double, duration: Double) { app?.player.timing() ?? (0, 0) }
+    func togglePlayPause() { app?.player.togglePlayPause() }
+    func seek(to seconds: Double) { app?.player.seek(to: seconds) }
+
+    /// `getTimelineDuration` with the live track length.
+    var timelineDuration: Double { model.timelineDuration(playerDuration: timing().duration) }
+
+    // MARK: - Loading
+
+    /// `renderLrcEditor`: the lyrics Go has for the song, or an empty editor with the paste area.
+    func load() async {
+        do {
+            let lyrics = try await client.getSongLyrics(song.id)
+            if lyrics.found, lyrics.type == "lrc" || lyrics.type == "txt", let content = lyrics.content {
+                model.load(content: content, source: lyrics.type == "lrc" ? .lrc : .txt)
+                if model.lines.isEmpty { placeholder = .empty }
+            } else {
+                placeholder = .notFound
+                pastedText = ""
+                showsTextInput = true
+                model.recordInitialHistory()
+            }
+        } catch {
+            app?.toasts.show("歌詞の読み込み中にエラーが発生しました。")
+            placeholder = .loadError
+            model.recordInitialHistory()
+        }
+        isLoaded = true
+        requestScroll(model.activeIndex, timeline: true)
+    }
+
+    /// 「テキストを読み込む」.
+    func loadPastedText() {
+        switch model.loadFromText(pastedText) {
+        case .empty:
+            app?.toasts.show("テキストエリアに歌詞を入力または貼り付けてください。")
+        case .loaded:
+            showsTextInput = false
+            placeholder = .none
+            requestScroll(model.activeIndex, timeline: true)
+        }
+    }
+
+    // MARK: - Editing
+
+    func perform(_ shortcut: LrcEditorShortcut) {
+        switch shortcut {
+        case .timestamp: addTimestamp()
+        case .interlude: insertInterlude()
+        case .undo: undo()
+        case .previousLine: moveActive(by: -1)
+        case .nextLine: moveActive(by: 1)
+        case .togglePlayback: togglePlayPause()
+        }
+    }
+
+    /// 「選択行を現在位置へ ( T )」.
+    func addTimestamp() {
+        let time = timing()
+        let result = model.addTimestamp(at: time.position, playerDuration: time.duration)
+        if result.noNextLine { app?.toasts.show("次にタイムスタンプを付ける行がありません。", duration: 2) }
+        if let index = result.stampedIndex { requestScroll(index, timeline: true) }
+    }
+
+    func insertInterlude() {
+        model.insertInterlude()
+        requestScroll(model.activeIndex, timeline: true)
+    }
+
+    func undo() {
+        model.undo()
+        requestScroll(model.activeIndex, timeline: true)
+    }
+
+    func moveActive(by step: Int) {
+        model.moveActive(by: step)
+        requestScroll(model.activeIndex, timeline: true)
+    }
+
+    /// A click on a line, a clip or an unassigned chip.
+    func select(_ index: Int, scrollsTimeline: Bool = true) {
+        model.setActive(index, manual: true)
+        requestScroll(index, timeline: scrollsTimeline)
+    }
+
+    private func requestScroll(_ index: Int, timeline: Bool) {
+        guard index >= 0 else { return }
+        scrollCounter += 1
+        scrollRequest = ScrollRequest(index: index, id: scrollCounter, scrollsTimeline: timeline)
+    }
+
+    // MARK: - Timeline drag
+
+    /// The mouse went down on a clip or one of its handles (the line is selected without scrolling).
+    func beginDrag(index: Int, mode: LrcTimeline.DragMode) {
+        guard activeDrag == nil else { return }
+        model.setActive(index, manual: true)
+        if let drag = LrcTimeline.beginDrag(model: model, index: index, mode: mode, duration: timelineDuration) {
+            activeDrag = ActiveDrag(drag: drag)
+        }
+    }
+
+    /// The pointer moved by `deltaSeconds` since the mouse went down.
+    func updateDrag(deltaSeconds: Double) {
+        guard var current = activeDrag else { return }
+        let updates = LrcTimeline.updates(for: current.drag, deltaSeconds: deltaSeconds, model: model)
+        guard !updates.isEmpty else { return }
+        model.applyTimelineUpdates(updates, recordsHistory: !current.moved)
+        current.moved = true
+        activeDrag = current
+    }
+
+    /// Returns whether the clip was moved (a plain click selects it and brings it into view).
+    @discardableResult
+    func endDrag() -> Bool {
+        let moved = activeDrag?.moved ?? false
+        let index = activeDrag?.drag.index
+        activeDrag = nil
+        if !moved, let index { select(index) }
+        return moved
+    }
+
+    // MARK: - Saving
+
+    /// 「LRCを保存」: asks first when a line still has no timestamp.
+    func requestSave() {
+        guard !model.lines.isEmpty, !isSaving else { return }
+        if model.hasIncompleteLines {
+            app?.modals.present(InputModalRequest(
+                title: "確認",
+                message: "まだタイムスタンプが設定されていない行があります。このまま保存しますか？\n（タイムスタンプがない行はLRCファイルに含まれません）",
+                requiresInput: false
+            ) { [weak self] _ in self?.save() })
+        } else {
+            save()
+        }
+    }
+
+    func save() {
+        let fileName = LrcEditorModel.lrcFileName(path: song.path, title: song.title)
+        let content = model.lrcContent()
+        isSaving = true
+        Task {
+            do {
+                try await client.saveLrcFile(fileName: fileName, content: content)
+                app?.toasts.show("同期歌詞ファイル「\(fileName)」を保存しました。", duration: 3)
+                app?.lyrics.reload()
+                isSaving = false
+                app?.closeLrcEditor()
+            } catch {
+                let detail = error.localizedDescription
+                app?.toasts.show("エラー: \(detail.isEmpty ? "LRCファイルの保存に失敗しました。" : detail)", duration: 5)
+                isSaving = false
+            }
+        }
+    }
+
+    func exit() { app?.closeLrcEditor() }
+}

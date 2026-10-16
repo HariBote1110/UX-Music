@@ -42,7 +42,9 @@ struct CoreClient {
         .init(name: "AudioSetDevice", argumentCount: 1),
         .init(name: "AudioGetCurrentDevice", argumentCount: 0),
         .init(name: "AudioGetFrequencyData", argumentCount: 0),
-        .init(name: "GetSituationPlaylists", argumentCount: 0)
+        .init(name: "GetSituationPlaylists", argumentCount: 0),
+        .init(name: "SaveLrcFile", argumentCount: 2),
+        .init(name: "HandleLyricsDrop", argumentCount: 1)
     ]
     private let core: UXCore
     init(core: UXCore = .shared) { self.core = core }
@@ -117,6 +119,20 @@ struct CoreClient {
     func getSituationPlaylists() async throws -> [SituationPlaylist] {
         let raw = try await core.callAsync("GetSituationPlaylists", args: [], as: JSONValue.self)
         return SituationPlaylists.parse((try? JSONEncoder().encode(raw)) ?? Data())
+    }
+}
+
+extension CoreClient {
+    // MARK: - Lyrics (Go writes into the user-data `Lyrics` directory, never next to the audio file)
+
+    /// Writes `fileName` (`*.lrc`, `*.ja.lrc` or `*.ja.txt` only) into the `Lyrics` folder of the data directory.
+    func saveLrcFile(fileName: String, content: String) async throws {
+        let _: JSONValue = try await core.callAsync("SaveLrcFile", args: [fileName, content], as: JSONValue.self)
+    }
+
+    /// Copies dropped `.lrc` / `.txt` files into the `Lyrics` folder; Go then emits `lyrics-added-notification`.
+    func handleLyricsDrop(_ paths: [String]) async throws {
+        let _: JSONValue = try await core.callAsync("HandleLyricsDrop", args: [paths], as: JSONValue.self)
     }
 }
 

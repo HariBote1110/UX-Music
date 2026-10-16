@@ -105,7 +105,8 @@ final class DebugInputScript {
         }
         let table: [String: (code: UInt16, chars: String)] = [
             "space": (49, " "), "esc": (53, "\u{1B}"), "0": (29, "0"), "f": (3, "f"), "return": (36, "\r"),
-            "delete": (117, "\u{F728}"), "backspace": (51, "\u{7F}"), "c": (8, "c"), "v": (9, "v")
+            "delete": (117, "\u{F728}"), "backspace": (51, "\u{7F}"), "c": (8, "c"), "v": (9, "v"),
+            "t": (17, "t"), "i": (34, "i"), "z": (6, "z"), "up": (126, "\u{F700}"), "down": (125, "\u{F701}")
         ]
         let entry = table[name] ?? (0, name)
         let modifiers = flags(Array(args.dropFirst()))
@@ -190,6 +191,13 @@ final class DebugInputScript {
             let data = (try? CoreClient().audioGetFrequencyData()) ?? []
             emit("freq: count=\(data.count) max=\(data.max() ?? 0) sum=\(data.reduce(0) { $0 + Int($1) })")
         case "route-foryou": model.select(.forYou)
+        case "lrc-open": model.openLrcEditor()
+        case "lrc-close": model.closeLrcEditor()
+        case "lrc-save": model.lrcEditor?.save()
+        case "lrc-dump":
+            if let editor = model.lrcEditor { emit("lrc-dump: active=\(editor.model.activeIndex) undo=\(editor.model.canUndo)\n\(editor.model.lrcContent())") } else { emit("lrc-dump: no editor") }
+        case "lrc-go":
+            if let text = rest.dropFirst().first, let index = Int(text), rest.first == "select" { model.lrcEditor?.select(index) }
         default: emit("call: unknown \(name)")
         }
     }

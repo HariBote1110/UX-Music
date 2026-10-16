@@ -106,6 +106,16 @@ final class KeyCommandMonitor {
         // The settings page closes on Esc even from its search box, like the web page's document listener.
         if model.isSettingsOpen, modifiers.isEmpty, event.keyCode == 53 { model.closeSettings(); return true }
         if model.isDevicePopupOpen, modifiers.isEmpty, event.keyCode == 53 { model.isDevicePopupOpen = false; return true }
+        if let editor = model.lrcEditor, !isEditingText {
+            if editor.isHelpVisible, modifiers.isEmpty, event.keyCode == 53 { editor.isHelpVisible = false; return true }
+            if let shortcut = LrcEditorShortcut.resolve(
+                keyCode: event.keyCode, character: event.charactersIgnoringModifiers,
+                command: modifiers.contains(.command), control: modifiers.contains(.control),
+                option: modifiers.contains(.option), shift: modifiers.contains(.shift)) {
+                editor.perform(shortcut)
+                return true
+            }
+        }
         if modifiers == .command, !isEditingText {
             switch event.keyCode {
             case 8: model.copySelection(); return true // ⌘C
