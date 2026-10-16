@@ -16,6 +16,14 @@ struct WindowChrome: NSViewRepresentable {
             window.styleMask.insert(.fullSizeContentView)
             window.isMovableByWindowBackground = false
             window.backgroundColor = NSColor(srgbRed: 0x1C / 255, green: 0x1C / 255, blue: 0x1E / 255, alpha: 1)
+            // The search field must not own the keyboard at launch (the web UI's input is not focused),
+            // or Space and 0 would be typed into it instead of controlling playback.
+            for delay in [0.0, 0.3, 1.0] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak window] in
+                    guard let window, window.firstResponder is NSText else { return }
+                    window.makeFirstResponder(nil)
+                }
+            }
         }
     }
 }
@@ -53,9 +61,16 @@ private struct WindowDragArea: NSViewRepresentable {
 @MainActor
 final class KeyCommandMonitor {
     private var monitor: Any?
+    private var clickMonitor: Any?
 
     func install(model: AppModel) {
         guard monitor == nil else { return }
+        // A click outside the text field being edited ends the edit, like blurring the web UI's input.
+        clickMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { event in
+            nonisolated(unsafe) let captured = event
+            MainActor.assumeIsolated { Self.blurSearchIfClickedElsewhere(captured) }
+            return event
+        }
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak model] event in
             guard let model else { return event }
             // Local monitors run on the main thread; NSEvent itself is not Sendable.
@@ -67,7 +82,20 @@ final class KeyCommandMonitor {
 
     func remove() {
         if let monitor { NSEvent.removeMonitor(monitor) }
+        if let clickMonitor { NSEvent.removeMonitor(clickMonitor) }
         monitor = nil
+        clickMonitor = nil
+    }
+
+    private static func blurSearchIfClickedElsewhere(_ event: NSEvent) {
+        guard let window = event.window, let editor = window.firstResponder as? NSText,
+              let field = editor.delegate as? NSView, let content = window.contentView else { return }
+        var view = content.hitTest(content.convert(event.locationInWindow, from: nil))
+        while let current = view {
+            if current === field || current === editor { return }
+            view = current.superview
+        }
+        window.makeFirstResponder(nil)
     }
 
     private static func handle(_ event: NSEvent, model: AppModel) -> Bool {
@@ -76,6 +104,7 @@ final class KeyCommandMonitor {
         let isEditingText = event.window?.firstResponder is NSText
         switch event.keyCode {
         case 53: // Esc
+            if isEditingText { event.window?.makeFirstResponder(nil); return true }
             if model.isLibraryPopupOpen { model.isLibraryPopupOpen = false; return true }
             if !model.selectedSongIDs.isEmpty { model.selectedSongIDs.removeAll(); return true }
             return false

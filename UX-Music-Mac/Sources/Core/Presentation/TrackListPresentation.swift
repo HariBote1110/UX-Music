@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 
 /// The song list's order (`buildSortedTrackList` in `view-renderer.ts`): albums in the order of
@@ -114,5 +115,18 @@ enum PlayCounts {
 
     static func value(forPath path: String?, in counts: [String: Int]) -> Int {
         path.flatMap { counts[$0] } ?? 0
+    }
+}
+
+/// What a click on a song row does (`handleSongItemClick` in `list-renderer.ts`): a plain click
+/// plays, ⌘-click toggles the selection. On macOS ctrl-click is the secondary click (the context
+/// menu), so it never plays or selects.
+enum RowClick {
+    enum Action: Equatable { case play, toggleSelection, ignore }
+
+    static func action(for modifiers: NSEvent.ModifierFlags) -> Action {
+        if modifiers.contains(.command) { return .toggleSelection }
+        if modifiers.contains(.control) { return .ignore }
+        return .play
     }
 }

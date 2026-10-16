@@ -130,17 +130,22 @@ private struct SongRow: View {
         }
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
-        // The SwiftUI tap gestures read the modifiers of the click itself. ⌘ toggles the selection;
-        // ctrl-click is swallowed so it can never play (it opens the context menu instead).
-        .highPriorityGesture(TapGesture().modifiers(.command).onEnded(toggleSelection))
-        .highPriorityGesture(TapGesture().modifiers(.control).onEnded {})
-        .onTapGesture(perform: activate)
+        .onTapGesture { click() }
         .contextMenu { Button("再生", action: activate) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([song.title, song.artist, song.album].compactMap { $0 }.joined(separator: "、"))
         .accessibilityValue(isPlaying ? "再生中" : "")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction(named: "再生", activate)
+    }
+
+    /// One tap gesture for every modifier (a separate ⌘ gesture stopped the plain one from firing).
+    private func click() {
+        switch RowClick.action(for: ClickModifiers.current) {
+        case .play: activate()
+        case .toggleSelection: toggleSelection()
+        case .ignore: break
+        }
     }
 
     private var background: Color {
