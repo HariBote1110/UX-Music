@@ -14,6 +14,17 @@ import Foundation
 /// `--debug-input-script <file>` runs `DebugInputScript` (synthetic events to this app only, state logged to stderr)
 @MainActor
 enum DebugLaunch {
+    /// Menu items and shortcuts (`[modifier bits:key]`) to stderr; also the input script's `menus` command.
+    static func dumpMenus() {
+        for item in NSApp.mainMenu?.items ?? [] {
+            let entries = (item.submenu?.items ?? []).filter { !$0.isSeparatorItem }.map { entry in
+                let flag = entry.isEnabled ? "" : "(disabled)"
+                return entry.keyEquivalent.isEmpty ? entry.title + flag : "\(entry.title)\(flag) [\(entry.keyEquivalentModifierMask.rawValue >> 17):\(entry.keyEquivalent)]"
+            }
+            FileHandle.standardError.write(Data("[menu] \(item.submenu?.title ?? item.title): \(entries.joined(separator: " | "))\n".utf8))
+        }
+    }
+
     static func apply(to model: AppModel) {
         let arguments = ProcessInfo.processInfo.arguments
         func value(_ flag: String) -> String? {
@@ -28,14 +39,7 @@ enum DebugLaunch {
                 window.center()
             }
         }
-        if arguments.contains("--debug-dump-menus") {
-            for item in NSApp.mainMenu?.items ?? [] {
-                let entries = (item.submenu?.items ?? []).filter { !$0.isSeparatorItem }.map { entry in
-                    entry.keyEquivalent.isEmpty ? entry.title : "\(entry.title) [\(entry.keyEquivalentModifierMask.rawValue >> 17):\(entry.keyEquivalent)]"
-                }
-                FileHandle.standardError.write(Data("[menu] \(item.submenu?.title ?? item.title): \(entries.joined(separator: " | "))\n".utf8))
-            }
-        }
+        if arguments.contains("--debug-dump-menus") { dumpMenus() }
         if arguments.contains("--debug-drop-overlay") { model.debugShowDropOverlay = true }
         if let folder = value("--debug-scan") {
             if DebugSafety.isFixtureData {

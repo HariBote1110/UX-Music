@@ -65,6 +65,7 @@ final class DebugInputScript {
             switch command {
             case "sleep": try? await Task.sleep(for: .seconds(Double(args.first ?? "1") ?? 1))
             case "log": log(args.joined(separator: " "))
+            case "menus": DebugLaunch.dumpMenus()
             case "key": key(args)
             case "click": click(args, secondary: false)
             case "rightclick": click(args, secondary: true)
@@ -106,7 +107,7 @@ final class DebugInputScript {
         let table: [String: (code: UInt16, chars: String)] = [
             "space": (49, " "), "esc": (53, "\u{1B}"), "0": (29, "0"), "f": (3, "f"), "return": (36, "\r"),
             "delete": (117, "\u{F728}"), "backspace": (51, "\u{7F}"), "c": (8, "c"), "v": (9, "v"),
-            "t": (17, "t"), "i": (34, "i"), "z": (6, "z"), "up": (126, "\u{F700}"), "down": (125, "\u{F701}")
+            "t": (17, "t"), "s": (1, "s"), "i": (34, "i"), "z": (6, "z"), "up": (126, "\u{F700}"), "down": (125, "\u{F701}")
         ]
         let entry = table[name] ?? (0, name)
         let modifiers = flags(Array(args.dropFirst()))
@@ -338,7 +339,7 @@ final class DebugInputScript {
         let timing = model.player.timing()
         let hidden = UserDefaults.standard.string(forKey: "songColumnsHidden") ?? ""
         emit("\(label): active=\(NSApp.isActive) key=\(window?.isKeyWindow ?? false) selected=\(model.selectedSongIDs.count) isPlaying=\(model.player.isPlaying) shuffled=\(model.player.isShuffled) position=\(String(format: "%.1f", timing.position)) " +
-             "current=\(model.player.currentItem?.title ?? "-") queue=\(model.player.queue?.items.count ?? -1)@\(model.player.queue?.index ?? -1) error=\(model.player.lastError ?? "-") route=\(model.route) popup=\(model.isLibraryPopupOpen) " +
+             "current=\(model.player.currentItem?.title ?? "-") queue=\(model.player.queue?.items.count ?? -1)@\(model.player.queue?.index ?? -1) error=\(model.player.lastError ?? "-") route=\(model.route) rightPaneCollapsed=\(model.isRightPaneCollapsed) settings=\(model.isSettingsOpen) fullscreen=\(model.fullscreen.isOpen) popup=\(model.isLibraryPopupOpen) " +
              "search='\(model.searchText)' hiddenColumns='\(hidden)' scroll=\(scrollOffsets())")
     }
 
