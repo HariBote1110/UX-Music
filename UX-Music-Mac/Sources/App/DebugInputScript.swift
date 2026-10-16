@@ -191,14 +191,33 @@ final class DebugInputScript {
             let data = (try? CoreClient().audioGetFrequencyData()) ?? []
             emit("freq: count=\(data.count) max=\(data.max() ?? 0) sum=\(data.reduce(0) { $0 + Int($1) })")
         case "route-foryou": model.select(.forYou)
+        case "lyrics-go":
+            guard let id = model.player.currentItem?.id, let lyrics = try? await CoreClient().getSongLyrics(id) else { emit("lyrics-go: none"); break }
+            emit("lyrics-go: found=\(lyrics.found) type=\(lyrics.type ?? "-") base=\(lyrics.lyricsFileBase ?? "-") translationFormat=\(lyrics.translationFormat ?? "-")\n--content--\n\(lyrics.content ?? "")\n--translation--\n\(lyrics.translationContent ?? "")")
+        case "lyrics-files":
+            let dir = (ProcessInfo.processInfo.environment["UXM_USER_DATA_PATH"] ?? "") + "/Lyrics"
+            emit("lyrics-files: \(((try? FileManager.default.contentsOfDirectory(atPath: dir)) ?? []).sorted().joined(separator: " | "))")
+        case "copy-prompt":
+            let saved = NSPasteboard.general.string(forType: .string)
+            model.copyTranslationPrompt()
+            emit("copy-prompt:\n\(NSPasteboard.general.string(forType: .string) ?? "<empty>")")
+            NSPasteboard.general.clearContents()
+            if let saved { NSPasteboard.general.setString(saved, forType: .string) } // the user's clipboard is put back
+        case "paste-open": model.presentTranslationPaste()
+        case "paste-save":
+            let reason = await model.saveTranslation(pasted: rest.joined(separator: " ").replacingOccurrences(of: "|", with: "\n"))
+            emit("paste-save: hint=\(reason ?? "-") toast='\(model.toasts.current?.message ?? "-")'")
+        case "toast": emit("toast='\(model.toasts.current?.message ?? "-")' menu=\(LyricsMenu.items(context: model.lyrics.context, hasSong: model.player.currentItem != nil).map(\.label))")
         case "fs-open": model.fullscreen.open(tab: rest.first == "queue" ? .queue : .lyrics)
         case "fs-close": model.fullscreen.close()
-        case "fs-window": model.fullscreen.staysInWindow = rest.first == "off"
+        case "fs-inwindow": model.fullscreen.staysInWindow = true // shows the view in the normal window, no real full screen
+        case "lrc-help": model.lrcEditor?.isHelpVisible = true
         case "lrc-open": model.openLrcEditor()
         case "lrc-close": model.closeLrcEditor()
         case "lrc-save": model.lrcEditor?.save()
         case "lrc-dump":
-            if let editor = model.lrcEditor { emit("lrc-dump: active=\(editor.model.activeIndex) undo=\(editor.model.canUndo)\n\(editor.model.lrcContent())") } else { emit("lrc-dump: no editor") }
+            if let editor = model.lrcEditor { let rows = editor.model.lines.enumerated().map { "  \($0.offset)|\($0.element.timestamp.map { LrcEditorModel.formatLrcTime($0) } ?? "--")|\($0.element.text)" }.joined(separator: "\n")
+                emit("lrc-dump: active=\(editor.model.activeIndex) undo=\(editor.model.canUndo) lines:\n\(rows)\n  --lrc--\n\(editor.model.lrcContent())") } else { emit("lrc-dump: no editor") }
         case "lrc-go":
             if let text = rest.dropFirst().first, let index = Int(text), rest.first == "select" { model.lrcEditor?.select(index) }
         default: emit("call: unknown \(name)")

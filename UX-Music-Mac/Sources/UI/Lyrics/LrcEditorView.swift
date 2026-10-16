@@ -72,41 +72,57 @@ private struct EditorHeader: View {
     let editor: LrcEditorStore
 
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            HStack(spacing: 15) {
-                ArtworkView(artworkId: editor.song.artworkId, pointSize: 60, shape: .rounded(4))
-                    .frame(width: 60, height: 60)
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(editor.song.title.nonEmpty ?? "曲タイトル")
-                        .font(.system(size: 24, weight: .bold))
-                        .lineLimit(1).truncationMode(.tail)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(editor.song.artist)
-                        .font(.system(size: 16))
-                        .foregroundStyle(Theme.textSecondary)
-                        .lineLimit(1).truncationMode(.tail)
-                }
+        // The web's flex-wrap: the buttons sit beside the title when they fit, else on a row below.
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: 12) {
+                titleBlock
+                Spacer(minLength: 0)
+                buttons
             }
-            .layoutPriority(0)
-            Spacer(minLength: 0)
-            WrapLayout(spacing: 8, rowSpacing: 8, alignment: .trailing) {
-                Button("元に戻す") { editor.undo() }
-                    .buttonStyle(EditorButtonStyle(kind: .plain))
-                    .disabled(!editor.model.canUndo)
-                    .keyboardShortcut(.none)
-                Button("間奏挿入 ( I )") { editor.insertInterlude() }
-                    .buttonStyle(EditorButtonStyle(kind: .plain))
-                Button("？ ヘルプ") { editor.isHelpVisible = true }
-                    .buttonStyle(EditorButtonStyle(kind: .plain))
-                Button("編集を終了") { editor.exit() }
-                    .buttonStyle(EditorButtonStyle(kind: .plain))
-                Button(editor.isSaving ? "保存中..." : "LRCを保存") { editor.requestSave() }
-                    .buttonStyle(EditorButtonStyle(kind: .primary))
-                    .disabled(editor.isSaving)
+            VStack(alignment: .leading, spacing: 10) {
+                titleBlock
+                WrapLayout(spacing: 8, rowSpacing: 8, alignment: .trailing) { buttonItems }.frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .layoutPriority(1)
         }
         .padding(.bottom, 15)
+    }
+
+    private var titleBlock: some View {
+        HStack(spacing: 15) {
+            ArtworkView(artworkId: editor.song.artworkId, pointSize: 60, shape: .rounded(4))
+                .frame(width: 60, height: 60)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(editor.song.title.nonEmpty ?? "曲タイトル")
+                    .font(.system(size: 24, weight: .bold))
+                    .lineLimit(1).truncationMode(.tail)
+                    .accessibilityAddTraits(.isHeader)
+                Text(editor.song.artist)
+                    .font(.system(size: 16))
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1).truncationMode(.tail)
+            }
+        }
+    }
+
+    private var buttons: some View {
+        HStack(spacing: 8) { buttonItems }.fixedSize()
+    }
+
+    @ViewBuilder private var buttonItems: some View {
+        Group {
+            Button("元に戻す") { editor.undo() }
+                .buttonStyle(EditorButtonStyle(kind: .plain))
+                .disabled(!editor.model.canUndo)
+            Button("間奏挿入 ( I )") { editor.insertInterlude() }
+                .buttonStyle(EditorButtonStyle(kind: .plain))
+            Button("？ ヘルプ") { editor.isHelpVisible = true }
+                .buttonStyle(EditorButtonStyle(kind: .plain))
+            Button("編集を終了") { editor.exit() }
+                .buttonStyle(EditorButtonStyle(kind: .plain))
+            Button(editor.isSaving ? "保存中..." : "LRCを保存") { editor.requestSave() }
+                .buttonStyle(EditorButtonStyle(kind: .primary))
+                .disabled(editor.isSaving)
+        }
     }
 }
 
@@ -179,14 +195,15 @@ private struct TimelinePanel: View {
         @Bindable var editor = editor
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                WrapLayout(spacing: 10, rowSpacing: 2) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text("タイムライン編集").font(.system(size: 15, weight: .bold))
                     Text("中央ドラッグで移動、左右端ドラッグで長さを調整できます。")
                         .font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
+                        .lineLimit(2)
                 }
                 Spacer(minLength: 0)
                 HStack(spacing: 8) {
-                    Text("倍率").font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
+                    Text("倍率").font(.system(size: 12)).foregroundStyle(Theme.textSecondary).fixedSize()
                     Slider(value: $editor.zoom, in: LrcTimeline.zoomRange, step: 0.5)
                         .controlSize(.small)
                         .frame(width: 120)
@@ -196,6 +213,7 @@ private struct TimelinePanel: View {
                         .frame(minWidth: 38, alignment: .trailing)
                 }
                 .padding(.horizontal, 8).padding(.vertical, 4)
+                .fixedSize()
                 .background(Capsule().fill(Color(red: 14 / 255, green: 17 / 255, blue: 28 / 255, opacity: 0.55)))
                 .overlay(Capsule().strokeBorder(Color(red: 126 / 255, green: 135 / 255, blue: 156 / 255, opacity: 0.5), lineWidth: 1))
             }
