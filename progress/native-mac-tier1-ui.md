@@ -31,6 +31,13 @@
 - `.background(色)` は安全領域（タイトルバー）の上まで伸びて、先に置いた 32px の帯を塗りつぶす。帯は `zIndex(1)` で列の上に描く。
 - ウインドウ全体のキー操作（Space・0・Esc）は `NSEvent.addLocalMonitorForEvents`（`KeyCommandMonitor`）。テキスト入力中（first responder が `NSText`）は Space と 0 を通す。
 - 表示メニューは `CommandGroup(replacing: .sidebar)`。`before:` だと標準の「Toggle Sidebar」が残って、Help メニューに英語で出る。
+- 余白は Web の `.view-container { padding: 10px }` に合わせて `contentPadding = 10`。24 のままだと詳細ヘッダーの文字列の幅が 44px 狭くなり、アルバム名が「ファンキーモ / ンキーベイビ…」のように細かく折り返した。`[Disc 1]` のような括弧内は、ブラウザなら 1 行に収まるが SwiftUI の `Text` は全部の空白で折るので、括弧内の空白を NBSP にする（`DetailTitleWrapping`）。
+- 曲行のクリックは単一の `onTapGesture` で、修飾キーは AppKit がいま配っているイベントから読む（`ClickModifiers`、判定は純関数 `RowClick`）。⌘ 用の `highPriorityGesture(TapGesture().modifiers(.command))` を足すと、通常クリックの `onTapGesture` が発火しなくなった。Ctrl クリックは macOS では副クリック（コンテキストメニュー）なので再生も選択もしない。
+- 起動直後に検索欄が first responder になり、Space と 0 が検索欄に打たれていた。`WindowChrome` が起動直後に first responder を外し、検索欄の外をクリックしたら編集を終える（Web の input の blur 相当）。編集中の Esc も編集を終えるだけ。
+- 入力の検証は `--debug-input-script <file>`（`Sources/App/DebugInputScript.swift`）。合成 `NSEvent` を自アプリの `NSApp.sendEvent` にだけ渡し（CGEvent をシステムへ投げない）、状態を `[input] label: …` で標準エラーに出す。`open -g -n --stderr <file> …` で取れる。コマンドは `key`・`click`・`rightclick`・`scroll`・`scrollto`・`menu-pick`・`log`・`sleep`・`quit`。座標はウインドウ左上原点の pt。
+- 背面アプリのウインドウは通常クリックを「有効化のクリック」として捨てる（⌘クリックは届く）。ハーネスは DEBUG だけ `NSView.acceptsFirstMouse(for:)` を true に差し替えて通す。`NSApp.sendEvent` へ直接渡した合成イベントでは `NSApp.currentEvent` が更新されないので、ハーネスは `ClickModifiers.debugOverride` に修飾キーを入れて配る（SwiftUI のタップは修飾キーを持たない）。
+- コンテキストメニューは追跡が同期ブロックする。ハーネスは `NSMenu.didBeginTrackingNotification` で項目を記録し、`menu-pick` の項目は `performActionForItem`（クリックではなくハンドラ呼び出し）で実行してから、common モードのタイマーで `cancelTracking()` する。
+- 一覧のスクロール量は SwiftUI から読めないので（macOS 14）、ハーネスはウインドウ内の `NSScrollView` の `contentView.bounds.origin.y` を読む。
 - `-g` で背面起動したウインドウは CGWindowList で画面外扱いになることがあるが、`screencapture -l<id>` では撮れる。非アクティブなので、信号ボタンは灰色で写る。設定ウインドウは別ウインドウなので、`screencapture -l` には最大のウインドウではなく 460x312 のものの ID を渡す。
 - 検証用データ（spike-data）は 937 曲中 201 曲しかアートワークがない。グリッドの先頭がプレースホルダーなのはデータのせいで、アートワークの読み込み自体は Milky Dawn などで確認済み。
 - `#expect` の中で `mutating` メソッドは呼べない（マクロ展開でコンパイルエラー）。結果を変数に受けてから比べる。
