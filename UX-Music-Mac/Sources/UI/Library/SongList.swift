@@ -255,25 +255,17 @@ private struct HiResBadge: View {
     }
 }
 
-/// `.playing-indicator`: six small bars with the pink → blue gradient, moving with playback.
-/// Redrawn at the playback tick (4 Hz) and only for the current row.
+/// `.playing-indicator`: six small bars with the pink → blue gradient that follow the music (active mode) or
+/// loop decoratively (static mode); see `VisualiserBars`.
 private struct PlayingIndicator: View {
     @Environment(AppModel.self) private var model
-    @State private var anchor = Date()
+    @AppStorage("visualiserEcoMode") private var eco = true
 
     var body: some View {
-        TimelineView(PlaybackTickSchedule(anchor: anchor, isActive: model.player.isPlaying)) { context in
-            let phase = model.player.isPlaying ? context.date.timeIntervalSinceReferenceDate * 4 : 0
-            HStack(spacing: 2) {
-                ForEach(0..<6, id: \.self) { bar in
-                    let height = model.player.isPlaying ? 4 + 12 * abs(sin(phase + Double(bar) * 1.3)) : 4
-                    RoundedRectangle(cornerRadius: 1.25)
-                        .fill(LinearGradient(colors: [Theme.highlightPink, Theme.highlightBlue], startPoint: .bottomLeading, endPoint: .topTrailing))
-                        .frame(width: 2.5, height: height)
-                }
-            }
-            .frame(height: 20)
-        }
-        .accessibilityLabel("再生中")
+        VisualiserBars(isPlaying: model.player.isPlaying,
+                       mode: VisualiserPolicy.Mode(setting: model.settings.values.visualizerMode),
+                       eco: eco)
+            .frame(width: VisualiserBars.size.width, height: VisualiserBars.size.height)
+            .accessibilityLabel("再生中")
     }
 }
