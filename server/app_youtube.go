@@ -13,6 +13,12 @@ import (
 	"github.com/google/uuid"
 )
 
+var (
+	fetchYouTubeVideoInfo  = youtube.GetYouTubeVideoInfo
+	fetchYouTubeTranscript = youtube.FetchTranscriptLRC
+	downloadYouTubeVideo   = youtube.DownloadYouTubeVideo
+)
+
 // GetYouTubeInfo calls the existing GetYouTubeVideoInfo logic
 func (a *App) GetYouTubeInfo(url string) (interface{}, error) {
 	trimmedURL := strings.TrimSpace(url)
@@ -100,6 +106,15 @@ func (a *App) AddYouTubeLink(payload interface{}) (map[string]interface{}, error
 
 	settings := loadSettingsMap()
 	mode := resolveYoutubePlaybackMode(settings)
+	if data, ok := payload.(map[string]interface{}); ok {
+		registrationMode := extractStringFromMap(data, "registrationMode")
+		if registrationMode != "" && registrationMode != "embed" {
+			return nil, fmt.Errorf("未対応のYouTube登録モードです: %s", registrationMode)
+		}
+		if registrationMode == "embed" {
+			mode = "embed"
+		}
+	}
 	if usesStreamingRegistration(mode) {
 		return a.addYouTubeStreamingLink(trimmedURL, mode, transcriptPreference)
 	}
@@ -118,7 +133,7 @@ func (a *App) AddYouTubeLink(payload interface{}) (map[string]interface{}, error
 		return nil, fmt.Errorf("ライブラリフォルダが未設定です")
 	}
 
-	result, err := youtube.DownloadYouTubeVideo(trimmedURL, libraryPath, audioOnly, transcriptPreference)
+	result, err := downloadYouTubeVideo(trimmedURL, libraryPath, audioOnly, transcriptPreference)
 	if err != nil {
 		fmt.Printf("[YouTube][App] download failed: %v\n", err)
 		return nil, err
@@ -241,7 +256,7 @@ func streamingLinkAddedNotification(mode, title string, added bool) string {
 // addYouTubeStreamingLink は動画をダウンロードせず、ストリーミング再生用の
 // エントリとしてライブラリへ登録する（stream / embed 共通）。
 func (a *App) addYouTubeStreamingLink(sourceURL, mode string, transcriptPreference youtube.TranscriptPreference) (map[string]interface{}, error) {
-	info, err := youtube.GetYouTubeVideoInfo(sourceURL)
+	info, err := fetchYouTubeVideoInfo(sourceURL)
 	if err != nil {
 		fmt.Printf("[YouTube][App] streaming info fetch failed: %v\n", err)
 		return nil, err
@@ -256,7 +271,7 @@ func (a *App) addYouTubeStreamingLink(sourceURL, mode string, transcriptPreferen
 	// 字幕→LRC 変換はダウンロード経路と同じ規則で行い、embed / stream 曲でも
 	// UX Music の歌詞パネルに時刻同期歌詞を表示できるようにする。
 	// 取得失敗は致命的ではないため、登録自体は継続する。
-	lrc, lang, vssID, transcriptErr := youtube.FetchTranscriptLRC(sourceURL, transcriptPreference)
+	lrc, lang, vssID, transcriptErr := fetchYouTubeTranscript(sourceURL, transcriptPreference)
 	if transcriptErr != nil {
 		fmt.Printf("[YouTube][App] streaming transcript fetch failed: %v\n", transcriptErr)
 	}
