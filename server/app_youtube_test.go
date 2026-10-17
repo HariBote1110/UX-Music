@@ -1,7 +1,9 @@
 package server
 
 import (
+	"errors"
 	"testing"
+	"ux-music-sidecar/internal/store"
 	"ux-music-sidecar/internal/youtube"
 )
 
@@ -337,5 +339,49 @@ func TestStreamingLinkAddedNotification(t *testing.T) {
 				t.Errorf("streamingLinkAddedNotification() = %q, want %q", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestAddYouTubeLinkRegistrationMode(t *testing.T) {
+	newTempUserDataStore(t)
+	if err := store.Instance.Save("settings", map[string]interface{}{"youtubePlaybackMode": "download", "libraryPath": t.TempDir()}); err != nil {
+		t.Fatal(err)
+	}
+	oldInfo, oldTranscript, oldDownload := fetchYouTubeVideoInfo, fetchYouTubeTranscript, downloadYouTubeVideo
+	t.Cleanup(func() {
+		fetchYouTubeVideoInfo = oldInfo
+		fetchYouTubeTranscript = oldTranscript
+		downloadYouTubeVideo = oldDownload
+	})
+	infoCalls, downloadCalls := 0, 0
+	fetchYouTubeVideoInfo = func(string) (*youtube.YouTubeVideoInfo, error) {
+		infoCalls++
+		return &youtube.YouTubeVideoInfo{Title: "Official", Author: "Artist"}, nil
+	}
+	fetchYouTubeTranscript = func(string, youtube.TranscriptPreference) (string, string, string, error) { return "", "", "", nil }
+	sentinel := errors.New("download sentinel")
+	downloadYouTubeVideo = func(string, string, bool, youtube.TranscriptPreference) (*youtube.YouTubeDownloadResult, error) {
+		downloadCalls++
+		return nil, sentinel
+	}
+	a := &App{}
+	song, err := a.AddYouTubeLink(map[string]interface{}{"url": "https://youtu.be/abcdefghijk", "registrationMode": "embed"})
+	if err != nil || song["type"] != "youtube" || infoCalls != 1 || downloadCalls != 0 {
+		t.Fatalf("song=%v err=%v info=%d downloads=%d", song, err, infoCalls, downloadCalls)
+	}
+	for _, mode := range []string{"stream", "download", "EMBED"} {
+		_, err = a.AddYouTubeLink(map[string]interface{}{"url": "https://youtu.be/abcdefghijk", "registrationMode": mode})
+		if err == nil || err.Error() != "未対応のYouTube登録モードです: "+mode {
+			t.Fatalf("mode=%q err=%v", mode, err)
+		}
+	}
+	for _, payload := range []interface{}{"https://youtu.be/abcdefghijk", map[string]interface{}{"url": "https://youtu.be/abcdefghijk"}} {
+		_, err = a.AddYouTubeLink(payload)
+		if !errors.Is(err, sentinel) {
+			t.Fatalf("err=%v", err)
+		}
+	}
+	if downloadCalls != 2 {
+		t.Fatalf("downloads=%d", downloadCalls)
 	}
 }
