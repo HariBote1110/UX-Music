@@ -67,7 +67,7 @@ private struct SettingsNav: View {
 
     var body: some View {
         @Bindable var model = model
-        let matching = SettingsSearch.sectionsWithMatch(for: model.settingsQuery, showsAdvancedYouTube: model.settings.values.enableYoutubeAdvancedModes)
+        let matching = SettingsSearch.sectionsWithMatch(for: model.settingsQuery)
         VStack(alignment: .leading, spacing: 12) {
             TextField("", text: $model.settingsQuery, prompt: Text("設定を検索...").foregroundStyle(Theme.textMuted))
                 .textFieldStyle(.plain)
@@ -123,8 +123,7 @@ private struct SettingsContent: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let advanced = model.settings.values.enableYoutubeAdvancedModes
-        let items = SettingsCatalogue.items(in: model.settingsSection, showsAdvancedYouTube: advanced)
+        let items = SettingsCatalogue.items(in: model.settingsSection)
             .filter { SettingsSearch.matches(model.settingsQuery, item: $0) }
         ScrollView {
             VStack(spacing: 20) {
@@ -178,13 +177,6 @@ private struct SettingsItemView: View {
         case "importMode": RadioGroup(options: item.options, selection: settings.importMode) { model.settings.save("importMode", .string($0)) }
         case "cdRipMode": RadioGroup(options: item.options, selection: settings.cdRipMode) { model.settings.save("cdRipMode", .string($0)) }
         case "visualiserMode": RadioGroup(options: item.options, selection: settings.visualizerMode) { model.settings.save("visualizerMode", .string($0)) }
-        case "youtubeMode":
-            RadioGroup(options: SettingsCatalogue.visibleOptions(of: item, showsAdvancedYouTube: settings.enableYoutubeAdvancedModes),
-                       selection: settings.youtubePlaybackMode) { model.settings.save("youtubePlaybackMode", .string($0)) }
-        case "youtubeQuality":
-            RadioGroup(options: item.options, selection: settings.youtubeDownloadQuality) { model.settings.save("youtubeDownloadQuality", .string($0)) }
-                .disabled(settings.youtubePlaybackMode != "download")
-                .opacity(settings.youtubePlaybackMode != "download" ? 0.5 : 1)
         case "licences": LicenceListView()
         default: EmptyView()
         }

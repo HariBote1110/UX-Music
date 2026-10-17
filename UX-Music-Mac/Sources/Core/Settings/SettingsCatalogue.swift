@@ -1,9 +1,10 @@
 import Foundation
 
 /// The settings page's categories (`SECTION_IDS` / `buildSettingsSections` in the web UI). 連携 (mobile
-/// pairing, UX Sync) is not in the native app yet, so it has no entry rather than a dead one.
+/// pairing, UX Sync) is not in the native app yet, so it has no entry rather than a dead one. YouTube has
+/// none either: the native app plays official embeds only, so the web's stream / download choices are not offered.
 enum SettingsSection: String, CaseIterable, Identifiable, Sendable {
-    case general, playback, library, appearance, youtube, advanced
+    case general, playback, library, appearance, advanced
 
     var id: String { rawValue }
     var title: String {
@@ -12,7 +13,6 @@ enum SettingsSection: String, CaseIterable, Identifiable, Sendable {
         case .playback: "再生・オーディオ"
         case .library: "ライブラリ"
         case .appearance: "外観"
-        case .youtube: "YouTube"
         case .advanced: "詳細"
         }
     }
@@ -23,8 +23,6 @@ struct SettingsOption: Equatable, Sendable, Identifiable {
     let value: String
     let title: String
     let detail: String
-    /// `data-feature="youtube-advanced"`: only shown once `enableYoutubeAdvancedModes` is set.
-    var isAdvancedOnly = false
     var id: String { value }
 }
 
@@ -37,8 +35,6 @@ struct SettingsItem: Equatable, Sendable, Identifiable {
     var options: [SettingsOption] = []
     /// Further text the item shows (control labels, the licence list), so the search finds it too.
     var extraText: [String] = []
-    /// `data-feature="youtube-advanced"` on the whole group.
-    var isAdvancedOnly = false
 
     /// Everything the item prints, as `textContent` would give it.
     var searchText: String {
@@ -86,21 +82,6 @@ enum SettingsCatalogue {
             SettingsOption(value: "static", title: "スタティック (軽量)", detail: "シンプルなアニメーションを繰り返します。CPU負荷を軽減します。")
         ]),
 
-        SettingsItem(id: "youtubeMode", section: .youtube, title: "YouTube再生モード",
-                     description: "YouTubeリンク追加時の動作を選択します。", options: [
-            SettingsOption(value: "download", title: "ダウンロードモード",
-                           detail: "動画をPCに保存します。オフライン再生や再生先の変更が可能です。", isAdvancedOnly: true),
-            SettingsOption(value: "embed", title: "公式再生（推奨）",
-                           detail: "YouTube の公式プレイヤーで再生します。再生数がカウントされ広告収益がクリエイターに入ります。イコライザー等はそのまま使えます。"),
-            SettingsOption(value: "stream", title: "ストリーミングモード",
-                           detail: "すぐに再生できますが、非公式な再生のため再生数は増えません。再生先の変更はできず、音と映像が同期されます。", isAdvancedOnly: true)
-        ]),
-        SettingsItem(id: "youtubeQuality", section: .youtube, title: "ダウンロード品質",
-                     description: "ダウンロードモード選択時の品質を設定します。", options: [
-            SettingsOption(value: "full", title: "最高品質", detail: "映像と音声をダウンロードします。(MP4)"),
-            SettingsOption(value: "audio_only", title: "音声のみ (省データ)", detail: "音声のみをダウンロードし、通信量と保存容量を節約します。(M4A)")
-        ], isAdvancedOnly: true),
-
         SettingsItem(id: "licences", section: .advanced, title: "ライセンス情報",
                      extraText: LicenceList.sections.flatMap { section in
                          [section.title] + section.entries.flatMap { [$0.name, $0.licence, $0.note] }
@@ -109,14 +90,9 @@ enum SettingsCatalogue {
                      description: "開発ビルドでは pprof 診断サーバーが有効な場合があります（詳細はログを参照）。")
     ]
 
-    /// The items of one category; the advanced-only ones appear when `showsAdvancedYouTube`.
-    static func items(in section: SettingsSection, showsAdvancedYouTube: Bool) -> [SettingsItem] {
-        items.filter { $0.section == section && (showsAdvancedYouTube || !$0.isAdvancedOnly) }
-    }
-
-    /// The options of an item that are shown (the advanced ones need `showsAdvancedYouTube`).
-    static func visibleOptions(of item: SettingsItem, showsAdvancedYouTube: Bool) -> [SettingsOption] {
-        item.options.filter { showsAdvancedYouTube || !$0.isAdvancedOnly }
+    /// The items of one category.
+    static func items(in section: SettingsSection) -> [SettingsItem] {
+        items.filter { $0.section == section }
     }
 }
 
@@ -129,9 +105,9 @@ enum SettingsSearch {
     }
 
     /// The categories with at least one matching item (the others are dimmed in the list).
-    static func sectionsWithMatch(for query: String, showsAdvancedYouTube: Bool) -> Set<SettingsSection> {
+    static func sectionsWithMatch(for query: String) -> Set<SettingsSection> {
         Set(SettingsSection.allCases.filter { section in
-            SettingsCatalogue.items(in: section, showsAdvancedYouTube: showsAdvancedYouTube).contains { matches(query, item: $0) }
+            SettingsCatalogue.items(in: section).contains { matches(query, item: $0) }
         })
     }
 }

@@ -4,42 +4,37 @@ import Testing
 
 struct SettingsCatalogueTests {
     @Test func theCategoriesAreTheWebOnesWithoutTheDeferredIntegrationPage() {
-        #expect(SettingsSection.allCases.map(\.title) == ["一般", "再生・オーディオ", "ライブラリ", "外観", "YouTube", "詳細"])
+        #expect(SettingsSection.allCases.map(\.title) == ["一般", "再生・オーディオ", "ライブラリ", "外観", "詳細"])
     }
 
     @Test func everyCategoryHasItemsAndTheWebHeadings() {
-        func titles(_ section: SettingsSection) -> [String] { SettingsCatalogue.items(in: section, showsAdvancedYouTube: false).map(\.title) }
+        func titles(_ section: SettingsSection) -> [String] { SettingsCatalogue.items(in: section).map(\.title) }
         #expect(titles(.general) == ["その他", "グリッド表示密度"])
         #expect(titles(.playback) == ["オーディオデバイス", "グラフィックイコライザー"])
         #expect(titles(.library) == ["インポートモード", "CDリッピングモード (Beta)"])
         #expect(titles(.appearance) == ["ビジュアライザーモード"]) // UIテーマ (MusicCenter layout) is a web-layout switch
-        #expect(titles(.youtube) == ["YouTube再生モード"])
         #expect(titles(.advanced) == ["ライセンス情報", "診断"])
     }
 
-    @Test func downloadQualityAppearsOnlyWithTheAdvancedYouTubeModes() {
-        let plain = SettingsCatalogue.items(in: .youtube, showsAdvancedYouTube: false)
-        #expect(plain.map(\.title) == ["YouTube再生モード"])
-        #expect(plain[0].options.filter { !$0.isAdvancedOnly }.map(\.value) == ["embed"])
-        let advanced = SettingsCatalogue.items(in: .youtube, showsAdvancedYouTube: true)
-        #expect(advanced.map(\.title) == ["YouTube再生モード", "ダウンロード品質"])
-        #expect(advanced[0].options.map(\.value) == ["download", "embed", "stream"])
-        #expect(advanced[1].options.map(\.value) == ["full", "audio_only"])
+    @Test func youTubeStreamAndDownloadChoicesAreNotOffered() {
+        let everything = SettingsCatalogue.items.flatMap { [$0.title, $0.description ?? ""] + $0.options.flatMap { [$0.value, $0.title] } }
+        #expect(!SettingsCatalogue.items.contains { $0.id == "youtubeMode" || $0.id == "youtubeQuality" })
+        #expect(!everything.contains { $0.contains("ダウンロード") || $0.contains("ストリーミング") })
     }
 
     @Test func radioGroupsCarryTheWebWording() {
-        let library = SettingsCatalogue.items(in: .library, showsAdvancedYouTube: false)
+        let library = SettingsCatalogue.items(in: .library)
         #expect(library[0].options.map(\.value) == ["balanced", "performance"])
         #expect(library[0].options[0].title == "バランスモード (推奨)")
         #expect(library[1].options.map(\.value) == ["paranoia", "burst"])
         #expect(library[1].options[1].title == "高速 (バースト)")
-        let visualiser = SettingsCatalogue.items(in: .appearance, showsAdvancedYouTube: false)[0]
+        let visualiser = SettingsCatalogue.items(in: .appearance)[0]
         #expect(visualiser.options.map(\.value) == ["active", "static"])
         #expect(visualiser.options[0].title == "アクティブ (推奨)")
     }
 
     @Test func aBlankQueryMatchesEverythingAndMatchingIsCaseInsensitiveOnTheWholeText() {
-        let general = SettingsCatalogue.items(in: .general, showsAdvancedYouTube: false)
+        let general = SettingsCatalogue.items(in: .general)
         #expect(general.allSatisfy { SettingsSearch.matches("", item: $0) })
         #expect(general.allSatisfy { SettingsSearch.matches("   ", item: $0) })
         #expect(SettingsSearch.matches("  ANALYSED ", item: general[0]))
@@ -48,11 +43,11 @@ struct SettingsCatalogueTests {
     }
 
     @Test func theSearchFindsTheSectionsHoldingTheText() {
-        #expect(SettingsSearch.sectionsWithMatch(for: "", showsAdvancedYouTube: false) == Set(SettingsSection.allCases))
-        #expect(SettingsSearch.sectionsWithMatch(for: "ビジュアライザー", showsAdvancedYouTube: false) == [.appearance])
-        #expect(SettingsSearch.sectionsWithMatch(for: "cd", showsAdvancedYouTube: false).contains(.library))
-        #expect(SettingsSearch.sectionsWithMatch(for: "go-simplejson", showsAdvancedYouTube: false) == [.advanced]) // the licence list is searchable
-        #expect(SettingsSearch.sectionsWithMatch(for: "zzzz-not-there", showsAdvancedYouTube: false).isEmpty)
+        #expect(SettingsSearch.sectionsWithMatch(for: "") == Set(SettingsSection.allCases))
+        #expect(SettingsSearch.sectionsWithMatch(for: "ビジュアライザー") == [.appearance])
+        #expect(SettingsSearch.sectionsWithMatch(for: "cd").contains(.library))
+        #expect(SettingsSearch.sectionsWithMatch(for: "go-simplejson") == [.advanced]) // the licence list is searchable
+        #expect(SettingsSearch.sectionsWithMatch(for: "zzzz-not-there").isEmpty)
     }
 }
 
