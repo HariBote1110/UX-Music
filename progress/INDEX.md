@@ -1,5 +1,6 @@
 # Progress Index
 
+- [native-mac-library-import.md](native-mac-library-import.md) — ネイティブ Mac 版のライブラリ追加の入口（ネットワークフォルダ、公式 embed 限定の YouTube リンク追加、Go 新設の YouTube プレイリスト取り込み）
 - [native-mac-tier1-ui.md](native-mac-tier1-ui.md) — ネイティブ Mac 版 Tier 1 画面: 2026-10-16 に標準部品をやめて Web UI の骨格（全高フラットのサイドバー・上端帯・下端フローティング再生バー・Web 同様の曲一覧）へ戻した判断、generation によるシーク後の位置の扱い、Mobile 移植の歌詞行送り、再生中の描画負荷の対策
 - [native-mac-app-foundation.md](native-mac-app-foundation.md) — SwiftUI Mac アプリの基盤、Go UI API、型付きブリッジと fixture 生成
 - [queue-shuffle-loop-persistence.md](queue-shuffle-loop-persistence.md) — Go キューでシャッフル・ループを保存／復元し、コレクションの既定値を新規キューへ一時適用
