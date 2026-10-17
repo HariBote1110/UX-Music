@@ -17,6 +17,11 @@ struct CoreEvent: Sendable {
     func playCounts() -> [String: Int]? { name == "play-counts-updated" ? PlayCounts.parse(data) : nil }
     /// How many lyrics files a drop copied (`lyrics-added-notification`).
     func lyricsAddedCount() -> Int? { name == "lyrics-added-notification" ? LyricsDropFeedback.count(from: data) : nil }
+    /// Go's `show-notification` carries a plain string (the web's `showNotification`).
+    func notificationMessage() -> String? { name == "show-notification" ? (try? decode(String.self)) : nil }
+    func playlistImportProgress() -> PlaylistImportProgress? {
+        name == "youtube-playlist-import-progress" ? try? decode(PlaylistImportProgress.self) : nil
+    }
     func lanServerStatus() throws -> JSONValue? { name == "lan-server-status" ? try decode(JSONValue.self) : nil }
 }
 

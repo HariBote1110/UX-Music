@@ -95,6 +95,9 @@ final class AppModel {
     /// The right pane folded away (`collapseSidebar` in `init-listeners.ts`): dragging its edge under 150pt folds it,
     /// clicking the edge opens it again. Not persisted, like the web UI; the width is kept for the reopening.
     var isRightPaneCollapsed = false
+    /// A YouTube link is being looked up or added / a playlist import is running (Go refuses a second import).
+    private(set) var isAddingYouTubeLink = false
+    private(set) var isImportingPlaylist = false
     private(set) var startupError: String?
     #if DEBUG
     /// Shows the drop feedback without a drag (`--debug-drop-overlay`).
@@ -102,6 +105,11 @@ final class AppModel {
     #endif
 
     @ObservationIgnored private var started = false
+    @ObservationIgnored private var notificationsHeldUntil = Date.distantPast
+
+    func holdNotifications(for seconds: TimeInterval) { notificationsHeldUntil = Date().addingTimeInterval(seconds) }
+    func setAddingYouTubeLink(_ value: Bool) { isAddingYouTubeLink = value }
+    func setImportingPlaylist(_ value: Bool) { isImportingPlaylist = value }
 
     func openSettings(section: SettingsSection? = nil) {
         if let section { settingsSection = section }
@@ -189,6 +197,15 @@ final class AppModel {
                 lyrics.sync(to: player.currentItem)
                 fullscreen.songDidChange(to: player.currentItem)
             }
+            return
+        }
+        if let progress = event.playlistImportProgress() {
+            if isImportingPlaylist { toasts.show(progress.text, duration: nil) }
+            return
+        }
+        if let message = event.notificationMessage() {
+            // While an import runs the progress toast stays, and its final notice must not replace the summary.
+            if !isImportingPlaylist && Date() >= notificationsHeldUntil { toasts.show(message, duration: 4) }
             return
         }
         if let count = event.lyricsAddedCount() {

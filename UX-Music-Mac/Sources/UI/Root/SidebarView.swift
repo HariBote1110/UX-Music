@@ -111,7 +111,7 @@ private struct NavLink: View {
 }
 
 /// `#library-actions-popup`: bottom-anchored list above "+ ライブラリを管理". Only what the native app
-/// can do today: choosing the library folder (then scanning it).
+/// can do today (network folder, YouTube link, YouTube playlist, library location). Normalise / CD import wait for their waves.
 struct LibraryActionsPopup: View {
     @Environment(AppModel.self) private var model
 
@@ -119,6 +119,19 @@ struct LibraryActionsPopup: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            PopupActionButton(title: "ネットワークフォルダを追加") {
+                model.isLibraryPopupOpen = false
+                model.promptAddNetworkFolder()
+            }
+            PopupActionButton(title: "YouTubeリンクを追加") {
+                model.isLibraryPopupOpen = false
+                model.promptAddYouTubeLink()
+            }
+            PopupActionButton(title: "YouTubeプレイリストを追加") {
+                model.isLibraryPopupOpen = false
+                model.promptImportYouTubePlaylist()
+            }
+            .disabled(model.isImportingPlaylist)
             PopupActionButton(title: "ライブラリ場所設定") {
                 model.isLibraryPopupOpen = false
                 Task { await model.library.manageLibrary() }
@@ -136,10 +149,12 @@ private struct PopupActionButton: View {
     let title: String
     let action: () -> Void
     @State private var isHovered = false
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         Button(action: action) {
             Text(title)
+                .opacity(isEnabled ? 1 : 0.4)
                 .font(.system(size: 13))
                 .foregroundStyle(isHovered ? Theme.textPrimary : Theme.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)

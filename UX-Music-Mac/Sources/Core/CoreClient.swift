@@ -44,7 +44,10 @@ struct CoreClient {
         .init(name: "AudioGetFrequencyData", argumentCount: 0),
         .init(name: "GetSituationPlaylists", argumentCount: 0),
         .init(name: "SaveLrcFile", argumentCount: 2),
-        .init(name: "HandleLyricsDrop", argumentCount: 1)
+        .init(name: "HandleLyricsDrop", argumentCount: 1),
+        .init(name: "GetYouTubeInfo", argumentCount: 1),
+        .init(name: "AddYouTubeLink", argumentCount: 1),
+        .init(name: "ImportYouTubePlaylist", argumentCount: 1)
     ]
     private let core: UXCore
     init(core: UXCore = .shared) { self.core = core }
@@ -136,5 +139,24 @@ extension CoreClient {
     }
 }
 
+extension CoreClient {
+    // MARK: - YouTube (official embed registration only; Go emits `scan-complete`, `youtube-link-processed`, `show-notification`)
+
+    func getYouTubeInfo(url: String) async throws -> YouTubeVideoInfo {
+        try await core.callAsync("GetYouTubeInfo", args: [url], as: YouTubeVideoInfo.self)
+    }
+
+    func addYouTubeLink(_ payload: YouTubeAddPayload) async throws {
+        let _: JSONValue = try await core.callAsync("AddYouTubeLink", args: [payload], as: JSONValue.self)
+    }
+
+    /// Progress arrives as `youtube-playlist-import-progress`; at the end Go emits `scan-complete`,
+    /// `playlists-updated` and `show-notification`. Go rejects a second import while one runs.
+    func importYouTubePlaylist(url: String) async throws -> PlaylistImportResult {
+        try await core.callAsync("ImportYouTubePlaylist", args: [PlaylistImportPayload(url: url)], as: PlaylistImportResult.self)
+    }
+}
+
+private struct PlaylistImportPayload: Encodable { let url: String }
 private struct RenamePlaylistPayload: Encodable { let oldName: String; let newName: String }
 private struct AlbumAddResult: Decodable { let success: Bool; let addedCount: Int }

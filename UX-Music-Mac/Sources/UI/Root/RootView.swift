@@ -82,6 +82,9 @@ struct RootView: View {
             if let request = model.modals.translationPaste {
                 TranslationPasteHost(request: request).id(request.id).transition(.opacity)
             }
+            if let request = model.modals.captionChooser {
+                CaptionChooserHost(request: request).id(request.id).transition(.opacity)
+            }
             if let request = model.modals.input {
                 InputModalHost(request: request).id(request.id).transition(.opacity)
             }
@@ -91,6 +94,7 @@ struct RootView: View {
         .animation(.easeOut(duration: 0.15), value: model.isSettingsOpen)
         .animation(.easeOut(duration: 0.15), value: model.modals.input?.id)
         .animation(.easeOut(duration: 0.15), value: model.modals.albumOrder?.id)
+        .animation(.easeOut(duration: 0.15), value: model.modals.captionChooser?.id)
         .animation(.easeOut(duration: 0.15), value: model.modals.translationPaste?.id)
         .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
             DroppedFiles.load(from: providers) { model.importDropped($0) }

@@ -180,6 +180,35 @@ final class DebugInputScript {
     }
 
     /// Direct handler call (not synthetic input): `call eq-preset Rock`, `call eq-active on`, `call eq-drag 3 5.5`, `call setting key json`.
+    /// Wave 4-A flows. `yt-add <url>` / `yt-playlist <url>` / `network-folder <path>` call the model's handlers (handler calls,
+    /// not clicks); `caption-pick <index>` answers the open chooser; `fake-import start|progress <n> <total> <title>|done`
+    /// drives the playlist progress UI with synthetic events and a fake result (no Go import runs).
+    private func wave4aCall(_ name: String, _ rest: [String]) async {
+        switch name {
+        case "yt-add": await model.addYouTubeLink(rest.joined(separator: " "))
+        case "yt-playlist": await model.importYouTubePlaylist(rest.joined(separator: " "))
+        case "network-folder": model.addNetworkFolder(rest.joined(separator: " "))
+        case "caption-pick":
+            if let request = model.modals.captionChooser, let index = rest.first.flatMap(Int.init), request.choices.indices.contains(index) {
+                model.modals.chooseCaption(request.choices[index])
+            } else { emit("caption-pick: no chooser or bad index") }
+        case "fake-import":
+            switch rest.first {
+            case "start": model.setImportingPlaylist(true); model.toasts.show("取り込み中…", duration: nil)
+            case "progress":
+                let json = #"{"current":\#(rest[1]),"total":\#(rest[2]),"title":"\#(rest.dropFirst(3).joined(separator: " "))"}"#
+                UXCore.shared.events.emit(CoreEvent(name: "youtube-playlist-import-progress", data: Data(json.utf8)))
+            case "done":
+                let result = PlaylistImportResult(playlistName: "お気に入り", total: 7, added: 3, updated: 1, skipped: [
+                    .init(title: "Private video", reason: "非公開の動画です"), .init(title: "Deleted video", reason: "削除された動画です"),
+                    .init(title: "Blocked", reason: "埋め込みできません"), .init(title: "Extra", reason: "取得に失敗しました")])
+                model.finishPlaylistImport(summary: result.summary, duration: 10)
+            default: break
+            }
+        default: break
+        }
+    }
+
     private func directCall(_ args: [String]) async {
         guard let name = args.first else { return }
         let rest = Array(args.dropFirst())
@@ -218,6 +247,9 @@ final class DebugInputScript {
             let reason = await model.saveTranslation(pasted: rest.joined(separator: " ").replacingOccurrences(of: "|", with: "\n"))
             emit("paste-save: hint=\(reason ?? "-") toast='\(model.toasts.current?.message ?? "-")'")
         case "toast": emit("toast='\(model.toasts.current?.message ?? "-")' menu=\(LyricsMenu.items(context: model.lyrics.context, hasSong: model.player.currentItem != nil).map(\.label))")
+        case "yt-add", "yt-playlist", "network-folder", "caption-pick", "fake-import":
+            guard DebugSafety.isFixtureData else { emit("refused 'call \(name)': UXM_USER_DATA_PATH is not a fixture-data directory"); break }
+            await wave4aCall(name, rest)
         case "fs-open": model.fullscreen.open(tab: rest.first == "queue" ? .queue : .lyrics)
         case "fs-dump": emit("fs-dump: isOpen=\(model.fullscreen.isOpen) windowFullScreen=\(window?.styleMask.contains(.fullScreen) ?? false) frame=\(window?.frame.size ?? .zero)")
         case "window-normal": if let window, window.styleMask.contains(.fullScreen) { window.toggleFullScreen(nil) } // undo a restored full-screen state before a test

@@ -11,6 +11,9 @@ struct InputModalRequest: Identifiable {
     var requiresInput = true
     var okText = "OK"
     var cancelText = "キャンセル"
+    /// An extra button beside the input that fills it (e.g. a folder picker); returns the text to put in, or nil.
+    var browseTitle: String?
+    var browse: (@MainActor () -> String?)?
     var onOK: @MainActor (String) -> Void
     var onCancel: (@MainActor () -> Void)?
 }
@@ -32,6 +35,14 @@ struct TranslationPasteRequest: Identifiable {
     var openingHint: String { "英語歌詞 \(expectedCount) 行分の和訳に合わせて貼り付けます。" }
 }
 
+/// The 字幕トラックを選択 dialog (`.caption-selection-dialog`): the video title and one button per choice.
+struct CaptionChooserRequest: Identifiable {
+    let id = UUID()
+    let videoTitle: String?
+    let choices: [YouTubeCaptionChoice]
+    var onChoose: @MainActor (YouTubeCaptionChoice) -> Void
+}
+
 /// The modals above the window. Only one of each kind is open at a time.
 @MainActor
 @Observable
@@ -39,8 +50,17 @@ final class ModalCentre {
     private(set) var input: InputModalRequest?
     private(set) var albumOrder: AlbumOrderRequest?
     private(set) var translationPaste: TranslationPasteRequest?
+    private(set) var captionChooser: CaptionChooserRequest?
 
-    var isPresenting: Bool { input != nil || albumOrder != nil || translationPaste != nil }
+    var isPresenting: Bool { input != nil || albumOrder != nil || translationPaste != nil || captionChooser != nil }
+
+    func present(_ request: CaptionChooserRequest) { captionChooser = request }
+    func closeCaptionChooser() { captionChooser = nil }
+    func chooseCaption(_ choice: YouTubeCaptionChoice) {
+        guard let request = captionChooser else { return }
+        captionChooser = nil
+        request.onChoose(choice)
+    }
 
     func present(_ request: InputModalRequest) { input = request }
     func presentAlbumOrder(_ request: AlbumOrderRequest) { albumOrder = request }
@@ -64,6 +84,6 @@ final class ModalCentre {
 
     /// Esc: closes whichever modal is open.
     func dismissTopmost() {
-        if translationPaste != nil { translationPaste = nil } else if albumOrder != nil { albumOrder = nil } else { cancelInput() }
+        if captionChooser != nil { captionChooser = nil } else if translationPaste != nil { translationPaste = nil } else if albumOrder != nil { albumOrder = nil } else { cancelInput() }
     }
 }
