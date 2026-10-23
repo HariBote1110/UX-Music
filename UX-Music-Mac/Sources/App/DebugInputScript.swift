@@ -250,6 +250,10 @@ final class DebugInputScript {
         case "yt-add", "yt-playlist", "network-folder", "caption-pick", "fake-import":
             guard DebugSafety.isFixtureData else { emit("refused 'call \(name)': UXM_USER_DATA_PATH is not a fixture-data directory"); break }
             await wave4aCall(name, rest)
+        case "embed-load": if let id = rest.first { await model.embed.debugLoad(videoID: id) }
+        case "embed-unload": model.embed.debugUnload()
+        case "embed-park": model.embed.debugPark(rest.first ?? "default")
+        case "embed-dump": emit("embed-dump: showsVideo=\(model.embed.showsVideo) active=\(model.embed.activeSongID ?? "-") \(model.embed.debugDescribe())")
         case "fs-open": model.fullscreen.open(tab: rest.first == "queue" ? .queue : .lyrics)
         case "fs-dump": emit("fs-dump: isOpen=\(model.fullscreen.isOpen) windowFullScreen=\(window?.styleMask.contains(.fullScreen) ?? false) frame=\(window?.frame.size ?? .zero)")
         case "window-normal": if let window, window.styleMask.contains(.fullScreen) { window.toggleFullScreen(nil) } // undo a restored full-screen state before a test

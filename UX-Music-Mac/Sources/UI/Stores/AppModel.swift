@@ -73,6 +73,8 @@ final class AppModel {
     let situation = SituationStore()
     let lyrics = LyricsStore()
     let fullscreen = FullscreenStore()
+    /// The WKWebView that plays official YouTube embeds (Go owns the session rules).
+    let embed = YouTubeEmbedSession()
     /// The synced-lyrics editor, shown in place of the page while it is open (`#lrc-editor-view`).
     var lrcEditor: LrcEditorStore?
 
@@ -163,6 +165,7 @@ final class AppModel {
         let report: @MainActor (String) -> Void = { [toasts] message in toasts.show(message, duration: 4) }
         settings.errorReporter = report
         equaliser.errorReporter = report
+        embed.errorReporter = report
         devices.errorReporter = report
         situation.errorReporter = report
         equaliser.saveHandler = { [settings] json in settings.save("equalizer", json) }
@@ -196,9 +199,11 @@ final class AppModel {
                 player.apply(state)
                 lyrics.sync(to: player.currentItem)
                 fullscreen.songDidChange(to: player.currentItem)
+                embed.currentItemChanged(player.currentItem)
             }
             return
         }
+        if embed.handle(event) { return }
         if let progress = event.playlistImportProgress() {
             if isImportingPlaylist { toasts.show(progress.text, duration: nil) }
             return

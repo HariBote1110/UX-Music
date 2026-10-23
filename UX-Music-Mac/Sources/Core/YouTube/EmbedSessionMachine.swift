@@ -26,6 +26,8 @@ struct EmbedSessionMachine {
         let songID: String
         let videoID: String
         let hasVideo: Bool
+        /// The freshly loaded page has posted `ready`; Go's report carries no song id, so nothing before it (a late message of the previous page) counts.
+        var pageReady = false
         var tapRequested = false
         var unmuted = false
         var endedReported = false
@@ -65,8 +67,11 @@ struct EmbedSessionMachine {
         guard var current = session else { return [] }
         if let pageVideoID, pageVideoID != current.videoID { return [] }
         var actions: [Action] = []
+        if message != .ready && !current.pageReady { return [] }
         switch message {
         case .ready:
+            current.pageReady = true
+            session = current
             return []
         case .state(let state):
             observe(state: state, in: &current, into: &actions)

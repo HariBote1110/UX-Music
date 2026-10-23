@@ -47,7 +47,14 @@ struct CoreClient {
         .init(name: "HandleLyricsDrop", argumentCount: 1),
         .init(name: "GetYouTubeInfo", argumentCount: 1),
         .init(name: "AddYouTubeLink", argumentCount: 1),
-        .init(name: "ImportYouTubePlaylist", argumentCount: 1)
+        .init(name: "ImportYouTubePlaylist", argumentCount: 1),
+        .init(name: "GetYouTubeEmbedURL", argumentCount: 1),
+        .init(name: "EmbedSessionBegin", argumentCount: 1),
+        .init(name: "EmbedStartAudioTap", argumentCount: 1),
+        .init(name: "EmbedReportEnded", argumentCount: 1),
+        .init(name: "EmbedReportError", argumentCount: 2),
+        .init(name: "EmbedSessionEnd", argumentCount: 1),
+        .init(name: "ReportEmbedPlaybackState", argumentCount: 3)
     ]
     private let core: UXCore
     init(core: UXCore = .shared) { self.core = core }
@@ -154,6 +161,30 @@ extension CoreClient {
     /// `playlists-updated` and `show-notification`. Go rejects a second import while one runs.
     func importYouTubePlaylist(url: String) async throws -> PlaylistImportResult {
         try await core.callAsync("ImportYouTubePlaylist", args: [PlaylistImportPayload(url: url)], as: PlaylistImportResult.self)
+    }
+}
+
+extension CoreClient {
+    // MARK: - YouTube official playback (Go owns the session rules; the app hosts the page and relays)
+
+    func getYouTubeEmbedURL(videoID: String) async throws -> String {
+        try await core.callAsync("GetYouTubeEmbedURL", args: [videoID], as: String.self)
+    }
+    func embedSessionBegin(songID: String) async throws -> EmbedSessionInfo {
+        try await core.callAsync("EmbedSessionBegin", args: [songID], as: EmbedSessionInfo.self)
+    }
+    /// Call on the session's first playing state; the page may be unmuted only if `established` comes back true.
+    func embedStartAudioTap(songID: String) async throws -> EmbedTapResult {
+        try await core.callAsync("EmbedStartAudioTap", args: [songID], as: EmbedTapResult.self)
+    }
+    func embedReportEnded(songID: String) async throws { let _: JSONValue = try await core.callAsync("EmbedReportEnded", args: [songID], as: JSONValue.self) }
+    func embedReportError(songID: String, code: Int) async throws {
+        let _: JSONValue = try await core.callAsync("EmbedReportError", args: [songID, code], as: JSONValue.self)
+    }
+    func embedSessionEnd(songID: String) async throws { let _: JSONValue = try await core.callAsync("EmbedSessionEnd", args: [songID], as: JSONValue.self) }
+    /// Every `time` message (about every 250 ms): a synchronous call, Go only stores three numbers.
+    func reportEmbedPlaybackState(position: Double, duration: Double, playing: Bool) throws {
+        let _: JSONValue = try core.call("ReportEmbedPlaybackState", args: [position, duration, playing], as: JSONValue.self)
     }
 }
 

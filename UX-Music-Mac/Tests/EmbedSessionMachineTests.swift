@@ -6,12 +6,24 @@ struct EmbedSessionMachineTests {
         EmbedSessionInfo(songId: songID, videoId: videoID, url: "http://127.0.0.1:1/embed?v=\(videoID)", hasVideo: hasVideo, title: "t", artist: "a", generation: 1)
     }
 
-    /// A machine with `song-a` begun and its page loaded.
+    /// A machine with `song-a` begun and its page loaded and ready.
     private func started(hasVideo: Bool = true) -> EmbedSessionMachine {
         var machine = EmbedSessionMachine()
         _ = machine.embedQueued(songID: "song-a")
         _ = machine.beginSucceeded(info(hasVideo: hasVideo))
+        _ = machine.pageMessage(.ready, pageVideoID: nil)
         return machine
+    }
+
+    @Test func nothingCountsBeforeTheNewPageIsReady() {
+        var machine = EmbedSessionMachine()
+        _ = machine.embedQueued(songID: "song-a")
+        _ = machine.beginSucceeded(info())
+        #expect(machine.pageMessage(.time(position: 99, duration: 100, state: 1), pageVideoID: nil) == [])
+        #expect(machine.pageMessage(.state(0), pageVideoID: nil) == [])
+        #expect(machine.pageMessage(.ready, pageVideoID: nil) == [])
+        #expect(machine.pageMessage(.time(position: 1, duration: 100, state: 2), pageVideoID: nil)
+                == [.reportPlayback(position: 1, duration: 100, playing: false)])
     }
 
     // MARK: Begin

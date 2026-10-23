@@ -65,13 +65,22 @@ private struct FullscreenLeft: View {
         let item = model.player.currentItem
         let media = metrics.mediaSize
         VStack(spacing: 0) {
-            ArtworkView(artworkId: item?.artworkId, pointSize: media, shape: .rounded(14))
-                .frame(width: media, height: media)
-                .background(RoundedRectangle(cornerRadius: 14).fill(Color(hex: 0x222222)))
-                .shadow(color: .black.opacity(0.55), radius: 28, y: 28)
-                .padding(.bottom, metrics.mediaBottomMargin)
-                .contextMenu { ArtworkMenu() }
-                .accessibilityHidden(true)
+            Group {
+                if model.embed.showsVideo(for: item) {
+                    // `.fs-video-slot`: 16:9, as wide as the media box.
+                    EmbedVideoSlot(session: model.embed, cornerRadius: 14)
+                        .frame(width: media, height: media * 9 / 16)
+                        .shadow(color: .black.opacity(0.55), radius: 28, y: 28)
+                } else {
+                    ArtworkView(artworkId: item?.artworkId, pointSize: media, shape: .rounded(14))
+                        .frame(width: media, height: media)
+                        .background(RoundedRectangle(cornerRadius: 14).fill(Color(hex: 0x222222)))
+                        .shadow(color: .black.opacity(0.55), radius: 28, y: 28)
+                        .contextMenu { ArtworkMenu() }
+                }
+            }
+            .padding(.bottom, metrics.mediaBottomMargin)
+            .accessibilityHidden(true)
             VStack(spacing: 8) {
                 Text(item.map { $0.title.nonEmpty ?? "不明なタイトル" } ?? "曲を選択してください")
                     .font(.system(size: 29.6, weight: .bold))

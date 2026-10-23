@@ -10,7 +10,7 @@ struct RightPaneView: View {
     var body: some View {
         let item = model.player.currentItem
         GeometryReader { proxy in
-            content(item: item, artworkSide: Self.artworkSide(for: proxy.size), windowHeight: proxy.size.height + 56)
+            content(item: item, artworkSide: Self.artworkSide(for: proxy.size), paneWidth: proxy.size.width, windowHeight: proxy.size.height + 56)
         }
         .padding(24)
         .padding(.bottom, 0)
@@ -23,10 +23,9 @@ struct RightPaneView: View {
         max(80, min(size.width, size.height * 0.55))
     }
 
-    private func content(item: QueueItem?, artworkSide: CGFloat, windowHeight: CGFloat) -> some View {
+    private func content(item: QueueItem?, artworkSide: CGFloat, paneWidth: CGFloat, windowHeight: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            ArtworkView(artworkId: item?.artworkId, pointSize: Theme.Metrics.rightPaneMaxWidth, shape: .rounded(8))
-                .frame(width: artworkSide, height: artworkSide)
+            mediaArea(item: item, artworkSide: artworkSide, paneWidth: paneWidth)
                 .shadow(color: .black.opacity(0.5), radius: 30, y: 4)
                 .frame(maxWidth: .infinity)
                 .overlay(alignment: .topTrailing) { ArtworkFullscreenButton(isVisible: artworkHovered && item != nil) }
@@ -66,6 +65,20 @@ struct RightPaneView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    /// The artwork, or (an official YouTube embed with video) the 16:9 video area — `#now-playing-artwork-container.video-mode`.
+    @ViewBuilder
+    private func mediaArea(item: QueueItem?, artworkSide: CGFloat, paneWidth: CGFloat) -> some View {
+        if model.embed.showsVideo(for: item) {
+            // Full pane width like the artwork, but never taller than the artwork would be.
+            let width = min(paneWidth, artworkSide * 16 / 9)
+            EmbedVideoSlot(session: model.embed, cornerRadius: 8)
+                .frame(width: width, height: width * 9 / 16)
+        } else {
+            ArtworkView(artworkId: item?.artworkId, pointSize: Theme.Metrics.rightPaneMaxWidth, shape: .rounded(8))
+                .frame(width: artworkSide, height: artworkSide)
         }
     }
 
