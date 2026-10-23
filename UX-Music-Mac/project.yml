@@ -19,6 +19,13 @@ targets:
     platform: macOS
     sources:
       - Sources
+    # A real Info.plist: with GENERATE_INFOPLIST_FILE alone Xcode does not emit INFOPLIST_KEY_NSAudioCaptureUsageDescription,
+    # and tccd then refuses the audio-capture permission (the process tap would deliver silence). The generated keys still merge in.
+    info:
+      path: Sources/App/Info.plist
+      properties:
+        NSMicrophoneUsageDescription: 音声を再生するために使用します。
+        NSAudioCaptureUsageDescription: YouTube の公式再生の音声を、イコライザーや音量の調整に通すために使用します。
     settings:
       base:
         PRODUCT_NAME: UX Music
@@ -31,8 +38,6 @@ targets:
           -framework AppKit -framework MediaPlayer -framework AudioToolbox
           -framework AudioUnit -framework CoreServices -framework IOKit
           -framework Security -lresolv
-        INFOPLIST_KEY_NSMicrophoneUsageDescription: 音声を再生するために使用します。
-        INFOPLIST_KEY_NSAudioCaptureUsageDescription: 音声を再生するために使用します。
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.music
         GENERATE_INFOPLIST_FILE: YES
     preBuildScripts:
