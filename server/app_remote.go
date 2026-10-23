@@ -549,6 +549,13 @@ func (ls *LANServer) remoteCommandHandler(w http.ResponseWriter, r *http.Request
 	// advancement already lives in the renderer (playback-manager.ts
 	// playNextSong/playPrevSong), which re-enters play()'s own embed/local
 	// routing per song regardless of whether the outgoing song was an embed.
+	switch cmd.Action {
+	case "toggle", "play", "pause", "stop", "seek":
+		if ls.app.routeNativeEmbed(cmd.Action, cmd.Value) {
+			writeJSON(w, map[string]interface{}{"ok": true})
+			return
+		}
+	}
 	if embedSessionActive() {
 		switch cmd.Action {
 		case "toggle", "play", "pause", "stop", "seek":

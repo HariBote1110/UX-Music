@@ -284,7 +284,11 @@ func (a *App) incrementPlayCountForQueueItem(item playqueue.Item) {
 func (a *App) startQueueItem(item playqueue.Item) error {
 	settings, _ := store.Instance.LoadMap("settings")
 
-	switch resolveQueueItemRoute(item, settings) {
+	route := resolveQueueItemRoute(item, settings)
+	if route != queueRouteEmbed {
+		a.endNativeEmbed(true)
+	}
+	switch route {
 	case queueRouteEmbed:
 		// Routed through emitOrQueueIntent (app_park.go), not a.emit
 		// directly, so this survives the SPA being parked (Phase 2 of

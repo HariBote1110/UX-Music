@@ -9,6 +9,16 @@ import (
 	"ux-music-sidecar/pkg/audio"
 )
 
+// Player-call seams keep transport and capture tests independent of devices.
+var (
+	audioPausePlayer      = (*audio.Player).Pause
+	audioResumePlayer     = (*audio.Player).Resume
+	audioSeekPlayer       = (*audio.Player).Seek
+	audioStopPlayer       = (*audio.Player).Stop
+	webViewHelperPIDs     = audio.WebKitHelperPIDs
+	webViewPlayProcessTap = (*audio.Player).PlayProcessTap
+)
+
 type AudioEqualizerSettings struct {
 	Active bool      `json:"active"`
 	Preamp float64   `json:"preamp"`
@@ -96,10 +106,13 @@ func (a *App) AudioPlay(filePath string, gainLinear float64) error {
 
 // AudioPause pauses playback
 func (a *App) AudioPause() error {
+	if a.routeNativeEmbed("pause", 0) {
+		return nil
+	}
 	if a.audioPlayer == nil {
 		return nil
 	}
-	if err := a.audioPlayer.Pause(); err != nil {
+	if err := audioPausePlayer(a.audioPlayer); err != nil {
 		return err
 	}
 	a.updateOSPlaybackState(false)
@@ -109,10 +122,13 @@ func (a *App) AudioPause() error {
 
 // AudioResume resumes playback
 func (a *App) AudioResume() error {
+	if a.routeNativeEmbed("play", 0) {
+		return nil
+	}
 	if a.audioPlayer == nil {
 		return nil
 	}
-	if err := a.audioPlayer.Resume(); err != nil {
+	if err := audioResumePlayer(a.audioPlayer); err != nil {
 		return err
 	}
 	a.updateOSPlaybackState(true)
@@ -122,10 +138,13 @@ func (a *App) AudioResume() error {
 
 // AudioStop stops playback
 func (a *App) AudioStop() error {
+	if a.routeNativeEmbed("stop", 0) {
+		return nil
+	}
 	if a.audioPlayer == nil {
 		return nil
 	}
-	if err := a.audioPlayer.Stop(); err != nil {
+	if err := audioStopPlayer(a.audioPlayer); err != nil {
 		return err
 	}
 	a.clearOSNowPlayingState()
@@ -150,7 +169,7 @@ func (a *App) AudioStartWebViewTap() error {
 	if a.audioPlayer == nil {
 		return fmt.Errorf("audio player not initialized")
 	}
-	pids, err := audio.WebKitHelperPIDs()
+	pids, err := webViewHelperPIDs()
 	if err != nil {
 		fmt.Printf("[Audio] WebView tap: WebKit helper enumeration failed: %v\n", err)
 		return err
@@ -163,7 +182,7 @@ func (a *App) AudioStartWebViewTap() error {
 	fmt.Printf("[Audio] WebView tap: targeting own WebKit helper PIDs %v\n", pids)
 	targets := audio.ProcessTapTargets{PIDs: pids}
 	remoteInitiated := a.consumeRemoteInitiatedNext()
-	if err := a.audioPlayer.PlayProcessTap(targets, 1.0); err != nil {
+	if err := webViewPlayProcessTap(a.audioPlayer, targets, 1.0); err != nil {
 		fmt.Printf("[Audio] WebView tap start failed: %v\n", err)
 		return err
 	}
@@ -186,10 +205,13 @@ func (a *App) AudioStopWebViewTap() error {
 
 // AudioSeek seeks to a position in seconds
 func (a *App) AudioSeek(seconds float64) error {
+	if a.routeNativeEmbed("seek", seconds) {
+		return nil
+	}
 	if a.audioPlayer == nil {
 		return nil
 	}
-	return a.audioPlayer.Seek(seconds)
+	return audioSeekPlayer(a.audioPlayer, seconds)
 }
 
 // AudioSetVolume sets the volume (0.0 to 1.0)
@@ -264,6 +286,9 @@ func (a *App) AudioSetEqualizer(settings AudioEqualizerSettings) {
 
 // AudioGetPosition returns the current position in seconds
 func (a *App) AudioGetPosition() float64 {
+	if snapshot, active := a.nativeEmbedSnapshot(); active {
+		return snapshot.Position
+	}
 	if a.audioPlayer == nil {
 		return 0
 	}
@@ -272,6 +297,9 @@ func (a *App) AudioGetPosition() float64 {
 
 // AudioGetDuration returns the total duration in seconds
 func (a *App) AudioGetDuration() float64 {
+	if snapshot, active := a.nativeEmbedSnapshot(); active {
+		return snapshot.Duration
+	}
 	if a.audioPlayer == nil {
 		return 0
 	}
@@ -280,6 +308,9 @@ func (a *App) AudioGetDuration() float64 {
 
 // AudioIsPlaying returns true if currently playing
 func (a *App) AudioIsPlaying() bool {
+	if snapshot, active := a.nativeEmbedSnapshot(); active {
+		return snapshot.Playing
+	}
 	if a.audioPlayer == nil {
 		return false
 	}
@@ -288,6 +319,9 @@ func (a *App) AudioIsPlaying() bool {
 
 // AudioIsPaused returns true if paused
 func (a *App) AudioIsPaused() bool {
+	if snapshot, active := a.nativeEmbedSnapshot(); active {
+		return snapshot.Paused
+	}
 	if a.audioPlayer == nil {
 		return false
 	}
@@ -305,6 +339,9 @@ func (a *App) AudioGetFrequencyData() []uint8 {
 
 // AudioGetStatus returns playback status in one call for Wails polling.
 func (a *App) AudioGetStatus() map[string]interface{} {
+	if s, active := a.nativeEmbedSnapshot(); active {
+		return map[string]interface{}{"position": s.Position, "duration": s.Duration, "playing": s.Playing, "paused": s.Paused}
+	}
 	if a.audioPlayer == nil {
 		return map[string]interface{}{
 			"position": 0.0,

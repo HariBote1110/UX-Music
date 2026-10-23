@@ -33,10 +33,18 @@ func wireNativeRuntime(a *App, emit func(string, interface{}), dialogs DialogPro
 }
 
 func NativeAudioSnapshot(a *App) (audio.PlaybackSnapshot, bool) {
-	if a == nil || a.audioPlayer == nil {
+	if a == nil {
+		return audio.PlaybackSnapshot{}, false
+	}
+	embed, active := a.nativeEmbedSnapshot()
+	if active {
+		return embed, true
+	}
+	if a.audioPlayer == nil {
 		return audio.PlaybackSnapshot{}, false
 	}
 	snapshot := a.audioPlayer.Snapshot()
+	snapshot.Generation += embed.Generation
 	snapshot.Position = sanitizeFiniteFloat64(snapshot.Position)
 	snapshot.Duration = sanitizeFiniteFloat64(snapshot.Duration)
 	return snapshot, true

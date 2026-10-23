@@ -63,6 +63,9 @@ func (r *embedPlaybackReport) Get() (position, duration float64, playing, active
 // GUI-mode only, mirroring NotifyYouTubePlaybackState: in headless mode
 // there is no WebView/embed player to report from, so this is a safe no-op.
 func (a *App) ReportEmbedPlaybackState(position, duration float64, playing bool) error {
+	if a.reportNativeEmbed(position, duration, playing) {
+		return nil
+	}
 	if CurrentServerMode() != ModeGUI {
 		return nil
 	}
