@@ -215,4 +215,43 @@ struct EmbedSessionMachineTests {
         #expect(machine.abandon() == [.endSession(songID: "song-a"), .script(.pause), .teardown])
         #expect(machine.session == nil)
     }
+
+    // MARK: Silent tap
+
+    @Test func muteCommandMutesThePage() {
+        var machine = started()
+        #expect(machine.goCommand(.init(action: "mute", value: 0, songId: "song-a")) == [.script(.mute)])
+    }
+
+    @Test func muteForAnotherSongIsIgnored() {
+        var machine = started()
+        #expect(machine.goCommand(.init(action: "mute", value: 0, songId: "song-b")) == [])
+    }
+
+    @Test func aMutedSessionIsNeverUnmutedAgain() {
+        var machine = started()
+        _ = machine.pageMessage(.state(1), pageVideoID: nil)
+        _ = machine.goCommand(.init(action: "mute", value: 0, songId: "song-a"))
+        #expect(machine.tapResult(songID: "song-a", established: true) == [])
+        #expect(machine.session?.unmuted == false)
+    }
+
+    @Test func muteAfterUnmuteTakesTheUnmuteBack() {
+        var machine = started()
+        _ = machine.pageMessage(.state(1), pageVideoID: nil)
+        _ = machine.tapResult(songID: "song-a", established: true)
+        _ = machine.goCommand(.init(action: "mute", value: 0, songId: "song-a"))
+        #expect(machine.session?.unmuted == false)
+        #expect(machine.tapResult(songID: "song-a", established: true) == [])
+    }
+
+    @Test func aNewSessionMayUnmuteAfterItsOwnEstablishedTap() {
+        var machine = started()
+        _ = machine.goCommand(.init(action: "mute", value: 0, songId: "song-a"))
+        _ = machine.embedQueued(songID: "song-b")
+        _ = machine.beginSucceeded(info("song-b", videoID: "BBBBBBBBBBB"))
+        _ = machine.pageMessage(.ready, pageVideoID: nil)
+        _ = machine.pageMessage(.state(1), pageVideoID: nil)
+        #expect(machine.tapResult(songID: "song-b", established: true) == [.script(.unmute)])
+    }
 }

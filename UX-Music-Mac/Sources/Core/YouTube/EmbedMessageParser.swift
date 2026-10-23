@@ -37,11 +37,13 @@ enum EmbedScript {
         case .play: body["cmd"] = "play"
         case .pause: body["cmd"] = "pause"
         case .unmute: body["cmd"] = "unmute"
+        case .mute: body["cmd"] = "mute"
         case .seek(let seconds):
             body["cmd"] = "seek"
             body["seconds"] = seconds.isFinite ? max(0, seconds) : 0
         }
         let data = (try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])) ?? Data("{}".utf8)
-        return "window.postMessage(\(String(decoding: data, as: UTF8.self)),'*');"
+        let line = "window.postMessage(\(String(decoding: data, as: UTF8.self)),'*');"
+        return line
     }
 }

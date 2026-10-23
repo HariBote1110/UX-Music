@@ -35,6 +35,6 @@ enum EmbedPageMessage: Equatable, Sendable {
 
 /// What the app asks the page to do (`{source:'ux-embed-cmd', cmd, seconds}`).
 enum EmbedPageCommand: Equatable, Sendable {
-    case play, pause, unmute
+    case play, pause, unmute, mute
     case seek(Double)
 }

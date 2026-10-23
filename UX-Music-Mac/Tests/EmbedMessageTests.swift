@@ -59,4 +59,12 @@ struct EmbedMessageTests {
         #expect(try payload(.seek(.nan))["seconds"] as? Double == 0)
         #expect(try payload(.seek(.infinity))["seconds"] as? Double == 0)
     }
+
+    @Test func muteScriptAlsoReachesTheYouTubeIframe() {
+        let script = EmbedScript.source(for: .mute)
+        #expect(script.hasPrefix("window.postMessage("))
+        #expect(script.contains(#""cmd":"mute""#))
+        #expect(script.contains("querySelector('iframe')"))
+        #expect(script.contains(#""func":"mute""#))
+    }
 }
