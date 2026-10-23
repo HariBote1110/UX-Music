@@ -44,6 +44,10 @@ enum EmbedScript {
         }
         let data = (try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])) ?? Data("{}".utf8)
         let line = "window.postMessage(\(String(decoding: data, as: UTF8.self)),'*');"
-        return line
+        guard command == .mute else { return line }
+        // The loopback page has no `mute` command of its own, so mute through the YouTube iframe API as well
+        // (the player is created with `enablejsapi=1`, which accepts `command` messages from the parent page).
+        let iframe = #"var f=document.querySelector('iframe');if(f&&f.contentWindow){f.contentWindow.postMessage('{"event":"command","func":"mute","args":[]}','*');}"#
+        return line + iframe
     }
 }

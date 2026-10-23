@@ -30,6 +30,8 @@ struct EmbedSessionMachine {
         var pageReady = false
         var tapRequested = false
         var unmuted = false
+        /// Go ordered the page muted (the tap delivers silence); nothing in this session may unmute it.
+        var muteForced = false
         var endedReported = false
         var errorReported = false
         var lastState: Int?
@@ -101,7 +103,7 @@ struct EmbedSessionMachine {
     }
 
     mutating func tapResult(songID: String, established: Bool) -> [Action] {
-        guard var current = session, current.songID == songID, current.tapRequested, !current.unmuted, established else { return [] }
+        guard var current = session, current.songID == songID, current.tapRequested, !current.unmuted, !current.muteForced, established else { return [] }
         current.unmuted = true
         session = current
         return [.script(.unmute)]
@@ -113,6 +115,14 @@ struct EmbedSessionMachine {
         case "pause": return [.script(.pause)]
         case "play": return [.script(.play)]
         case "seek": return [.script(.seek(command.value ?? 0))]
+        case "mute":
+            // Go saw the tap deliver silence: the page is muted and stays so (only a later session's
+            // established tap may unmute).
+            guard var muted = session else { return [] }
+            muted.unmuted = false
+            muted.muteForced = true
+            session = muted
+            return [.script(.mute)]
         case "stop":
             session = nil
             return [.script(.pause), .teardown]
