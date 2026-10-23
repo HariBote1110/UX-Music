@@ -26,14 +26,16 @@ func embedTestApp(t *testing.T) (*App, *[]struct {
 	old := nativeEmbedHooks
 	calls := &[]string{}
 	nativeEmbedHooks = embedHooks{
-		now:       func() time.Time { return time.Unix(100, 0) },
-		url:       func(a *App, id string) (string, error) { return "http://127.0.0.1/embed?v=" + id, nil },
-		loudness:  func(*App, string) YouTubeEmbedLoudness { return YouTubeEmbedLoudness{true, -23} },
-		tapStart:  func(*App) error { *calls = append(*calls, "tap"); return nil },
-		tapStop:   func(*App) error { *calls = append(*calls, "stop"); return nil },
-		gain:      func(_ *App, g float64) { *calls = append(*calls, fmt.Sprintf("gain:%.12g", g)) },
-		liveStart: func(*App, float64) { *calls = append(*calls, "live") },
-		liveStop:  func(*App) { *calls = append(*calls, "live-stop") },
+		now:        func() time.Time { return time.Unix(100, 0) },
+		signalSeen: func(*App) bool { return false },
+		watch:      func(func()) func() { return func() {} },
+		url:        func(a *App, id string) (string, error) { return "http://127.0.0.1/embed?v=" + id, nil },
+		loudness:   func(*App, string) YouTubeEmbedLoudness { return YouTubeEmbedLoudness{true, -23} },
+		tapStart:   func(*App) error { *calls = append(*calls, "tap"); return nil },
+		tapStop:    func(*App) error { *calls = append(*calls, "stop"); return nil },
+		gain:       func(_ *App, g float64) { *calls = append(*calls, fmt.Sprintf("gain:%.12g", g)) },
+		liveStart:  func(*App, float64) { *calls = append(*calls, "live") },
+		liveStop:   func(*App) { *calls = append(*calls, "live-stop") },
 		relay: func(_ *App, on bool, _, _ string) error {
 			*calls = append(*calls, fmt.Sprintf("relay:%v", on))
 			return nil
@@ -551,4 +553,174 @@ func TestEmbedToEmbedBeginsNextSession(t *testing.T) {
 		t.Fatal("unexpected host stop during next begin")
 	}
 	_ = a.EmbedSessionEnd("second")
+}
+
+func TestEmbedSilentTapWatchdog(t *testing.T) {
+	for _, scenario := range []string{"silent", "signal", "paused", "teardown", "new-session", "before-tap", "seek", "reports"} {
+		t.Run(scenario, func(t *testing.T) {
+			a, events, _ := embedTestApp(t)
+			now := time.Unix(100, 0)
+			signal := false
+			nativeEmbedHooks.now = func() time.Time { return now }
+			nativeEmbedHooks.signalSeen = func(*App) bool { return signal }
+			var tick func()
+			starts, stops := 0, 0
+			nativeEmbedHooks.watch = func(check func()) func() {
+				starts++
+				tick = check
+				return func() { stops++ }
+			}
+			begin := func() {
+				t.Helper()
+				if _, err := a.EmbedSessionBegin("yt"); err != nil {
+					t.Fatal(err)
+				}
+			}
+			start := func() {
+				t.Helper()
+				if r, err := a.EmbedStartAudioTap("yt"); err != nil || !r.Established {
+					t.Fatalf("tap: %+v %v", r, err)
+				}
+			}
+			advance := func(d time.Duration) { now = now.Add(d); tick() }
+			begin()
+			if scenario == "before-tap" {
+				_ = a.ReportEmbedPlaybackState(0, 100, true)
+				now = now.Add(time.Hour)
+				if starts != 0 {
+					t.Fatal("watch started before tap")
+				}
+			}
+			start()
+			start()
+			if starts != 1 {
+				t.Fatalf("watch starts: %d", starts)
+			}
+			_ = a.ReportEmbedPlaybackState(0, 100, true)
+			advance(2 * time.Second)
+			if hasEmit(events, "show-notification") {
+				t.Fatal("guard fired early")
+			}
+			switch scenario {
+			case "signal":
+				signal = true
+				tick()
+				signal = false
+				advance(time.Hour)
+			case "paused":
+				_ = a.ReportEmbedPlaybackState(2, 100, false)
+				advance(time.Hour)
+				if hasEmit(events, "show-notification") {
+					t.Fatal("paused time accumulated")
+				}
+				_ = a.ReportEmbedPlaybackState(2, 100, true)
+				advance(999 * time.Millisecond)
+				if hasEmit(events, "show-notification") {
+					t.Fatal("guard fired before three playing seconds")
+				}
+				advance(time.Millisecond)
+			case "teardown":
+				_ = a.EmbedSessionEnd("yt")
+				advance(time.Hour)
+			case "reports":
+				now = now.Add(500 * time.Millisecond)
+				_ = a.ReportEmbedPlaybackState(2.5, 100, false)
+				now = now.Add(time.Hour)
+				_ = a.ReportEmbedPlaybackState(2.5, 100, false)
+				tick()
+				if hasEmit(events, "show-notification") {
+					t.Fatal("paused reports accumulated time")
+				}
+				_ = a.ReportEmbedPlaybackState(2.5, 100, true)
+				advance(500 * time.Millisecond)
+			case "seek":
+				now = now.Add(500 * time.Millisecond)
+				_ = a.AudioSeek(20)
+				advance(500 * time.Millisecond)
+			default:
+				advance(time.Second)
+			}
+			want := 1
+			if scenario == "signal" || scenario == "teardown" {
+				want = 0
+			}
+			assertEvents := func(want int) {
+				t.Helper()
+				notifications, mutes := 0, 0
+				for _, e := range *events {
+					if e.name == "show-notification" {
+						notifications++
+						if e.data != "YouTube の音声を取り込めません。システム設定の「画面収録とシステムオーディオ録音」で UX Music の許可を確認してください。ミュートのまま再生を続けます。" {
+							t.Fatal(e.data)
+						}
+					}
+					if e.name == "embed-command" && e.data.(map[string]interface{})["action"] == "mute" {
+						mutes++
+						m := e.data.(map[string]interface{})
+						if m["songId"] != "yt" || m["value"] != 0.0 {
+							t.Fatal(m)
+						}
+					}
+				}
+				if notifications != want || mutes != want {
+					t.Fatalf("notifications=%d mutes=%d, want %d", notifications, mutes, want)
+				}
+			}
+			assertEvents(want)
+			if stops != 1 {
+				t.Fatalf("watch stops: %d", stops)
+			}
+			advance(time.Hour)
+			assertEvents(want)
+			if scenario != "teardown" {
+				if _, active := a.nativeEmbedSnapshot(); !active {
+					t.Fatal("guard ended session")
+				}
+			}
+			if scenario == "new-session" {
+				staleTick := tick
+				begin()
+				start()
+				_ = a.ReportEmbedPlaybackState(0, 100, true)
+				staleTick()
+				advance(2999 * time.Millisecond)
+				assertEvents(1)
+				advance(time.Millisecond)
+				assertEvents(2)
+			}
+		})
+	}
+}
+
+func TestEmbedWatchdogConcurrentLifecycle(t *testing.T) {
+	a, _, _ := embedTestApp(t)
+	a.playCountsEmitter = func(context.Context, string, interface{}) {}
+	var tick func()
+	nativeEmbedHooks.watch = func(check func()) func() {
+		tick = check
+		return func() {}
+	}
+	_, _ = a.EmbedSessionBegin("yt")
+	_, _ = a.EmbedStartAudioTap("yt")
+	staleTick := tick
+	var wg sync.WaitGroup
+	for i := 0; i < 3; i++ {
+		wg.Add(1)
+		go func(worker int) {
+			defer wg.Done()
+			for j := 0; j < 50; j++ {
+				switch worker {
+				case 0:
+					staleTick()
+				case 1:
+					_ = a.ReportEmbedPlaybackState(1, 100, j%2 == 0)
+				case 2:
+					_ = a.EmbedSessionEnd("yt")
+					_, _ = a.EmbedSessionBegin("yt")
+					_, _ = a.EmbedStartAudioTap("yt")
+				}
+			}
+		}(i)
+	}
+	wg.Wait()
 }

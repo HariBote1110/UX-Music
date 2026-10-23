@@ -412,3 +412,52 @@ func TestPlayLiveSourceFeedsSamplesIntoPlaybackRing(t *testing.T) {
 		}
 	}
 }
+
+func TestLiveInputSignalSeenAndReset(t *testing.T) {
+	player := newLiveTestPlayer()
+	defer player.Stop()
+	player.SetVolume(0)
+	player.SetLocalMuted(true)
+	if player.LiveInputSignalSeen() {
+		t.Fatal("signal before live source")
+	}
+	start := func(samples []float32) {
+		t.Helper()
+		source := newFakeLiveSource()
+		source.queue(samples)
+		if err := player.playLiveSource(source, 1); err != nil {
+			t.Fatal(err)
+		}
+		deadline := time.Now().Add(2 * time.Second)
+		for player.ringAvailable.Load() < int64(len(samples)) {
+			if time.Now().After(deadline) {
+				t.Fatal("samples did not reach ring")
+			}
+			time.Sleep(time.Millisecond)
+		}
+	}
+	for _, samples := range [][]float32{{0, 1e-6, -1e-6}, {0, 1.1e-6}, {0, -1.1e-6}, {0, 0}} {
+		start(samples)
+		want := len(samples) == 2 && samples[1] != 0
+		if got := player.LiveInputSignalSeen(); got != want {
+			t.Fatalf("samples %v: seen=%v, want %v", samples, got, want)
+		}
+		if want {
+			player.mu.RLock()
+			source := player.decoder.(*liveTapDecoder).source.(*fakeLiveSource)
+			player.mu.RUnlock()
+			available := player.ringAvailable.Load()
+			source.queue([]float32{0, 0})
+			deadline := time.Now().Add(time.Second)
+			for player.ringAvailable.Load() <= available {
+				if time.Now().After(deadline) {
+					t.Fatal("silence did not reach ring")
+				}
+				time.Sleep(time.Millisecond)
+			}
+			if !player.LiveInputSignalSeen() {
+				t.Fatal("signal flag did not latch")
+			}
+		}
+	}
+}
