@@ -217,7 +217,6 @@ final class YouTubeEmbedSession {
         debugForceVideo = false
         teardown()
     }
-    func debugPark(_ variant: String) { placement.debugVariant = variant; placement.refresh() }
     func debugDescribe() -> String { placement.describe() }
     #endif
 }
@@ -260,9 +259,16 @@ enum EmbedLog {
     nonisolated(unsafe) private static var timeMessages = 0
     #endif
 
+    #if DEBUG
+    private static func stamp() -> String {
+        let parts = Calendar.current.dateComponents([.hour, .minute, .second, .nanosecond], from: Date())
+        return String(format: "%02d:%02d:%02d.%03d", parts.hour ?? 0, parts.minute ?? 0, parts.second ?? 0, (parts.nanosecond ?? 0) / 1_000_000)
+    }
+    #endif
+
     static func log(_ text: String) {
         #if DEBUG
-        FileHandle.standardError.write(Data("[embed] \(text)\n".utf8))
+        FileHandle.standardError.write(Data("[embed] \(stamp()) \(text)\n".utf8))
         #endif
     }
 

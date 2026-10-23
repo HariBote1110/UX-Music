@@ -1,16 +1,16 @@
 import AppKit
 import WebKit
 
-/// Where the embed's WKWebView lives. WebKit keeps a page running only while its view is in a visible
-/// window, so the view is either inside the slot a SwiftUI view offers (right pane or fullscreen video area)
-/// or parked in a tiny helper window that stays on screen.
+/// Where the embed's WKWebView lives. Measured (see progress notes): a page only starts playing when its view
+/// belongs to a window, but a window that is never shown is enough, and once playing it keeps going while the
+/// window is hidden, minimised or the app is hidden. So the view sits in the slot a SwiftUI view offers (right
+/// pane or fullscreen video area) and, with no slot, in an unshown helper window; moving it between the two
+/// does not reload the page.
 @MainActor
 final class EmbedWebViewPlacement {
     private(set) var webView: WKWebView?
     private weak var slot: NSView?
     private var parkWindow: NSWindow?
-    private var observers: [NSObjectProtocol] = []
-    var debugVariant = "default"
 
     func makeWebView(relay: EmbedMessageRelay) -> WKWebView {
         let controller = WKUserContentController()
@@ -18,8 +18,8 @@ final class EmbedWebViewPlacement {
         controller.add(relay, name: EmbedMessageRelay.handlerName)
         let configuration = WKWebViewConfiguration()
         configuration.userContentController = controller
-        // The page starts muted and autoplays; the later unmute comes from script, not from a click.
-        configuration.mediaTypesRequiringUserActionForPlayback = []
+        // WebKit's default media policy is enough: the page starts muted and autoplays, and the later unmute
+        // (a script, not a click) is not blocked (checked: the video reports muted=false and keeps playing).
         let view = WKWebView(frame: NSRect(x: 0, y: 0, width: 320, height: 180), configuration: configuration)
         view.navigationDelegate = relay
         view.setValue(false, forKey: "drawsBackground")
@@ -39,29 +39,24 @@ final class EmbedWebViewPlacement {
         refresh()
     }
 
-    /// Puts the view where it should be now: in the slot when the slot's window is on screen, else parked.
+    /// The slot when it is in a window, else the helper window (never ordered onto the screen).
     func refresh() {
         guard let webView else { return }
-        if let slot, let window = slot.window, window.isVisible, !window.isMiniaturized {
-            if webView.superview !== slot {
-                webView.removeFromSuperview()
-                webView.frame = slot.bounds
-                webView.autoresizingMask = [.width, .height]
-                slot.addSubview(webView)
-                EmbedLog.log("placement: slot (\(Int(slot.bounds.width))x\(Int(slot.bounds.height)))")
-            }
-            parkWindow?.orderOut(nil)
-            watch(window)
+        if let slot, slot.window != nil {
+            guard webView.superview !== slot else { return }
+            webView.removeFromSuperview()
+            webView.frame = slot.bounds
+            webView.autoresizingMask = [.width, .height]
+            slot.addSubview(webView)
+            EmbedLog.log("placement: slot (\(Int(slot.bounds.width))x\(Int(slot.bounds.height)))")
         } else {
-            let window = ensureParkWindow()
-            if webView.superview !== window.contentView {
-                webView.removeFromSuperview()
-                webView.frame = window.contentView?.bounds ?? .zero
-                webView.autoresizingMask = [.width, .height]
-                window.contentView?.addSubview(webView)
-                EmbedLog.log("placement: park window")
-            }
-            window.orderFrontRegardless()
+            let content = ensureParkWindow().contentView
+            guard webView.superview !== content else { return }
+            webView.removeFromSuperview()
+            webView.frame = content?.bounds ?? .zero
+            webView.autoresizingMask = [.width, .height]
+            content?.addSubview(webView)
+            EmbedLog.log("placement: helper window (hidden)")
         }
     }
 
@@ -72,48 +67,21 @@ final class EmbedWebViewPlacement {
         webView = nil
         parkWindow?.close()
         parkWindow = nil
-        removeObservers()
     }
 
     func describe() -> String {
-        let place = webView.map { view -> String in
-            if let window = view.window {
-                return "window=\(window === parkWindow ? "park" : "main") visible=\(window.isVisible) occlusionVisible=\(window.occlusionState.contains(.visible)) alpha=\(window.alphaValue) frame=\(view.frame.size)"
-            }
-            return "no window"
-        } ?? "no web view"
-        return "\(place) variant=\(debugVariant)"
+        guard let webView else { return "no web view" }
+        guard let window = webView.window else { return "no window" }
+        return "window=\(window === parkWindow ? "helper" : "main") visible=\(window.isVisible) occlusionVisible=\(window.occlusionState.contains(.visible)) size=\(webView.frame.size)"
     }
 
     private func ensureParkWindow() -> NSWindow {
         if let parkWindow { return parkWindow }
-        let window = NSWindow(contentRect: NSRect(x: 20, y: 20, width: 320, height: 180), styleMask: .borderless, backing: .buffered, defer: false)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 320, height: 180), styleMask: .borderless, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.backgroundColor = .black
-        window.ignoresMouseEvents = true
-        window.hasShadow = false
-        window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .transient]
         window.isExcludedFromWindowsMenu = true
         parkWindow = window
         return window
-    }
-
-    private func watch(_ window: NSWindow) {
-        guard observers.isEmpty else { return }
-        for name in [NSWindow.didMiniaturizeNotification, NSWindow.didDeminiaturizeNotification, NSWindow.willCloseNotification,
-                     NSWindow.didChangeOcclusionStateNotification] {
-            observers.append(NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] note in
-                let name = note.name.rawValue
-                MainActor.assumeIsolated {
-                    EmbedLog.log("window notification \(name)")
-                    self?.refresh()
-                }
-            })
-        }
-    }
-
-    private func removeObservers() {
-        for observer in observers { NotificationCenter.default.removeObserver(observer) }
-        observers.removeAll()
     }
 }

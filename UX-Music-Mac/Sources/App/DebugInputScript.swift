@@ -226,6 +226,13 @@ final class DebugInputScript {
         case "open-settings": model.openSettings(section: rest.first.flatMap(SettingsSection.init(rawValue:)))
         case "close-settings": model.closeSettings()
         case "device-popup": model.toggleDevicePopup()
+        case "gocall":
+            // A read-only Go method with no arguments, printed as JSON.
+            let value: JSONValue? = try? UXCore.shared.call(rest.first ?? "Ping", args: [], as: JSONValue.self)
+            emit("gocall \(rest.first ?? ""): \(value.flatMap { try? String(decoding: JSONEncoder().encode($0), as: UTF8.self) } ?? "n/a")")
+        case "rms":
+            let rms: Double? = try? UXCore.shared.call("AudioDebugOutputRMS", args: [], as: Double.self)
+            emit("rms: \(rms.map { String($0) } ?? "n/a")")
         case "freq":
             let data = (try? CoreClient().audioGetFrequencyData()) ?? []
             emit("freq: count=\(data.count) max=\(data.max() ?? 0) sum=\(data.reduce(0) { $0 + Int($1) })")
@@ -250,9 +257,21 @@ final class DebugInputScript {
         case "yt-add", "yt-playlist", "network-folder", "caption-pick", "fake-import":
             guard DebugSafety.isFixtureData else { emit("refused 'call \(name)': UXM_USER_DATA_PATH is not a fixture-data directory"); break }
             await wave4aCall(name, rest)
+        case "play-title":
+            let songs = model.library.index.songs
+            if let index = songs.firstIndex(where: { ($0.title ?? "").localizedCaseInsensitiveContains(rest.joined(separator: " ")) }) {
+                model.player.play(songIDs: songs.map(\.id), startIndex: index)
+            } else { emit("play-title: no match") }
+        case "seek": if let seconds = rest.first.flatMap(Double.init) { model.player.seek(to: seconds) }
+        case "toggle-play": model.player.togglePlayPause()
+        case "next": model.player.next()
+        case "window-mini": window?.miniaturize(nil)
+        case "window-unmini": window?.deminiaturize(nil)
+        case "app-hide": NSApp.hide(nil)
+        case "app-unhide": NSApp.unhide(nil)
+        case "section": if let section = SidebarSection.allCases.first(where: { $0.rawValue == rest.first }) { model.select(section) }
         case "embed-load": if let id = rest.first { await model.embed.debugLoad(videoID: id) }
         case "embed-unload": model.embed.debugUnload()
-        case "embed-park": model.embed.debugPark(rest.first ?? "default")
         case "embed-dump": emit("embed-dump: showsVideo=\(model.embed.showsVideo) active=\(model.embed.activeSongID ?? "-") \(model.embed.debugDescribe())")
         case "fs-open": model.fullscreen.open(tab: rest.first == "queue" ? .queue : .lyrics)
         case "fs-dump": emit("fs-dump: isOpen=\(model.fullscreen.isOpen) windowFullScreen=\(window?.styleMask.contains(.fullScreen) ?? false) frame=\(window?.frame.size ?? .zero)")
