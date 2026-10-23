@@ -189,6 +189,8 @@ func (p *Player) playLiveSource(source liveSampleSource, gainLinear float64) err
 	}
 	p.liveSource.Store(false)
 
+	// The previous decoder has stopped, so it cannot set the new source's flag.
+	p.liveInputSignalSeen.Store(false)
 	dec := newLiveTapDecoder(source)
 	p.decoder = dec
 	if err := p.startDecodedPlayback(liveTapSourceLabel, true); err != nil {
@@ -219,4 +221,11 @@ func (p *Player) stopLiveSourceLocked() {
 	}
 	p.currentPath = ""
 	p.liveSource.Store(false)
+}
+
+// LiveInputSignalSeen reports whether the current live source has supplied any
+// input sample with absolute amplitude above 1e-6, before gain or processing.
+// The flag is latched until the next live source starts.
+func (p *Player) LiveInputSignalSeen() bool {
+	return p.liveInputSignalSeen.Load()
 }

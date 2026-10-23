@@ -165,6 +165,8 @@ type Player struct {
 	// liveSource is true while playing a live capture (process tap) source,
 	// which has no meaningful position/duration and cannot seek.
 	liveSource atomic.Bool
+	// liveInputSignalSeen latches the first non-silent input before processing.
+	liveInputSignalSeen atomic.Bool
 	// localMuted silences the local speaker output in processAudio while
 	// still consuming the ring buffer, so position/state keep progressing
 	// and (for live-tap sources) the relay's independent capture is
@@ -932,9 +934,16 @@ func (p *Player) decoderLoop(stopCh, doneCh chan struct{}) {
 			samples, err = floatDecoder.ReadFloat32(readFloatBuf)
 			if samples > 0 {
 				writePos := p.ringWritePos.Load()
+				_, live := decoder.(*liveTapDecoder)
+				signalSeen := p.liveInputSignalSeen.Load()
 				for i := 0; i < samples; i++ {
+					sample := readFloatBuf[i]
+					if live && !signalSeen && (sample > 1e-6 || sample < -1e-6) {
+						p.liveInputSignalSeen.Store(true)
+						signalSeen = true
+					}
 					idx := (writePos + int64(i)) % int64(p.ringBufSize)
-					p.ringBuf[idx] = readFloatBuf[i]
+					p.ringBuf[idx] = sample
 				}
 				p.ringWritePos.Store((writePos + int64(samples)) % int64(p.ringBufSize))
 				p.ringAvailable.Add(int64(samples))

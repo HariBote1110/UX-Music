@@ -28,25 +28,90 @@ type EmbedTapResult struct {
 }
 
 type embedHooks struct {
-	now       func() time.Time
-	url       func(*App, string) (string, error)
-	loudness  func(*App, string) YouTubeEmbedLoudness
-	tapStart  func(*App) error
-	tapStop   func(*App) error
-	gain      func(*App, float64)
-	liveStart func(*App, float64)
-	liveStop  func(*App)
-	relay     func(*App, bool, string, string) error
-	metadata  func(*App, playqueue.Item)
-	count     func(*App, playqueue.Item)
+	now        func() time.Time
+	signalSeen func(*App) bool
+	watch      func(func()) func()
+	url        func(*App, string) (string, error)
+	loudness   func(*App, string) YouTubeEmbedLoudness
+	tapStart   func(*App) error
+	tapStop    func(*App) error
+	gain       func(*App, float64)
+	liveStart  func(*App, float64)
+	liveStop   func(*App)
+	relay      func(*App, bool, string, string) error
+	metadata   func(*App, playqueue.Item)
+	count      func(*App, playqueue.Item)
 }
 
 var nativeEmbedHooks = embedHooks{
-	now: time.Now, url: (*App).GetYouTubeEmbedURL, loudness: (*App).GetYouTubeEmbedLoudness,
+	signalSeen: func(a *App) bool { return a.audioPlayer != nil && a.audioPlayer.LiveInputSignalSeen() },
+	watch:      watchNativeEmbedTap,
+	now:        time.Now, url: (*App).GetYouTubeEmbedURL, loudness: (*App).GetYouTubeEmbedLoudness,
 	tapStart: (*App).AudioStartWebViewTap, tapStop: (*App).AudioStopWebViewTap,
 	gain: (*App).AudioSetNormalisationGain, liveStart: (*App).AudioStartLiveLoudnessCorrection,
 	liveStop: (*App).AudioStopLiveLoudnessCorrection, relay: (*App).NotifyYouTubePlaybackState,
 	metadata: (*App).applyQueueItemNowPlayingMetadata, count: (*App).incrementPlayCountForQueueItem,
+}
+
+// watchNativeEmbedTap schedules checks outside the audio callback. Cancellation
+// is non-blocking; the session token rejects a check already waiting for op.
+func watchNativeEmbedTap(check func()) func() {
+	ticker := time.NewTicker(100 * time.Millisecond)
+	done := make(chan struct{})
+	go func() {
+		for {
+			select {
+			case <-done:
+				return
+			case <-ticker.C:
+				check()
+			}
+		}
+	}()
+	return func() { ticker.Stop(); close(done) }
+}
+
+const nativeEmbedTapSignalTimeout = 3 * time.Second
+
+type embedTapWatchdog struct {
+	stop        func()
+	updated     time.Time
+	playingTime time.Duration
+}
+
+// The caller holds mu. Use a separate timestamp from the playback position so
+// seeks cannot discard playing time or count paused time towards the guard.
+func (w *embedTapWatchdog) account(now time.Time, playing bool) {
+	if playing && now.After(w.updated) {
+		w.playingTime += now.Sub(w.updated)
+	}
+	w.updated = now
+}
+
+func (a *App) checkNativeEmbedTap(w *embedTapWatchdog) {
+	nativeEmbed.op.Lock()
+	defer nativeEmbed.op.Unlock()
+	nativeEmbed.mu.Lock()
+	if nativeEmbed.owner != a || !nativeEmbed.active || nativeEmbed.watchdog != w {
+		nativeEmbed.mu.Unlock()
+		return
+	}
+	w.account(nativeEmbedHooks.now(), nativeEmbed.playing)
+	signalSeen := nativeEmbedHooks.signalSeen(a)
+	failed := !signalSeen && nativeEmbed.playing && w.playingTime >= nativeEmbedTapSignalTimeout
+	if !signalSeen && !failed {
+		nativeEmbed.mu.Unlock()
+		return
+	}
+	nativeEmbed.watchdog = nil
+	songID := nativeEmbed.item.ID
+	nativeEmbed.mu.Unlock()
+	w.stop()
+	if failed {
+		a.emit("embed-command", map[string]interface{}{"action": "mute", "value": 0.0, "songId": songID})
+		a.emit("show-notification", "YouTube の音声を取り込めません。システム設定の「画面収録とシステムオーディオ録音」で UX Music の許可を確認してください。ミュートのまま再生を続けます。")
+		fmt.Printf("[Embed] No live input signal after 3 seconds of playing; muting song %s; check system audio recording permission\n", songID)
+	}
 }
 
 type embedLoudnessResult struct {
@@ -70,6 +135,7 @@ var nativeEmbed struct {
 	playing             bool
 	reported            time.Time
 	loudness            *embedLoudnessResult
+	watchdog            *embedTapWatchdog
 }
 
 func nativeEmbedVideoID(path string) (string, error) {
@@ -200,6 +266,9 @@ func (a *App) EmbedStartAudioTap(songID string) (EmbedTapResult, error) {
 	}
 	nativeEmbed.mu.Lock()
 	nativeEmbed.established = true
+	w := &embedTapWatchdog{updated: nativeEmbedHooks.now()}
+	nativeEmbed.watchdog = w
+	w.stop = nativeEmbedHooks.watch(func() { a.checkNativeEmbedTap(w) })
 	nativeEmbed.mu.Unlock()
 	nativeEmbedHooks.metadata(a, item)
 	a.updateOSPlaybackState(true)
@@ -236,12 +305,16 @@ func (a *App) reportNativeEmbed(position, duration float64, playing bool) bool {
 	if nativeEmbed.owner != a || !nativeEmbed.active {
 		return false
 	}
+	now := nativeEmbedHooks.now()
+	if w := nativeEmbed.watchdog; w != nil {
+		w.account(now, nativeEmbed.playing)
+	}
 	nativeEmbed.position = math.Max(0, sanitizeFiniteFloat64(position))
 	if duration = sanitizeFiniteFloat64(duration); duration > 0 {
 		nativeEmbed.duration = duration
 	}
 	nativeEmbed.playing = playing
-	nativeEmbed.reported = nativeEmbedHooks.now()
+	nativeEmbed.reported = now
 	currentEmbedPlaybackReport.Set(nativeEmbed.position, nativeEmbed.duration, playing)
 	return true
 }
@@ -292,6 +365,10 @@ func (a *App) endNativeEmbedLocked(emitStop bool) {
 	}
 	songID := nativeEmbed.item.ID
 	clearMute := nativeEmbed.tapStarted
+	if w := nativeEmbed.watchdog; w != nil {
+		w.stop()
+		nativeEmbed.watchdog = nil
+	}
 	nativeEmbed.tapStarted = false
 	nativeEmbed.active = false
 	nativeEmbed.established = false
