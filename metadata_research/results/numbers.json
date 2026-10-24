@@ -1,0 +1,3338 @@
+{
+  "flac": [
+    {
+      "artist": "歌手二",
+      "disc": 2,
+      "disc_total": 4,
+      "raw": "map[album:日本語アルバム albumartist:日本語代表 artist:歌手二 composer:日本語作曲者 date:2024 discnumber:2 disctotal:4 encoder:Lavf62.3.100 genre:日本語ジャンル replaygain_track_gain:-7.23 dB title:日本語の曲 tracknumber:3 tracktotal:12 ux_custom:保持する日本語 vendor:Lavf62.3.100]",
+      "taglib": {
+        "ALBUM": [
+          "日本語アルバム"
+        ],
+        "ALBUMARTIST": [
+          "日本語代表"
+        ],
+        "ARTIST": [
+          "歌手一",
+          "歌手二"
+        ],
+        "COMPOSER": [
+          "日本語作曲者"
+        ],
+        "DATE": [
+          "2024"
+        ],
+        "DISCNUMBER": [
+          "2"
+        ],
+        "DISCTOTAL": [
+          "4"
+        ],
+        "ENCODER": [
+          "Lavf62.3.100"
+        ],
+        "GENRE": [
+          "日本語ジャンル"
+        ],
+        "REPLAYGAIN_TRACK_GAIN": [
+          "-7.23 dB"
+        ],
+        "TITLE": [
+          "日本語の曲"
+        ],
+        "TRACKNUMBER": [
+          "3"
+        ],
+        "TRACKTOTAL": [
+          "12"
+        ],
+        "UX_CUSTOM": [
+          "保持する日本語"
+        ]
+      },
+      "track": 3,
+      "track_total": 12,
+      "ffprobe": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "flac",
+            "codec_long_name": "FLAC (Free Lossless Audio Codec)",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "s16",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bits_per_raw_sample": "16",
+            "extradata_size": 34,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "side_data_list": [
+              {
+                "side_data_type": "Replay Gain"
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "codec_name": "png",
+            "codec_long_name": "PNG (Portable Network Graphics) image",
+            "codec_type": "video",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "width": 32,
+            "height": 32,
+            "coded_width": 32,
+            "coded_height": 32,
+            "has_b_frames": 0,
+            "sample_aspect_ratio": "1:1",
+            "display_aspect_ratio": "1:1",
+            "pix_fmt": "rgb24",
+            "level": -99,
+            "color_range": "pc",
+            "color_space": "gbr",
+            "refs": 1,
+            "r_frame_rate": "90000/1",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/90000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 36000,
+            "duration": "0.400000",
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 1,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "comment": "Cover (front)",
+              "title": "Added by go-taglib"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/numbers-flac-0.flac",
+          "nb_streams": 2,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "flac",
+          "format_long_name": "raw FLAC",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "9521",
+          "bit_rate": "190420",
+          "probe_score": 100,
+          "tags": {
+            "ALBUM": "日本語アルバム",
+            "album_artist": "日本語代表",
+            "ARTIST": "歌手一;歌手二",
+            "COMPOSER": "日本語作曲者",
+            "DATE": "2024",
+            "disc": "2",
+            "DISCTOTAL": "4",
+            "ENCODER": "Lavf62.3.100",
+            "GENRE": "日本語ジャンル",
+            "REPLAYGAIN_TRACK_GAIN": "-7.23 dB",
+            "TITLE": "日本語の曲",
+            "track": "3",
+            "TRACKTOTAL": "12",
+            "UX_CUSTOM": "保持する日本語"
+          }
+        }
+      }
+    },
+    {
+      "artist": "歌手二",
+      "disc": 2,
+      "disc_total": 4,
+      "raw": "map[album:日本語アルバム albumartist:日本語代表 artist:歌手二 composer:日本語作曲者 date:2024 discnumber:2 disctotal:4 encoder:Lavf62.3.100 genre:日本語ジャンル replaygain_track_gain:-7.23 dB title:日本語の曲 tracknumber:3 tracktotal:12 ux_custom:保持する日本語 vendor:Lavf62.3.100]",
+      "taglib": {
+        "ALBUM": [
+          "日本語アルバム"
+        ],
+        "ALBUMARTIST": [
+          "日本語代表"
+        ],
+        "ARTIST": [
+          "歌手一",
+          "歌手二"
+        ],
+        "COMPOSER": [
+          "日本語作曲者"
+        ],
+        "DATE": [
+          "2024"
+        ],
+        "DISCNUMBER": [
+          "2"
+        ],
+        "DISCTOTAL": [
+          "4"
+        ],
+        "ENCODER": [
+          "Lavf62.3.100"
+        ],
+        "GENRE": [
+          "日本語ジャンル"
+        ],
+        "REPLAYGAIN_TRACK_GAIN": [
+          "-7.23 dB"
+        ],
+        "TITLE": [
+          "日本語の曲"
+        ],
+        "TRACKNUMBER": [
+          "3"
+        ],
+        "TRACKTOTAL": [
+          "12"
+        ],
+        "UX_CUSTOM": [
+          "保持する日本語"
+        ]
+      },
+      "track": 3,
+      "track_total": 12,
+      "ffprobe": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "flac",
+            "codec_long_name": "FLAC (Free Lossless Audio Codec)",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "s16",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bits_per_raw_sample": "16",
+            "extradata_size": 34,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "side_data_list": [
+              {
+                "side_data_type": "Replay Gain"
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "codec_name": "png",
+            "codec_long_name": "PNG (Portable Network Graphics) image",
+            "codec_type": "video",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "width": 32,
+            "height": 32,
+            "coded_width": 32,
+            "coded_height": 32,
+            "has_b_frames": 0,
+            "sample_aspect_ratio": "1:1",
+            "display_aspect_ratio": "1:1",
+            "pix_fmt": "rgb24",
+            "level": -99,
+            "color_range": "pc",
+            "color_space": "gbr",
+            "refs": 1,
+            "r_frame_rate": "90000/1",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/90000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 36000,
+            "duration": "0.400000",
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 1,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "comment": "Cover (front)",
+              "title": "Added by go-taglib"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/numbers-flac-1.flac",
+          "nb_streams": 2,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "flac",
+          "format_long_name": "raw FLAC",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "9521",
+          "bit_rate": "190420",
+          "probe_score": 100,
+          "tags": {
+            "ALBUM": "日本語アルバム",
+            "album_artist": "日本語代表",
+            "ARTIST": "歌手一;歌手二",
+            "COMPOSER": "日本語作曲者",
+            "DATE": "2024",
+            "disc": "2",
+            "DISCTOTAL": "4",
+            "ENCODER": "Lavf62.3.100",
+            "GENRE": "日本語ジャンル",
+            "REPLAYGAIN_TRACK_GAIN": "-7.23 dB",
+            "TITLE": "日本語の曲",
+            "track": "3",
+            "TRACKTOTAL": "12",
+            "UX_CUSTOM": "保持する日本語"
+          }
+        }
+      }
+    },
+    {
+      "artist": "歌手二",
+      "disc": 2,
+      "disc_total": 4,
+      "raw": "map[album:日本語アルバム albumartist:日本語代表 artist:歌手二 composer:日本語作曲者 date:2024 discnumber:2 disctotal:4 encoder:Lavf62.3.100 genre:日本語ジャンル replaygain_track_gain:-7.23 dB title:日本語の曲 tracknumber:3 tracktotal:12 ux_custom:保持する日本語 vendor:Lavf62.3.100]",
+      "taglib": {
+        "ALBUM": [
+          "日本語アルバム"
+        ],
+        "ALBUMARTIST": [
+          "日本語代表"
+        ],
+        "ARTIST": [
+          "歌手一",
+          "歌手二"
+        ],
+        "COMPOSER": [
+          "日本語作曲者"
+        ],
+        "DATE": [
+          "2024"
+        ],
+        "DISCNUMBER": [
+          "2"
+        ],
+        "DISCTOTAL": [
+          "4"
+        ],
+        "ENCODER": [
+          "Lavf62.3.100"
+        ],
+        "GENRE": [
+          "日本語ジャンル"
+        ],
+        "REPLAYGAIN_TRACK_GAIN": [
+          "-7.23 dB"
+        ],
+        "TITLE": [
+          "日本語の曲"
+        ],
+        "TRACKNUMBER": [
+          "3"
+        ],
+        "TRACKTOTAL": [
+          "12"
+        ],
+        "UX_CUSTOM": [
+          "保持する日本語"
+        ]
+      },
+      "track": 3,
+      "track_total": 12,
+      "ffprobe": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "flac",
+            "codec_long_name": "FLAC (Free Lossless Audio Codec)",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "s16",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bits_per_raw_sample": "16",
+            "extradata_size": 34,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "side_data_list": [
+              {
+                "side_data_type": "Replay Gain"
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "codec_name": "png",
+            "codec_long_name": "PNG (Portable Network Graphics) image",
+            "codec_type": "video",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "width": 32,
+            "height": 32,
+            "coded_width": 32,
+            "coded_height": 32,
+            "has_b_frames": 0,
+            "sample_aspect_ratio": "1:1",
+            "display_aspect_ratio": "1:1",
+            "pix_fmt": "rgb24",
+            "level": -99,
+            "color_range": "pc",
+            "color_space": "gbr",
+            "refs": 1,
+            "r_frame_rate": "90000/1",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/90000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 36000,
+            "duration": "0.400000",
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 1,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "comment": "Cover (front)",
+              "title": "Added by go-taglib"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/numbers-flac-2.flac",
+          "nb_streams": 2,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "flac",
+          "format_long_name": "raw FLAC",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "9521",
+          "bit_rate": "190420",
+          "probe_score": 100,
+          "tags": {
+            "ALBUM": "日本語アルバム",
+            "album_artist": "日本語代表",
+            "ARTIST": "歌手一;歌手二",
+            "COMPOSER": "日本語作曲者",
+            "DATE": "2024",
+            "disc": "2",
+            "DISCTOTAL": "4",
+            "ENCODER": "Lavf62.3.100",
+            "GENRE": "日本語ジャンル",
+            "REPLAYGAIN_TRACK_GAIN": "-7.23 dB",
+            "TITLE": "日本語の曲",
+            "track": "3",
+            "TRACKTOTAL": "12",
+            "UX_CUSTOM": "保持する日本語"
+          }
+        }
+      }
+    },
+    {
+      "artist": "歌手二",
+      "disc": 2,
+      "disc_total": 4,
+      "raw": "map[album:日本語アルバム albumartist:日本語代表 artist:歌手二 composer:日本語作曲者 date:2024 discnumber:2 disctotal:4 encoder:Lavf62.3.100 genre:日本語ジャンル replaygain_track_gain:-7.23 dB title:日本語の曲 tracknumber:3 tracktotal:12 ux_custom:保持する日本語 vendor:Lavf62.3.100]",
+      "taglib": {
+        "ALBUM": [
+          "日本語アルバム"
+        ],
+        "ALBUMARTIST": [
+          "日本語代表"
+        ],
+        "ARTIST": [
+          "歌手一",
+          "歌手二"
+        ],
+        "COMPOSER": [
+          "日本語作曲者"
+        ],
+        "DATE": [
+          "2024"
+        ],
+        "DISCNUMBER": [
+          "2"
+        ],
+        "DISCTOTAL": [
+          "4"
+        ],
+        "ENCODER": [
+          "Lavf62.3.100"
+        ],
+        "GENRE": [
+          "日本語ジャンル"
+        ],
+        "REPLAYGAIN_TRACK_GAIN": [
+          "-7.23 dB"
+        ],
+        "TITLE": [
+          "日本語の曲"
+        ],
+        "TRACKNUMBER": [
+          "3"
+        ],
+        "TRACKTOTAL": [
+          "12"
+        ],
+        "UX_CUSTOM": [
+          "保持する日本語"
+        ]
+      },
+      "track": 3,
+      "track_total": 12,
+      "ffprobe": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "flac",
+            "codec_long_name": "FLAC (Free Lossless Audio Codec)",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "s16",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bits_per_raw_sample": "16",
+            "extradata_size": 34,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "side_data_list": [
+              {
+                "side_data_type": "Replay Gain"
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "codec_name": "png",
+            "codec_long_name": "PNG (Portable Network Graphics) image",
+            "codec_type": "video",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "width": 32,
+            "height": 32,
+            "coded_width": 32,
+            "coded_height": 32,
+            "has_b_frames": 0,
+            "sample_aspect_ratio": "1:1",
+            "display_aspect_ratio": "1:1",
+            "pix_fmt": "rgb24",
+            "level": -99,
+            "color_range": "pc",
+            "color_space": "gbr",
+            "refs": 1,
+            "r_frame_rate": "90000/1",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/90000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 36000,
+            "duration": "0.400000",
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 1,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "comment": "Cover (front)",
+              "title": "Added by go-taglib"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/numbers-flac-3.flac",
+          "nb_streams": 2,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "flac",
+          "format_long_name": "raw FLAC",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "9521",
+          "bit_rate": "190420",
+          "probe_score": 100,
+          "tags": {
+            "ALBUM": "日本語アルバム",
+            "album_artist": "日本語代表",
+            "ARTIST": "歌手一;歌手二",
+            "COMPOSER": "日本語作曲者",
+            "DATE": "2024",
+            "disc": "2",
+            "DISCTOTAL": "4",
+            "ENCODER": "Lavf62.3.100",
+            "GENRE": "日本語ジャンル",
+            "REPLAYGAIN_TRACK_GAIN": "-7.23 dB",
+            "TITLE": "日本語の曲",
+            "track": "3",
+            "TRACKTOTAL": "12",
+            "UX_CUSTOM": "保持する日本語"
+          }
+        }
+      }
+    },
+    {
+      "artist": "歌手二",
+      "disc": 2,
+      "disc_total": 4,
+      "raw": "map[album:日本語アルバム albumartist:日本語代表 artist:歌手二 composer:日本語作曲者 date:2024 discnumber:2 disctotal:4 encoder:Lavf62.3.100 genre:日本語ジャンル replaygain_track_gain:-7.23 dB title:日本語の曲 tracknumber:3 tracktotal:12 ux_custom:保持する日本語 vendor:Lavf62.3.100]",
+      "taglib": {
+        "ALBUM": [
+          "日本語アルバム"
+        ],
+        "ALBUMARTIST": [
+          "日本語代表"
+        ],
+        "ARTIST": [
+          "歌手一",
+          "歌手二"
+        ],
+        "COMPOSER": [
+          "日本語作曲者"
+        ],
+        "DATE": [
+          "2024"
+        ],
+        "DISCNUMBER": [
+          "2"
+        ],
+        "DISCTOTAL": [
+          "4"
+        ],
+        "ENCODER": [
+          "Lavf62.3.100"
+        ],
+        "GENRE": [
+          "日本語ジャンル"
+        ],
+        "REPLAYGAIN_TRACK_GAIN": [
+          "-7.23 dB"
+        ],
+        "TITLE": [
+          "日本語の曲"
+        ],
+        "TRACKNUMBER": [
+          "3"
+        ],
+        "TRACKTOTAL": [
+          "12"
+        ],
+        "UX_CUSTOM": [
+          "保持する日本語"
+        ]
+      },
+      "track": 3,
+      "track_total": 12,
+      "ffprobe": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "flac",
+            "codec_long_name": "FLAC (Free Lossless Audio Codec)",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "s16",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bits_per_raw_sample": "16",
+            "extradata_size": 34,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "side_data_list": [
+              {
+                "side_data_type": "Replay Gain"
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "codec_name": "png",
+            "codec_long_name": "PNG (Portable Network Graphics) image",
+            "codec_type": "video",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "width": 32,
+            "height": 32,
+            "coded_width": 32,
+            "coded_height": 32,
+            "has_b_frames": 0,
+            "sample_aspect_ratio": "1:1",
+            "display_aspect_ratio": "1:1",
+            "pix_fmt": "rgb24",
+            "level": -99,
+            "color_range": "pc",
+            "color_space": "gbr",
+            "refs": 1,
+            "r_frame_rate": "90000/1",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/90000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 36000,
+            "duration": "0.400000",
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 1,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "comment": "Cover (front)",
+              "title": "Added by go-taglib"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/numbers-flac-4.flac",
+          "nb_streams": 2,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "flac",
+          "format_long_name": "raw FLAC",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "9521",
+          "bit_rate": "190420",
+          "probe_score": 100,
+          "tags": {
+            "ALBUM": "日本語アルバム",
+            "album_artist": "日本語代表",
+            "ARTIST": "歌手一;歌手二",
+            "COMPOSER": "日本語作曲者",
+            "DATE": "2024",
+            "disc": "2",
+            "DISCTOTAL": "4",
+            "ENCODER": "Lavf62.3.100",
+            "GENRE": "日本語ジャンル",
+            "REPLAYGAIN_TRACK_GAIN": "-7.23 dB",
+            "TITLE": "日本語の曲",
+            "track": "3",
+            "TRACKTOTAL": "12",
+            "UX_CUSTOM": "保持する日本語"
+          }
+        }
+      }
+    },
+    {
+      "artist": "歌手二",
+      "disc": 2,
+      "disc_total": 4,
+      "raw": "map[album:日本語アルバム albumartist:日本語代表 artist:歌手二 composer:日本語作曲者 date:2024 discnumber:2 disctotal:4 encoder:Lavf62.3.100 genre:日本語ジャンル replaygain_track_gain:-7.23 dB title:日本語の曲 tracknumber:3 tracktotal:12 ux_custom:保持する日本語 vendor:Lavf62.3.100]",
+      "taglib": {
+        "ALBUM": [
+          "日本語アルバム"
+        ],
+        "ALBUMARTIST": [
+          "日本語代表"
+        ],
+        "ARTIST": [
+          "歌手一",
+          "歌手二"
+        ],
+        "COMPOSER": [
+          "日本語作曲者"
+        ],
+        "DATE": [
+          "2024"
+        ],
+        "DISCNUMBER": [
+          "2"
+        ],
+        "DISCTOTAL": [
+          "4"
+        ],
+        "ENCODER": [
+          "Lavf62.3.100"
+        ],
+        "GENRE": [
+          "日本語ジャンル"
+        ],
+        "REPLAYGAIN_TRACK_GAIN": [
+          "-7.23 dB"
+        ],
+        "TITLE": [
+          "日本語の曲"
+        ],
+        "TRACKNUMBER": [
+          "3"
+        ],
+        "TRACKTOTAL": [
+          "12"
+        ],
+        "UX_CUSTOM": [
+          "保持する日本語"
+        ]
+      },
+      "track": 3,
+      "track_total": 12,
+      "ffprobe": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "flac",
+            "codec_long_name": "FLAC (Free Lossless Audio Codec)",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "s16",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bits_per_raw_sample": "16",
+            "extradata_size": 34,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "side_data_list": [
+              {
+                "side_data_type": "Replay Gain"
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "codec_name": "png",
+            "codec_long_name": "PNG (Portable Network Graphics) image",
+            "codec_type": "video",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "width": 32,
+            "height": 32,
+            "coded_width": 32,
+            "coded_height": 32,
+            "has_b_frames": 0,
+            "sample_aspect_ratio": "1:1",
+            "display_aspect_ratio": "1:1",
+            "pix_fmt": "rgb24",
+            "level": -99,
+            "color_range": "pc",
+            "color_space": "gbr",
+            "refs": 1,
+            "r_frame_rate": "90000/1",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/90000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 36000,
+            "duration": "0.400000",
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 1,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "comment": "Cover (front)",
+              "title": "Added by go-taglib"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/numbers-flac-5.flac",
+          "nb_streams": 2,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "flac",
+          "format_long_name": "raw FLAC",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "9521",
+          "bit_rate": "190420",
+          "probe_score": 100,
+          "tags": {
+            "ALBUM": "日本語アルバム",
+            "album_artist": "日本語代表",
+            "ARTIST": "歌手一;歌手二",
+            "COMPOSER": "日本語作曲者",
+            "DATE": "2024",
+            "disc": "2",
+            "DISCTOTAL": "4",
+            "ENCODER": "Lavf62.3.100",
+            "GENRE": "日本語ジャンル",
+            "REPLAYGAIN_TRACK_GAIN": "-7.23 dB",
+            "TITLE": "日本語の曲",
+            "track": "3",
+            "TRACKTOTAL": "12",
+            "UX_CUSTOM": "保持する日本語"
+          }
+        }
+      }
+    }
+  ],
+  "vorbis": [
+    {
+      "artist": "歌手二",
+      "disc": 2,
+      "disc_total": 4,
+      "raw": "map[album:日本語アルバム albumartist:日本語代表 artist:歌手二 composer:日本語作曲者 date:2024 discnumber:2 disctotal:4 encoder:Lavc62.11.100 libvorbis genre:日本語ジャンル metadata_block_picture:AAAAAwAAAAlpbWFnZS9wbmcAAAASQWRkZWQgYnkgZ28tdGFnbGliAAAAAAAAAAAAAAAAAAAAAAAAAHmJUE5HDQoaCgAAAA1JSERSAAAAIAAAACAIAgAAAPwY7aMAAAAJcEhZcwAAAAEAAAABAE8lxNYAAAArSURBVHic7c1BDQAACMSwI8G/YxJMwK8TsFYy+axf7wAAAAAAAAAAAOCwBQGKAXvdzi7lAAAAAElFTkSuQmCC replaygain_track_gain:-7.23 dB title:日本語の曲 tracknumber:3 tracktotal:12 ux_custom:保持する日本語 vendor:Lavf62.3.100]",
+      "taglib": {
+        "ALBUM": [
+          "日本語アルバム"
+        ],
+        "ALBUMARTIST": [
+          "日本語代表"
+        ],
+        "ARTIST": [
+          "歌手一",
+          "歌手二"
+        ],
+        "COMPOSER": [
+          "日本語作曲者"
+        ],
+        "DATE": [
+          "2024"
+        ],
+        "DISCNUMBER": [
+          "2"
+        ],
+        "DISCTOTAL": [
+          "4"
+        ],
+        "ENCODER": [
+          "Lavc62.11.100 libvorbis"
+        ],
+        "GENRE": [
+          "日本語ジャンル"
+        ],
+        "REPLAYGAIN_TRACK_GAIN": [
+          "-7.23 dB"
+        ],
+        "TITLE": [
+          "日本語の曲"
+        ],
+        "TRACKNUMBER": [
+          "3"
+        ],
+        "TRACKTOTAL": [
+          "12"
+        ],
+        "UX_CUSTOM": [
+          "保持する日本語"
+        ]
+      },
+      "track": 3,
+      "track_total": 12,
+      "ffprobe": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "vorbis",
+            "codec_long_name": "Vorbis",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bit_rate": "80000",
+            "extradata_size": 3250,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "ALBUM": "日本語アルバム",
+              "album_artist": "日本語代表",
+              "ARTIST": "歌手一;歌手二",
+              "COMPOSER": "日本語作曲者",
+              "DATE": "2024",
+              "disc": "2",
+              "DISCTOTAL": "4",
+              "ENCODER": "Lavc62.11.100 libvorbis",
+              "GENRE": "日本語ジャンル",
+              "REPLAYGAIN_TRACK_GAIN": "-7.23 dB",
+              "TITLE": "日本語の曲",
+              "track": "3",
+              "TRACKTOTAL": "12",
+              "UX_CUSTOM": "保持する日本語"
+            },
+            "side_data_list": [
+              {
+                "side_data_type": "Replay Gain"
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "codec_name": "png",
+            "codec_long_name": "PNG (Portable Network Graphics) image",
+            "codec_type": "video",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "width": 32,
+            "height": 32,
+            "coded_width": 32,
+            "coded_height": 32,
+            "has_b_frames": 0,
+            "sample_aspect_ratio": "1:1",
+            "display_aspect_ratio": "1:1",
+            "pix_fmt": "rgb24",
+            "level": -99,
+            "color_range": "pc",
+            "color_space": "gbr",
+            "refs": 1,
+            "r_frame_rate": "90000/1",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/90000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 36000,
+            "duration": "0.400000",
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 1,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "comment": "Cover (front)",
+              "title": "Added by go-taglib"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/numbers-vorbis-0.ogg",
+          "nb_streams": 2,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "ogg",
+          "format_long_name": "Ogg",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "5035",
+          "bit_rate": "100700",
+          "probe_score": 100
+        }
+      }
+    },
+    {
+      "artist": "歌手二",
+      "disc": 2,
+      "disc_total": 4,
+      "raw": "map[album:日本語アルバム albumartist:日本語代表 artist:歌手二 composer:日本語作曲者 date:2024 discnumber:2 disctotal:4 encoder:Lavc62.11.100 libvorbis genre:日本語ジャンル metadata_block_picture:AAAAAwAAAAlpbWFnZS9wbmcAAAASQWRkZWQgYnkgZ28tdGFnbGliAAAAAAAAAAAAAAAAAAAAAAAAAHmJUE5HDQoaCgAAAA1JSERSAAAAIAAAACAIAgAAAPwY7aMAAAAJcEhZcwAAAAEAAAABAE8lxNYAAAArSURBVHic7c1BDQAACMSwI8G/YxJMwK8TsFYy+axf7wAAAAAAAAAAAOCwBQGKAXvdzi7lAAAAAElFTkSuQmCC replaygain_track_gain:-7.23 dB title:日本語の曲 tracknumber:3 tracktotal:12 ux_custom:保持する日本語 vendor:Lavf62.3.100]",
+      "taglib": {
+        "ALBUM": [
+          "日本語アルバム"
+        ],
+        "ALBUMARTIST": [
+          "日本語代表"
+        ],
+        "ARTIST": [
+          "歌手一",
+          "歌手二"
+        ],
+        "COMPOSER": [
+          "日本語作曲者"
+        ],
+        "DATE": [
+          "2024"
+        ],
+        "DISCNUMBER": [
+          "2"
+        ],
+        "DISCTOTAL": [
+          "4"
+        ],
+        "ENCODER": [
+          "Lavc62.11.100 libvorbis"
+        ],
+        "GENRE": [
+          "日本語ジャンル"
+        ],
+        "REPLAYGAIN_TRACK_GAIN": [
+          "-7.23 dB"
+        ],
+        "TITLE": [
+          "日本語の曲"
+        ],
+        "TRACKNUMBER": [
+          "3"
+        ],
+        "TRACKTOTAL": [
+          "12"
+        ],
+        "UX_CUSTOM": [
+          "保持する日本語"
+        ]
+      },
+      "track": 3,
+      "track_total": 12,
+      "ffprobe": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "vorbis",
+            "codec_long_name": "Vorbis",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bit_rate": "80000",
+            "extradata_size": 3250,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "ALBUM": "日本語アルバム",
+              "album_artist": "日本語代表",
+              "ARTIST": "歌手一;歌手二",
+              "COMPOSER": "日本語作曲者",
+              "DATE": "2024",
+              "disc": "2",
+              "DISCTOTAL": "4",
+              "ENCODER": "Lavc62.11.100 libvorbis",
+              "GENRE": "日本語ジャンル",
+              "REPLAYGAIN_TRACK_GAIN": "-7.23 dB",
+              "TITLE": "日本語の曲",
+              "track": "3",
+              "TRACKTOTAL": "12",
+              "UX_CUSTOM": "保持する日本語"
+            },
+            "side_data_list": [
+              {
+                "side_data_type": "Replay Gain"
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "codec_name": "png",
+            "codec_long_name": "PNG (Portable Network Graphics) image",
+            "codec_type": "video",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "width": 32,
+            "height": 32,
+            "coded_width": 32,
+            "coded_height": 32,
+            "has_b_frames": 0,
+            "sample_aspect_ratio": "1:1",
+            "display_aspect_ratio": "1:1",
+            "pix_fmt": "rgb24",
+            "level": -99,
+            "color_range": "pc",
+            "color_space": "gbr",
+            "refs": 1,
+            "r_frame_rate": "90000/1",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/90000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 36000,
+            "duration": "0.400000",
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 1,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "comment": "Cover (front)",
+              "title": "Added by go-taglib"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/numbers-vorbis-1.ogg",
+          "nb_streams": 2,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "ogg",
+          "format_long_name": "Ogg",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "5035",
+          "bit_rate": "100700",
+          "probe_score": 100
+        }
+      }
+    },
+    {
+      "artist": "歌手二",
+      "disc": 2,
+      "disc_total": 4,
+      "raw": "map[album:日本語アルバム albumartist:日本語代表 artist:歌手二 composer:日本語作曲者 date:2024 discnumber:2 disctotal:4 encoder:Lavc62.11.100 libvorbis genre:日本語ジャンル metadata_block_picture:AAAAAwAAAAlpbWFnZS9wbmcAAAASQWRkZWQgYnkgZ28tdGFnbGliAAAAAAAAAAAAAAAAAAAAAAAAAHmJUE5HDQoaCgAAAA1JSERSAAAAIAAAACAIAgAAAPwY7aMAAAAJcEhZcwAAAAEAAAABAE8lxNYAAAArSURBVHic7c1BDQAACMSwI8G/YxJMwK8TsFYy+axf7wAAAAAAAAAAAOCwBQGKAXvdzi7lAAAAAElFTkSuQmCC replaygain_track_gain:-7.23 dB title:日本語の曲 tracknumber:3 tracktotal:12 ux_custom:保持する日本語 vendor:Lavf62.3.100]",
+      "taglib": {
+        "ALBUM": [
+          "日本語アルバム"
+        ],
+        "ALBUMARTIST": [
+          "日本語代表"
+        ],
+        "ARTIST": [
+          "歌手一",
+          "歌手二"
+        ],
+        "COMPOSER": [
+          "日本語作曲者"
+        ],
+        "DATE": [
+          "2024"
+        ],
+        "DISCNUMBER": [
+          "2"
+        ],
+        "DISCTOTAL": [
+          "4"
+        ],
+        "ENCODER": [
+          "Lavc62.11.100 libvorbis"
+        ],
+        "GENRE": [
+          "日本語ジャンル"
+        ],
+        "REPLAYGAIN_TRACK_GAIN": [
+          "-7.23 dB"
+        ],
+        "TITLE": [
+          "日本語の曲"
+        ],
+        "TRACKNUMBER": [
+          "3"
+        ],
+        "TRACKTOTAL": [
+          "12"
+        ],
+        "UX_CUSTOM": [
+          "保持する日本語"
+        ]
+      },
+      "track": 3,
+      "track_total": 12,
+      "ffprobe": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "vorbis",
+            "codec_long_name": "Vorbis",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bit_rate": "80000",
+            "extradata_size": 3250,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "ALBUM": "日本語アルバム",
+              "album_artist": "日本語代表",
+              "ARTIST": "歌手一;歌手二",
+              "COMPOSER": "日本語作曲者",
+              "DATE": "2024",
+              "disc": "2",
+              "DISCTOTAL": "4",
+              "ENCODER": "Lavc62.11.100 libvorbis",
+              "GENRE": "日本語ジャンル",
+              "REPLAYGAIN_TRACK_GAIN": "-7.23 dB",
+              "TITLE": "日本語の曲",
+              "track": "3",
+              "TRACKTOTAL": "12",
+              "UX_CUSTOM": "保持する日本語"
+            },
+            "side_data_list": [
+              {
+                "side_data_type": "Replay Gain"
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "codec_name": "png",
+            "codec_long_name": "PNG (Portable Network Graphics) image",
+            "codec_type": "video",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "width": 32,
+            "height": 32,
+            "coded_width": 32,
+            "coded_height": 32,
+            "has_b_frames": 0,
+            "sample_aspect_ratio": "1:1",
+            "display_aspect_ratio": "1:1",
+            "pix_fmt": "rgb24",
+            "level": -99,
+            "color_range": "pc",
+            "color_space": "gbr",
+            "refs": 1,
+            "r_frame_rate": "90000/1",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/90000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 36000,
+            "duration": "0.400000",
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 1,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "comment": "Cover (front)",
+              "title": "Added by go-taglib"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/numbers-vorbis-2.ogg",
+          "nb_streams": 2,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "ogg",
+          "format_long_name": "Ogg",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "5035",
+          "bit_rate": "100700",
+          "probe_score": 100
+        }
+      }
+    },
+    {
+      "artist": "歌手二",
+      "disc": 2,
+      "disc_total": 4,
+      "raw": "map[album:日本語アルバム albumartist:日本語代表 artist:歌手二 composer:日本語作曲者 date:2024 discnumber:2 disctotal:4 encoder:Lavc62.11.100 libvorbis genre:日本語ジャンル metadata_block_picture:AAAAAwAAAAlpbWFnZS9wbmcAAAASQWRkZWQgYnkgZ28tdGFnbGliAAAAAAAAAAAAAAAAAAAAAAAAAHmJUE5HDQoaCgAAAA1JSERSAAAAIAAAACAIAgAAAPwY7aMAAAAJcEhZcwAAAAEAAAABAE8lxNYAAAArSURBVHic7c1BDQAACMSwI8G/YxJMwK8TsFYy+axf7wAAAAAAAAAAAOCwBQGKAXvdzi7lAAAAAElFTkSuQmCC replaygain_track_gain:-7.23 dB title:日本語の曲 tracknumber:3 tracktotal:12 ux_custom:保持する日本語 vendor:Lavf62.3.100]",
+      "taglib": {
+        "ALBUM": [
+          "日本語アルバム"
+        ],
+        "ALBUMARTIST": [
+          "日本語代表"
+        ],
+        "ARTIST": [
+          "歌手一",
+          "歌手二"
+        ],
+        "COMPOSER": [
+          "日本語作曲者"
+        ],
+        "DATE": [
+          "2024"
+        ],
+        "DISCNUMBER": [
+          "2"
+        ],
+        "DISCTOTAL": [
+          "4"
+        ],
+        "ENCODER": [
+          "Lavc62.11.100 libvorbis"
+        ],
+        "GENRE": [
+          "日本語ジャンル"
+        ],
+        "REPLAYGAIN_TRACK_GAIN": [
+          "-7.23 dB"
+        ],
+        "TITLE": [
+          "日本語の曲"
+        ],
+        "TRACKNUMBER": [
+          "3"
+        ],
+        "TRACKTOTAL": [
+          "12"
+        ],
+        "UX_CUSTOM": [
+          "保持する日本語"
+        ]
+      },
+      "track": 3,
+      "track_total": 12,
+      "ffprobe": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "vorbis",
+            "codec_long_name": "Vorbis",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bit_rate": "80000",
+            "extradata_size": 3250,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "ALBUM": "日本語アルバム",
+              "album_artist": "日本語代表",
+              "ARTIST": "歌手一;歌手二",
+              "COMPOSER": "日本語作曲者",
+              "DATE": "2024",
+              "disc": "2",
+              "DISCTOTAL": "4",
+              "ENCODER": "Lavc62.11.100 libvorbis",
+              "GENRE": "日本語ジャンル",
+              "REPLAYGAIN_TRACK_GAIN": "-7.23 dB",
+              "TITLE": "日本語の曲",
+              "track": "3",
+              "TRACKTOTAL": "12",
+              "UX_CUSTOM": "保持する日本語"
+            },
+            "side_data_list": [
+              {
+                "side_data_type": "Replay Gain"
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "codec_name": "png",
+            "codec_long_name": "PNG (Portable Network Graphics) image",
+            "codec_type": "video",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "width": 32,
+            "height": 32,
+            "coded_width": 32,
+            "coded_height": 32,
+            "has_b_frames": 0,
+            "sample_aspect_ratio": "1:1",
+            "display_aspect_ratio": "1:1",
+            "pix_fmt": "rgb24",
+            "level": -99,
+            "color_range": "pc",
+            "color_space": "gbr",
+            "refs": 1,
+            "r_frame_rate": "90000/1",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/90000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 36000,
+            "duration": "0.400000",
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 1,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "comment": "Cover (front)",
+              "title": "Added by go-taglib"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/numbers-vorbis-3.ogg",
+          "nb_streams": 2,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "ogg",
+          "format_long_name": "Ogg",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "5035",
+          "bit_rate": "100700",
+          "probe_score": 100
+        }
+      }
+    },
+    {
+      "artist": "歌手二",
+      "disc": 2,
+      "disc_total": 4,
+      "raw": "map[album:日本語アルバム albumartist:日本語代表 artist:歌手二 composer:日本語作曲者 date:2024 discnumber:2 disctotal:4 encoder:Lavc62.11.100 libvorbis genre:日本語ジャンル metadata_block_picture:AAAAAwAAAAlpbWFnZS9wbmcAAAASQWRkZWQgYnkgZ28tdGFnbGliAAAAAAAAAAAAAAAAAAAAAAAAAHmJUE5HDQoaCgAAAA1JSERSAAAAIAAAACAIAgAAAPwY7aMAAAAJcEhZcwAAAAEAAAABAE8lxNYAAAArSURBVHic7c1BDQAACMSwI8G/YxJMwK8TsFYy+axf7wAAAAAAAAAAAOCwBQGKAXvdzi7lAAAAAElFTkSuQmCC replaygain_track_gain:-7.23 dB title:日本語の曲 tracknumber:3 tracktotal:12 ux_custom:保持する日本語 vendor:Lavf62.3.100]",
+      "taglib": {
+        "ALBUM": [
+          "日本語アルバム"
+        ],
+        "ALBUMARTIST": [
+          "日本語代表"
+        ],
+        "ARTIST": [
+          "歌手一",
+          "歌手二"
+        ],
+        "COMPOSER": [
+          "日本語作曲者"
+        ],
+        "DATE": [
+          "2024"
+        ],
+        "DISCNUMBER": [
+          "2"
+        ],
+        "DISCTOTAL": [
+          "4"
+        ],
+        "ENCODER": [
+          "Lavc62.11.100 libvorbis"
+        ],
+        "GENRE": [
+          "日本語ジャンル"
+        ],
+        "REPLAYGAIN_TRACK_GAIN": [
+          "-7.23 dB"
+        ],
+        "TITLE": [
+          "日本語の曲"
+        ],
+        "TRACKNUMBER": [
+          "3"
+        ],
+        "TRACKTOTAL": [
+          "12"
+        ],
+        "UX_CUSTOM": [
+          "保持する日本語"
+        ]
+      },
+      "track": 3,
+      "track_total": 12,
+      "ffprobe": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "vorbis",
+            "codec_long_name": "Vorbis",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bit_rate": "80000",
+            "extradata_size": 3250,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "ALBUM": "日本語アルバム",
+              "album_artist": "日本語代表",
+              "ARTIST": "歌手一;歌手二",
+              "COMPOSER": "日本語作曲者",
+              "DATE": "2024",
+              "disc": "2",
+              "DISCTOTAL": "4",
+              "ENCODER": "Lavc62.11.100 libvorbis",
+              "GENRE": "日本語ジャンル",
+              "REPLAYGAIN_TRACK_GAIN": "-7.23 dB",
+              "TITLE": "日本語の曲",
+              "track": "3",
+              "TRACKTOTAL": "12",
+              "UX_CUSTOM": "保持する日本語"
+            },
+            "side_data_list": [
+              {
+                "side_data_type": "Replay Gain"
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "codec_name": "png",
+            "codec_long_name": "PNG (Portable Network Graphics) image",
+            "codec_type": "video",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "width": 32,
+            "height": 32,
+            "coded_width": 32,
+            "coded_height": 32,
+            "has_b_frames": 0,
+            "sample_aspect_ratio": "1:1",
+            "display_aspect_ratio": "1:1",
+            "pix_fmt": "rgb24",
+            "level": -99,
+            "color_range": "pc",
+            "color_space": "gbr",
+            "refs": 1,
+            "r_frame_rate": "90000/1",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/90000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 36000,
+            "duration": "0.400000",
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 1,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "comment": "Cover (front)",
+              "title": "Added by go-taglib"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/numbers-vorbis-4.ogg",
+          "nb_streams": 2,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "ogg",
+          "format_long_name": "Ogg",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "5035",
+          "bit_rate": "100700",
+          "probe_score": 100
+        }
+      }
+    },
+    {
+      "artist": "歌手二",
+      "disc": 2,
+      "disc_total": 4,
+      "raw": "map[album:日本語アルバム albumartist:日本語代表 artist:歌手二 composer:日本語作曲者 date:2024 discnumber:2 disctotal:4 encoder:Lavc62.11.100 libvorbis genre:日本語ジャンル metadata_block_picture:AAAAAwAAAAlpbWFnZS9wbmcAAAASQWRkZWQgYnkgZ28tdGFnbGliAAAAAAAAAAAAAAAAAAAAAAAAAHmJUE5HDQoaCgAAAA1JSERSAAAAIAAAACAIAgAAAPwY7aMAAAAJcEhZcwAAAAEAAAABAE8lxNYAAAArSURBVHic7c1BDQAACMSwI8G/YxJMwK8TsFYy+axf7wAAAAAAAAAAAOCwBQGKAXvdzi7lAAAAAElFTkSuQmCC replaygain_track_gain:-7.23 dB title:日本語の曲 tracknumber:3 tracktotal:12 ux_custom:保持する日本語 vendor:Lavf62.3.100]",
+      "taglib": {
+        "ALBUM": [
+          "日本語アルバム"
+        ],
+        "ALBUMARTIST": [
+          "日本語代表"
+        ],
+        "ARTIST": [
+          "歌手一",
+          "歌手二"
+        ],
+        "COMPOSER": [
+          "日本語作曲者"
+        ],
+        "DATE": [
+          "2024"
+        ],
+        "DISCNUMBER": [
+          "2"
+        ],
+        "DISCTOTAL": [
+          "4"
+        ],
+        "ENCODER": [
+          "Lavc62.11.100 libvorbis"
+        ],
+        "GENRE": [
+          "日本語ジャンル"
+        ],
+        "REPLAYGAIN_TRACK_GAIN": [
+          "-7.23 dB"
+        ],
+        "TITLE": [
+          "日本語の曲"
+        ],
+        "TRACKNUMBER": [
+          "3"
+        ],
+        "TRACKTOTAL": [
+          "12"
+        ],
+        "UX_CUSTOM": [
+          "保持する日本語"
+        ]
+      },
+      "track": 3,
+      "track_total": 12,
+      "ffprobe": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "vorbis",
+            "codec_long_name": "Vorbis",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bit_rate": "80000",
+            "extradata_size": 3250,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "ALBUM": "日本語アルバム",
+              "album_artist": "日本語代表",
+              "ARTIST": "歌手一;歌手二",
+              "COMPOSER": "日本語作曲者",
+              "DATE": "2024",
+              "disc": "2",
+              "DISCTOTAL": "4",
+              "ENCODER": "Lavc62.11.100 libvorbis",
+              "GENRE": "日本語ジャンル",
+              "REPLAYGAIN_TRACK_GAIN": "-7.23 dB",
+              "TITLE": "日本語の曲",
+              "track": "3",
+              "TRACKTOTAL": "12",
+              "UX_CUSTOM": "保持する日本語"
+            },
+            "side_data_list": [
+              {
+                "side_data_type": "Replay Gain"
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "codec_name": "png",
+            "codec_long_name": "PNG (Portable Network Graphics) image",
+            "codec_type": "video",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "width": 32,
+            "height": 32,
+            "coded_width": 32,
+            "coded_height": 32,
+            "has_b_frames": 0,
+            "sample_aspect_ratio": "1:1",
+            "display_aspect_ratio": "1:1",
+            "pix_fmt": "rgb24",
+            "level": -99,
+            "color_range": "pc",
+            "color_space": "gbr",
+            "refs": 1,
+            "r_frame_rate": "90000/1",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/90000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 36000,
+            "duration": "0.400000",
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 1,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "comment": "Cover (front)",
+              "title": "Added by go-taglib"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/numbers-vorbis-5.ogg",
+          "nb_streams": 2,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "ogg",
+          "format_long_name": "Ogg",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "5035",
+          "bit_rate": "100700",
+          "probe_score": 100
+        }
+      }
+    }
+  ],
+  "opus": [
+    {
+      "artist": "歌手二",
+      "disc": 2,
+      "disc_total": 4,
+      "raw": "map[album:日本語アルバム albumartist:日本語代表 artist:歌手二 composer:日本語作曲者 date:2024 discnumber:2 disctotal:4 encoder:Lavc62.11.100 libopus genre:日本語ジャンル metadata_block_picture:AAAAAwAAAAlpbWFnZS9wbmcAAAASQWRkZWQgYnkgZ28tdGFnbGliAAAAAAAAAAAAAAAAAAAAAAAAAHmJUE5HDQoaCgAAAA1JSERSAAAAIAAAACAIAgAAAPwY7aMAAAAJcEhZcwAAAAEAAAABAE8lxNYAAAArSURBVHic7c1BDQAACMSwI8G/YxJMwK8TsFYy+axf7wAAAAAAAAAAAOCwBQGKAXvdzi7lAAAAAElFTkSuQmCC replaygain_track_gain:-7.23 dB title:日本語の曲 tracknumber:3 tracktotal:12 ux_custom:保持する日本語 vendor:Lavf62.3.100]",
+      "taglib": {
+        "ALBUM": [
+          "日本語アルバム"
+        ],
+        "ALBUMARTIST": [
+          "日本語代表"
+        ],
+        "ARTIST": [
+          "歌手一",
+          "歌手二"
+        ],
+        "COMPOSER": [
+          "日本語作曲者"
+        ],
+        "DATE": [
+          "2024"
+        ],
+        "DISCNUMBER": [
+          "2"
+        ],
+        "DISCTOTAL": [
+          "4"
+        ],
+        "ENCODER": [
+          "Lavc62.11.100 libopus"
+        ],
+        "GENRE": [
+          "日本語ジャンル"
+        ],
+        "REPLAYGAIN_TRACK_GAIN": [
+          "-7.23 dB"
+        ],
+        "TITLE": [
+          "日本語の曲"
+        ],
+        "TRACKNUMBER": [
+          "3"
+        ],
+        "TRACKTOTAL": [
+          "12"
+        ],
+        "UX_CUSTOM": [
+          "保持する日本語"
+        ]
+      },
+      "track": 3,
+      "track_total": 12,
+      "ffprobe": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "opus",
+            "codec_long_name": "Opus (Opus Interactive Audio Codec)",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 312,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19512,
+            "duration": "0.406500",
+            "extradata_size": 19,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "ALBUM": "日本語アルバム",
+              "album_artist": "日本語代表",
+              "ARTIST": "歌手一;歌手二",
+              "COMPOSER": "日本語作曲者",
+              "DATE": "2024",
+              "disc": "2",
+              "DISCTOTAL": "4",
+              "ENCODER": "Lavc62.11.100 libopus",
+              "GENRE": "日本語ジャンル",
+              "REPLAYGAIN_TRACK_GAIN": "-7.23 dB",
+              "TITLE": "日本語の曲",
+              "track": "3",
+              "TRACKTOTAL": "12",
+              "UX_CUSTOM": "保持する日本語"
+            }
+          },
+          {
+            "index": 1,
+            "codec_name": "png",
+            "codec_long_name": "PNG (Portable Network Graphics) image",
+            "codec_type": "video",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "width": 32,
+            "height": 32,
+            "coded_width": 32,
+            "coded_height": 32,
+            "has_b_frames": 0,
+            "sample_aspect_ratio": "1:1",
+            "display_aspect_ratio": "1:1",
+            "pix_fmt": "rgb24",
+            "level": -99,
+            "color_range": "pc",
+            "color_space": "gbr",
+            "refs": 1,
+            "r_frame_rate": "90000/1",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/90000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 36585,
+            "duration": "0.406500",
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 1,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "comment": "Cover (front)",
+              "title": "Added by go-taglib"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/numbers-opus-0.opus",
+          "nb_streams": 2,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "ogg",
+          "format_long_name": "Ogg",
+          "start_time": "0.000000",
+          "duration": "0.406500",
+          "size": "4951",
+          "bit_rate": "97436",
+          "probe_score": 100
+        }
+      }
+    },
+    {
+      "artist": "歌手二",
+      "disc": 2,
+      "disc_total": 4,
+      "raw": "map[album:日本語アルバム albumartist:日本語代表 artist:歌手二 composer:日本語作曲者 date:2024 discnumber:2 disctotal:4 encoder:Lavc62.11.100 libopus genre:日本語ジャンル metadata_block_picture:AAAAAwAAAAlpbWFnZS9wbmcAAAASQWRkZWQgYnkgZ28tdGFnbGliAAAAAAAAAAAAAAAAAAAAAAAAAHmJUE5HDQoaCgAAAA1JSERSAAAAIAAAACAIAgAAAPwY7aMAAAAJcEhZcwAAAAEAAAABAE8lxNYAAAArSURBVHic7c1BDQAACMSwI8G/YxJMwK8TsFYy+axf7wAAAAAAAAAAAOCwBQGKAXvdzi7lAAAAAElFTkSuQmCC replaygain_track_gain:-7.23 dB title:日本語の曲 tracknumber:3 tracktotal:12 ux_custom:保持する日本語 vendor:Lavf62.3.100]",
+      "taglib": {
+        "ALBUM": [
+          "日本語アルバム"
+        ],
+        "ALBUMARTIST": [
+          "日本語代表"
+        ],
+        "ARTIST": [
+          "歌手一",
+          "歌手二"
+        ],
+        "COMPOSER": [
+          "日本語作曲者"
+        ],
+        "DATE": [
+          "2024"
+        ],
+        "DISCNUMBER": [
+          "2"
+        ],
+        "DISCTOTAL": [
+          "4"
+        ],
+        "ENCODER": [
+          "Lavc62.11.100 libopus"
+        ],
+        "GENRE": [
+          "日本語ジャンル"
+        ],
+        "REPLAYGAIN_TRACK_GAIN": [
+          "-7.23 dB"
+        ],
+        "TITLE": [
+          "日本語の曲"
+        ],
+        "TRACKNUMBER": [
+          "3"
+        ],
+        "TRACKTOTAL": [
+          "12"
+        ],
+        "UX_CUSTOM": [
+          "保持する日本語"
+        ]
+      },
+      "track": 3,
+      "track_total": 12,
+      "ffprobe": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "opus",
+            "codec_long_name": "Opus (Opus Interactive Audio Codec)",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 312,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19512,
+            "duration": "0.406500",
+            "extradata_size": 19,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "ALBUM": "日本語アルバム",
+              "album_artist": "日本語代表",
+              "ARTIST": "歌手一;歌手二",
+              "COMPOSER": "日本語作曲者",
+              "DATE": "2024",
+              "disc": "2",
+              "DISCTOTAL": "4",
+              "ENCODER": "Lavc62.11.100 libopus",
+              "GENRE": "日本語ジャンル",
+              "REPLAYGAIN_TRACK_GAIN": "-7.23 dB",
+              "TITLE": "日本語の曲",
+              "track": "3",
+              "TRACKTOTAL": "12",
+              "UX_CUSTOM": "保持する日本語"
+            }
+          },
+          {
+            "index": 1,
+            "codec_name": "png",
+            "codec_long_name": "PNG (Portable Network Graphics) image",
+            "codec_type": "video",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "width": 32,
+            "height": 32,
+            "coded_width": 32,
+            "coded_height": 32,
+            "has_b_frames": 0,
+            "sample_aspect_ratio": "1:1",
+            "display_aspect_ratio": "1:1",
+            "pix_fmt": "rgb24",
+            "level": -99,
+            "color_range": "pc",
+            "color_space": "gbr",
+            "refs": 1,
+            "r_frame_rate": "90000/1",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/90000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 36585,
+            "duration": "0.406500",
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 1,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "comment": "Cover (front)",
+              "title": "Added by go-taglib"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/numbers-opus-1.opus",
+          "nb_streams": 2,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "ogg",
+          "format_long_name": "Ogg",
+          "start_time": "0.000000",
+          "duration": "0.406500",
+          "size": "4951",
+          "bit_rate": "97436",
+          "probe_score": 100
+        }
+      }
+    },
+    {
+      "artist": "歌手二",
+      "disc": 2,
+      "disc_total": 4,
+      "raw": "map[album:日本語アルバム albumartist:日本語代表 artist:歌手二 composer:日本語作曲者 date:2024 discnumber:2 disctotal:4 encoder:Lavc62.11.100 libopus genre:日本語ジャンル metadata_block_picture:AAAAAwAAAAlpbWFnZS9wbmcAAAASQWRkZWQgYnkgZ28tdGFnbGliAAAAAAAAAAAAAAAAAAAAAAAAAHmJUE5HDQoaCgAAAA1JSERSAAAAIAAAACAIAgAAAPwY7aMAAAAJcEhZcwAAAAEAAAABAE8lxNYAAAArSURBVHic7c1BDQAACMSwI8G/YxJMwK8TsFYy+axf7wAAAAAAAAAAAOCwBQGKAXvdzi7lAAAAAElFTkSuQmCC replaygain_track_gain:-7.23 dB title:日本語の曲 tracknumber:3 tracktotal:12 ux_custom:保持する日本語 vendor:Lavf62.3.100]",
+      "taglib": {
+        "ALBUM": [
+          "日本語アルバム"
+        ],
+        "ALBUMARTIST": [
+          "日本語代表"
+        ],
+        "ARTIST": [
+          "歌手一",
+          "歌手二"
+        ],
+        "COMPOSER": [
+          "日本語作曲者"
+        ],
+        "DATE": [
+          "2024"
+        ],
+        "DISCNUMBER": [
+          "2"
+        ],
+        "DISCTOTAL": [
+          "4"
+        ],
+        "ENCODER": [
+          "Lavc62.11.100 libopus"
+        ],
+        "GENRE": [
+          "日本語ジャンル"
+        ],
+        "REPLAYGAIN_TRACK_GAIN": [
+          "-7.23 dB"
+        ],
+        "TITLE": [
+          "日本語の曲"
+        ],
+        "TRACKNUMBER": [
+          "3"
+        ],
+        "TRACKTOTAL": [
+          "12"
+        ],
+        "UX_CUSTOM": [
+          "保持する日本語"
+        ]
+      },
+      "track": 3,
+      "track_total": 12,
+      "ffprobe": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "opus",
+            "codec_long_name": "Opus (Opus Interactive Audio Codec)",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 312,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19512,
+            "duration": "0.406500",
+            "extradata_size": 19,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "ALBUM": "日本語アルバム",
+              "album_artist": "日本語代表",
+              "ARTIST": "歌手一;歌手二",
+              "COMPOSER": "日本語作曲者",
+              "DATE": "2024",
+              "disc": "2",
+              "DISCTOTAL": "4",
+              "ENCODER": "Lavc62.11.100 libopus",
+              "GENRE": "日本語ジャンル",
+              "REPLAYGAIN_TRACK_GAIN": "-7.23 dB",
+              "TITLE": "日本語の曲",
+              "track": "3",
+              "TRACKTOTAL": "12",
+              "UX_CUSTOM": "保持する日本語"
+            }
+          },
+          {
+            "index": 1,
+            "codec_name": "png",
+            "codec_long_name": "PNG (Portable Network Graphics) image",
+            "codec_type": "video",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "width": 32,
+            "height": 32,
+            "coded_width": 32,
+            "coded_height": 32,
+            "has_b_frames": 0,
+            "sample_aspect_ratio": "1:1",
+            "display_aspect_ratio": "1:1",
+            "pix_fmt": "rgb24",
+            "level": -99,
+            "color_range": "pc",
+            "color_space": "gbr",
+            "refs": 1,
+            "r_frame_rate": "90000/1",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/90000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 36585,
+            "duration": "0.406500",
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 1,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "comment": "Cover (front)",
+              "title": "Added by go-taglib"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/numbers-opus-2.opus",
+          "nb_streams": 2,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "ogg",
+          "format_long_name": "Ogg",
+          "start_time": "0.000000",
+          "duration": "0.406500",
+          "size": "4951",
+          "bit_rate": "97436",
+          "probe_score": 100
+        }
+      }
+    },
+    {
+      "artist": "歌手二",
+      "disc": 2,
+      "disc_total": 4,
+      "raw": "map[album:日本語アルバム albumartist:日本語代表 artist:歌手二 composer:日本語作曲者 date:2024 discnumber:2 disctotal:4 encoder:Lavc62.11.100 libopus genre:日本語ジャンル metadata_block_picture:AAAAAwAAAAlpbWFnZS9wbmcAAAASQWRkZWQgYnkgZ28tdGFnbGliAAAAAAAAAAAAAAAAAAAAAAAAAHmJUE5HDQoaCgAAAA1JSERSAAAAIAAAACAIAgAAAPwY7aMAAAAJcEhZcwAAAAEAAAABAE8lxNYAAAArSURBVHic7c1BDQAACMSwI8G/YxJMwK8TsFYy+axf7wAAAAAAAAAAAOCwBQGKAXvdzi7lAAAAAElFTkSuQmCC replaygain_track_gain:-7.23 dB title:日本語の曲 tracknumber:3 tracktotal:12 ux_custom:保持する日本語 vendor:Lavf62.3.100]",
+      "taglib": {
+        "ALBUM": [
+          "日本語アルバム"
+        ],
+        "ALBUMARTIST": [
+          "日本語代表"
+        ],
+        "ARTIST": [
+          "歌手一",
+          "歌手二"
+        ],
+        "COMPOSER": [
+          "日本語作曲者"
+        ],
+        "DATE": [
+          "2024"
+        ],
+        "DISCNUMBER": [
+          "2"
+        ],
+        "DISCTOTAL": [
+          "4"
+        ],
+        "ENCODER": [
+          "Lavc62.11.100 libopus"
+        ],
+        "GENRE": [
+          "日本語ジャンル"
+        ],
+        "REPLAYGAIN_TRACK_GAIN": [
+          "-7.23 dB"
+        ],
+        "TITLE": [
+          "日本語の曲"
+        ],
+        "TRACKNUMBER": [
+          "3"
+        ],
+        "TRACKTOTAL": [
+          "12"
+        ],
+        "UX_CUSTOM": [
+          "保持する日本語"
+        ]
+      },
+      "track": 3,
+      "track_total": 12,
+      "ffprobe": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "opus",
+            "codec_long_name": "Opus (Opus Interactive Audio Codec)",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 312,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19512,
+            "duration": "0.406500",
+            "extradata_size": 19,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "ALBUM": "日本語アルバム",
+              "album_artist": "日本語代表",
+              "ARTIST": "歌手一;歌手二",
+              "COMPOSER": "日本語作曲者",
+              "DATE": "2024",
+              "disc": "2",
+              "DISCTOTAL": "4",
+              "ENCODER": "Lavc62.11.100 libopus",
+              "GENRE": "日本語ジャンル",
+              "REPLAYGAIN_TRACK_GAIN": "-7.23 dB",
+              "TITLE": "日本語の曲",
+              "track": "3",
+              "TRACKTOTAL": "12",
+              "UX_CUSTOM": "保持する日本語"
+            }
+          },
+          {
+            "index": 1,
+            "codec_name": "png",
+            "codec_long_name": "PNG (Portable Network Graphics) image",
+            "codec_type": "video",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "width": 32,
+            "height": 32,
+            "coded_width": 32,
+            "coded_height": 32,
+            "has_b_frames": 0,
+            "sample_aspect_ratio": "1:1",
+            "display_aspect_ratio": "1:1",
+            "pix_fmt": "rgb24",
+            "level": -99,
+            "color_range": "pc",
+            "color_space": "gbr",
+            "refs": 1,
+            "r_frame_rate": "90000/1",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/90000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 36585,
+            "duration": "0.406500",
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 1,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "comment": "Cover (front)",
+              "title": "Added by go-taglib"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/numbers-opus-3.opus",
+          "nb_streams": 2,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "ogg",
+          "format_long_name": "Ogg",
+          "start_time": "0.000000",
+          "duration": "0.406500",
+          "size": "4951",
+          "bit_rate": "97436",
+          "probe_score": 100
+        }
+      }
+    },
+    {
+      "artist": "歌手二",
+      "disc": 2,
+      "disc_total": 4,
+      "raw": "map[album:日本語アルバム albumartist:日本語代表 artist:歌手二 composer:日本語作曲者 date:2024 discnumber:2 disctotal:4 encoder:Lavc62.11.100 libopus genre:日本語ジャンル metadata_block_picture:AAAAAwAAAAlpbWFnZS9wbmcAAAASQWRkZWQgYnkgZ28tdGFnbGliAAAAAAAAAAAAAAAAAAAAAAAAAHmJUE5HDQoaCgAAAA1JSERSAAAAIAAAACAIAgAAAPwY7aMAAAAJcEhZcwAAAAEAAAABAE8lxNYAAAArSURBVHic7c1BDQAACMSwI8G/YxJMwK8TsFYy+axf7wAAAAAAAAAAAOCwBQGKAXvdzi7lAAAAAElFTkSuQmCC replaygain_track_gain:-7.23 dB title:日本語の曲 tracknumber:3 tracktotal:12 ux_custom:保持する日本語 vendor:Lavf62.3.100]",
+      "taglib": {
+        "ALBUM": [
+          "日本語アルバム"
+        ],
+        "ALBUMARTIST": [
+          "日本語代表"
+        ],
+        "ARTIST": [
+          "歌手一",
+          "歌手二"
+        ],
+        "COMPOSER": [
+          "日本語作曲者"
+        ],
+        "DATE": [
+          "2024"
+        ],
+        "DISCNUMBER": [
+          "2"
+        ],
+        "DISCTOTAL": [
+          "4"
+        ],
+        "ENCODER": [
+          "Lavc62.11.100 libopus"
+        ],
+        "GENRE": [
+          "日本語ジャンル"
+        ],
+        "REPLAYGAIN_TRACK_GAIN": [
+          "-7.23 dB"
+        ],
+        "TITLE": [
+          "日本語の曲"
+        ],
+        "TRACKNUMBER": [
+          "3"
+        ],
+        "TRACKTOTAL": [
+          "12"
+        ],
+        "UX_CUSTOM": [
+          "保持する日本語"
+        ]
+      },
+      "track": 3,
+      "track_total": 12,
+      "ffprobe": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "opus",
+            "codec_long_name": "Opus (Opus Interactive Audio Codec)",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 312,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19512,
+            "duration": "0.406500",
+            "extradata_size": 19,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "ALBUM": "日本語アルバム",
+              "album_artist": "日本語代表",
+              "ARTIST": "歌手一;歌手二",
+              "COMPOSER": "日本語作曲者",
+              "DATE": "2024",
+              "disc": "2",
+              "DISCTOTAL": "4",
+              "ENCODER": "Lavc62.11.100 libopus",
+              "GENRE": "日本語ジャンル",
+              "REPLAYGAIN_TRACK_GAIN": "-7.23 dB",
+              "TITLE": "日本語の曲",
+              "track": "3",
+              "TRACKTOTAL": "12",
+              "UX_CUSTOM": "保持する日本語"
+            }
+          },
+          {
+            "index": 1,
+            "codec_name": "png",
+            "codec_long_name": "PNG (Portable Network Graphics) image",
+            "codec_type": "video",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "width": 32,
+            "height": 32,
+            "coded_width": 32,
+            "coded_height": 32,
+            "has_b_frames": 0,
+            "sample_aspect_ratio": "1:1",
+            "display_aspect_ratio": "1:1",
+            "pix_fmt": "rgb24",
+            "level": -99,
+            "color_range": "pc",
+            "color_space": "gbr",
+            "refs": 1,
+            "r_frame_rate": "90000/1",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/90000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 36585,
+            "duration": "0.406500",
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 1,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "comment": "Cover (front)",
+              "title": "Added by go-taglib"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/numbers-opus-4.opus",
+          "nb_streams": 2,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "ogg",
+          "format_long_name": "Ogg",
+          "start_time": "0.000000",
+          "duration": "0.406500",
+          "size": "4951",
+          "bit_rate": "97436",
+          "probe_score": 100
+        }
+      }
+    },
+    {
+      "artist": "歌手二",
+      "disc": 2,
+      "disc_total": 4,
+      "raw": "map[album:日本語アルバム albumartist:日本語代表 artist:歌手二 composer:日本語作曲者 date:2024 discnumber:2 disctotal:4 encoder:Lavc62.11.100 libopus genre:日本語ジャンル metadata_block_picture:AAAAAwAAAAlpbWFnZS9wbmcAAAASQWRkZWQgYnkgZ28tdGFnbGliAAAAAAAAAAAAAAAAAAAAAAAAAHmJUE5HDQoaCgAAAA1JSERSAAAAIAAAACAIAgAAAPwY7aMAAAAJcEhZcwAAAAEAAAABAE8lxNYAAAArSURBVHic7c1BDQAACMSwI8G/YxJMwK8TsFYy+axf7wAAAAAAAAAAAOCwBQGKAXvdzi7lAAAAAElFTkSuQmCC replaygain_track_gain:-7.23 dB title:日本語の曲 tracknumber:3 tracktotal:12 ux_custom:保持する日本語 vendor:Lavf62.3.100]",
+      "taglib": {
+        "ALBUM": [
+          "日本語アルバム"
+        ],
+        "ALBUMARTIST": [
+          "日本語代表"
+        ],
+        "ARTIST": [
+          "歌手一",
+          "歌手二"
+        ],
+        "COMPOSER": [
+          "日本語作曲者"
+        ],
+        "DATE": [
+          "2024"
+        ],
+        "DISCNUMBER": [
+          "2"
+        ],
+        "DISCTOTAL": [
+          "4"
+        ],
+        "ENCODER": [
+          "Lavc62.11.100 libopus"
+        ],
+        "GENRE": [
+          "日本語ジャンル"
+        ],
+        "REPLAYGAIN_TRACK_GAIN": [
+          "-7.23 dB"
+        ],
+        "TITLE": [
+          "日本語の曲"
+        ],
+        "TRACKNUMBER": [
+          "3"
+        ],
+        "TRACKTOTAL": [
+          "12"
+        ],
+        "UX_CUSTOM": [
+          "保持する日本語"
+        ]
+      },
+      "track": 3,
+      "track_total": 12,
+      "ffprobe": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "opus",
+            "codec_long_name": "Opus (Opus Interactive Audio Codec)",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 312,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19512,
+            "duration": "0.406500",
+            "extradata_size": 19,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "ALBUM": "日本語アルバム",
+              "album_artist": "日本語代表",
+              "ARTIST": "歌手一;歌手二",
+              "COMPOSER": "日本語作曲者",
+              "DATE": "2024",
+              "disc": "2",
+              "DISCTOTAL": "4",
+              "ENCODER": "Lavc62.11.100 libopus",
+              "GENRE": "日本語ジャンル",
+              "REPLAYGAIN_TRACK_GAIN": "-7.23 dB",
+              "TITLE": "日本語の曲",
+              "track": "3",
+              "TRACKTOTAL": "12",
+              "UX_CUSTOM": "保持する日本語"
+            }
+          },
+          {
+            "index": 1,
+            "codec_name": "png",
+            "codec_long_name": "PNG (Portable Network Graphics) image",
+            "codec_type": "video",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "width": 32,
+            "height": 32,
+            "coded_width": 32,
+            "coded_height": 32,
+            "has_b_frames": 0,
+            "sample_aspect_ratio": "1:1",
+            "display_aspect_ratio": "1:1",
+            "pix_fmt": "rgb24",
+            "level": -99,
+            "color_range": "pc",
+            "color_space": "gbr",
+            "refs": 1,
+            "r_frame_rate": "90000/1",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/90000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 36585,
+            "duration": "0.406500",
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 1,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "comment": "Cover (front)",
+              "title": "Added by go-taglib"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/numbers-opus-5.opus",
+          "nb_streams": 2,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "ogg",
+          "format_long_name": "Ogg",
+          "start_time": "0.000000",
+          "duration": "0.406500",
+          "size": "4951",
+          "bit_rate": "97436",
+          "probe_score": 100
+        }
+      }
+    }
+  ]
+}

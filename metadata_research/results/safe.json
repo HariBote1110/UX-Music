@@ -1,0 +1,506 @@
+[
+  {
+    "new_bytes_different": true,
+    "old_fd_unchanged": true,
+    "read_loops": 23,
+    "verified": {
+      "dhowden": {
+        "album": "日本語アルバム",
+        "albumartist": "日本語代表",
+        "artist": "歌手二",
+        "composer": "日本語作曲者",
+        "disc": 0,
+        "disc_total": 0,
+        "genre": "日本語ジャンル",
+        "image_bytes": 0,
+        "image_sha256": "",
+        "raw": {
+          "album": "日本語アルバム",
+          "albumartist": "日本語代表",
+          "artist": "歌手二",
+          "composer": "日本語作曲者",
+          "date": "2024",
+          "discnumber": "2/4",
+          "encoder": "Lavf62.3.100",
+          "genre": "日本語ジャンル",
+          "title": "日本語の曲",
+          "tracknumber": "3/12",
+          "vendor": "Lavf62.3.100"
+        },
+        "title": "日本語の曲",
+        "track": 0,
+        "track_total": 0,
+        "year": 2024
+      },
+      "dhowden_error": "<nil>",
+      "image_bytes": 0,
+      "image_error": "<nil>",
+      "image_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "properties": {
+        "Format": "flac",
+        "InnerCodec": "",
+        "Length": 400000000,
+        "Channels": 1,
+        "SampleRate": 48000,
+        "BitRate": 106,
+        "BitDepth": 16,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "taglib": {
+        "ALBUM": [
+          "日本語アルバム"
+        ],
+        "ALBUMARTIST": [
+          "日本語代表"
+        ],
+        "ARTIST": [
+          "歌手一",
+          "歌手二"
+        ],
+        "COMPOSER": [
+          "日本語作曲者"
+        ],
+        "DATE": [
+          "2024"
+        ],
+        "DISCNUMBER": [
+          "2/4"
+        ],
+        "ENCODER": [
+          "Lavf62.3.100"
+        ],
+        "GENRE": [
+          "日本語ジャンル"
+        ],
+        "TITLE": [
+          "日本語の曲"
+        ],
+        "TRACKNUMBER": [
+          "3/12"
+        ]
+      },
+      "taglib_error": "<nil>"
+    }
+  },
+  {
+    "new_bytes_different": true,
+    "old_fd_unchanged": true,
+    "read_loops": 22,
+    "verified": {
+      "dhowden": {
+        "album": "日本語アルバム",
+        "albumartist": "日本語代表",
+        "artist": "歌手二",
+        "composer": "日本語作曲者",
+        "disc": 0,
+        "disc_total": 0,
+        "genre": "日本語ジャンル",
+        "image_bytes": 0,
+        "image_sha256": "",
+        "raw": {
+          "album": "日本語アルバム",
+          "albumartist": "日本語代表",
+          "artist": "歌手二",
+          "composer": "日本語作曲者",
+          "date": "2024",
+          "discnumber": "2/4",
+          "encoder": "Lavf62.3.100",
+          "genre": "日本語ジャンル",
+          "title": "日本語の曲",
+          "tracknumber": "3/12",
+          "vendor": "Lavf62.3.100"
+        },
+        "title": "日本語の曲",
+        "track": 0,
+        "track_total": 0,
+        "year": 2024
+      },
+      "dhowden_error": "<nil>",
+      "image_bytes": 0,
+      "image_error": "<nil>",
+      "image_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "properties": {
+        "Format": "flac",
+        "InnerCodec": "",
+        "Length": 400000000,
+        "Channels": 1,
+        "SampleRate": 48000,
+        "BitRate": 106,
+        "BitDepth": 16,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "taglib": {
+        "ALBUM": [
+          "日本語アルバム"
+        ],
+        "ALBUMARTIST": [
+          "日本語代表"
+        ],
+        "ARTIST": [
+          "歌手一",
+          "歌手二"
+        ],
+        "COMPOSER": [
+          "日本語作曲者"
+        ],
+        "DATE": [
+          "2024"
+        ],
+        "DISCNUMBER": [
+          "2/4"
+        ],
+        "ENCODER": [
+          "Lavf62.3.100"
+        ],
+        "GENRE": [
+          "日本語ジャンル"
+        ],
+        "TITLE": [
+          "日本語の曲"
+        ],
+        "TRACKNUMBER": [
+          "3/12"
+        ]
+      },
+      "taglib_error": "<nil>"
+    }
+  },
+  {
+    "new_bytes_different": true,
+    "old_fd_unchanged": true,
+    "read_loops": 23,
+    "verified": {
+      "dhowden": {
+        "album": "日本語アルバム",
+        "albumartist": "日本語代表",
+        "artist": "歌手二",
+        "composer": "日本語作曲者",
+        "disc": 0,
+        "disc_total": 0,
+        "genre": "日本語ジャンル",
+        "image_bytes": 0,
+        "image_sha256": "",
+        "raw": {
+          "album": "日本語アルバム",
+          "albumartist": "日本語代表",
+          "artist": "歌手二",
+          "composer": "日本語作曲者",
+          "date": "2024",
+          "discnumber": "2/4",
+          "encoder": "Lavf62.3.100",
+          "genre": "日本語ジャンル",
+          "title": "日本語の曲",
+          "tracknumber": "3/12",
+          "vendor": "Lavf62.3.100"
+        },
+        "title": "日本語の曲",
+        "track": 0,
+        "track_total": 0,
+        "year": 2024
+      },
+      "dhowden_error": "<nil>",
+      "image_bytes": 0,
+      "image_error": "<nil>",
+      "image_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "properties": {
+        "Format": "flac",
+        "InnerCodec": "",
+        "Length": 400000000,
+        "Channels": 1,
+        "SampleRate": 48000,
+        "BitRate": 106,
+        "BitDepth": 16,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "taglib": {
+        "ALBUM": [
+          "日本語アルバム"
+        ],
+        "ALBUMARTIST": [
+          "日本語代表"
+        ],
+        "ARTIST": [
+          "歌手一",
+          "歌手二"
+        ],
+        "COMPOSER": [
+          "日本語作曲者"
+        ],
+        "DATE": [
+          "2024"
+        ],
+        "DISCNUMBER": [
+          "2/4"
+        ],
+        "ENCODER": [
+          "Lavf62.3.100"
+        ],
+        "GENRE": [
+          "日本語ジャンル"
+        ],
+        "TITLE": [
+          "日本語の曲"
+        ],
+        "TRACKNUMBER": [
+          "3/12"
+        ]
+      },
+      "taglib_error": "<nil>"
+    }
+  },
+  {
+    "new_bytes_different": true,
+    "old_fd_unchanged": true,
+    "read_loops": 23,
+    "verified": {
+      "dhowden": {
+        "album": "日本語アルバム",
+        "albumartist": "日本語代表",
+        "artist": "歌手二",
+        "composer": "日本語作曲者",
+        "disc": 0,
+        "disc_total": 0,
+        "genre": "日本語ジャンル",
+        "image_bytes": 0,
+        "image_sha256": "",
+        "raw": {
+          "album": "日本語アルバム",
+          "albumartist": "日本語代表",
+          "artist": "歌手二",
+          "composer": "日本語作曲者",
+          "date": "2024",
+          "discnumber": "2/4",
+          "encoder": "Lavf62.3.100",
+          "genre": "日本語ジャンル",
+          "title": "日本語の曲",
+          "tracknumber": "3/12",
+          "vendor": "Lavf62.3.100"
+        },
+        "title": "日本語の曲",
+        "track": 0,
+        "track_total": 0,
+        "year": 2024
+      },
+      "dhowden_error": "<nil>",
+      "image_bytes": 0,
+      "image_error": "<nil>",
+      "image_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "properties": {
+        "Format": "flac",
+        "InnerCodec": "",
+        "Length": 400000000,
+        "Channels": 1,
+        "SampleRate": 48000,
+        "BitRate": 106,
+        "BitDepth": 16,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "taglib": {
+        "ALBUM": [
+          "日本語アルバム"
+        ],
+        "ALBUMARTIST": [
+          "日本語代表"
+        ],
+        "ARTIST": [
+          "歌手一",
+          "歌手二"
+        ],
+        "COMPOSER": [
+          "日本語作曲者"
+        ],
+        "DATE": [
+          "2024"
+        ],
+        "DISCNUMBER": [
+          "2/4"
+        ],
+        "ENCODER": [
+          "Lavf62.3.100"
+        ],
+        "GENRE": [
+          "日本語ジャンル"
+        ],
+        "TITLE": [
+          "日本語の曲"
+        ],
+        "TRACKNUMBER": [
+          "3/12"
+        ]
+      },
+      "taglib_error": "<nil>"
+    }
+  },
+  {
+    "new_bytes_different": true,
+    "old_fd_unchanged": true,
+    "read_loops": 22,
+    "verified": {
+      "dhowden": {
+        "album": "日本語アルバム",
+        "albumartist": "日本語代表",
+        "artist": "歌手二",
+        "composer": "日本語作曲者",
+        "disc": 0,
+        "disc_total": 0,
+        "genre": "日本語ジャンル",
+        "image_bytes": 0,
+        "image_sha256": "",
+        "raw": {
+          "album": "日本語アルバム",
+          "albumartist": "日本語代表",
+          "artist": "歌手二",
+          "composer": "日本語作曲者",
+          "date": "2024",
+          "discnumber": "2/4",
+          "encoder": "Lavf62.3.100",
+          "genre": "日本語ジャンル",
+          "title": "日本語の曲",
+          "tracknumber": "3/12",
+          "vendor": "Lavf62.3.100"
+        },
+        "title": "日本語の曲",
+        "track": 0,
+        "track_total": 0,
+        "year": 2024
+      },
+      "dhowden_error": "<nil>",
+      "image_bytes": 0,
+      "image_error": "<nil>",
+      "image_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "properties": {
+        "Format": "flac",
+        "InnerCodec": "",
+        "Length": 400000000,
+        "Channels": 1,
+        "SampleRate": 48000,
+        "BitRate": 106,
+        "BitDepth": 16,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "taglib": {
+        "ALBUM": [
+          "日本語アルバム"
+        ],
+        "ALBUMARTIST": [
+          "日本語代表"
+        ],
+        "ARTIST": [
+          "歌手一",
+          "歌手二"
+        ],
+        "COMPOSER": [
+          "日本語作曲者"
+        ],
+        "DATE": [
+          "2024"
+        ],
+        "DISCNUMBER": [
+          "2/4"
+        ],
+        "ENCODER": [
+          "Lavf62.3.100"
+        ],
+        "GENRE": [
+          "日本語ジャンル"
+        ],
+        "TITLE": [
+          "日本語の曲"
+        ],
+        "TRACKNUMBER": [
+          "3/12"
+        ]
+      },
+      "taglib_error": "<nil>"
+    }
+  },
+  {
+    "new_bytes_different": true,
+    "old_fd_unchanged": true,
+    "read_loops": 22,
+    "verified": {
+      "dhowden": {
+        "album": "日本語アルバム",
+        "albumartist": "日本語代表",
+        "artist": "歌手二",
+        "composer": "日本語作曲者",
+        "disc": 0,
+        "disc_total": 0,
+        "genre": "日本語ジャンル",
+        "image_bytes": 0,
+        "image_sha256": "",
+        "raw": {
+          "album": "日本語アルバム",
+          "albumartist": "日本語代表",
+          "artist": "歌手二",
+          "composer": "日本語作曲者",
+          "date": "2024",
+          "discnumber": "2/4",
+          "encoder": "Lavf62.3.100",
+          "genre": "日本語ジャンル",
+          "title": "日本語の曲",
+          "tracknumber": "3/12",
+          "vendor": "Lavf62.3.100"
+        },
+        "title": "日本語の曲",
+        "track": 0,
+        "track_total": 0,
+        "year": 2024
+      },
+      "dhowden_error": "<nil>",
+      "image_bytes": 0,
+      "image_error": "<nil>",
+      "image_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "properties": {
+        "Format": "flac",
+        "InnerCodec": "",
+        "Length": 400000000,
+        "Channels": 1,
+        "SampleRate": 48000,
+        "BitRate": 106,
+        "BitDepth": 16,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "taglib": {
+        "ALBUM": [
+          "日本語アルバム"
+        ],
+        "ALBUMARTIST": [
+          "日本語代表"
+        ],
+        "ARTIST": [
+          "歌手一",
+          "歌手二"
+        ],
+        "COMPOSER": [
+          "日本語作曲者"
+        ],
+        "DATE": [
+          "2024"
+        ],
+        "DISCNUMBER": [
+          "2/4"
+        ],
+        "ENCODER": [
+          "Lavf62.3.100"
+        ],
+        "GENRE": [
+          "日本語ジャンル"
+        ],
+        "TITLE": [
+          "日本語の曲"
+        ],
+        "TRACKNUMBER": [
+          "3/12"
+        ]
+      },
+      "taglib_error": "<nil>"
+    }
+  }
+]

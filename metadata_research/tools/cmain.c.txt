@@ -1,0 +1,8 @@
+#include <stdio.h>
+#include "libprobe.h"
+int main(int argc, char **argv) {
+ if (argc != 2) return 2;
+ int result = Probe(argv[1]);
+ printf("Probe=%d\n", result);
+ return result;
+}

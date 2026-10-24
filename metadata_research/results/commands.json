@@ -1,0 +1,4096 @@
+[
+  {
+    "argv": [
+      "go",
+      "version"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "sw_vers"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-version"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-y",
+      "-f",
+      "lavfi",
+      "-i",
+      "sine=frequency=440:sample_rate=48000:duration=0.4",
+      "-c:a",
+      "libmp3lame",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/mp3.mp3"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-y",
+      "-f",
+      "lavfi",
+      "-i",
+      "sine=frequency=440:sample_rate=48000:duration=0.4",
+      "-c:a",
+      "flac",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-y",
+      "-f",
+      "lavfi",
+      "-i",
+      "sine=frequency=440:sample_rate=48000:duration=0.4",
+      "-c:a",
+      "aac",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/aac.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-y",
+      "-f",
+      "lavfi",
+      "-i",
+      "sine=frequency=440:sample_rate=48000:duration=0.4",
+      "-c:a",
+      "alac",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/alac.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-y",
+      "-f",
+      "lavfi",
+      "-i",
+      "sine=frequency=440:sample_rate=48000:duration=0.4",
+      "-c:a",
+      "libvorbis",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/vorbis.ogg"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-y",
+      "-f",
+      "lavfi",
+      "-i",
+      "sine=frequency=440:sample_rate=48000:duration=0.4",
+      "-c:a",
+      "libopus",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/opus.opus"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-y",
+      "-f",
+      "lavfi",
+      "-i",
+      "sine=frequency=440:sample_rate=48000:duration=0.4",
+      "-c:a",
+      "pcm_s16le",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/wav.wav"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-y",
+      "-f",
+      "lavfi",
+      "-i",
+      "color=c=blue:s=32x32",
+      "-frames:v",
+      "1",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "go",
+      "build",
+      "-tags",
+      "baseline",
+      "-o",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/baseline",
+      "."
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/baseline",
+      "cost",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/baseline",
+      "cost",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/baseline",
+      "cost",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/baseline",
+      "cost",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/baseline",
+      "cost",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/baseline",
+      "cost",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "go",
+      "build",
+      "-o",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "."
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "cost",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {
+      "TMPDIR": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tmp/shared"
+    }
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "cost",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {
+      "TMPDIR": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tmp/shared"
+    }
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "cost",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {
+      "TMPDIR": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tmp/shared"
+    }
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "cost",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {
+      "TMPDIR": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tmp/shared"
+    }
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "cost",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {
+      "TMPDIR": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tmp/shared"
+    }
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "cost",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {
+      "TMPDIR": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tmp/shared"
+    }
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "cost",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {
+      "TMPDIR": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tmp/cold-0"
+    }
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "cost",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {
+      "TMPDIR": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tmp/cold-1"
+    }
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "cost",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {
+      "TMPDIR": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tmp/cold-2"
+    }
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "cost",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {
+      "TMPDIR": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tmp/cold-3"
+    }
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "cost",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {
+      "TMPDIR": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tmp/cold-4"
+    }
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "cost",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {
+      "TMPDIR": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tmp/cold-5"
+    }
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-mp3-0.mp3",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-mp3-0.mp3",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-mp3-0.mp3",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-mp3-0.mp3"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-mp3-1.mp3",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-mp3-1.mp3",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-mp3-1.mp3",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-mp3-1.mp3"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-mp3-2.mp3",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-mp3-2.mp3",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-mp3-2.mp3",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-mp3-2.mp3"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-mp3-3.mp3",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-mp3-3.mp3",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-mp3-3.mp3",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-mp3-3.mp3"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-mp3-4.mp3",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-mp3-4.mp3",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-mp3-4.mp3",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-mp3-4.mp3"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-mp3-5.mp3",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-mp3-5.mp3",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-mp3-5.mp3",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-mp3-5.mp3"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-flac-0.flac",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-flac-0.flac",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-flac-0.flac",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-flac-0.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-flac-1.flac",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-flac-1.flac",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-flac-1.flac",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-flac-1.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-flac-2.flac",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-flac-2.flac",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-flac-2.flac",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-flac-2.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-flac-3.flac",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-flac-3.flac",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-flac-3.flac",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-flac-3.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-flac-4.flac",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-flac-4.flac",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-flac-4.flac",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-flac-4.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-flac-5.flac",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-flac-5.flac",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-flac-5.flac",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-flac-5.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-aac-0.m4a",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-aac-0.m4a",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-aac-0.m4a",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-aac-0.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-aac-1.m4a",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-aac-1.m4a",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-aac-1.m4a",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-aac-1.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-aac-2.m4a",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-aac-2.m4a",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-aac-2.m4a",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-aac-2.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-aac-3.m4a",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-aac-3.m4a",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-aac-3.m4a",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-aac-3.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-aac-4.m4a",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-aac-4.m4a",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-aac-4.m4a",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-aac-4.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-aac-5.m4a",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-aac-5.m4a",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-aac-5.m4a",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-aac-5.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-alac-0.m4a",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-alac-0.m4a",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-alac-0.m4a",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-alac-0.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-alac-1.m4a",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-alac-1.m4a",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-alac-1.m4a",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-alac-1.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-alac-2.m4a",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-alac-2.m4a",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-alac-2.m4a",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-alac-2.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-alac-3.m4a",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-alac-3.m4a",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-alac-3.m4a",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-alac-3.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-alac-4.m4a",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-alac-4.m4a",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-alac-4.m4a",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-alac-4.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-alac-5.m4a",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-alac-5.m4a",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-alac-5.m4a",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-alac-5.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-vorbis-0.ogg",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-vorbis-0.ogg",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-vorbis-0.ogg",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-vorbis-0.ogg"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-vorbis-1.ogg",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-vorbis-1.ogg",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-vorbis-1.ogg",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-vorbis-1.ogg"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-vorbis-2.ogg",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-vorbis-2.ogg",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-vorbis-2.ogg",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-vorbis-2.ogg"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-vorbis-3.ogg",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-vorbis-3.ogg",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-vorbis-3.ogg",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-vorbis-3.ogg"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-vorbis-4.ogg",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-vorbis-4.ogg",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-vorbis-4.ogg",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-vorbis-4.ogg"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-vorbis-5.ogg",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-vorbis-5.ogg",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-vorbis-5.ogg",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-vorbis-5.ogg"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-opus-0.opus",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-opus-0.opus",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-opus-0.opus",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-opus-0.opus"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-opus-1.opus",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-opus-1.opus",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-opus-1.opus",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-opus-1.opus"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-opus-2.opus",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-opus-2.opus",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-opus-2.opus",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-opus-2.opus"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-opus-3.opus",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-opus-3.opus",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-opus-3.opus",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-opus-3.opus"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-opus-4.opus",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-opus-4.opus",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-opus-4.opus",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-opus-4.opus"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-opus-5.opus",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-opus-5.opus",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-opus-5.opus",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-opus-5.opus"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-wav-0.wav",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-wav-0.wav",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-wav-0.wav",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-wav-0.wav"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-wav-1.wav",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-wav-1.wav",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-wav-1.wav",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-wav-1.wav"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-wav-2.wav",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-wav-2.wav",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-wav-2.wav",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-wav-2.wav"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-wav-3.wav",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-wav-3.wav",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-wav-3.wav",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-wav-3.wav"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-wav-4.wav",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-wav-4.wav",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-wav-4.wav",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-wav-4.wav"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-wav-5.wav",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "round",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-wav-5.wav",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/cover.png"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-wav-5.wav",
+      "-map",
+      "0:a:0",
+      "-f",
+      "md5",
+      "-"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/opt/homebrew/bin/ffprobe",
+      "-v",
+      "error",
+      "-show_format",
+      "-show_streams",
+      "-of",
+      "json",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/round-wav-5.wav"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "safe",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/safe 日本語 0.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "safe",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/safe 日本語 1.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "safe",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/safe 日本語 2.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "safe",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/safe 日本語 3.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "safe",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/safe 日本語 4.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "safe",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/safe 日本語 5.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "concurrent",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "concurrent",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "concurrent",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "concurrent",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "concurrent",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "concurrent",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "go",
+      "build",
+      "-race",
+      "-o",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe-race",
+      "."
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe-race",
+      "concurrent",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-mp3-truncated.mp3"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-mp3-garbage.mp3"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-mp3-empty.mp3"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-mp3-truncated.mp3"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-mp3-garbage.mp3"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-mp3-empty.mp3"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-mp3-truncated.mp3"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-mp3-garbage.mp3"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-mp3-empty.mp3"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-mp3-truncated.mp3"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-mp3-garbage.mp3"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-mp3-empty.mp3"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-mp3-truncated.mp3"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-mp3-garbage.mp3"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-mp3-empty.mp3"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-mp3-truncated.mp3"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-mp3-garbage.mp3"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-mp3-empty.mp3"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-flac-truncated.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-flac-garbage.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-flac-empty.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-flac-truncated.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-flac-garbage.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-flac-empty.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-flac-truncated.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-flac-garbage.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-flac-empty.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-flac-truncated.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-flac-garbage.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-flac-empty.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-flac-truncated.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-flac-garbage.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-flac-empty.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-flac-truncated.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-flac-garbage.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-flac-empty.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-aac-truncated.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-aac-garbage.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-aac-empty.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-aac-truncated.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-aac-garbage.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-aac-empty.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-aac-truncated.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-aac-garbage.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-aac-empty.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-aac-truncated.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-aac-garbage.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-aac-empty.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-aac-truncated.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-aac-garbage.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-aac-empty.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-aac-truncated.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-aac-garbage.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-aac-empty.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-alac-truncated.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-alac-garbage.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-alac-empty.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-alac-truncated.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-alac-garbage.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-alac-empty.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-alac-truncated.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-alac-garbage.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-alac-empty.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-alac-truncated.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-alac-garbage.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-alac-empty.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-alac-truncated.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-alac-garbage.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-alac-empty.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-alac-truncated.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-alac-garbage.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-alac-empty.m4a"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-vorbis-truncated.ogg"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-vorbis-garbage.ogg"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-vorbis-empty.ogg"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-vorbis-truncated.ogg"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-vorbis-garbage.ogg"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-vorbis-empty.ogg"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-vorbis-truncated.ogg"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-vorbis-garbage.ogg"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-vorbis-empty.ogg"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-vorbis-truncated.ogg"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-vorbis-garbage.ogg"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-vorbis-empty.ogg"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-vorbis-truncated.ogg"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-vorbis-garbage.ogg"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-vorbis-empty.ogg"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-vorbis-truncated.ogg"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-vorbis-garbage.ogg"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-vorbis-empty.ogg"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-opus-truncated.opus"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-opus-garbage.opus"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-opus-empty.opus"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-opus-truncated.opus"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-opus-garbage.opus"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-opus-empty.opus"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-opus-truncated.opus"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-opus-garbage.opus"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-opus-empty.opus"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-opus-truncated.opus"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-opus-garbage.opus"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-opus-empty.opus"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-opus-truncated.opus"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-opus-garbage.opus"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-opus-empty.opus"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-opus-truncated.opus"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-opus-garbage.opus"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-opus-empty.opus"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-wav-truncated.wav"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-wav-garbage.wav"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-wav-empty.wav"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-wav-truncated.wav"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-wav-garbage.wav"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-wav-empty.wav"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-wav-truncated.wav"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-wav-garbage.wav"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-wav-empty.wav"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-wav-truncated.wav"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-wav-garbage.wav"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-wav-empty.wav"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-wav-truncated.wav"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-wav-garbage.wav"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-wav-empty.wav"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-wav-truncated.wav"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-wav-garbage.wav"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/probe",
+      "corrupt",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/bad-wav-empty.wav"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "go",
+      "build",
+      "-buildmode=c-archive",
+      "-o",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/libprobe.a",
+      "."
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {
+      "GOOS": "darwin",
+      "GOARCH": "arm64"
+    }
+  },
+  {
+    "argv": [
+      "cc",
+      "-arch",
+      "arm64",
+      "-I",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin",
+      "-x",
+      "c",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/cmain.c.txt",
+      "-x",
+      "none",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/libprobe.a",
+      "-o",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/cmain",
+      "-framework",
+      "CoreAudio",
+      "-framework",
+      "CoreFoundation",
+      "-framework",
+      "Foundation",
+      "-framework",
+      "AppKit",
+      "-framework",
+      "MediaPlayer",
+      "-framework",
+      "AudioToolbox",
+      "-framework",
+      "AudioUnit",
+      "-framework",
+      "CoreServices",
+      "-framework",
+      "IOKit",
+      "-framework",
+      "Security",
+      "-lresolv"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/cmain",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/cmain",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/cmain",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/cmain",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/cmain",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  },
+  {
+    "argv": [
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools/bin/cmain",
+      "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/flac.flac"
+    ],
+    "cwd": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/tools",
+    "environment_overrides": {}
+  }
+]

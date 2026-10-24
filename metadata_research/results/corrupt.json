@@ -1,0 +1,2518 @@
+{
+  "mp3": [
+    {
+      "run": 0,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "mpeg",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": [
+          {
+            "Type": "Front Cover",
+            "Description": "Added by go-taglib",
+            "MIMEType": ""
+          }
+        ]
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 0,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "mpeg",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": [
+          {
+            "Type": "Front Cover",
+            "Description": "Added by go-taglib",
+            "MIMEType": ""
+          }
+        ]
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 0,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "mpeg",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": [
+          {
+            "Type": "Front Cover",
+            "Description": "Added by go-taglib",
+            "MIMEType": ""
+          }
+        ]
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 1,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "mpeg",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": [
+          {
+            "Type": "Front Cover",
+            "Description": "Added by go-taglib",
+            "MIMEType": ""
+          }
+        ]
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 1,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "mpeg",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": [
+          {
+            "Type": "Front Cover",
+            "Description": "Added by go-taglib",
+            "MIMEType": ""
+          }
+        ]
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 1,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "mpeg",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": [
+          {
+            "Type": "Front Cover",
+            "Description": "Added by go-taglib",
+            "MIMEType": ""
+          }
+        ]
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 2,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "mpeg",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": [
+          {
+            "Type": "Front Cover",
+            "Description": "Added by go-taglib",
+            "MIMEType": ""
+          }
+        ]
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 2,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "mpeg",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": [
+          {
+            "Type": "Front Cover",
+            "Description": "Added by go-taglib",
+            "MIMEType": ""
+          }
+        ]
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 2,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "mpeg",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": [
+          {
+            "Type": "Front Cover",
+            "Description": "Added by go-taglib",
+            "MIMEType": ""
+          }
+        ]
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 3,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "mpeg",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": [
+          {
+            "Type": "Front Cover",
+            "Description": "Added by go-taglib",
+            "MIMEType": ""
+          }
+        ]
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 3,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "mpeg",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": [
+          {
+            "Type": "Front Cover",
+            "Description": "Added by go-taglib",
+            "MIMEType": ""
+          }
+        ]
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 3,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "mpeg",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": [
+          {
+            "Type": "Front Cover",
+            "Description": "Added by go-taglib",
+            "MIMEType": ""
+          }
+        ]
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 4,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "mpeg",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": [
+          {
+            "Type": "Front Cover",
+            "Description": "Added by go-taglib",
+            "MIMEType": ""
+          }
+        ]
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 4,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "mpeg",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": [
+          {
+            "Type": "Front Cover",
+            "Description": "Added by go-taglib",
+            "MIMEType": ""
+          }
+        ]
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 4,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "mpeg",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": [
+          {
+            "Type": "Front Cover",
+            "Description": "Added by go-taglib",
+            "MIMEType": ""
+          }
+        ]
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 5,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "mpeg",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": [
+          {
+            "Type": "Front Cover",
+            "Description": "Added by go-taglib",
+            "MIMEType": ""
+          }
+        ]
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 5,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "mpeg",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": [
+          {
+            "Type": "Front Cover",
+            "Description": "Added by go-taglib",
+            "MIMEType": ""
+          }
+        ]
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 5,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "mpeg",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": [
+          {
+            "Type": "Front Cover",
+            "Description": "Added by go-taglib",
+            "MIMEType": ""
+          }
+        ]
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    }
+  ],
+  "flac": [
+    {
+      "run": 0,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 0,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 0,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 1,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 1,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 1,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 2,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 2,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 2,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 3,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 3,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 3,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 4,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 4,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 4,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 5,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 5,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 5,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    }
+  ],
+  "aac": [
+    {
+      "run": 0,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 0,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 0,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 1,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 1,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 1,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 2,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 2,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 2,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 3,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 3,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 3,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 4,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 4,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 4,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 5,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 5,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 5,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    }
+  ],
+  "alac": [
+    {
+      "run": 0,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 0,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 0,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 1,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 1,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 1,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 2,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 2,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 2,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 3,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 3,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 3,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 4,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 4,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 4,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 5,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 5,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 5,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    }
+  ],
+  "vorbis": [
+    {
+      "run": 0,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 0,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 0,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 1,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 1,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 1,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 2,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 2,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 2,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 3,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 3,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 3,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 4,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 4,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 4,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 5,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 5,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 5,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    }
+  ],
+  "opus": [
+    {
+      "run": 0,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 0,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 0,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 1,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 1,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 1,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 2,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 2,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 2,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 3,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 3,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 3,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 4,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 4,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 4,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 5,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 5,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    },
+    {
+      "run": 5,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "invalid file",
+      "write_error": "can't save file",
+      "write_image_error": "can't save file"
+    }
+  ],
+  "wav": [
+    {
+      "run": 0,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "wav",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 0,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "wav",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 0,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "wav",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 1,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "wav",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 1,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "wav",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 1,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "wav",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 2,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "wav",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 2,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "wav",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 2,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "wav",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 3,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "wav",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 3,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "wav",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 3,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "wav",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 4,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "wav",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 4,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "wav",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 4,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "wav",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 5,
+      "variant": "truncated",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "wav",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 5,
+      "variant": "garbage",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "wav",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    },
+    {
+      "run": 5,
+      "variant": "empty",
+      "image_error": "<nil>",
+      "properties": {
+        "Format": "wav",
+        "InnerCodec": "",
+        "Length": 0,
+        "Channels": 0,
+        "SampleRate": 0,
+        "BitRate": 0,
+        "BitDepth": 0,
+        "Images": null
+      },
+      "properties_error": "<nil>",
+      "read_error": "<nil>",
+      "write_error": "<nil>",
+      "write_image_error": "<nil>"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "go.senan.xyz/taglib@v0.15.0/go.mod": {
+    "bytes": 161,
+    "sha256": "b00547ab75c879ecd82ff0ade9034284c02c11de5d7f3b7b39128f388f7742cd"
+  },
+  "go.senan.xyz/taglib@v0.15.0/LICENSE": {
+    "bytes": 26530,
+    "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551"
+  },
+  "go.senan.xyz/taglib@v0.15.0/taglib.wasm": {
+    "bytes": 388337,
+    "sha256": "7cc788ae1f10da37560f4d634ec3739ece3d95ffd19898d474da7e9fdd8225d3"
+  },
+  "github.com/dhowden/tag@v0.0.0-20240417053706-3d75831295e8/go.mod": {
+    "bytes": 187,
+    "sha256": "b482d4edc07cb580ca039ca61b4d42de9df258f4bcf54b8da8a8c5f2aecbb3c7"
+  },
+  "github.com/dhowden/tag@v0.0.0-20240417053706-3d75831295e8/LICENSE": {
+    "bytes": 1291,
+    "sha256": "dca9103f610a5e0d49bc95f2a11e0bac3502ef0483637a04979645d9e4b3bb40"
+  },
+  "github.com/tetratelabs/wazero@v1.11.1-0.20260428013916-2bbd517b7633/go.mod": {
+    "bytes": 329,
+    "sha256": "446bd52f074a7c0f6ecd6cbfe87a2c236b40a95e5a64a5bebfd7119e29eb7abd"
+  },
+  "github.com/tetratelabs/wazero@v1.11.1-0.20260428013916-2bbd517b7633/LICENSE": {
+    "bytes": 11349,
+    "sha256": "c46f033d017a5af71a1de0105ec56c41bd47f81a0bbdf779fffe316336dc7c1f"
+  },
+  "golang.org/x/sys@v0.43.0/go.mod": {
+    "bytes": 35,
+    "sha256": "57f4393ea18d5446a12363b35c23a616d843fa1669c7121a70a2bc3a9677d665"
+  },
+  "golang.org/x/sys@v0.43.0/LICENSE": {
+    "bytes": 1453,
+    "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+  }
+}

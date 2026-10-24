@@ -1,0 +1,14 @@
+/generated/
+/cache/
+/tmp/
+/tools/bin/
+*.a
+*.h
+*.mp3
+*.flac
+*.m4a
+*.ogg
+*.opus
+*.wav
+
+__pycache__/

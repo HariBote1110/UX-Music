@@ -1,0 +1,4648 @@
+{
+  "mp3": [
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "",
+        "dhowden_error": "<nil>",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ]
+        },
+        "title": ""
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "mp3",
+            "codec_long_name": "MP3 (MPEG audio layer 3)",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/14112000",
+            "start_pts": 324870,
+            "start_time": "0.023021",
+            "duration_ts": 5644800,
+            "duration": "0.400000",
+            "bit_rate": "64000",
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-mp3-0.mp3",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "mp3",
+          "format_long_name": "MP2/3 (MPEG audio layer 2/3)",
+          "start_time": "0.023021",
+          "duration": "0.400000",
+          "size": "4865",
+          "bit_rate": "97300",
+          "probe_score": 51,
+          "tags": {
+            "encoder": "Lavf62.3.100",
+            "artist": "歌手一 / 歌手二"
+          }
+        }
+      }
+    },
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "",
+        "dhowden_error": "<nil>",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ]
+        },
+        "title": ""
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "mp3",
+            "codec_long_name": "MP3 (MPEG audio layer 3)",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/14112000",
+            "start_pts": 324870,
+            "start_time": "0.023021",
+            "duration_ts": 5644800,
+            "duration": "0.400000",
+            "bit_rate": "64000",
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-mp3-1.mp3",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "mp3",
+          "format_long_name": "MP2/3 (MPEG audio layer 2/3)",
+          "start_time": "0.023021",
+          "duration": "0.400000",
+          "size": "4865",
+          "bit_rate": "97300",
+          "probe_score": 51,
+          "tags": {
+            "encoder": "Lavf62.3.100",
+            "artist": "歌手一 / 歌手二"
+          }
+        }
+      }
+    },
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "",
+        "dhowden_error": "<nil>",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ]
+        },
+        "title": ""
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "mp3",
+            "codec_long_name": "MP3 (MPEG audio layer 3)",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/14112000",
+            "start_pts": 324870,
+            "start_time": "0.023021",
+            "duration_ts": 5644800,
+            "duration": "0.400000",
+            "bit_rate": "64000",
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-mp3-2.mp3",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "mp3",
+          "format_long_name": "MP2/3 (MPEG audio layer 2/3)",
+          "start_time": "0.023021",
+          "duration": "0.400000",
+          "size": "4865",
+          "bit_rate": "97300",
+          "probe_score": 51,
+          "tags": {
+            "encoder": "Lavf62.3.100",
+            "artist": "歌手一 / 歌手二"
+          }
+        }
+      }
+    },
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "",
+        "dhowden_error": "<nil>",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ]
+        },
+        "title": ""
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "mp3",
+            "codec_long_name": "MP3 (MPEG audio layer 3)",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/14112000",
+            "start_pts": 324870,
+            "start_time": "0.023021",
+            "duration_ts": 5644800,
+            "duration": "0.400000",
+            "bit_rate": "64000",
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-mp3-3.mp3",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "mp3",
+          "format_long_name": "MP2/3 (MPEG audio layer 2/3)",
+          "start_time": "0.023021",
+          "duration": "0.400000",
+          "size": "4865",
+          "bit_rate": "97300",
+          "probe_score": 51,
+          "tags": {
+            "encoder": "Lavf62.3.100",
+            "artist": "歌手一 / 歌手二"
+          }
+        }
+      }
+    },
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "",
+        "dhowden_error": "<nil>",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ]
+        },
+        "title": ""
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "mp3",
+            "codec_long_name": "MP3 (MPEG audio layer 3)",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/14112000",
+            "start_pts": 324870,
+            "start_time": "0.023021",
+            "duration_ts": 5644800,
+            "duration": "0.400000",
+            "bit_rate": "64000",
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-mp3-4.mp3",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "mp3",
+          "format_long_name": "MP2/3 (MPEG audio layer 2/3)",
+          "start_time": "0.023021",
+          "duration": "0.400000",
+          "size": "4865",
+          "bit_rate": "97300",
+          "probe_score": 51,
+          "tags": {
+            "encoder": "Lavf62.3.100",
+            "artist": "歌手一 / 歌手二"
+          }
+        }
+      }
+    },
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "",
+        "dhowden_error": "<nil>",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ]
+        },
+        "title": ""
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "mp3",
+            "codec_long_name": "MP3 (MPEG audio layer 3)",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/14112000",
+            "start_pts": 324870,
+            "start_time": "0.023021",
+            "duration_ts": 5644800,
+            "duration": "0.400000",
+            "bit_rate": "64000",
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-mp3-5.mp3",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "mp3",
+          "format_long_name": "MP2/3 (MPEG audio layer 2/3)",
+          "start_time": "0.023021",
+          "duration": "0.400000",
+          "size": "4865",
+          "bit_rate": "97300",
+          "probe_score": 51,
+          "tags": {
+            "encoder": "Lavf62.3.100",
+            "artist": "歌手一 / 歌手二"
+          }
+        }
+      }
+    }
+  ],
+  "flac": [
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODER": [
+            "Lavf62.3.100"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "歌手一 / 歌手二",
+        "dhowden_error": "<nil>",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODER": [
+            "Lavf62.3.100"
+          ]
+        },
+        "title": ""
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "flac",
+            "codec_long_name": "FLAC (Free Lossless Audio Codec)",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "s16",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bits_per_raw_sample": "16",
+            "extradata_size": 34,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-flac-0.flac",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "flac",
+          "format_long_name": "raw FLAC",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "9521",
+          "bit_rate": "190420",
+          "probe_score": 100,
+          "tags": {
+            "ARTIST": "歌手一 / 歌手二",
+            "ENCODER": "Lavf62.3.100"
+          }
+        }
+      }
+    },
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODER": [
+            "Lavf62.3.100"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "歌手一 / 歌手二",
+        "dhowden_error": "<nil>",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODER": [
+            "Lavf62.3.100"
+          ]
+        },
+        "title": ""
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "flac",
+            "codec_long_name": "FLAC (Free Lossless Audio Codec)",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "s16",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bits_per_raw_sample": "16",
+            "extradata_size": 34,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-flac-1.flac",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "flac",
+          "format_long_name": "raw FLAC",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "9521",
+          "bit_rate": "190420",
+          "probe_score": 100,
+          "tags": {
+            "ARTIST": "歌手一 / 歌手二",
+            "ENCODER": "Lavf62.3.100"
+          }
+        }
+      }
+    },
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODER": [
+            "Lavf62.3.100"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "歌手一 / 歌手二",
+        "dhowden_error": "<nil>",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODER": [
+            "Lavf62.3.100"
+          ]
+        },
+        "title": ""
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "flac",
+            "codec_long_name": "FLAC (Free Lossless Audio Codec)",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "s16",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bits_per_raw_sample": "16",
+            "extradata_size": 34,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-flac-2.flac",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "flac",
+          "format_long_name": "raw FLAC",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "9521",
+          "bit_rate": "190420",
+          "probe_score": 100,
+          "tags": {
+            "ARTIST": "歌手一 / 歌手二",
+            "ENCODER": "Lavf62.3.100"
+          }
+        }
+      }
+    },
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODER": [
+            "Lavf62.3.100"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "歌手一 / 歌手二",
+        "dhowden_error": "<nil>",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODER": [
+            "Lavf62.3.100"
+          ]
+        },
+        "title": ""
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "flac",
+            "codec_long_name": "FLAC (Free Lossless Audio Codec)",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "s16",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bits_per_raw_sample": "16",
+            "extradata_size": 34,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-flac-3.flac",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "flac",
+          "format_long_name": "raw FLAC",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "9521",
+          "bit_rate": "190420",
+          "probe_score": 100,
+          "tags": {
+            "ARTIST": "歌手一 / 歌手二",
+            "ENCODER": "Lavf62.3.100"
+          }
+        }
+      }
+    },
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODER": [
+            "Lavf62.3.100"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "歌手一 / 歌手二",
+        "dhowden_error": "<nil>",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODER": [
+            "Lavf62.3.100"
+          ]
+        },
+        "title": ""
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "flac",
+            "codec_long_name": "FLAC (Free Lossless Audio Codec)",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "s16",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bits_per_raw_sample": "16",
+            "extradata_size": 34,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-flac-4.flac",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "flac",
+          "format_long_name": "raw FLAC",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "9521",
+          "bit_rate": "190420",
+          "probe_score": 100,
+          "tags": {
+            "ARTIST": "歌手一 / 歌手二",
+            "ENCODER": "Lavf62.3.100"
+          }
+        }
+      }
+    },
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODER": [
+            "Lavf62.3.100"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "歌手一 / 歌手二",
+        "dhowden_error": "<nil>",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODER": [
+            "Lavf62.3.100"
+          ]
+        },
+        "title": ""
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "flac",
+            "codec_long_name": "FLAC (Free Lossless Audio Codec)",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "s16",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bits_per_raw_sample": "16",
+            "extradata_size": 34,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-flac-5.flac",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "flac",
+          "format_long_name": "raw FLAC",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "9521",
+          "bit_rate": "190420",
+          "probe_score": 100,
+          "tags": {
+            "ARTIST": "歌手一 / 歌手二",
+            "ENCODER": "Lavf62.3.100"
+          }
+        }
+      }
+    }
+  ],
+  "aac": [
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "dhowden_error": "invalid encoding: expected at least 8 bytes, got 0",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ]
+        }
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "aac",
+            "codec_long_name": "AAC (Advanced Audio Coding)",
+            "profile": "LC",
+            "codec_type": "audio",
+            "codec_tag_string": "mp4a",
+            "codec_tag": "0x6134706d",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "id": "0x1",
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bit_rate": "72018",
+            "nb_frames": "20",
+            "extradata_size": 5,
+            "disposition": {
+              "default": 1,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "language": "und",
+              "handler_name": "SoundHandler",
+              "vendor_id": "[0][0][0][0]"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-aac-0.m4a",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "format_long_name": "QuickTime / MOV",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "5667",
+          "bit_rate": "113340",
+          "probe_score": 100,
+          "tags": {
+            "major_brand": "M4A ",
+            "minor_version": "512",
+            "compatible_brands": "M4A isomiso2",
+            "artist": "歌手一 / 歌手二",
+            "encoder": "Lavf62.3.100"
+          }
+        }
+      }
+    },
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "dhowden_error": "invalid encoding: expected at least 8 bytes, got 0",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ]
+        }
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "aac",
+            "codec_long_name": "AAC (Advanced Audio Coding)",
+            "profile": "LC",
+            "codec_type": "audio",
+            "codec_tag_string": "mp4a",
+            "codec_tag": "0x6134706d",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "id": "0x1",
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bit_rate": "72018",
+            "nb_frames": "20",
+            "extradata_size": 5,
+            "disposition": {
+              "default": 1,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "language": "und",
+              "handler_name": "SoundHandler",
+              "vendor_id": "[0][0][0][0]"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-aac-1.m4a",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "format_long_name": "QuickTime / MOV",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "5667",
+          "bit_rate": "113340",
+          "probe_score": 100,
+          "tags": {
+            "major_brand": "M4A ",
+            "minor_version": "512",
+            "compatible_brands": "M4A isomiso2",
+            "artist": "歌手一 / 歌手二",
+            "encoder": "Lavf62.3.100"
+          }
+        }
+      }
+    },
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "dhowden_error": "invalid encoding: expected at least 8 bytes, got 0",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ]
+        }
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "aac",
+            "codec_long_name": "AAC (Advanced Audio Coding)",
+            "profile": "LC",
+            "codec_type": "audio",
+            "codec_tag_string": "mp4a",
+            "codec_tag": "0x6134706d",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "id": "0x1",
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bit_rate": "72018",
+            "nb_frames": "20",
+            "extradata_size": 5,
+            "disposition": {
+              "default": 1,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "language": "und",
+              "handler_name": "SoundHandler",
+              "vendor_id": "[0][0][0][0]"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-aac-2.m4a",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "format_long_name": "QuickTime / MOV",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "5667",
+          "bit_rate": "113340",
+          "probe_score": 100,
+          "tags": {
+            "major_brand": "M4A ",
+            "minor_version": "512",
+            "compatible_brands": "M4A isomiso2",
+            "artist": "歌手一 / 歌手二",
+            "encoder": "Lavf62.3.100"
+          }
+        }
+      }
+    },
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "dhowden_error": "invalid encoding: expected at least 8 bytes, got 0",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ]
+        }
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "aac",
+            "codec_long_name": "AAC (Advanced Audio Coding)",
+            "profile": "LC",
+            "codec_type": "audio",
+            "codec_tag_string": "mp4a",
+            "codec_tag": "0x6134706d",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "id": "0x1",
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bit_rate": "72018",
+            "nb_frames": "20",
+            "extradata_size": 5,
+            "disposition": {
+              "default": 1,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "language": "und",
+              "handler_name": "SoundHandler",
+              "vendor_id": "[0][0][0][0]"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-aac-3.m4a",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "format_long_name": "QuickTime / MOV",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "5667",
+          "bit_rate": "113340",
+          "probe_score": 100,
+          "tags": {
+            "major_brand": "M4A ",
+            "minor_version": "512",
+            "compatible_brands": "M4A isomiso2",
+            "artist": "歌手一 / 歌手二",
+            "encoder": "Lavf62.3.100"
+          }
+        }
+      }
+    },
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "dhowden_error": "invalid encoding: expected at least 8 bytes, got 0",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ]
+        }
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "aac",
+            "codec_long_name": "AAC (Advanced Audio Coding)",
+            "profile": "LC",
+            "codec_type": "audio",
+            "codec_tag_string": "mp4a",
+            "codec_tag": "0x6134706d",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "id": "0x1",
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bit_rate": "72018",
+            "nb_frames": "20",
+            "extradata_size": 5,
+            "disposition": {
+              "default": 1,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "language": "und",
+              "handler_name": "SoundHandler",
+              "vendor_id": "[0][0][0][0]"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-aac-4.m4a",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "format_long_name": "QuickTime / MOV",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "5667",
+          "bit_rate": "113340",
+          "probe_score": 100,
+          "tags": {
+            "major_brand": "M4A ",
+            "minor_version": "512",
+            "compatible_brands": "M4A isomiso2",
+            "artist": "歌手一 / 歌手二",
+            "encoder": "Lavf62.3.100"
+          }
+        }
+      }
+    },
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "dhowden_error": "invalid encoding: expected at least 8 bytes, got 0",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ]
+        }
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "aac",
+            "codec_long_name": "AAC (Advanced Audio Coding)",
+            "profile": "LC",
+            "codec_type": "audio",
+            "codec_tag_string": "mp4a",
+            "codec_tag": "0x6134706d",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "id": "0x1",
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bit_rate": "72018",
+            "nb_frames": "20",
+            "extradata_size": 5,
+            "disposition": {
+              "default": 1,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "language": "und",
+              "handler_name": "SoundHandler",
+              "vendor_id": "[0][0][0][0]"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-aac-5.m4a",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "format_long_name": "QuickTime / MOV",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "5667",
+          "bit_rate": "113340",
+          "probe_score": 100,
+          "tags": {
+            "major_brand": "M4A ",
+            "minor_version": "512",
+            "compatible_brands": "M4A isomiso2",
+            "artist": "歌手一 / 歌手二",
+            "encoder": "Lavf62.3.100"
+          }
+        }
+      }
+    }
+  ],
+  "alac": [
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "dhowden_error": "invalid encoding: expected at least 8 bytes, got 0",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ]
+        }
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "alac",
+            "codec_long_name": "ALAC (Apple Lossless Audio Codec)",
+            "codec_type": "audio",
+            "codec_tag_string": "alac",
+            "codec_tag": "0x63616c61",
+            "sample_fmt": "s16p",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "id": "0x1",
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bit_rate": "152260",
+            "bits_per_raw_sample": "16",
+            "nb_frames": "5",
+            "extradata_size": 36,
+            "disposition": {
+              "default": 1,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "language": "und",
+              "handler_name": "SoundHandler",
+              "vendor_id": "[0][0][0][0]"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-alac-0.m4a",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "format_long_name": "QuickTime / MOV",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "9355",
+          "bit_rate": "187100",
+          "probe_score": 100,
+          "tags": {
+            "major_brand": "M4A ",
+            "minor_version": "512",
+            "compatible_brands": "M4A isomiso2",
+            "artist": "歌手一 / 歌手二",
+            "encoder": "Lavf62.3.100"
+          }
+        }
+      }
+    },
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "dhowden_error": "invalid encoding: expected at least 8 bytes, got 0",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ]
+        }
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "alac",
+            "codec_long_name": "ALAC (Apple Lossless Audio Codec)",
+            "codec_type": "audio",
+            "codec_tag_string": "alac",
+            "codec_tag": "0x63616c61",
+            "sample_fmt": "s16p",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "id": "0x1",
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bit_rate": "152260",
+            "bits_per_raw_sample": "16",
+            "nb_frames": "5",
+            "extradata_size": 36,
+            "disposition": {
+              "default": 1,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "language": "und",
+              "handler_name": "SoundHandler",
+              "vendor_id": "[0][0][0][0]"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-alac-1.m4a",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "format_long_name": "QuickTime / MOV",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "9355",
+          "bit_rate": "187100",
+          "probe_score": 100,
+          "tags": {
+            "major_brand": "M4A ",
+            "minor_version": "512",
+            "compatible_brands": "M4A isomiso2",
+            "artist": "歌手一 / 歌手二",
+            "encoder": "Lavf62.3.100"
+          }
+        }
+      }
+    },
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "dhowden_error": "invalid encoding: expected at least 8 bytes, got 0",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ]
+        }
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "alac",
+            "codec_long_name": "ALAC (Apple Lossless Audio Codec)",
+            "codec_type": "audio",
+            "codec_tag_string": "alac",
+            "codec_tag": "0x63616c61",
+            "sample_fmt": "s16p",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "id": "0x1",
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bit_rate": "152260",
+            "bits_per_raw_sample": "16",
+            "nb_frames": "5",
+            "extradata_size": 36,
+            "disposition": {
+              "default": 1,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "language": "und",
+              "handler_name": "SoundHandler",
+              "vendor_id": "[0][0][0][0]"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-alac-2.m4a",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "format_long_name": "QuickTime / MOV",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "9355",
+          "bit_rate": "187100",
+          "probe_score": 100,
+          "tags": {
+            "major_brand": "M4A ",
+            "minor_version": "512",
+            "compatible_brands": "M4A isomiso2",
+            "artist": "歌手一 / 歌手二",
+            "encoder": "Lavf62.3.100"
+          }
+        }
+      }
+    },
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "dhowden_error": "invalid encoding: expected at least 8 bytes, got 0",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ]
+        }
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "alac",
+            "codec_long_name": "ALAC (Apple Lossless Audio Codec)",
+            "codec_type": "audio",
+            "codec_tag_string": "alac",
+            "codec_tag": "0x63616c61",
+            "sample_fmt": "s16p",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "id": "0x1",
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bit_rate": "152260",
+            "bits_per_raw_sample": "16",
+            "nb_frames": "5",
+            "extradata_size": 36,
+            "disposition": {
+              "default": 1,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "language": "und",
+              "handler_name": "SoundHandler",
+              "vendor_id": "[0][0][0][0]"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-alac-3.m4a",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "format_long_name": "QuickTime / MOV",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "9355",
+          "bit_rate": "187100",
+          "probe_score": 100,
+          "tags": {
+            "major_brand": "M4A ",
+            "minor_version": "512",
+            "compatible_brands": "M4A isomiso2",
+            "artist": "歌手一 / 歌手二",
+            "encoder": "Lavf62.3.100"
+          }
+        }
+      }
+    },
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "dhowden_error": "invalid encoding: expected at least 8 bytes, got 0",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ]
+        }
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "alac",
+            "codec_long_name": "ALAC (Apple Lossless Audio Codec)",
+            "codec_type": "audio",
+            "codec_tag_string": "alac",
+            "codec_tag": "0x63616c61",
+            "sample_fmt": "s16p",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "id": "0x1",
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bit_rate": "152260",
+            "bits_per_raw_sample": "16",
+            "nb_frames": "5",
+            "extradata_size": 36,
+            "disposition": {
+              "default": 1,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "language": "und",
+              "handler_name": "SoundHandler",
+              "vendor_id": "[0][0][0][0]"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-alac-4.m4a",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "format_long_name": "QuickTime / MOV",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "9355",
+          "bit_rate": "187100",
+          "probe_score": 100,
+          "tags": {
+            "major_brand": "M4A ",
+            "minor_version": "512",
+            "compatible_brands": "M4A isomiso2",
+            "artist": "歌手一 / 歌手二",
+            "encoder": "Lavf62.3.100"
+          }
+        }
+      }
+    },
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "dhowden_error": "invalid encoding: expected at least 8 bytes, got 0",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ]
+        }
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "alac",
+            "codec_long_name": "ALAC (Apple Lossless Audio Codec)",
+            "codec_type": "audio",
+            "codec_tag_string": "alac",
+            "codec_tag": "0x63616c61",
+            "sample_fmt": "s16p",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "id": "0x1",
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bit_rate": "152260",
+            "bits_per_raw_sample": "16",
+            "nb_frames": "5",
+            "extradata_size": 36,
+            "disposition": {
+              "default": 1,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "language": "und",
+              "handler_name": "SoundHandler",
+              "vendor_id": "[0][0][0][0]"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-alac-5.m4a",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "format_long_name": "QuickTime / MOV",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "9355",
+          "bit_rate": "187100",
+          "probe_score": 100,
+          "tags": {
+            "major_brand": "M4A ",
+            "minor_version": "512",
+            "compatible_brands": "M4A isomiso2",
+            "artist": "歌手一 / 歌手二",
+            "encoder": "Lavf62.3.100"
+          }
+        }
+      }
+    }
+  ],
+  "vorbis": [
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODER": [
+            "Lavc62.11.100 libvorbis"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "歌手一 / 歌手二",
+        "dhowden_error": "<nil>",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODER": [
+            "Lavc62.11.100 libvorbis"
+          ]
+        },
+        "title": ""
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "vorbis",
+            "codec_long_name": "Vorbis",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bit_rate": "80000",
+            "extradata_size": 3250,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "ARTIST": "歌手一 / 歌手二",
+              "ENCODER": "Lavc62.11.100 libvorbis"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-vorbis-0.ogg",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "ogg",
+          "format_long_name": "Ogg",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "4462",
+          "bit_rate": "89240",
+          "probe_score": 100
+        }
+      }
+    },
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODER": [
+            "Lavc62.11.100 libvorbis"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "歌手一 / 歌手二",
+        "dhowden_error": "<nil>",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODER": [
+            "Lavc62.11.100 libvorbis"
+          ]
+        },
+        "title": ""
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "vorbis",
+            "codec_long_name": "Vorbis",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bit_rate": "80000",
+            "extradata_size": 3250,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "ARTIST": "歌手一 / 歌手二",
+              "ENCODER": "Lavc62.11.100 libvorbis"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-vorbis-1.ogg",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "ogg",
+          "format_long_name": "Ogg",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "4462",
+          "bit_rate": "89240",
+          "probe_score": 100
+        }
+      }
+    },
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODER": [
+            "Lavc62.11.100 libvorbis"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "歌手一 / 歌手二",
+        "dhowden_error": "<nil>",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODER": [
+            "Lavc62.11.100 libvorbis"
+          ]
+        },
+        "title": ""
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "vorbis",
+            "codec_long_name": "Vorbis",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bit_rate": "80000",
+            "extradata_size": 3250,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "ARTIST": "歌手一 / 歌手二",
+              "ENCODER": "Lavc62.11.100 libvorbis"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-vorbis-2.ogg",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "ogg",
+          "format_long_name": "Ogg",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "4462",
+          "bit_rate": "89240",
+          "probe_score": 100
+        }
+      }
+    },
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODER": [
+            "Lavc62.11.100 libvorbis"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "歌手一 / 歌手二",
+        "dhowden_error": "<nil>",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODER": [
+            "Lavc62.11.100 libvorbis"
+          ]
+        },
+        "title": ""
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "vorbis",
+            "codec_long_name": "Vorbis",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bit_rate": "80000",
+            "extradata_size": 3250,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "ARTIST": "歌手一 / 歌手二",
+              "ENCODER": "Lavc62.11.100 libvorbis"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-vorbis-3.ogg",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "ogg",
+          "format_long_name": "Ogg",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "4462",
+          "bit_rate": "89240",
+          "probe_score": 100
+        }
+      }
+    },
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODER": [
+            "Lavc62.11.100 libvorbis"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "歌手一 / 歌手二",
+        "dhowden_error": "<nil>",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODER": [
+            "Lavc62.11.100 libvorbis"
+          ]
+        },
+        "title": ""
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "vorbis",
+            "codec_long_name": "Vorbis",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bit_rate": "80000",
+            "extradata_size": 3250,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "ARTIST": "歌手一 / 歌手二",
+              "ENCODER": "Lavc62.11.100 libvorbis"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-vorbis-4.ogg",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "ogg",
+          "format_long_name": "Ogg",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "4462",
+          "bit_rate": "89240",
+          "probe_score": 100
+        }
+      }
+    },
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODER": [
+            "Lavc62.11.100 libvorbis"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "歌手一 / 歌手二",
+        "dhowden_error": "<nil>",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODER": [
+            "Lavc62.11.100 libvorbis"
+          ]
+        },
+        "title": ""
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "vorbis",
+            "codec_long_name": "Vorbis",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bit_rate": "80000",
+            "extradata_size": 3250,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "ARTIST": "歌手一 / 歌手二",
+              "ENCODER": "Lavc62.11.100 libvorbis"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-vorbis-5.ogg",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "ogg",
+          "format_long_name": "Ogg",
+          "start_time": "0.000000",
+          "duration": "0.400000",
+          "size": "4462",
+          "bit_rate": "89240",
+          "probe_score": 100
+        }
+      }
+    }
+  ],
+  "opus": [
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODER": [
+            "Lavc62.11.100 libopus"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "歌手一 / 歌手二",
+        "dhowden_error": "<nil>",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODER": [
+            "Lavc62.11.100 libopus"
+          ]
+        },
+        "title": ""
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "opus",
+            "codec_long_name": "Opus (Opus Interactive Audio Codec)",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 312,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19512,
+            "duration": "0.406500",
+            "extradata_size": 19,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "ARTIST": "歌手一 / 歌手二",
+              "ENCODER": "Lavc62.11.100 libopus"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-opus-0.opus",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "ogg",
+          "format_long_name": "Ogg",
+          "start_time": "0.000000",
+          "duration": "0.406500",
+          "size": "4378",
+          "bit_rate": "86159",
+          "probe_score": 100
+        }
+      }
+    },
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODER": [
+            "Lavc62.11.100 libopus"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "歌手一 / 歌手二",
+        "dhowden_error": "<nil>",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODER": [
+            "Lavc62.11.100 libopus"
+          ]
+        },
+        "title": ""
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "opus",
+            "codec_long_name": "Opus (Opus Interactive Audio Codec)",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 312,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19512,
+            "duration": "0.406500",
+            "extradata_size": 19,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "ARTIST": "歌手一 / 歌手二",
+              "ENCODER": "Lavc62.11.100 libopus"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-opus-1.opus",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "ogg",
+          "format_long_name": "Ogg",
+          "start_time": "0.000000",
+          "duration": "0.406500",
+          "size": "4378",
+          "bit_rate": "86159",
+          "probe_score": 100
+        }
+      }
+    },
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODER": [
+            "Lavc62.11.100 libopus"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "歌手一 / 歌手二",
+        "dhowden_error": "<nil>",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODER": [
+            "Lavc62.11.100 libopus"
+          ]
+        },
+        "title": ""
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "opus",
+            "codec_long_name": "Opus (Opus Interactive Audio Codec)",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 312,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19512,
+            "duration": "0.406500",
+            "extradata_size": 19,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "ARTIST": "歌手一 / 歌手二",
+              "ENCODER": "Lavc62.11.100 libopus"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-opus-2.opus",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "ogg",
+          "format_long_name": "Ogg",
+          "start_time": "0.000000",
+          "duration": "0.406500",
+          "size": "4378",
+          "bit_rate": "86159",
+          "probe_score": 100
+        }
+      }
+    },
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODER": [
+            "Lavc62.11.100 libopus"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "歌手一 / 歌手二",
+        "dhowden_error": "<nil>",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODER": [
+            "Lavc62.11.100 libopus"
+          ]
+        },
+        "title": ""
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "opus",
+            "codec_long_name": "Opus (Opus Interactive Audio Codec)",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 312,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19512,
+            "duration": "0.406500",
+            "extradata_size": 19,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "ARTIST": "歌手一 / 歌手二",
+              "ENCODER": "Lavc62.11.100 libopus"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-opus-3.opus",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "ogg",
+          "format_long_name": "Ogg",
+          "start_time": "0.000000",
+          "duration": "0.406500",
+          "size": "4378",
+          "bit_rate": "86159",
+          "probe_score": 100
+        }
+      }
+    },
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODER": [
+            "Lavc62.11.100 libopus"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "歌手一 / 歌手二",
+        "dhowden_error": "<nil>",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODER": [
+            "Lavc62.11.100 libopus"
+          ]
+        },
+        "title": ""
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "opus",
+            "codec_long_name": "Opus (Opus Interactive Audio Codec)",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 312,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19512,
+            "duration": "0.406500",
+            "extradata_size": 19,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "ARTIST": "歌手一 / 歌手二",
+              "ENCODER": "Lavc62.11.100 libopus"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-opus-4.opus",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "ogg",
+          "format_long_name": "Ogg",
+          "start_time": "0.000000",
+          "duration": "0.406500",
+          "size": "4378",
+          "bit_rate": "86159",
+          "probe_score": 100
+        }
+      }
+    },
+    {
+      "before": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "日本語作曲者",
+        "dhowden_error": "<nil>",
+        "dhowden_image_bytes": 121,
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODER": [
+            "Lavc62.11.100 libopus"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        },
+        "title": "日本語の曲"
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "artist": "歌手一 / 歌手二",
+        "composer": "歌手一 / 歌手二",
+        "dhowden_error": "<nil>",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODER": [
+            "Lavc62.11.100 libopus"
+          ]
+        },
+        "title": ""
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "opus",
+            "codec_long_name": "Opus (Opus Interactive Audio Codec)",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "fltp",
+            "sample_rate": "48000",
+            "channels": 1,
+            "channel_layout": "mono",
+            "bits_per_sample": 0,
+            "initial_padding": 312,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 19512,
+            "duration": "0.406500",
+            "extradata_size": 19,
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            },
+            "tags": {
+              "ARTIST": "歌手一 / 歌手二",
+              "ENCODER": "Lavc62.11.100 libopus"
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-opus-5.opus",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "ogg",
+          "format_long_name": "Ogg",
+          "start_time": "0.000000",
+          "duration": "0.406500",
+          "size": "4378",
+          "bit_rate": "86159",
+          "probe_score": 100
+        }
+      }
+    }
+  ],
+  "wav": [
+    {
+      "before": {
+        "dhowden_error": "no tags found",
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        }
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "dhowden_error": "no tags found",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ]
+        }
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "pcm_s16le",
+            "codec_long_name": "PCM signed 16-bit little-endian",
+            "codec_type": "audio",
+            "codec_tag_string": "[1][0][0][0]",
+            "codec_tag": "0x0001",
+            "sample_fmt": "s16",
+            "sample_rate": "48000",
+            "channels": 1,
+            "bits_per_sample": 16,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bit_rate": "768000",
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-wav-0.wav",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "wav",
+          "format_long_name": "WAV / WAVE (Waveform Audio)",
+          "duration": "0.400000",
+          "size": "39606",
+          "bit_rate": "792120",
+          "probe_score": 99,
+          "tags": {
+            "artist": "歌手一 / 歌手二",
+            "encoder": "Lavf62.3.100"
+          }
+        }
+      }
+    },
+    {
+      "before": {
+        "dhowden_error": "no tags found",
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        }
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "dhowden_error": "no tags found",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ]
+        }
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "pcm_s16le",
+            "codec_long_name": "PCM signed 16-bit little-endian",
+            "codec_type": "audio",
+            "codec_tag_string": "[1][0][0][0]",
+            "codec_tag": "0x0001",
+            "sample_fmt": "s16",
+            "sample_rate": "48000",
+            "channels": 1,
+            "bits_per_sample": 16,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bit_rate": "768000",
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-wav-1.wav",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "wav",
+          "format_long_name": "WAV / WAVE (Waveform Audio)",
+          "duration": "0.400000",
+          "size": "39606",
+          "bit_rate": "792120",
+          "probe_score": 99,
+          "tags": {
+            "artist": "歌手一 / 歌手二",
+            "encoder": "Lavf62.3.100"
+          }
+        }
+      }
+    },
+    {
+      "before": {
+        "dhowden_error": "no tags found",
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        }
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "dhowden_error": "no tags found",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ]
+        }
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "pcm_s16le",
+            "codec_long_name": "PCM signed 16-bit little-endian",
+            "codec_type": "audio",
+            "codec_tag_string": "[1][0][0][0]",
+            "codec_tag": "0x0001",
+            "sample_fmt": "s16",
+            "sample_rate": "48000",
+            "channels": 1,
+            "bits_per_sample": 16,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bit_rate": "768000",
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-wav-2.wav",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "wav",
+          "format_long_name": "WAV / WAVE (Waveform Audio)",
+          "duration": "0.400000",
+          "size": "39606",
+          "bit_rate": "792120",
+          "probe_score": 99,
+          "tags": {
+            "artist": "歌手一 / 歌手二",
+            "encoder": "Lavf62.3.100"
+          }
+        }
+      }
+    },
+    {
+      "before": {
+        "dhowden_error": "no tags found",
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        }
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "dhowden_error": "no tags found",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ]
+        }
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "pcm_s16le",
+            "codec_long_name": "PCM signed 16-bit little-endian",
+            "codec_type": "audio",
+            "codec_tag_string": "[1][0][0][0]",
+            "codec_tag": "0x0001",
+            "sample_fmt": "s16",
+            "sample_rate": "48000",
+            "channels": 1,
+            "bits_per_sample": 16,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bit_rate": "768000",
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-wav-3.wav",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "wav",
+          "format_long_name": "WAV / WAVE (Waveform Audio)",
+          "duration": "0.400000",
+          "size": "39606",
+          "bit_rate": "792120",
+          "probe_score": 99,
+          "tags": {
+            "artist": "歌手一 / 歌手二",
+            "encoder": "Lavf62.3.100"
+          }
+        }
+      }
+    },
+    {
+      "before": {
+        "dhowden_error": "no tags found",
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        }
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "dhowden_error": "no tags found",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ]
+        }
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "pcm_s16le",
+            "codec_long_name": "PCM signed 16-bit little-endian",
+            "codec_type": "audio",
+            "codec_tag_string": "[1][0][0][0]",
+            "codec_tag": "0x0001",
+            "sample_fmt": "s16",
+            "sample_rate": "48000",
+            "channels": 1,
+            "bits_per_sample": 16,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bit_rate": "768000",
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-wav-4.wav",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "wav",
+          "format_long_name": "WAV / WAVE (Waveform Audio)",
+          "duration": "0.400000",
+          "size": "39606",
+          "bit_rate": "792120",
+          "probe_score": 99,
+          "tags": {
+            "artist": "歌手一 / 歌手二",
+            "encoder": "Lavf62.3.100"
+          }
+        }
+      }
+    },
+    {
+      "before": {
+        "dhowden_error": "no tags found",
+        "error": "<nil>",
+        "image_bytes": 121,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "COMPOSER": [
+            "日本語作曲者"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ],
+          "TITLE": [
+            "日本語の曲"
+          ]
+        }
+      },
+      "cover_sha256": "50948f1ba106614bfdbbed4195dacf51da5797c2e3adab1e6df09842f2bc7082",
+      "delete_image_error": "<nil>",
+      "deleted": {
+        "dhowden_error": "no tags found",
+        "error": "<nil>",
+        "image_bytes": 0,
+        "image_error": "<nil>",
+        "tags": {
+          "ARTIST": [
+            "歌手一 / 歌手二"
+          ],
+          "ENCODING": [
+            "Lavf62.3.100"
+          ]
+        }
+      },
+      "ffprobe_deleted": {
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "pcm_s16le",
+            "codec_long_name": "PCM signed 16-bit little-endian",
+            "codec_type": "audio",
+            "codec_tag_string": "[1][0][0][0]",
+            "codec_tag": "0x0001",
+            "sample_fmt": "s16",
+            "sample_rate": "48000",
+            "channels": 1,
+            "bits_per_sample": 16,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/48000",
+            "duration_ts": 19200,
+            "duration": "0.400000",
+            "bit_rate": "768000",
+            "disposition": {
+              "default": 0,
+              "dub": 0,
+              "original": 0,
+              "comment": 0,
+              "lyrics": 0,
+              "karaoke": 0,
+              "forced": 0,
+              "hearing_impaired": 0,
+              "visual_impaired": 0,
+              "clean_effects": 0,
+              "attached_pic": 0,
+              "timed_thumbnails": 0,
+              "non_diegetic": 0,
+              "captions": 0,
+              "descriptions": 0,
+              "metadata": 0,
+              "dependent": 0,
+              "still_image": 0,
+              "multilayer": 0
+            }
+          }
+        ],
+        "format": {
+          "filename": "/Users/yuki/GitHub/UX-Music-native-bridge/metadata_research/generated/display-wav-5.wav",
+          "nb_streams": 1,
+          "nb_programs": 0,
+          "nb_stream_groups": 0,
+          "format_name": "wav",
+          "format_long_name": "WAV / WAVE (Waveform Audio)",
+          "duration": "0.400000",
+          "size": "39606",
+          "bit_rate": "792120",
+          "probe_score": 99,
+          "tags": {
+            "artist": "歌手一 / 歌手二",
+            "encoder": "Lavf62.3.100"
+          }
+        }
+      }
+    }
+  ]
+}

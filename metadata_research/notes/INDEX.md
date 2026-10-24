@@ -1,0 +1,9 @@
+- [go-taglib-verdict.md](go-taglib-verdict.md) — 総合判定は制約付き採用、Phase 1 の必須条件と実機メモリ測定手順。
+- [reimport-duplication.md](reimport-duplication.md) — library 再スキャンでの重複を関数抽出実験と行番号で実証。
+- [concurrency-corruption.md](concurrency-corruption.md) — 別ファイル並列呼出しと破損入力のエラー・成功扱い・timeout 検証。
+- [c-archive.md](c-archive.md) — darwin arm64 archive を現行 frameworks と C main でリンク・実行。
+- [safe-replace.md](safe-replace.md) — 一時コピー・日本語／相対 path・rename 後の旧 FD を検証。
+- [cost.md](cost.md) — 非 import 対照、cold／warm 初回費用、100 回後の RSS／heap とサイズ差。
+- [roundtrip.md](roundtrip.md) — 7 形式のタグ・画像・既存タグ・音声 MD5、連名・番号・削除の制限。
+- [supplement-protocol.md](supplement-protocol.md) — 連名・番号・単独削除の補足仮説と反証条件を実験前に記録。
+- [protocol.md](protocol.md) — 基礎実験前に固定した仮説・反証条件・測定方法。
