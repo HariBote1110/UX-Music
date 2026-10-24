@@ -9,7 +9,28 @@ import (
 )
 
 func (a *App) GetLibrarySongs() ([]map[string]interface{}, error) {
-	return remoteLibrarySongs()
+	songs, err := remoteLibrarySongs()
+	if err != nil {
+		return nil, err
+	}
+	library, err := store.Instance.LoadSlice("library")
+	if err != nil {
+		return nil, err
+	}
+	localMatchKeys := syncSongMatchKeys(library)
+	for _, song := range songs {
+		song["syncAvailability"] = "local"
+	}
+	for _, raw := range syncRemoteLibrarySongs(localMatchKeys, true) {
+		song := raw.(map[string]interface{})
+		if syncTrackString(song, "id") == "" {
+			song["id"] = "sync:" + syncTrackString(song, "syncSourceDeviceId") + ":" + syncTrackString(song, "syncSourceTrackId")
+		}
+		song["hasLocalAudio"] = false
+		song["artworkId"] = ""
+		songs = append(songs, song)
+	}
+	return songs, nil
 }
 
 func (a *App) GetPlaylistSummaries() ([]map[string]interface{}, error) {
@@ -68,13 +89,24 @@ func (a *App) QueuePlaySongIDs(songIDs []string, startIndex int, kind string, ke
 		return err
 	}
 	byID := make(map[string]map[string]interface{}, len(library))
-	for _, value := range library {
-		song, ok := value.(map[string]interface{})
+	for _, raw := range library {
+		song, ok := raw.(map[string]interface{})
 		if !ok {
 			continue
 		}
 		id, ok := song["id"].(string)
 		if ok {
+			byID[id] = song
+		}
+	}
+	// Preserve ID lookup for local entries hidden by the display-only deduplication.
+	songs, err := a.GetLibrarySongs()
+	if err != nil {
+		return err
+	}
+	for _, song := range songs {
+		id, _ := song["id"].(string)
+		if _, exists := byID[id]; !exists {
 			byID[id] = song
 		}
 	}

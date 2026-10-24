@@ -34,7 +34,9 @@ type SyncAutoResult struct {
 	Errors            []string `json:"errors,omitempty"`
 }
 
-func (a *App) AutoSyncPairedDevices() (SyncAutoResult, error) {
+func (a *App) AutoSyncPairedDevices() (result SyncAutoResult, err error) {
+	before := syncRemoteLibraryFingerprint()
+	defer func() { a.refreshLibraryAfterSync(before, result) }()
 	ctx := context.Background()
 	if a != nil && a.ctx != nil {
 		ctx = a.ctx
@@ -59,7 +61,7 @@ func (a *App) AutoSyncPairedDevices() (SyncAutoResult, error) {
 		return SyncAutoResult{}, err
 	}
 	localEvents := filterSyncPlayEventsByDevice(events, localDeviceID)
-	result := SyncAutoResult{}
+	result = SyncAutoResult{}
 	for _, device := range devices {
 		if !device.Paired || strings.TrimSpace(device.BaseURL) == "" {
 			continue
@@ -707,4 +709,24 @@ func sanitiseSyncEventIDPart(value string) string {
 		return "device"
 	}
 	return b.String()
+}
+
+// Ignore refresh timestamps and connection details: only visible catalogue data
+// should refresh the library on an otherwise idle automatic sync cycle.
+func syncRemoteLibraryFingerprint() [sha1.Size]byte {
+	catalog, _ := store.Instance.LoadMap(syncRemoteCatalogStoreName)
+	content := make(map[string]interface{}, len(catalog))
+	for peerID, raw := range catalog {
+		if entry, ok := raw.(map[string]interface{}); ok {
+			content[peerID] = map[string]interface{}{"displayName": entry["displayName"], "tracks": entry["tracks"]}
+		}
+	}
+	encoded, _ := json.Marshal(content)
+	return sha1.Sum(encoded)
+}
+
+func (a *App) refreshLibraryAfterSync(before [sha1.Size]byte, result SyncAutoResult) {
+	if a != nil && (result.PulledTracks > 0 || before != syncRemoteLibraryFingerprint()) {
+		a.LoadLibrary()
+	}
 }

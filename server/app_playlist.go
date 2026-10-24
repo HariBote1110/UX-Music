@@ -37,7 +37,7 @@ func (a *App) GetUnifiedLibrary() (map[string]interface{}, error) {
 	}
 
 	migrated := false
-	localMatchKeys := map[string]bool{}
+	localMatchKeys := syncSongMatchKeys(songs)
 	unified := make([]interface{}, 0, len(songs))
 	for _, item := range songs {
 		songMap, ok := item.(map[string]interface{})
@@ -52,9 +52,6 @@ func (a *App) GetUnifiedLibrary() (map[string]interface{}, error) {
 		}
 		localSong := cloneSyncMap(songMap)
 		localSong["syncAvailability"] = "local"
-		if key := syncSongMatchKey(localSong); key != "" {
-			localMatchKeys[key] = true
-		}
 		unified = append(unified, localSong)
 	}
 	if migrated {

@@ -38,13 +38,15 @@ const (
 // for ItemTypeLocal, or the original source URL for ItemTypeYouTube (from
 // which a stream URL is resolved on demand — see server/app_queue.go).
 type Item struct {
-	ID        string   `json:"id"`
-	Type      ItemType `json:"type"`
-	Path      string   `json:"path"`
-	Title     string   `json:"title"`
-	Artist    string   `json:"artist"`
-	Album     string   `json:"album"`
-	ArtworkID string   `json:"artworkId"`
+	ID                 string   `json:"id"`
+	Type               ItemType `json:"type"`
+	Path               string   `json:"path"`
+	Title              string   `json:"title"`
+	Artist             string   `json:"artist"`
+	Album              string   `json:"album"`
+	ArtworkID          string   `json:"artworkId"`
+	SyncSourceDeviceID string   `json:"syncSourceDeviceId,omitempty"`
+	SyncSourceTrackID  string   `json:"syncSourceTrackId,omitempty"`
 }
 
 // State is a read-only snapshot of the queue, suitable for the
@@ -256,12 +258,22 @@ func (q *Queue) CurrentItem() (Item, bool) {
 func (q *Queue) Advance() (Item, bool) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
+	return q.advanceLocked(false)
+}
 
+// AdvanceAfterFailure skips an unplayable item even in repeat-one mode.
+func (q *Queue) AdvanceAfterFailure() (Item, bool) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	return q.advanceLocked(true)
+}
+
+func (q *Queue) advanceLocked(failed bool) (Item, bool) {
 	if len(q.items) == 0 {
 		return Item{}, false
 	}
 
-	if q.loopMode == LoopOne {
+	if q.loopMode == LoopOne && !failed {
 		return q.currentItemLocked()
 	}
 
@@ -375,4 +387,30 @@ func (q *Queue) Snapshot() State {
 		LoopMode: q.loopMode,
 		Active:   q.active,
 	}
+}
+
+// ReplaceCurrentItem installs a downloaded song only if it is still current.
+// The original order is updated too, so toggling shuffle retains the local song.
+func (q *Queue) ReplaceCurrentItem(expected, replacement Item) bool {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	current, ok := q.currentItemLocked()
+	if !ok || current != expected {
+		return false
+	}
+	q.items[q.index] = replacement
+	for i, item := range q.original {
+		if item == expected {
+			q.original[i] = replacement
+			break
+		}
+	}
+	return true
+}
+
+// ClearCurrent stops the queue without discarding its items or loop settings.
+func (q *Queue) ClearCurrent() {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	q.index = -1
 }

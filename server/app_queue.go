@@ -93,6 +93,10 @@ func resolveEffectiveShuffle(baseline bool, preference string, isNewQueue bool) 
 // explicit "type" but a "path" is treated as a local track.
 func songMapToQueueItem(song map[string]interface{}) playqueue.Item {
 	item := playqueue.Item{}
+	if song["syncAvailability"] == "remote" {
+		item.SyncSourceDeviceID = syncTrackString(song, "syncSourceDeviceId")
+		item.SyncSourceTrackID = syncTrackString(song, "syncSourceTrackId")
+	}
 	if v, ok := song["id"].(string); ok {
 		item.ID = v
 	}
@@ -135,7 +139,7 @@ func songMapsToQueueItems(songs []map[string]interface{}) []playqueue.Item {
 }
 
 func queueItemPayload(item playqueue.Item) map[string]interface{} {
-	return map[string]interface{}{
+	payload := map[string]interface{}{
 		"id":        item.ID,
 		"type":      string(item.Type),
 		"path":      item.Path,
@@ -144,6 +148,13 @@ func queueItemPayload(item playqueue.Item) map[string]interface{} {
 		"album":     item.Album,
 		"artworkId": item.ArtworkID,
 	}
+	if item.SyncSourceDeviceID != "" {
+		payload["syncSourceDeviceId"] = item.SyncSourceDeviceID
+	}
+	if item.SyncSourceTrackID != "" {
+		payload["syncSourceTrackId"] = item.SyncSourceTrackID
+	}
+	return payload
 }
 
 func queueStatePayload(state playqueue.State) map[string]interface{} {
@@ -270,7 +281,7 @@ func (a *App) incrementPlayCountForQueueItem(item playqueue.Item) {
 	a.IncrementPlayCount(song)
 }
 
-// startQueueItem starts native playback of item per its resolved route:
+// startResolvedQueueItem starts native playback after any sync download:
 //   - embed: Go cannot play an official YouTube embed itself (Core Audio
 //     process-tap territory, explicitly out of scope for this task) — it
 //     emits "queue-play-embed" for the renderer to pick up and returns,
@@ -281,7 +292,10 @@ func (a *App) incrementPlayCountForQueueItem(item playqueue.Item) {
 //
 // For stream/local, Now Playing metadata is updated and the play is counted
 // after a successful start.
-func (a *App) startQueueItem(item playqueue.Item) error {
+func (a *App) startResolvedQueueItem(item playqueue.Item) error {
+	if a.queueItemStarter != nil {
+		return a.queueItemStarter(item)
+	}
 	settings, _ := store.Instance.LoadMap("settings")
 
 	route := resolveQueueItemRoute(item, settings)
@@ -321,14 +335,9 @@ func (a *App) startQueueItem(item playqueue.Item) error {
 	return nil
 }
 
-// playQueueItem starts item via queueItemStarter if a test has injected one,
-// otherwise via the real startQueueItem. Every call site that starts a
-// specific queue item goes through this indirection so tests can observe
-// and fail individual starts deterministically.
+// playQueueItem starts an item, resolving sync audio before the optional
+// queueItemStarter seam observes or fails the resolved playback attempt.
 func (a *App) playQueueItem(item playqueue.Item) error {
-	if a.queueItemStarter != nil {
-		return a.queueItemStarter(item)
-	}
 	return a.startQueueItem(item)
 }
 

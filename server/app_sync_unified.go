@@ -81,6 +81,10 @@ type SyncTrackRef struct {
 }
 
 func (a *App) PrefetchSyncTracks(refs []SyncTrackRef) (SyncPullResult, error) {
+	return a.prefetchSyncTracks(refs, nil)
+}
+
+func (a *App) prefetchSyncTracks(refs []SyncTrackRef, completed func(SyncTrackRef)) (SyncPullResult, error) {
 	result := SyncPullResult{}
 	seen := map[string]bool{}
 	for _, ref := range refs {
@@ -95,6 +99,9 @@ func (a *App) PrefetchSyncTracks(refs []SyncTrackRef) (SyncPullResult, error) {
 		}
 		seen[key] = true
 		pulled, err := a.DownloadSyncTrack(deviceID, trackID)
+		if completed != nil {
+			completed(SyncTrackRef{SourceDeviceID: deviceID, SourceTrackID: trackID})
+		}
 		if result.RemoteDeviceID == "" {
 			result.RemoteDeviceID = pulled.RemoteDeviceID
 			result.RemoteDisplayName = pulled.RemoteDisplayName
@@ -388,15 +395,36 @@ func syncDeviceRecordSupportsLibraryHost(device SyncDeviceRecord) bool {
 	return false
 }
 
+func syncSongMatchKeys(songs []interface{}) map[string]bool {
+	keys := make(map[string]bool, len(songs))
+	for _, raw := range songs {
+		if song, ok := raw.(map[string]interface{}); ok {
+			keys[syncSongMatchKey(song)] = true
+		}
+	}
+	return keys
+}
+
 func syncUnifiedRemoteSongs(localMatchKeys map[string]bool) []interface{} {
+	return syncRemoteLibrarySongs(localMatchKeys, false)
+}
+
+func syncRemoteLibrarySongs(localMatchKeys map[string]bool, stablePeerOrder bool) []interface{} {
 	catalog, err := store.Instance.LoadMap(syncRemoteCatalogStoreName)
 	if err != nil {
 		return []interface{}{}
 	}
 	seenRemoteMatchKeys := map[string]bool{}
 	var songs []interface{}
-	for peerID, raw := range catalog {
-		entry, ok := raw.(map[string]interface{})
+	peerIDs := make([]string, 0, len(catalog))
+	for peerID := range catalog {
+		peerIDs = append(peerIDs, peerID)
+	}
+	if stablePeerOrder {
+		sort.Strings(peerIDs)
+	}
+	for _, peerID := range peerIDs {
+		entry, ok := catalog[peerID].(map[string]interface{})
 		if !ok {
 			continue
 		}
