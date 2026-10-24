@@ -33,6 +33,14 @@ struct CDTrackTests {
         #expect((try JSONSerialization.jsonObject(with: withYear) as? [String: Any])?["year"] as? Int == 1999)
     }
 
+    @Test func theAlbumArtistRoundTripsWhenGoSendsIt() throws {
+        let track = try decode(CDTrack.self, #"{"number":1,"artist":"Feat. X","albumArtist":"Band"}"#)
+        #expect(track.albumArtist == "Band")
+        let object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(track)) as? [String: Any])
+        #expect(object["albumArtist"] as? String == "Band")
+        #expect(try decode(CDTrack.self, #"{"number":1}"#).albumArtist == nil)
+    }
+
     @Test func durationComesFromLengthThenSectors() {
         #expect(CDTrack(number: 1, sectors: 75 * 125, length: "2:05").durationText == "2:05")
         #expect(CDTrack(number: 1, sectors: 75 * 125).durationText == "2:05")

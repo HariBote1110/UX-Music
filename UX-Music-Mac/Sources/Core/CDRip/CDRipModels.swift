@@ -33,8 +33,11 @@ struct CDTrack: Codable, Equatable, Sendable {
     var sectors: Int
     var length: String?
     var year: Int?
+    /// The album's artist when it differs from the track's; Go falls back to `artist` when absent.
+    var albumArtist: String?
 
-    init(number: Int, title: String = "", artist: String = "", album: String = "", sectors: Int = 0, length: String? = nil, year: Int? = nil) {
+    init(number: Int, title: String = "", artist: String = "", album: String = "", sectors: Int = 0, length: String? = nil, year: Int? = nil, albumArtist: String? = nil) {
+        self.albumArtist = albumArtist
         self.number = number
         self.title = title
         self.artist = artist
@@ -44,10 +47,12 @@ struct CDTrack: Codable, Equatable, Sendable {
         self.year = year
     }
 
-    private enum CodingKeys: String, CodingKey { case number, title, artist, album, sectors, length, year }
+    private enum CodingKeys: String, CodingKey { case number, title, artist, album, sectors, length, year, albumArtist }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        let group = (try? container.decodeIfPresent(String.self, forKey: .albumArtist)) ?? nil
+        albumArtist = group.flatMap { $0.isEmpty ? nil : $0 }
         number = (try? container.decode(Int.self, forKey: .number)) ?? 0
         title = (try? container.decodeIfPresent(String.self, forKey: .title)) ?? ""
         artist = (try? container.decodeIfPresent(String.self, forKey: .artist)) ?? ""
@@ -67,6 +72,7 @@ struct CDTrack: Codable, Equatable, Sendable {
         try container.encode(sectors, forKey: .sectors)
         try container.encodeIfPresent(length, forKey: .length)
         try container.encodeIfPresent(year, forKey: .year)
+        try container.encodeIfPresent(albumArtist, forKey: .albumArtist)
     }
 
     /// The page's `track.duration || getDurationStr(track.sectors)`: 75 sectors are one second.

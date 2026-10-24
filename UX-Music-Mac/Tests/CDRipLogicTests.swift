@@ -146,6 +146,11 @@ struct CDManualMetadataTests {
         #expect(result.album == CDAlbumInfo(title: "新譜", artist: "歌手", year: 2024))
     }
 
+    @Test func theTypedArtistBecomesTheAlbumArtistToo() throws {
+        let result = try CDManualMetadata.apply(album: "", artist: "歌手", yearText: "", to: tracks(2)).get()
+        #expect(result.tracks.allSatisfy { $0.albumArtist == "歌手" })
+    }
+
     @Test func emptyFieldsKeepWhatIsThere() throws {
         let result = try CDManualMetadata.apply(album: "", artist: "歌手", yearText: "", to: tracks(2)).get()
         #expect(result.tracks.allSatisfy { $0.album == "Old Album" && $0.artist == "歌手" && $0.year == nil })

@@ -11,9 +11,9 @@ final class ToastCentre {
     var current: ToastState.Toast? { state.current }
 
     /// `duration` is in seconds; `nil` keeps the toast until another one replaces it.
-    func show(_ message: String, duration: TimeInterval? = ToastState.defaultDuration) {
+    func show(_ message: String, duration: TimeInterval? = ToastState.defaultDuration, action: ToastAction? = nil) {
         timer?.cancel()
-        let id = state.show(message, duration: duration)
+        let id = state.show(message, duration: duration, action: action)
         guard let duration else { return }
         timer = Task { [weak self] in
             try? await Task.sleep(for: .seconds(duration))

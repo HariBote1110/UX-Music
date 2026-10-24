@@ -215,7 +215,7 @@ enum CDManualMetadata {
         let updated = tracks.map { track -> CDTrack in
             var track = track
             if !album.isEmpty { track.album = album }
-            if !artist.isEmpty { track.artist = artist }
+            if !artist.isEmpty { track.artist = artist; track.albumArtist = artist }
             if let year { track.year = year }
             return track
         }
@@ -318,7 +318,7 @@ struct CDAiMetadata: Equatable, Sendable {
                 if !reply.title.isEmpty { track.title = reply.title }
                 if !reply.artist.isEmpty { track.artist = reply.artist }
             }
-            if !artistOverride.isEmpty { track.artist = artistOverride }
+            if !artistOverride.isEmpty { track.artist = artistOverride; track.albumArtist = artistOverride }
             if !finalAlbum.isEmpty { track.album = finalAlbum }
             if let year { track.year = year }
             return track

@@ -341,6 +341,7 @@ final class CDRipStore {
             if track.sectors == 0 { track.sectors = old.sectors }
             if track.length == nil { track.length = old.length }
             track.year = incoming.year ?? result.year ?? old.year
+            track.albumArtist = incoming.albumArtist ?? old.albumArtist
             rows[index].track = track
         }
         album = CDAlbumInfo(title: result.album.isEmpty ? album.title : result.album,
