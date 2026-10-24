@@ -6,9 +6,9 @@ import Foundation
 /// `--debug-screen songs|albums|album-detail|artists|artist-detail|playlists|playlist-detail|foryou|settings|lyrics|queue|eq`
 /// `--debug-play-first` / `--debug-play-title <substring>` (starts playback through `QueuePlaySongIDs`)
 /// `--debug-seek <seconds>` `--debug-search <text>` `--debug-density compact|standard|large`
-/// `--debug-settings-section general|playback|library|appearance|advanced` (with `--debug-screen settings`) `--debug-settings-query <text>`
+/// `--debug-settings-section general|playback|library|appearance|integration|advanced` (with `--debug-screen settings`) `--debug-settings-query <text>`
 /// `--debug-window-size <width>x<height>` `--debug-library-popup` (opens the 「+ ライブラリを管理」 popup) `--debug-dump-menus` (menu items to stderr)
-/// `--debug-pane-collapsed` folds the right pane.
+/// `--debug-pane-collapsed` folds the right pane. `--debug-sync-sheet devices|sync|storage` opens the UX Sync sheet on that tab.
 /// `--debug-scan <folder>` scans a folder into the library (only when `UXM_USER_DATA_PATH` is a `fixture-data` directory)
 /// `--debug-drop-overlay` shows the drag-and-drop feedback without a drag
 /// `--debug-input-script <file>` runs `DebugInputScript` (synthetic events to this app only, state logged to stderr)
@@ -48,6 +48,10 @@ enum DebugLaunch {
             } else {
                 FileHandle.standardError.write(Data("[debug] --debug-scan refused: UXM_USER_DATA_PATH is not a fixture-data directory\n".utf8))
             }
+        }
+        if let tab = value("--debug-sync-sheet") {
+            model.sync.openSheet()
+            model.sync.select(tab: UXSyncTab(rawValue: tab) ?? .devices)
         }
         if arguments.contains("--debug-pane-collapsed") { model.isRightPaneCollapsed = true }
         if arguments.contains("--debug-library-popup") { model.isLibraryPopupOpen = true }
