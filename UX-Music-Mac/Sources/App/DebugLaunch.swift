@@ -11,6 +11,7 @@ import Foundation
 /// `--debug-pane-collapsed` folds the right pane. `--debug-sync-sheet devices|sync|storage` opens the UX Sync sheet on that tab.
 /// `--debug-scan <folder>` scans a folder into the library (only when `UXM_USER_DATA_PATH` is a `fixture-data` directory)
 /// `--debug-drop-overlay` shows the drag-and-drop feedback without a drag
+/// `--debug-screen normalize` (+ `--debug-normalize-files <a,b>` / `--debug-normalize-library`) opens 音量をノーマライズ
 /// `--debug-mtp` fake device (see `DebugMTP.swift`; never reaches Go)
 /// `--debug-input-script <file>` runs `DebugInputScript` (synthetic events to this app only, state logged to stderr)
 @MainActor
@@ -81,6 +82,13 @@ enum DebugLaunch {
         case "playlist-detail":
             model.select(.playlists)
             if let playlist = index.playlists.first(where: { !$0.songIds.isEmpty }) { model.open(.playlist(name: playlist.name)) }
+        case "normalize":
+            model.openNormalize()
+            // `--debug-normalize-files a.flac,b.mp3` (comma-separated) and `--debug-normalize-library` fill the list like the add buttons do.
+            if let files = value("--debug-normalize-files") {
+                Task { await model.normalize.add(urls: files.split(separator: ",").map { URL(fileURLWithPath: String($0)) }) }
+            }
+            if arguments.contains("--debug-normalize-library") { Task { await model.normalize.addLibrary() } }
         case "lyrics": model.rightPaneTab = .lyrics
         case "queue": model.rightPaneTab = .queue
         case "eq": model.rightPaneTab = .equaliser

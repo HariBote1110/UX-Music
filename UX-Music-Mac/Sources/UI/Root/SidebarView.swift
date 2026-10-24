@@ -149,7 +149,7 @@ private struct DevicesSection: View {
 }
 
 /// `#library-actions-popup`: bottom-anchored list above "+ ライブラリを管理". Only what the native app
-/// can do today (network folder, YouTube link, YouTube playlist, library location). Normalise / CD import wait for their waves.
+/// can do today (network folder, YouTube link, YouTube playlist, library location, 音量をノーマライズ). CD import waits for its wave.
 struct LibraryActionsPopup: View {
     @Environment(AppModel.self) private var model
 
@@ -174,6 +174,9 @@ struct LibraryActionsPopup: View {
                 model.isLibraryPopupOpen = false
                 Task { await model.library.manageLibrary() }
             }
+            // `.popup-divider`
+            Theme.bgHover.frame(height: 1).padding(.vertical, 4)
+            PopupActionButton(title: "音量をノーマライズ") { model.openNormalize() }
         }
         .padding(8)
         .frame(width: Theme.Metrics.sidebarWidth - 40)

@@ -73,7 +73,7 @@ struct RootView: View {
                     .padding(.bottom, Theme.Metrics.footerHeight + 96)
             }
 
-            if isDropTargeted { DropOverlay() }
+            if isDropTargeted && model.route != .normalize { DropOverlay() }
             #if DEBUG
             if model.debugShowDropOverlay { DropOverlay() }
             #endif
@@ -105,6 +105,8 @@ struct RootView: View {
         .animation(.easeOut(duration: 0.15), value: model.modals.captionChooser?.id)
         .animation(.easeOut(duration: 0.15), value: model.modals.translationPaste?.id)
         .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
+            // The normalise page takes its own drops; they must not also be imported into the library.
+            if model.route == .normalize { return false }
             DroppedFiles.load(from: providers) { model.importDropped($0) }
             return true
         }
@@ -243,6 +245,7 @@ private struct ContentRouter: View {
         case .situation(let key): SituationDetailView(key: key)
         case .mtpTransfer: MTPTransferView()
         case .mtpBrowser: MTPBrowserView()
+        case .normalize: NormalizeView()
         case .section: EmptyView()
         }
     }
