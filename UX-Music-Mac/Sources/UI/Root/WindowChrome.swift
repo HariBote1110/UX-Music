@@ -103,6 +103,12 @@ final class KeyCommandMonitor {
         let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.capsLock, .numericPad])
         let isEditingText = event.window?.firstResponder is NSText
         if model.modals.isPresenting { return handleModalKey(event, modifiers: modifiers, model: model) }
+        // The CD sheets sit above the page: Esc closes them, and Space / 0 must not control playback behind them.
+        if model.route == .cdRip, model.cdRip.sheet != nil {
+            guard modifiers.isEmpty, event.keyCode == 53 else { return false }
+            model.cdRip.closeSheet()
+            return true
+        }
         if model.fullscreen.isOpen, modifiers.isEmpty, event.keyCode == 53 { model.fullscreen.close(); return true }
         // The UX Sync sheet sits above the settings page, so Esc closes it first.
         if model.sync.isSheetOpen, modifiers.isEmpty, event.keyCode == 53 { model.sync.closeSheet(); return true }

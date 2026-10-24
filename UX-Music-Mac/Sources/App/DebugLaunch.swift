@@ -12,6 +12,7 @@ import Foundation
 /// `--debug-scan <folder>` scans a folder into the library (only when `UXM_USER_DATA_PATH` is a `fixture-data` directory)
 /// `--debug-drop-overlay` shows the drag-and-drop feedback without a drag
 /// `--debug-screen normalize` (+ `--debug-normalize-files <a,b>` / `--debug-normalize-library`) opens 音量をノーマライズ
+/// `--debug-cdrip <scenario>` fake CD drive (see `DebugCDRip.swift`; never reaches Go)
 /// `--debug-mtp` fake device (see `DebugMTP.swift`; never reaches Go)
 /// `--debug-input-script <file>` runs `DebugInputScript` (synthetic events to this app only, state logged to stderr)
 @MainActor
@@ -96,6 +97,7 @@ enum DebugLaunch {
         }
 
         applyMTP(to: model, arguments: arguments)
+        applyCDRip(to: model, arguments: arguments)
 
         if let script = value("--debug-input-script") { DebugInputScript.run(path: script, model: model) }
 

@@ -41,6 +41,9 @@ struct CoreEvent: Sendable {
     }
     func normalizeResult() -> NormalizeWorkerResult? { name == "normalize-worker-result" ? NormalizeWorkerResult.parse(data) : nil }
     func normalizeFinished() -> NormalizeJobFinished? { name == "normalize-job-finished" ? NormalizeJobFinished.parse(data) : nil }
+    func cdRipProgress() -> CDRipProgressEvent? { name == "rip-progress" ? CDRipProgressEvent.parse(data) : nil }
+    /// Either end-of-rip event means songs were written to the library.
+    var isCDRipFinished: Bool { name == "cd-rip-finished" || name == "cd-rip-complete" }
     private func mtpDirection(of kind: String) -> MTPDirection? {
         switch name {
         case "mtp-upload-\(kind)": .upload

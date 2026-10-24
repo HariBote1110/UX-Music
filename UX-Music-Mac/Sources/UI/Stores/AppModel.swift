@@ -39,6 +39,8 @@ enum Route: Hashable {
     case mtpBrowser
     /// 音量をノーマライズ (opened from the library popup).
     case normalize
+    /// CDからインポート (opened from the library popup).
+    case cdRip
 
     /// The sidebar item highlighted while this route is shown; nil for the device pages (their link is in another section).
     var sidebarSection: SidebarSection? {
@@ -48,7 +50,7 @@ enum Route: Hashable {
         case .artist: .artists
         case .playlist: .playlists
         case .situation: .forYou
-        case .mtpTransfer, .mtpBrowser, .normalize: nil
+        case .mtpTransfer, .mtpBrowser, .normalize, .cdRip: nil
         }
     }
 
@@ -89,6 +91,8 @@ final class AppModel {
     let mtp = MTPStore()
     /// 音量をノーマライズ (the library popup's page).
     let normalize = NormalizeStore()
+    /// CDからインポート. The store outlives the page: a rip goes on in the background.
+    let cdRip = CDRipStore()
     /// The WKWebView that plays official YouTube embeds (Go owns the session rules).
     let embed = YouTubeEmbedSession()
     /// The synced-lyrics editor, shown in place of the page while it is open (`#lrc-editor-view`).
@@ -198,6 +202,13 @@ final class AppModel {
         devices.errorReporter = report
         sidecar.errorReporter = report
         normalize.notify = { [toasts] message, duration in toasts.show(message, duration: duration) }
+        cdRip.notify = { [toasts] notice in
+            let reveal = notice.revealPath.map { path in
+                ToastAction(title: "Finder で表示") { NSWorkspace.shared.open(URL(fileURLWithPath: path)) }
+            }
+            toasts.show(notice.message, duration: notice.duration, action: reveal)
+        }
+        cdRip.onLibraryChanged = { [library] in await library.reload() }
         mtp.notify = { [toasts] message, duration in toasts.show(message, duration: duration) }
         sync.attach(settings: settings)
         sync.notify = report
@@ -242,6 +253,8 @@ final class AppModel {
         if embed.handle(event) { return }
         if handleMTP(event) { return }
         if await handleNormalize(event) { return }
+        if let progress = event.cdRipProgress() { cdRip.handle(progress: progress); return }
+        if event.isCDRipFinished { cdRip.libraryDidChange(); return }
         if handleSync(event) { return }
         if let progress = event.playlistImportProgress() {
             if isImportingPlaylist { toasts.show(progress.text, duration: nil) }
@@ -337,6 +350,13 @@ extension AppModel {
         isLibraryPopupOpen = false
         if route != .normalize { open(.normalize) }
         Task { await normalize.refreshFFmpeg() }
+    }
+
+    /// 「CDからインポート (Beta)」 in the library popup.
+    func openCDRip() {
+        isLibraryPopupOpen = false
+        if route != .cdRip { open(.cdRip) }
+        Task { await cdRip.enter() }
     }
 
     /// 適用: the clipping warning first (OK adjusts the gain, キャンセル stops), then the MP3 warning when overwriting.

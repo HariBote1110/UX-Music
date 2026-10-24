@@ -83,6 +83,16 @@ struct RootView: View {
 
             ToastHost()
 
+            if model.route == .cdRip, let sheet = model.cdRip.sheet {
+                Group {
+                    switch sheet {
+                    case .metadata: CDMetadataSheet(store: model.cdRip)
+                    case .ai: CDAISheet()
+                    }
+                }
+                .id(sheet == .ai)
+                .transition(.opacity)
+            }
             if let request = model.modals.albumOrder {
                 AlbumOrderEditorHost(request: request).id(request.id).transition(.opacity)
             }
@@ -101,6 +111,7 @@ struct RootView: View {
         .animation(.easeOut(duration: 0.15), value: model.isSettingsOpen)
         .animation(.easeOut(duration: 0.15), value: model.sync.isSheetOpen)
         .animation(.easeOut(duration: 0.15), value: model.modals.input?.id)
+        .animation(.easeOut(duration: 0.15), value: model.cdRip.sheet)
         .animation(.easeOut(duration: 0.15), value: model.modals.albumOrder?.id)
         .animation(.easeOut(duration: 0.15), value: model.modals.captionChooser?.id)
         .animation(.easeOut(duration: 0.15), value: model.modals.translationPaste?.id)
@@ -246,6 +257,7 @@ private struct ContentRouter: View {
         case .mtpTransfer: MTPTransferView()
         case .mtpBrowser: MTPBrowserView()
         case .normalize: NormalizeView()
+        case .cdRip: CDRipView()
         case .section: EmptyView()
         }
     }
