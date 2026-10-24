@@ -28,7 +28,7 @@ struct SettingsCatalogueTests {
         #expect(items[0].description?.contains("Pair with QR code") == true)
         #expect(items[1].description == "端末検出、ペアリング、同期状態を専用画面で管理します。")
         #expect(items[1].extraText.contains("UX Sync設定を開く"))
-        #expect(SettingsSearch.sectionsWithMatch(for: "QR") == [.integration])
+        #expect(SettingsSearch.sectionsWithMatch(for: "Pair with QR") == [.integration])
         #expect(SettingsSearch.sectionsWithMatch(for: "ペアリング") == [.integration])
     }
 
