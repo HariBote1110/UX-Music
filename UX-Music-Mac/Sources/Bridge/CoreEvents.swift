@@ -29,6 +29,23 @@ struct CoreEvent: Sendable {
     func syncAutoResult() -> SyncAutoResult? { name == "ux-sync-auto-result" ? payload.flatMap(UXSync.autoResult) : nil }
     func syncTransferProgress() -> SyncTransferProgress? { name == "ux-sync-transfer-progress" ? payload.flatMap(UXSync.transferProgress) : nil }
     func syncTrackDownload() -> SyncTrackDownload? { name == "sync-track-download" ? SyncTrackDownload.parse(data) : nil }
+    func mtpConnected() -> MTPConnection? { name == "mtp-device-connected" ? MTPConnection.parse(data: data) : nil }
+    var isMTPDisconnected: Bool { name == "mtp-device-disconnected" }
+    func mtpProgress() -> MTPProgressEvent? {
+        guard let direction = mtpDirection(of: "progress"), let progress = MTPTransferProgress.parse(data) else { return nil }
+        return MTPProgressEvent(direction: direction, progress: progress)
+    }
+    func mtpPreprocess() -> MTPPreprocessEvent? {
+        guard let direction = mtpDirection(of: "preprocess"), let count = MTPPreprocess.count(from: data) else { return nil }
+        return MTPPreprocessEvent(direction: direction, count: count)
+    }
+    private func mtpDirection(of kind: String) -> MTPDirection? {
+        switch name {
+        case "mtp-upload-\(kind)": .upload
+        case "mtp-download-\(kind)": .download
+        default: nil
+        }
+    }
     private var payload: JSONValue? { try? decode(JSONValue.self) }
 }
 

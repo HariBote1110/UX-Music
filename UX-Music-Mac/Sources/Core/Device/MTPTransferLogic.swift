@@ -1,0 +1,166 @@
+import Foundation
+
+/// `formatBytes` of the web UI's `utils.ts`: 1024-based, at most two decimals, trailing zeros dropped.
+enum MTPByteFormat {
+    private static let units = ["Bytes", "KB", "MB", "GB", "TB", "PB", "EB"]
+
+    static func string(_ bytes: Int64) -> String {
+        if bytes == 0 { return "0 Bytes" }
+        if bytes < 0 { return "N/A" }
+        var value = Double(bytes)
+        var index = 0
+        while value >= 1024, index < units.count - 1 {
+            value /= 1024
+            index += 1
+        }
+        var text = String(format: "%.2f", value)
+        while text.contains("."), text.hasSuffix("0") || text.hasSuffix(".") { text.removeLast() }
+        return "\(text) \(units[index])"
+    }
+}
+
+/// The storage bar and its labels (`updateMtpDeviceView` in `ui-manager.ts`, `updateDeviceHeader` in `mtp-browser.ts`).
+struct MTPStorageUsage: Equatable, Sendable {
+    static let missing = "ストレージ情報なし"
+
+    private let storage: MTPStorage?
+
+    init(storage: MTPStorage?) { self.storage = storage }
+
+    /// 0...1 of the capacity that is used; an unknown or empty capacity reads as an empty bar.
+    var usedFraction: Double {
+        guard let storage, storage.total > 0 else { return 0 }
+        return min(1, max(0, Double(storage.total - storage.free) / Double(storage.total)))
+    }
+
+    /// The footer popup: `25 GB 空き (75 GB / 100 GB)`.
+    var popupLabel: String {
+        guard let storage else { return Self.missing }
+        let used = storage.total - storage.free
+        return "\(MTPByteFormat.string(storage.free)) 空き (\(MTPByteFormat.string(used)) / \(MTPByteFormat.string(storage.total)))"
+    }
+
+    /// The browser's header: `25 GB 空き / 100 GB (75.0% 使用中)`.
+    var headerLabel: String {
+        guard let storage else { return Self.missing }
+        return "\(MTPByteFormat.string(storage.free)) 空き / \(MTPByteFormat.string(storage.total)) (\(String(format: "%.1f", usedFraction * 100))% 使用中)"
+    }
+}
+
+/// One `{source, destination}` pair of `MTPUploadFilesWithStructure`'s `transferList`.
+struct MTPTransferItem: Equatable, Sendable, Encodable {
+    var source: String
+    var destination: String
+}
+
+/// A library song as `MTPGetUntransferredSongs` takes it (Go reads `path` and echoes the rest back).
+struct MTPLibrarySong: Equatable, Sendable, Encodable {
+    var id: String
+    var path: String
+    var title: String?
+    var artist: String?
+    var album: String?
+}
+
+/// What goes to the device and where (`ui.ts`, the `>>` / すべて転送 handler).
+enum MTPTransferPlan {
+    /// `/[\\/:*?"<>|]/g` → `_`.
+    private static let forbidden = CharacterSet(charactersIn: "\\/:*?\"<>|")
+
+    private static func safeName(_ name: String?, fallback: String) -> String {
+        guard let name, !name.isEmpty else { return fallback }
+        return String(name.unicodeScalars.map { forbidden.contains($0) ? "_" : Character($0) })
+    }
+
+    /// `/Music/{artist}/{album}/`, exactly as the web UI builds it.
+    static func destination(artist: String?, album: String?) -> String {
+        "/Music/\(safeName(artist, fallback: "Unknown Artist"))/\(safeName(album, fallback: "Unknown Album"))/"
+    }
+
+    /// The flat list Go takes, grouped by destination in the order each destination first appears (a `Map` in the web UI).
+    static func items(for songs: [MTPTransferSong]) -> [MTPTransferItem] {
+        var order: [String] = []
+        var groups: [String: [String]] = [:]
+        for song in songs {
+            let destination = destination(artist: song.artist, album: song.album)
+            if groups[destination] == nil { order.append(destination) }
+            groups[destination, default: []].append(song.path)
+        }
+        return order.flatMap { destination in (groups[destination] ?? []).map { MTPTransferItem(source: $0, destination: destination) } }
+    }
+
+    static func destinationCount(of items: [MTPTransferItem]) -> Int { Set(items.map(\.destination)).count }
+
+    /// Songs with a file on this Mac. Remote (UX Sync) songs have no path until they are downloaded, and YouTube
+    /// songs have no file at all, so neither can be copied to a device.
+    static func isTransferable(_ song: Song) -> Bool {
+        guard !song.isRemote, song.sourceType != .youtube, let path = song.path else { return false }
+        return !path.isEmpty
+    }
+
+    static func librarySongs(from songs: [Song]) -> [MTPLibrarySong] {
+        songs.filter(isTransferable).map { MTPLibrarySong(id: $0.id, path: $0.path ?? "", title: $0.title, artist: $0.artist, album: $0.album) }
+    }
+
+    /// The play queue's songs that can be transferred, in queue order, each once.
+    static func queueSongs(items: [QueueItem], in library: LibraryIndex) -> [Song] {
+        var seen = Set<String>()
+        return items.compactMap { item in
+            guard seen.insert(item.id).inserted, let song = library.song(forID: item.id), isTransferable(song) else { return nil }
+            return song
+        }
+    }
+}
+
+/// Progress of the transfer in flight. Go reports each file's bytes (`mtp-*-progress`) and, per call, how many sources it
+/// has (`mtp-*-preprocess`); the total number of files is only known to the caller (a download of a folder expands into
+/// more files than sources), so the bar is exact when the caller knows it and indeterminate otherwise.
+struct MTPTransferTracker: Equatable, Sendable {
+    let direction: MTPDirection
+    let knownTotal: Int?
+    private(set) var completedFiles = 0
+    private(set) var sourceGroups = 0
+    private(set) var currentName: String?
+    private var currentPath: String?
+    private var currentFraction = 0.0
+    private var currentIsCounted = false
+
+    init(direction: MTPDirection, knownTotal: Int?) {
+        self.direction = direction
+        self.knownTotal = knownTotal.map { max(0, $0) }
+    }
+
+    mutating func noteSourceGroup(count: Int) { sourceGroups += 1 }
+
+    mutating func apply(_ progress: MTPTransferProgress) {
+        if progress.fullPath != currentPath {
+            // Go works through the files one at a time, so a new path means the previous file is finished.
+            if currentPath != nil, !currentIsCounted { completedFiles += 1 }
+            currentPath = progress.fullPath
+            currentName = progress.name
+            currentFraction = 0
+            currentIsCounted = false
+        }
+        if progress.totalBytes > 0 {
+            currentFraction = min(1, Double(progress.bytesTransferred) / Double(progress.totalBytes))
+            if progress.bytesTransferred >= progress.totalBytes, !currentIsCounted {
+                currentIsCounted = true
+                completedFiles += 1
+            }
+        }
+    }
+
+    /// 0...1, or nil when the number of files is not known.
+    var fraction: Double? {
+        guard let total = knownTotal else { return nil }
+        guard total > 0 else { return 0 }
+        let inFlight = currentIsCounted ? 0 : currentFraction
+        return min(1, (Double(completedFiles) + inFlight) / Double(total))
+    }
+
+    var label: String {
+        guard let name = currentName else { return "\(direction.verb)を準備中..." }
+        if let total = knownTotal { return "\(direction.verb)中 (\(min(completedFiles + 1, max(total, 1)))/\(total)): \(name)" }
+        return "\(direction.verb)中: \(name) (\(completedFiles)件完了)"
+    }
+}
