@@ -63,12 +63,12 @@ struct NormalizeStoredLoudness: Equatable, Sendable {
     }
 }
 
-/// `GetLibraryForNormalize` returns the library's songs; only the local ones have a path.
+/// `GetLibraryForNormalize` returns the library's songs; only the local ones are files (YouTube songs carry their link as the path).
 enum NormalizeLibraryPaths {
     static func paths(from value: JSONValue) -> [String] {
         guard case .array(let songs) = value else { return [] }
         return songs.compactMap { song in
-            guard case .object(let fields) = song, case .string(let path)? = fields["path"], !path.isEmpty else { return nil }
+            guard case .object(let fields) = song, case .string(let path)? = fields["path"], path.hasPrefix("/") else { return nil }
             return path
         }
     }

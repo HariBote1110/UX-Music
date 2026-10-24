@@ -17,10 +17,20 @@ struct NormalizeView: View {
                     MTPPillButton(title: "閉じる") { model.goBack() }
                 }
             }
-            HStack(alignment: .top, spacing: 20) {
-                NormalizeControls(isDropTargeted: isDropTargeted)
-                    .frame(width: 320)
-                NormalizeTable()
+            // Side by side when the table gets a readable width (the web page's layout); otherwise the controls sit above it.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 20) {
+                    NormalizeControls(isDropTargeted: isDropTargeted, scrolls: true)
+                        .frame(width: 280)
+                    NormalizeTable().frame(minWidth: 470)
+                }
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 20) {
+                        NormalizeControls(isDropTargeted: isDropTargeted, scrolls: false)
+                        NormalizeTable().frame(height: 420)
+                    }
+                }
+                .scrollIndicatorsAboveFloatingBar()
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 20)
@@ -40,12 +50,17 @@ struct NormalizeView: View {
 
 private struct NormalizeControls: View {
     let isDropTargeted: Bool
+    /// Beside the table the column scrolls on its own; above it the page scrolls.
+    let scrolls: Bool
     @Environment(AppModel.self) private var model
 
     var body: some View {
+        if scrolls { ScrollView { content }.scrollIndicators(.hidden) } else { content }
+    }
+
+    private var content: some View {
         let store = model.normalize
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+        return VStack(alignment: .leading, spacing: 20) {
                 if store.ffmpeg == .missing { Banner(text: NormalizeWording.ffmpegMissing) }
                 DropZone(isTargeted: isDropTargeted)
                 TargetCard()
@@ -55,10 +70,8 @@ private struct NormalizeControls: View {
                 } else {
                     ActionButtons()
                 }
-            }
-            .padding(.bottom, 8)
         }
-        .scrollIndicators(.hidden)
+        .padding(.bottom, 8)
     }
 }
 
@@ -253,9 +266,9 @@ private struct ProgressCard: View {
 
 private enum Columns {
     static let check: CGFloat = 40
-    static let loudness: CGFloat = 112
-    static let gain: CGFloat = 96
-    static let status: CGFloat = 190
+    static let loudness: CGFloat = 104
+    static let gain: CGFloat = 92
+    static let status: CGFloat = 130
 }
 
 private struct NormalizeTable: View {
@@ -348,7 +361,7 @@ private struct NormalizeRowView: View {
                 .font(.system(size: 13)).monospacedDigit()
                 .padding(.horizontal, 8).frame(width: Columns.loudness, alignment: .leading)
             Text(row.loudness.map { NormalizeGain.gainText(NormalizeGain.gain(target: target, current: $0)) } ?? "-")
-                .font(.system(size: 13)).monospacedDigit()
+                .font(.system(size: 13)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
                 .padding(.horizontal, 8).frame(width: Columns.gain, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
                 Text(statusText).font(.system(size: 13)).foregroundStyle(statusColour)

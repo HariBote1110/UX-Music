@@ -42,6 +42,11 @@ struct NormalizeStoredLoudnessTests {
 }
 
 struct NormalizeLibraryPathsTests {
+    @Test func youTubeLinksAreNotFiles() throws {
+        let paths = NormalizeLibraryPaths.paths(from: try json(#"[{"path":"https://www.youtube.com/watch?v=x"},{"path":"/m/a.flac"},{"path":"relative/a.flac"}]"#))
+        #expect(paths == ["/m/a.flac"])
+    }
+
     @Test func pathsComeFromLocalSongsOnly() throws {
         let paths = NormalizeLibraryPaths.paths(from: try json("""
         [{"path":"/m/a.flac","title":"A"},{"title":"remote"},{"path":""},{"path":"/m/b.mp3"},"junk",{"path":3}]

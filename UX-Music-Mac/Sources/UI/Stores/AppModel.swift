@@ -355,7 +355,7 @@ extension AppModel {
         }
         if assessment.clippingCount > 0 {
             modals.present(InputModalRequest(title: NormalizeWording.clippingTitle, message: NormalizeWording.clippingMessage(count: assessment.clippingCount),
-                                             requiresInput: false, okText: "自動調整して続行") { _ in proceed(true) })
+                                             requiresInput: false, okText: "OK") { _ in proceed(true) })
         } else {
             proceed(false)
         }
