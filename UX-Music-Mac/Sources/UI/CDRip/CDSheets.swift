@@ -6,6 +6,7 @@ private struct CDSheetFrame<Content: View>: View {
     let title: String
     let close: () -> Void
     @ViewBuilder var content: Content
+    @State private var contentHeight: CGFloat = 0
 
     var body: some View {
         ZStack {
@@ -13,10 +14,15 @@ private struct CDSheetFrame<Content: View>: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(title).font(.system(size: 17, weight: .semibold)).padding(.horizontal, 24).padding(.top, 20).padding(.bottom, 12)
                     .accessibilityAddTraits(.isHeader)
-                ScrollView { VStack(alignment: .leading, spacing: 16) { content }.padding(.horizontal, 24).padding(.bottom, 20) }
+                // The scroll area is as tall as its content, up to what fits the window.
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) { content }
+                        .padding(.horizontal, 24).padding(.bottom, 20)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+                }
+                .frame(height: min(max(contentHeight, 1), 600))
             }
             .frame(width: 560)
-            .frame(maxHeight: 640)
             .background(RoundedRectangle(cornerRadius: 12).fill(Theme.bgMedium))
             .shadow(color: .black.opacity(0.5), radius: 15, y: 5)
             .padding(24)
