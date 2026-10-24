@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -949,7 +950,8 @@ func TestAutoSyncPairedDevicesPullsOnlyMissingTracksFromLibraryHost(t *testing.T
 		t.Fatalf("seed known peer: %v", err)
 	}
 
-	result, err := NewApp().AutoSyncPairedDevices()
+	app, events := newQueueTestApp(t)
+	result, err := app.AutoSyncPairedDevices()
 	if err != nil {
 		t.Fatalf("AutoSyncPairedDevices: %v", err)
 	}
@@ -958,6 +960,23 @@ func TestAutoSyncPairedDevicesPullsOnlyMissingTracksFromLibraryHost(t *testing.T
 	}
 	if assetRequests["/v1/sync/assets/remote-existing/file"] != 0 || assetRequests["/v1/sync/assets/remote-new/file"] != 1 {
 		t.Fatalf("unexpected asset requests: %#v", assetRequests)
+	}
+	count := 0
+	for _, event := range *events {
+		if event.name == "load-library" {
+			count++
+		}
+	}
+	if count != 1 {
+		t.Fatalf("pull cycle emitted load-library %d times", count)
+	}
+	*events = nil
+	result, err = app.AutoSyncPairedDevices()
+	if err != nil || result.PulledTracks != 0 || result.FailedDevices != 0 {
+		t.Fatalf("repeat cycle=%+v error=%v", result, err)
+	}
+	if hasEmit(events, "load-library") {
+		t.Fatal("unchanged repeat cycle refreshed library")
 	}
 }
 
@@ -1047,5 +1066,79 @@ func TestSyncAutoResultIsNotable(t *testing.T) {
 				t.Fatalf("syncAutoResultIsNotable(%+v) = %v, want %v", tc.result, got, tc.want)
 			}
 		})
+	}
+}
+
+func TestSyncAutoLibraryRefreshOnlyOnContentChangeOrPull(t *testing.T) {
+	newTempSyncStore(t)
+	app, events := newQueueTestApp(t)
+	save := func(title, generated string) {
+		t.Helper()
+		if err := store.Instance.Save(syncRemoteCatalogStoreName, map[string]interface{}{"peer": map[string]interface{}{"displayName": "Peer", "generatedAt": generated, "tracks": []interface{}{map[string]interface{}{"id": "track", "title": title}}}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	save("First", "one")
+	before := syncRemoteLibraryFingerprint()
+	save("First", "two")
+	app.refreshLibraryAfterSync(before, SyncAutoResult{})
+	if hasEmit(events, "load-library") {
+		t.Fatal("timestamp-only change refreshed library")
+	}
+	save("Changed", "three")
+	app.refreshLibraryAfterSync(before, SyncAutoResult{})
+	if len(*events) != 1 || (*events)[0].name != "load-library" {
+		t.Fatalf("content change events=%#v", *events)
+	}
+	*events = nil
+	before = syncRemoteLibraryFingerprint()
+	app.refreshLibraryAfterSync(before, SyncAutoResult{PulledTracks: 1})
+	if len(*events) != 1 || (*events)[0].name != "load-library" {
+		t.Fatalf("pull events=%#v", *events)
+	}
+	*events = nil
+	if _, err := app.AutoSyncPairedDevices(); err != nil {
+		t.Fatal(err)
+	}
+	if hasEmit(events, "load-library") {
+		t.Fatal("unchanged cycle refreshed library")
+	}
+}
+
+func TestSyncAutoCatalogueCycleEmitsLibraryOnce(t *testing.T) {
+	newTempSyncStore(t)
+	var title atomic.Value
+	title.Store("First")
+	remote := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/v1/identity":
+			writeJSON(w, syncIdentityResponse{DeviceID: "dev_host", DisplayName: "Host", ProtocolVersion: syncProtocolVersion, Roles: []string{"LibraryHost"}})
+		case "/v1/sync/library/snapshot":
+			writeJSON(w, syncLibrarySnapshotResponse{DeviceID: "dev_host", Tracks: []map[string]interface{}{{"id": "track", "title": title.Load().(string)}}})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer remote.Close()
+	seedSyncCacheSettings(t, "selective", remote.URL)
+	app, events := newQueueTestApp(t)
+	for _, want := range []int{1, 0, 1} {
+		*events = nil
+		result, err := app.AutoSyncPairedDevices()
+		if err != nil || result.FailedDevices != 0 || result.PulledTracks != 0 {
+			t.Fatalf("cycle=%+v error=%v", result, err)
+		}
+		count := 0
+		for _, event := range *events {
+			if event.name == "load-library" {
+				count++
+			}
+		}
+		if count != want {
+			t.Fatalf("load-library count=%d want=%d", count, want)
+		}
+		if want == 0 {
+			title.Store("Changed")
+		}
 	}
 }

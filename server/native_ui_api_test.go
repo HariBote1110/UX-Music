@@ -16,7 +16,7 @@ import (
 	"ux-music-sidecar/pkg/playqueue"
 )
 
-func TestNativeUILibrarySongsMatchLAN(t *testing.T) {
+func TestNativeUILibraryLocalSongsPreserveLANShape(t *testing.T) {
 	newTempUserDataStore(t)
 	songs := []map[string]interface{}{
 		{"id": "one", "path": "/music/one.flac", "title": "One", "album": "Album", "artist": "Artist", "artwork": map[string]interface{}{"full": "custom_one.jpg"}, "customOrder": 3},
@@ -30,6 +30,12 @@ func TestNativeUILibrarySongsMatchLAN(t *testing.T) {
 	got, err := (&App{}).GetLibrarySongs()
 	if err != nil {
 		t.Fatal(err)
+	}
+	for _, song := range got {
+		if song["syncAvailability"] != "local" {
+			t.Fatalf("missing local availability: %#v", song)
+		}
+		delete(song, "syncAvailability")
 	}
 	encoded, err := json.Marshal(got)
 	if err != nil {
@@ -212,5 +218,76 @@ func TestNativeUIFixtures(t *testing.T) {
 		if err := os.WriteFile(path, append(raw, '\n'), 0o644); err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+func TestNativeUILibraryIncludesSyncRemoteSongs(t *testing.T) {
+	newTempSyncStore(t)
+	local := map[string]interface{}{"id": "local", "path": "/local.flac", "title": "Local"}
+	if err := store.Instance.Save("library", []interface{}{local}); err != nil {
+		t.Fatal(err)
+	}
+	track := map[string]interface{}{"trackId": "track", "title": "Remote", "path": "/peer.flac", "artwork": map[string]interface{}{"full": "cover.jpg"}, "syncPlayCount": map[string]interface{}{"count": 7}}
+	if err := store.Instance.Save(syncRemoteCatalogStoreName, map[string]interface{}{
+		"a": map[string]interface{}{"displayName": "Peer", "tracks": []interface{}{local, track}},
+		"b": map[string]interface{}{"tracks": []interface{}{track}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	app := &App{}
+	songs, err := app.GetLibrarySongs()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(songs) != 2 {
+		t.Fatalf("songs = %#v; want local and one remote", songs)
+	}
+	remote := songs[1]
+	for key, want := range map[string]interface{}{"id": "sync:a:track", "syncAvailability": "remote", "syncSourceDeviceId": "a", "syncSourceTrackId": "track", "syncSourcePeerName": "Peer", "hasLocalAudio": false, "artworkId": ""} {
+		if remote[key] != want {
+			t.Errorf("%s = %v; want %v", key, remote[key], want)
+		}
+	}
+	if remote["syncPlayCount"].(map[string]interface{})["count"] != float64(7) {
+		t.Fatal(remote)
+	}
+	for _, key := range []string{"path", "artwork"} {
+		if _, ok := remote[key]; ok {
+			t.Fatalf("leaked %s", key)
+		}
+	}
+	lan, err := remoteLibrarySongs()
+	if err != nil || len(lan) != 1 {
+		t.Fatalf("LAN = %#v, %v", lan, err)
+	}
+	if _, ok := lan[0]["syncAvailability"]; ok {
+		t.Fatal("LAN changed")
+	}
+	app.queueItemStarter = func(item playqueue.Item) error {
+		if item.ID != "local" {
+			t.Fatalf("played %#v", item)
+		}
+		return nil
+	}
+	if err := app.QueuePlaySongIDs([]string{"local"}, 0, "", ""); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestNativeUILibrarySyncExcludesHiddenLocalDuplicates(t *testing.T) {
+	newTempSyncStore(t)
+	locals := []interface{}{
+		map[string]interface{}{"id": "first", "path": "/first.flac", "title": "Same", "duration": 180},
+		map[string]interface{}{"id": "hidden", "path": "/hidden.flac", "title": "Same", "duration": 200},
+	}
+	if err := store.Instance.Save("library", locals); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Instance.Save(syncRemoteCatalogStoreName, map[string]interface{}{"peer": map[string]interface{}{"tracks": []interface{}{map[string]interface{}{"id": "remote", "title": "Same", "duration": 200}}}}); err != nil {
+		t.Fatal(err)
+	}
+	songs, err := (&App{}).GetLibrarySongs()
+	if err != nil || len(songs) != 1 || songs[0]["id"] != "first" {
+		t.Fatalf("songs=%#v error=%v", songs, err)
 	}
 }
