@@ -128,4 +128,5 @@
 - [native-mac-library-operations.md](native-mac-library-operations.md) — ネイティブ Mac 版: Web のライブラリ操作（トースト・モーダル・プレイリスト・曲/アルバムの右クリック・曲順エディタ・既定シャッフル・ドロップ取り込み）の移植と、Web 側の不具合（⌘V・モーダル説明文・#drop-zone）の扱い
 - [native-mac-playback-settings.md](native-mac-playback-settings.md) — ネイティブ Mac 版: Web の設定画面（カテゴリ・検索・デバイス管理）・グラフィック EQ・出力デバイス・音声情報・For You・ビジュアライザー（エコモード）の移植と、Go 設定を正本にする方針・検証上の注意
 - [native-mac-lyrics-fullscreen.md](native-mac-lyrics-fullscreen.md) — ネイティブ Mac 版: 歌詞の右クリックメニュー・同期歌詞（LRC）エディタ・和訳のコピー/貼り付け保存・歌詞ファイルのドロップ・実ウィンドウ全画面の今再生中ビューと公式リンクの移植、歌詞の書き込み先（ユーザーデータの Lyrics のみ）、Web 側の `_` 保存名の不具合
+- [native-mac-sync-sidecar.md](native-mac-sync-sidecar.md) — ネイティブ Mac 版: UX Sync・ペアリング（連携設定）、リモート曲の表示と Go キューでの再生前ダウンロード・先読み、自動同期後の読み直し、サイドカーのメニュー
 - [native-mac-youtube-embed.md](native-mac-youtube-embed.md) — ネイティブ Mac 版: YouTube 公式 embed 再生（Go が正本の embed セッション・タップ成立後のみミュート解除・無音タップ監視）と、Info.plist に NSAudioCaptureUsageDescription がないと TCC が黙って拒否しタップが無音になる罠
