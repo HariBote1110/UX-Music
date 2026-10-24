@@ -10,7 +10,10 @@ settings:
     ONLY_ACTIVE_ARCH: YES
     SWIFT_VERSION: '6.0'
     SWIFT_STRICT_CONCURRENCY: complete
-    CODE_SIGN_IDENTITY: '-'
+    # A stable identity keeps the TCC grant (system audio recording) across rebuilds; ad-hoc '-' changes the code identity every build.
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: Apple Development
+    DEVELOPMENT_TEAM: HMMQ7Z6976
     ENABLE_APP_SANDBOX: NO
     ENABLE_HARDENED_RUNTIME: NO
 targets:
