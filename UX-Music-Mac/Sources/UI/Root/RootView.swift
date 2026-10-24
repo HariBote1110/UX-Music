@@ -235,7 +235,7 @@ private struct ContentRouter: View {
         case .artist(let name): ArtistDetailView(artistName: name)
         case .playlist(let name): PlaylistDetailView(playlistName: name)
         case .situation(let key): SituationDetailView(key: key)
-        case .section: EmptyView()
+        case .mtpTransfer, .mtpBrowser, .section: EmptyView()
         }
     }
 }

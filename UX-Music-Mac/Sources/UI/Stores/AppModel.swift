@@ -34,17 +34,23 @@ enum Route: Hashable {
     case playlist(name: String)
     /// A For You card's page.
     case situation(key: String)
+    /// The MTP device's transfer page and storage browser (sidebar 「デバイス」).
+    case mtpTransfer
+    case mtpBrowser
 
-    /// The sidebar item highlighted while this route is shown.
-    var sidebarSection: SidebarSection {
+    /// The sidebar item highlighted while this route is shown; nil for the device pages (their link is in another section).
+    var sidebarSection: SidebarSection? {
         switch self {
         case .section(let section): section
         case .album: .albums
         case .artist: .artists
         case .playlist: .playlists
         case .situation: .forYou
+        case .mtpTransfer, .mtpBrowser: nil
         }
     }
+
+    var isDeviceView: Bool { self == .mtpTransfer || self == .mtpBrowser }
 }
 
 enum RightPaneTab: String, CaseIterable, Identifiable {
@@ -77,6 +83,8 @@ final class AppModel {
     let sync = SyncStore()
     /// The sidecar choices of the now-playing artwork's context menu.
     let sidecar = SidecarStore()
+    /// The MTP device (Walkman, Android over USB): footer popup, transfer page and storage browser.
+    let mtp = MTPStore()
     /// The WKWebView that plays official YouTube embeds (Go owns the session rules).
     let embed = YouTubeEmbedSession()
     /// The synced-lyrics editor, shown in place of the page while it is open (`#lrc-editor-view`).
@@ -139,7 +147,7 @@ final class AppModel {
 
     /// The page underneath the detail pages (the section the user came from). It stays mounted while
     /// a detail page is open, so it keeps its scroll position on return.
-    var baseSection: SidebarSection { (backStack.first ?? route).sidebarSection }
+    var baseSection: SidebarSection { (backStack.first ?? route).sidebarSection ?? .songs }
 
     func select(_ section: SidebarSection) {
         backStack.removeAll()
@@ -165,6 +173,14 @@ final class AppModel {
         route = previous
     }
 
+    /// Leaves the device pages for the page they were opened from (the web's `activeListView`).
+    func closeDeviceViews() {
+        while route.isDeviceView, let previous = backStack.popLast() { route = previous }
+        if route.isDeviceView { route = .section(.songs) }
+        selectedSongIDs.removeAll()
+        lrcEditor = nil
+    }
+
     /// Starts the Go core and mirrors its events until the calling task is cancelled.
     func start() async {
         guard !started else { return }
@@ -177,6 +193,7 @@ final class AppModel {
         embed.errorReporter = report
         devices.errorReporter = report
         sidecar.errorReporter = report
+        mtp.notify = { [toasts] message, duration in toasts.show(message, duration: duration) }
         sync.attach(settings: settings)
         sync.notify = report
         sync.onLibraryChanged = { [library] in await library.reload() }
@@ -192,6 +209,7 @@ final class AppModel {
         }
         let events = UXCore.shared.events.stream()
         player.loadInitialState()
+        Task { await mtp.restore() }
         lyrics.sync(to: player.currentItem)
         await shuffle.reload()
         settings.reload()
@@ -217,6 +235,7 @@ final class AppModel {
             return
         }
         if embed.handle(event) { return }
+        if handleMTP(event) { return }
         if handleSync(event) { return }
         if let progress = event.playlistImportProgress() {
             if isImportingPlaylist { toasts.show(progress.text, duration: nil) }
@@ -235,6 +254,61 @@ final class AppModel {
         if event.name == "audio-devices-changed" || event.name == "audio-default-device-changed" { await devices.refresh(); return }
         if event.name == "playlists-updated" { await shuffle.reload() } // Go moves or drops a playlist's preference too
         await library.handle(event)
+    }
+}
+
+extension AppModel {
+    /// The MTP device's events: plug and unplug, and the progress of a transfer. A device that goes away while one of its
+    /// pages is open closes the page (the web UI does this for the transfer page only).
+    func handleMTP(_ event: CoreEvent) -> Bool {
+        if let connection = event.mtpConnected() {
+            mtp.handle(connected: connection)
+        } else if event.isMTPDisconnected {
+            let hadDevicePage = route.isDeviceView
+            mtp.handleDisconnected()
+            if hadDevicePage {
+                closeDeviceViews()
+                toasts.show("MTPデバイスが切断されました。", duration: 3)
+            }
+        } else if let progress = event.mtpProgress() {
+            mtp.handle(progress: progress)
+        } else if let preprocess = event.mtpPreprocess() {
+            mtp.handle(preprocess: preprocess)
+        }
+        return event.name.hasPrefix("mtp-")
+    }
+
+    /// 「ディレクトリを見る」 / 「ストレージを参照」.
+    func openMTPBrowser() {
+        guard mtp.isConnected else { return }
+        mtp.isPopupOpen = false
+        isDevicePopupOpen = false
+        if route != .mtpBrowser { open(.mtpBrowser) }
+        Task { await mtp.openBrowser() }
+    }
+
+    /// The sidebar's デバイス entry: the transfer page for the whole library.
+    func openMTPTransfer() {
+        guard mtp.isConnected, !mtp.isBusy else { return }
+        beginMTPTransfer(scope: .library, songs: MTPTransferPlan.librarySongs(from: library.index.songs))
+    }
+
+    /// The footer popup's 「キューを転送」: the transfer page for the play queue's local songs.
+    func openMTPQueueTransfer() {
+        guard mtp.isConnected, !mtp.isBusy else { return }
+        let songs = MTPTransferPlan.queueSongs(items: player.queue?.items ?? [], in: library.index)
+        guard !songs.isEmpty else {
+            mtp.isPopupOpen = false
+            toasts.show("転送できる曲が再生キューにありません。", duration: 3)
+            return
+        }
+        beginMTPTransfer(scope: .queue, songs: MTPTransferPlan.librarySongs(from: songs))
+    }
+
+    private func beginMTPTransfer(scope: MTPTransferScope, songs: [MTPLibrarySong]) {
+        mtp.isPopupOpen = false
+        if route != .mtpTransfer { open(.mtpTransfer) }
+        Task { await mtp.scan(songs: songs, scope: scope) }
     }
 }
 

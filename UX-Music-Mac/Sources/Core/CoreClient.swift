@@ -66,7 +66,14 @@ struct CoreClient {
         .init(name: "PullSyncLibraryAssets", argumentCount: 2),
         .init(name: "PushSyncLibraryAssetsWithOptions", argumentCount: 3),
         .init(name: "GetSidecarTargetDevice", argumentCount: 0),
-        .init(name: "SetSidecarTargetDevice", argumentCount: 1)
+        .init(name: "SetSidecarTargetDevice", argumentCount: 1),
+        .init(name: "GetMTPDevices", argumentCount: 0),
+        .init(name: "MTPWalk", argumentCount: 1),
+        .init(name: "MTPGetUntransferredSongs", argumentCount: 1),
+        .init(name: "MTPUploadFilesWithStructure", argumentCount: 1),
+        .init(name: "MTPDownloadFiles", argumentCount: 1),
+        .init(name: "MTPDeleteFile", argumentCount: 1),
+        .init(name: "MTPEject", argumentCount: 0)
     ]
     private let core: UXCore
     init(core: UXCore = .shared) { self.core = core }
@@ -240,6 +247,43 @@ extension CoreClient {
     }
 }
 
+extension CoreClient {
+    // MARK: - MTP devices (Go emits `mtp-device-connected`, `mtp-device-disconnected`, `mtp-{upload,download}-{preprocess,progress}`)
+
+    /// The device Go sees right now; nil while none is connected.
+    func getMTPDevices() async throws -> MTPConnection? {
+        MTPConnection.parse(try await core.callAsync("GetMTPDevices", args: [], as: JSONValue.self))
+    }
+    /// One folder level, as the web browser lists it (`skipDisallowedFiles`, hidden files shown).
+    func mtpWalk(storageID: UInt32, path: String) async throws -> [MTPFileEntry] {
+        let payload = MTPWalkPayload(storageId: storageID, fullPath: path, recursive: false, skipDisallowedFiles: true, skipHiddenFiles: false)
+        return MTPFileEntry.parseWalk(try await core.callAsync("MTPWalk", args: [payload], as: JSONValue.self))
+    }
+    /// Scans `/Music/` on the device and returns the songs whose file name is not there, plus the device's files.
+    func mtpGetUntransferredSongs(_ songs: [MTPLibrarySong]) async throws -> MTPUntransferredResult {
+        MTPUntransferredResult.parse(try await core.callAsync("MTPGetUntransferredSongs", args: [songs], as: JSONValue.self))
+    }
+    func mtpUploadFilesWithStructure(storageID: UInt32, items: [MTPTransferItem]) async throws -> MTPUploadResult {
+        MTPUploadResult.parse(try await core.callAsync("MTPUploadFilesWithStructure", args: [MTPUploadPayload(storageId: storageID, transferList: items)], as: JSONValue.self))
+    }
+    /// `destination` is a folder on this Mac, chosen with the app's own open panel (Go's dialog needs the Wails window).
+    func mtpDownloadFiles(storageID: UInt32, sources: [String], destination: String) async throws {
+        let payload = MTPDownloadPayload(storageId: storageID, sources: sources, destination: destination, preprocessFiles: false)
+        let _: JSONValue = try await core.callAsync("MTPDownloadFiles", args: [payload], as: JSONValue.self)
+    }
+    func mtpDeleteFile(storageID: UInt32, files: [String]) async throws {
+        let _: JSONValue = try await core.callAsync("MTPDeleteFile", args: [MTPDeletePayload(storageId: storageID, files: files)], as: JSONValue.self)
+    }
+    /// Go refuses while a transfer runs; on success it emits `mtp-device-disconnected`.
+    func mtpEject() async throws { let _: JSONValue = try await core.callAsync("MTPEject", args: [], as: JSONValue.self) }
+}
+
+private struct MTPWalkPayload: Encodable {
+    let storageId: UInt32; let fullPath: String; let recursive: Bool; let skipDisallowedFiles: Bool; let skipHiddenFiles: Bool
+}
+private struct MTPUploadPayload: Encodable { let storageId: UInt32; let transferList: [MTPTransferItem] }
+private struct MTPDownloadPayload: Encodable { let storageId: UInt32; let sources: [String]; let destination: String; let preprocessFiles: Bool }
+private struct MTPDeletePayload: Encodable { let storageId: UInt32; let files: [String] }
 private struct SyncTransferOptionsPayload: Encodable { let encodingMode: String }
 private struct PlaylistImportPayload: Encodable { let url: String }
 private struct RenamePlaylistPayload: Encodable { let oldName: String; let newName: String }

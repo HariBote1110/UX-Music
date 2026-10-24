@@ -231,12 +231,14 @@ struct MTPStoreTransferTests {
             .success(MTPUntransferredResult(songs: [song("/1.flac")], deviceFiles: [])),
             .success(MTPUntransferredResult(songs: [], deviceFiles: [MTPDeviceFile(name: "1.flac", normalizedName: "1.flac", size: 1, path: "/Music/1.flac")]))
         ]
-        let (store, _, _) = await scanned([], backend: backend)
+        let (store, toasts) = makeStore(backend)
+        await store.scan(songs: library, scope: .library)
         backend.uploadResult = .success(MTPUploadResult(successCount: 1, errorCount: 0))
         await store.transfer(.all)
         #expect(store.untransferred.isEmpty)
         #expect(store.deviceFiles.count == 1)
         #expect(backend.calls.filter { $0.hasPrefix("untransferred") }.count == 2)
+        #expect(toasts.messages.last == "1曲の転送が完了しました。")
     }
 
     @Test func transferSelectedSendsOnlyTheChosenSongs() async {
