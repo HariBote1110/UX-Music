@@ -39,6 +39,8 @@ struct CoreEvent: Sendable {
         guard let direction = mtpDirection(of: "preprocess"), let count = MTPPreprocess.count(from: data) else { return nil }
         return MTPPreprocessEvent(direction: direction, count: count)
     }
+    func normalizeResult() -> NormalizeWorkerResult? { name == "normalize-worker-result" ? NormalizeWorkerResult.parse(data) : nil }
+    func normalizeFinished() -> NormalizeJobFinished? { name == "normalize-job-finished" ? NormalizeJobFinished.parse(data) : nil }
     private func mtpDirection(of kind: String) -> MTPDirection? {
         switch name {
         case "mtp-upload-\(kind)": .upload

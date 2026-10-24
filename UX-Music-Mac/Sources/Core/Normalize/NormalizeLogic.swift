@@ -224,6 +224,14 @@ enum NormalizeWording {
         "MP3の音量調整は再エンコードを伴うため、音質がわずかに劣化する可能性があります。\n" +
         "この操作は元に戻せません（バックアップ作成時を除く）。\n\n続行しますか？"
 
+    static let nothingToAdd = "追加できる音声ファイル（mp3・flac・wav・m4a・ogg）がありません。"
+    static let cancelledNotice = "処理を中止しました。"
+    static func finishedNotice(kind: NormalizeJobKind, succeeded: Int, failed: Int) -> String {
+        let noun = kind == .analyse ? "解析" : "適用"
+        return failed == 0 ? "\(noun)が完了しました（\(succeeded)件）" : "\(noun)が完了しました（成功 \(succeeded)件、失敗 \(failed)件）"
+    }
+    static func startFailed(_ reason: String) -> String { "ノーマライズを開始できませんでした: \(reason)" }
+
     static func appliedNote(gain: Double) -> String { "適用済み (\(NormalizeGain.gainText(gain)))" }
     static func savedNote(path: String) -> String { "保存先: \(path)" }
 }

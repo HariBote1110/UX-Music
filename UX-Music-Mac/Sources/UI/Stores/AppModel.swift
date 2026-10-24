@@ -37,6 +37,8 @@ enum Route: Hashable {
     /// The MTP device's transfer page and storage browser (sidebar 「デバイス」).
     case mtpTransfer
     case mtpBrowser
+    /// 音量をノーマライズ (opened from the library popup).
+    case normalize
 
     /// The sidebar item highlighted while this route is shown; nil for the device pages (their link is in another section).
     var sidebarSection: SidebarSection? {
@@ -46,7 +48,7 @@ enum Route: Hashable {
         case .artist: .artists
         case .playlist: .playlists
         case .situation: .forYou
-        case .mtpTransfer, .mtpBrowser: nil
+        case .mtpTransfer, .mtpBrowser, .normalize: nil
         }
     }
 
@@ -85,6 +87,8 @@ final class AppModel {
     let sidecar = SidecarStore()
     /// The MTP device (Walkman, Android over USB): footer popup, transfer page and storage browser.
     let mtp = MTPStore()
+    /// 音量をノーマライズ (the library popup's page).
+    let normalize = NormalizeStore()
     /// The WKWebView that plays official YouTube embeds (Go owns the session rules).
     let embed = YouTubeEmbedSession()
     /// The synced-lyrics editor, shown in place of the page while it is open (`#lrc-editor-view`).
@@ -193,6 +197,7 @@ final class AppModel {
         embed.errorReporter = report
         devices.errorReporter = report
         sidecar.errorReporter = report
+        normalize.notify = { [toasts] message, duration in toasts.show(message, duration: duration) }
         mtp.notify = { [toasts] message, duration in toasts.show(message, duration: duration) }
         sync.attach(settings: settings)
         sync.notify = report
@@ -236,6 +241,7 @@ final class AppModel {
         }
         if embed.handle(event) { return }
         if handleMTP(event) { return }
+        if await handleNormalize(event) { return }
         if handleSync(event) { return }
         if let progress = event.playlistImportProgress() {
             if isImportingPlaylist { toasts.show(progress.text, duration: nil) }
@@ -309,6 +315,50 @@ extension AppModel {
         mtp.isPopupOpen = false
         if route != .mtpTransfer { open(.mtpTransfer) }
         Task { await mtp.scan(songs: songs, scope: scope) }
+    }
+}
+
+extension AppModel {
+    /// 音量をノーマライズ: one result per file and the end of the job.
+    func handleNormalize(_ event: CoreEvent) async -> Bool {
+        if let result = event.normalizeResult() {
+            await normalize.handle(result: result)
+            return true
+        }
+        if let finished = event.normalizeFinished() {
+            normalize.handle(finished: finished)
+            return true
+        }
+        return false
+    }
+
+    /// 「音量をノーマライズ」 in the library popup.
+    func openNormalize() {
+        isLibraryPopupOpen = false
+        if route != .normalize { open(.normalize) }
+        Task { await normalize.refreshFFmpeg() }
+    }
+
+    /// 適用: the clipping warning first (OK adjusts the gain, キャンセル stops), then the MP3 warning when overwriting.
+    func requestNormalizeApply() {
+        guard normalize.canApply else { return }
+        let assessment = normalize.assessment()
+        let proceed: @MainActor (Bool) -> Void = { [self] prevent in
+            guard assessment.needsMP3Warning else {
+                Task { await normalize.apply(assessment, preventClipping: prevent) }
+                return
+            }
+            modals.present(InputModalRequest(title: NormalizeWording.mp3Title, message: NormalizeWording.mp3Message, requiresInput: false,
+                                             okText: "続行") { _ in
+                Task { await self.normalize.apply(assessment, preventClipping: prevent) }
+            })
+        }
+        if assessment.clippingCount > 0 {
+            modals.present(InputModalRequest(title: NormalizeWording.clippingTitle, message: NormalizeWording.clippingMessage(count: assessment.clippingCount),
+                                             requiresInput: false, okText: "自動調整して続行") { _ in proceed(true) })
+        } else {
+            proceed(false)
+        }
     }
 }
 
