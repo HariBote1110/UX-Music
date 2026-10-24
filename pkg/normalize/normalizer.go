@@ -2,6 +2,7 @@ package normalize
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"io"
 	"os"
@@ -84,20 +85,17 @@ func buildCommandFallbackCandidates(name string) []string {
 }
 
 func (n *Normalizer) resolveCommandPath(name string) (string, error) {
+	if name == "ffmpeg" && isExecutablePath(n.FFmpegPath) {
+		return n.FFmpegPath, nil
+	}
+	if name == "ffprobe" && isExecutablePath(n.FFprobePath) {
+		return n.FFprobePath, nil
+	}
 	if cachedPath, ok := resolvedCommandPaths.Load(name); ok {
 		if path, ok := cachedPath.(string); ok && isExecutablePath(path) {
 			return path, nil
 		}
 		resolvedCommandPaths.Delete(name)
-	}
-
-	if name == "ffmpeg" && isExecutablePath(n.FFmpegPath) {
-		resolvedCommandPaths.Store(name, n.FFmpegPath)
-		return n.FFmpegPath, nil
-	}
-	if name == "ffprobe" && isExecutablePath(n.FFprobePath) {
-		resolvedCommandPaths.Store(name, n.FFprobePath)
-		return n.FFprobePath, nil
 	}
 
 	path, err := exec.LookPath(name)
@@ -125,16 +123,27 @@ func (n *Normalizer) FFmpegExecutable() (string, error) {
 
 // AnalyzeLoudness runs volumedetect filter
 func (n *Normalizer) AnalyzeLoudness(filePath string) AnalysisResult {
+	return n.AnalyzeLoudnessContext(context.Background(), filePath)
+}
+
+// AnalyzeLoudnessContext analyses loudness until completion or cancellation.
+func (n *Normalizer) AnalyzeLoudnessContext(ctx context.Context, filePath string) AnalysisResult {
+	if ctx.Err() != nil {
+		return AnalysisResult{Error: "キャンセルしました"}
+	}
 	ffmpegPath, err := n.resolveCommandPath("ffmpeg")
 	if err != nil {
 		return AnalysisResult{Success: false, Error: err.Error()}
 	}
 
-	cmd := exec.Command(ffmpegPath, "-i", filePath, "-af", "volumedetect", "-f", "null", "-")
+	cmd := exec.CommandContext(ctx, ffmpegPath, "-i", filePath, "-map", "0:a", "-af", "volumedetect", "-f", "null", "-")
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 
 	if err := cmd.Run(); err != nil {
+		if ctx.Err() != nil {
+			return AnalysisResult{Error: "キャンセルしました"}
+		}
 		return AnalysisResult{Success: false, Error: err.Error()}
 	}
 
@@ -158,6 +167,14 @@ func (n *Normalizer) AnalyzeLoudness(filePath string) AnalysisResult {
 
 // ApplyNormalization applies volume gain
 func (n *Normalizer) ApplyNormalization(job NormalizeJob) NormalizeResult {
+	return n.ApplyNormalizationContext(context.Background(), job)
+}
+
+// ApplyNormalizationContext writes a normalised file, preserving the original on cancellation.
+func (n *Normalizer) ApplyNormalizationContext(ctx context.Context, job NormalizeJob) NormalizeResult {
+	if ctx.Err() != nil {
+		return NormalizeResult{Error: "キャンセルしました"}
+	}
 	ffmpegPath, err := n.resolveCommandPath("ffmpeg")
 	if err != nil {
 		return NormalizeResult{Success: false, Error: err.Error()}
@@ -181,21 +198,30 @@ func (n *Normalizer) ApplyNormalization(job NormalizeJob) NormalizeResult {
 		outputPath = job.FilePath
 	} else {
 		relativeDir := ""
-		if job.BasePath != "" && strings.HasPrefix(job.FilePath, job.BasePath) {
+		if job.BasePath != "" {
 			rel, err := filepath.Rel(job.BasePath, job.FilePath)
-			if err == nil {
+			if err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 				relativeDir = filepath.Dir(rel)
 			}
 		}
 		outputPath = filepath.Join(job.Output.Path, relativeDir, newFileName)
 	}
 
-	tempPath := outputPath + ".tmp" + outputExt
-
 	// Ensure dir
 	if err := os.MkdirAll(filepath.Dir(outputPath), 0755); err != nil {
 		return NormalizeResult{Success: false, Error: err.Error()}
 	}
+
+	temp, err := os.CreateTemp(filepath.Dir(outputPath), filepath.Base(outputPath)+".tmp-*"+outputExt)
+	if err != nil {
+		return NormalizeResult{Error: err.Error()}
+	}
+	tempPath := temp.Name()
+	if err := temp.Close(); err != nil {
+		os.Remove(tempPath)
+		return NormalizeResult{Error: err.Error()}
+	}
+	defer os.Remove(tempPath)
 
 	// Backup
 	if isOverwrite && job.Backup {
@@ -210,35 +236,43 @@ func (n *Normalizer) ApplyNormalization(job NormalizeJob) NormalizeResult {
 	// Build FFmpeg command
 	var args []string
 	args = append(args, "-i", job.FilePath)
-	args = append(args, "-af", fmt.Sprintf("volume=%.2fdB", job.Gain))
+	args = append(args, "-af", "volume="+strconv.FormatFloat(job.Gain, 'f', -1, 64)+"dB")
 
-	// Codec settings
+	// Preserve pictures, excluding ordinary video where the output cannot store it.
+	// The capital V selector excludes attached pictures and works with older FFmpeg versions.
+	args = append(args, "-map", "0:a")
+	switch outputExt {
+	case ".mp4":
+		args = append(args, "-map", "0:v?", "-c:v", "copy")
+	case ".mp3", ".flac", ".m4a":
+		args = append(args, "-map", "0:v?", "-map", "-0:V?", "-c:v", "copy")
+	}
 	switch outputExt {
 	case ".flac":
 		args = append(args, "-c:a", "flac")
-		if originalExt == ".mp4" || originalExt == ".m4a" {
-			// Copy video (artwork) if present
-			args = append(args, "-c:v", "copy", "-map", "0:v?", "-map", "0:a")
-		}
 	case ".wav":
-		args = append(args, "-c:a", "pcm_s16le")
+		args = append(args, "-c:a", "pcm_s16le", "-vn")
 	case ".m4a", ".mp4":
-		args = append(args, "-c:a", "aac", "-b:a", "256k", "-vn")
+		args = append(args, "-c:a", "aac", "-b:a", "256k")
 	case ".mp3":
-		args = append(args, "-c:a", "libmp3lame", "-q:a", "2", "-vn")
+		args = append(args, "-c:a", "libmp3lame", "-q:a", "2")
 	}
 
 	args = append(args, "-y", tempPath)
 
-	cmd := exec.Command(ffmpegPath, args...)
+	cmd := exec.CommandContext(ctx, ffmpegPath, args...)
 	if output, err := cmd.CombinedOutput(); err != nil {
-		os.Remove(tempPath)
+		if ctx.Err() != nil {
+			return NormalizeResult{Error: "キャンセルしました"}
+		}
 		return NormalizeResult{Success: false, Error: fmt.Sprintf("FFmpeg error: %s (%v)", string(output), err)}
 	}
 
-	// Finalize
+	// Finalise only after the command has completed without cancellation.
+	if ctx.Err() != nil {
+		return NormalizeResult{Error: "キャンセルしました"}
+	}
 	if err := os.Rename(tempPath, outputPath); err != nil {
-		os.Remove(tempPath)
 		return NormalizeResult{Success: false, Error: "Finalize failed: " + err.Error()}
 	}
 

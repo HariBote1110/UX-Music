@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -23,7 +24,7 @@ func (a *App) NormalizeAnalyze(path string) normalize.AnalysisResult {
 }
 
 func (a *App) NormalizeApply(job normalize.NormalizeJob) normalize.NormalizeResult {
-	return a.normalizer.ApplyNormalization(job)
+	return a.applyNormalizationContext(context.Background(), job)
 }
 
 type normalizeStartOptions struct {
@@ -117,74 +118,150 @@ func rehydrateNormalizeOptions(options interface{}) interface{} {
 	return out
 }
 
+// Active jobs are kept here because App also serves unrelated features.
+// Entries are removed when all workers have stopped.
+var normalizeJobs sync.Map // *App -> context.CancelFunc
+
+func normalizeParallelism() int {
+	concurrency := runtime.GOMAXPROCS(0) - 1
+	if concurrency < 1 {
+		return 1
+	}
+	if concurrency > 4 {
+		return 4
+	}
+	return concurrency
+}
+
+// NormalizeGetFFmpegStatus uses the same resolver as analysis and normalisation.
+func (a *App) NormalizeGetFFmpegStatus() map[string]interface{} {
+	path, err := a.normalizer.FFmpegExecutable()
+	return map[string]interface{}{"available": err == nil, "path": path}
+}
+
+// NormalizeCancelJob cancels the active batch, including its running commands.
+func (a *App) NormalizeCancelJob() {
+	if value, ok := normalizeJobs.Load(a); ok {
+		value.(context.CancelFunc)()
+	}
+}
+
 func (a *App) NormalizeStartJob(jobType string, files []interface{}, options interface{}) {
+	parent := a.ctx
+	if parent == nil {
+		parent = context.Background()
+	}
+	ctx, cancel := context.WithCancel(parent)
+	if _, loaded := normalizeJobs.LoadOrStore(a, cancel); loaded {
+		cancel()
+		a.emit("normalize-job-finished", map[string]interface{}{
+			"jobType": jobType, "scheduled": 0, "rejected": true, "error": "別の処理が実行中です",
+		})
+		return
+	}
 	files = rehydrateNormalizeFiles(files)
 	options = rehydrateNormalizeOptions(options)
 	parsedOptions := parseNormalizeStartOptions(options)
 	var jobs []normalize.NormalizeJob
 	for _, f := range files {
-		job, ok := normaliseJobFromPayload(f, parsedOptions)
-		if !ok {
-			continue
+		if job, ok := normaliseJobFromPayload(f, parsedOptions); ok {
+			jobs = append(jobs, job)
 		}
-		jobs = append(jobs, job)
 	}
-
 	if len(jobs) == 0 {
-		fmt.Printf("[Normalize] NormalizeStartJob: no runnable jobs (jobType=%s, incomingFiles=%d)\n", jobType, len(files))
-		a.emit("normalize-job-finished", map[string]interface{}{
-			"jobType":       jobType,
-			"scheduled":     0,
-			"incomingFiles": len(files),
-		})
+		normalizeJobs.Delete(a)
+		cancel()
+		a.emit("normalize-job-finished", map[string]interface{}{"jobType": jobType, "scheduled": 0, "incomingFiles": len(files)})
 		return
 	}
-
-	eventType := normalizeResultEventType(jobType)
-
 	go func() {
-		concurrency := runtime.GOMAXPROCS(0) - 1
-		if concurrency < 1 {
-			concurrency = 1
-		}
-
-		sem := make(chan struct{}, concurrency)
+		defer cancel()
+		sem := make(chan struct{}, normalizeParallelism())
 		var wg sync.WaitGroup
-
+		emitResult := func(j normalize.NormalizeJob, result interface{}) {
+			a.emit("normalize-worker-result", map[string]interface{}{
+				"type": normalizeResultEventType(jobType), "id": j.ID, "path": j.FilePath, "result": result,
+			})
+		}
 		for _, job := range jobs {
+			// Recheck after acquiring a slot so cancellation cannot start another command.
+			acquired := false
+			select {
+			case sem <- struct{}{}:
+				acquired = true
+			case <-ctx.Done():
+			}
+			if ctx.Err() != nil {
+				if acquired {
+					<-sem
+				}
+				var result interface{} = normalize.NormalizeResult{Error: "キャンセルしました"}
+				if jobType == "analyze" {
+					result = normalize.AnalysisResult{Error: "キャンセルしました"}
+				}
+				emitResult(job, result)
+				continue
+			}
 			wg.Add(1)
-			sem <- struct{}{}
 			go func(j normalize.NormalizeJob) {
 				defer wg.Done()
 				defer func() { <-sem }()
-
-				var res interface{}
-				if jobType == "analyze" {
-					analyzeResult := a.normalizer.AnalyzeLoudness(j.FilePath)
-					if analyzeResult.Success {
-						a.saveLoudnessEntry(j.FilePath, analyzeResult.Loudness, analyzeResult.TruePeak)
+				var result interface{}
+				switch jobType {
+				case "analyze":
+					analysis := a.normalizer.AnalyzeLoudnessContext(ctx, j.FilePath)
+					if analysis.Success {
+						a.saveLoudnessEntry(j.FilePath, analysis.Loudness, analysis.TruePeak)
 					}
-					res = analyzeResult
-				} else if jobType == "normalize" {
-					res = a.normalizer.ApplyNormalization(j)
-				} else {
-					res = normalize.NormalizeResult{Success: false, Error: fmt.Sprintf("unknown normalise job type: %s", jobType)}
+					result = analysis
+				case "normalize":
+					result = a.applyNormalizationContext(ctx, j)
+				default:
+					result = normalize.NormalizeResult{Error: fmt.Sprintf("不明な処理の種類です: %s", jobType)}
 				}
-
-				a.emit("normalize-worker-result", map[string]interface{}{
-					"type":   eventType,
-					"id":     j.ID,
-					"path":   j.FilePath,
-					"result": res,
-				})
+				emitResult(j, result)
 			}(job)
 		}
 		wg.Wait()
-		a.emit("normalize-job-finished", map[string]interface{}{
-			"jobType":   jobType,
-			"scheduled": len(jobs),
-		})
+		finished := map[string]interface{}{"jobType": jobType, "scheduled": len(jobs)}
+		if ctx.Err() != nil {
+			finished["cancelled"] = true
+		}
+		normalizeJobs.Delete(a)
+		a.emit("normalize-job-finished", finished)
 	}()
+}
+
+func (a *App) applyNormalizationContext(ctx context.Context, job normalize.NormalizeJob) normalize.NormalizeResult {
+	a.loudnessMu.Lock()
+	existing := loadLoudnessMap()
+	var loudness, peak float64
+	var hasPeak, found bool
+	for _, key := range loudnessPathCandidates(job.FilePath) {
+		loudness, peak, hasPeak, found = extractLoudnessEntry(existing[key])
+		if found {
+			break
+		}
+	}
+	a.loudnessMu.Unlock()
+	result := a.normalizer.ApplyNormalizationContext(ctx, job)
+	if !result.Success || !found {
+		return result
+	}
+	a.loudnessMu.Lock()
+	defer a.loudnessMu.Unlock()
+	updated := loadLoudnessMap()
+	var entry interface{} = loudness + job.Gain
+	if hasPeak {
+		entry = map[string]interface{}{"loudness": loudness + job.Gain, "truePeak": peak + job.Gain}
+	}
+	for _, key := range loudnessPathCandidates(result.OutputPath) {
+		updated[key] = entry
+	}
+	if err := store.Instance.Save("loudness", updated); err != nil {
+		fmt.Printf("[Normalize] Failed to save loudness for %s: %v\n", result.OutputPath, err)
+	}
+	return result
 }
 
 // extractLoudnessEntry parses a stored value which may be either a plain float64
@@ -370,15 +447,7 @@ func (a *App) queueLoudnessAnalysis(paths []string) {
 	}
 
 	go func(targets []string) {
-		concurrency := runtime.GOMAXPROCS(0) - 1
-		if concurrency < 1 {
-			concurrency = 1
-		}
-		if concurrency > 4 {
-			concurrency = 4
-		}
-
-		sem := make(chan struct{}, concurrency)
+		sem := make(chan struct{}, normalizeParallelism())
 		var wg sync.WaitGroup
 
 		for _, path := range targets {
