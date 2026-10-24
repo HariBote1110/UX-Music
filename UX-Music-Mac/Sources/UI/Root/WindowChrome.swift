@@ -104,6 +104,8 @@ final class KeyCommandMonitor {
         let isEditingText = event.window?.firstResponder is NSText
         if model.modals.isPresenting { return handleModalKey(event, modifiers: modifiers, model: model) }
         if model.fullscreen.isOpen, modifiers.isEmpty, event.keyCode == 53 { model.fullscreen.close(); return true }
+        // The UX Sync sheet sits above the settings page, so Esc closes it first.
+        if model.sync.isSheetOpen, modifiers.isEmpty, event.keyCode == 53 { model.sync.closeSheet(); return true }
         // The settings page closes on Esc even from its search box, like the web page's document listener.
         if model.isSettingsOpen, modifiers.isEmpty, event.keyCode == 53 { model.closeSettings(); return true }
         if model.isDevicePopupOpen, modifiers.isEmpty, event.keyCode == 53 { model.isDevicePopupOpen = false; return true }

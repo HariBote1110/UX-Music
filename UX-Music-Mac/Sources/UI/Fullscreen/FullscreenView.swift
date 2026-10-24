@@ -393,15 +393,41 @@ private struct FullscreenQueueRow: View {
     }
 }
 
-/// The artwork context menu of the web UI's now-playing artwork; the sidecar entries are left out here.
+/// The artwork context menu of the web UI's now-playing artwork. `showsSidecar` (the right pane) adds the
+/// 「サイドカーに表示」 submenu of the paired devices; the fullscreen view offers only the local toggle.
 struct ArtworkMenu: View {
+    var showsSidecar = false
     @Environment(AppModel.self) private var model
 
     var body: some View {
         if model.player.currentItem != nil {
-            Button(model.fullscreen.isOpen ? "フルスクリーンを閉じる" : "このMacでフルスクリーン") {
-                if model.fullscreen.isOpen { model.fullscreen.close() } else { model.fullscreen.open() }
+            if showsSidecar {
+                let items = model.sidecar.items
+                ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                    if let submenu = item.submenu {
+                        Menu(item.label) {
+                            ForEach(Array(submenu.enumerated()), id: \.offset) { _, entry in
+                                Toggle(entry.label, isOn: Binding(get: { entry.checked }, set: { _ in perform(entry.action) }))
+                                    .disabled(!entry.enabled)
+                            }
+                        }
+                    } else {
+                        Button(item.label) { perform(item.action) }
+                    }
+                }
+            } else {
+                Button(model.fullscreen.isOpen ? "フルスクリーンを閉じる" : "このMacでフルスクリーン") {
+                    if model.fullscreen.isOpen { model.fullscreen.close() } else { model.fullscreen.open() }
+                }
             }
+        }
+    }
+
+    private func perform(_ action: SidecarAction?) {
+        switch action {
+        case .openFullscreen?: model.fullscreen.open()
+        case .setTarget(let deviceID)?: Task { await model.sidecar.setTarget(deviceID) }
+        case nil: break
         }
     }
 }

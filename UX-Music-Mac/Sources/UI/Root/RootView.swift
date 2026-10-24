@@ -73,6 +73,7 @@ struct RootView: View {
             #endif
 
             if model.isSettingsOpen { SettingsOverlay() }
+            if model.sync.isSheetOpen { UXSyncSheet() }
 
             ToastHost()
 
@@ -92,6 +93,7 @@ struct RootView: View {
         .animation(.easeOut(duration: 0.35), value: model.fullscreen.isOpen)
         .animation(.easeOut(duration: 0.25), value: model.isRightPaneCollapsed)
         .animation(.easeOut(duration: 0.15), value: model.isSettingsOpen)
+        .animation(.easeOut(duration: 0.15), value: model.sync.isSheetOpen)
         .animation(.easeOut(duration: 0.15), value: model.modals.input?.id)
         .animation(.easeOut(duration: 0.15), value: model.modals.albumOrder?.id)
         .animation(.easeOut(duration: 0.15), value: model.modals.captionChooser?.id)

@@ -177,6 +177,8 @@ private struct SettingsItemView: View {
         case "importMode": RadioGroup(options: item.options, selection: settings.importMode) { model.settings.save("importMode", .string($0)) }
         case "cdRipMode": RadioGroup(options: item.options, selection: settings.cdRipMode) { model.settings.save("cdRipMode", .string($0)) }
         case "visualiserMode": RadioGroup(options: item.options, selection: settings.visualizerMode) { model.settings.save("visualizerMode", .string($0)) }
+        case "mobilePairing": MobilePairingView()
+        case "uxSync": UXSyncEntryView()
         case "licences": LicenceListView()
         default: EmptyView()
         }

@@ -29,8 +29,12 @@ struct RightPaneView: View {
                 .shadow(color: .black.opacity(0.5), radius: 30, y: 4)
                 .frame(maxWidth: .infinity)
                 .overlay(alignment: .topTrailing) { ArtworkFullscreenButton(isVisible: artworkHovered && item != nil) }
-                .onHover { artworkHovered = $0 }
-                .contextMenu { ArtworkMenu() }
+                .onHover { hovering in
+                    artworkHovered = hovering
+                    // The menu lists the paired devices as of the last refresh: take a fresh look as the pointer arrives.
+                    if hovering { Task { await model.sidecar.refresh() } }
+                }
+                .contextMenu { ArtworkMenu(showsSidecar: true) }
                 .padding(.bottom, 24)
 
             VStack(alignment: .leading, spacing: 8) {

@@ -25,6 +25,7 @@ struct SongList: View {
         let ids = songs.map(\.id)
         let currentID = model.player.currentItem?.id
         let counts = model.library.playCounts
+        let downloads = model.sync.downloads
         GeometryReader { proxy in
             let placed = SongColumnLayout.resolve(availableWidth: proxy.size.width, visible: visibleColumns)
             VStack(spacing: 0) {
@@ -33,7 +34,8 @@ struct SongList: View {
                     LazyVStack(spacing: 0) {
                         ForEach(Array(songs.enumerated()), id: \.element.id) { offset, song in
                             SongRow(song: song, number: offset + 1, placed: placed, position: positions[offset],
-                                    isPlaying: song.id == currentID, playCount: PlayCounts.value(forPath: song.path, in: counts),
+                                    isPlaying: song.id == currentID, playCount: PlayCounts.value(for: song, in: counts),
+                                    isDownloading: downloads.isDownloading(song.id),
                                     isSelected: model.selectedSongIDs.contains(song.id)) {
                                 play(at: offset, ids: ids)
                             } toggleSelection: {
@@ -129,6 +131,8 @@ private struct SongRow: View {
     let position: AlbumRun.Position
     let isPlaying: Bool
     let playCount: Int
+    /// A remote song whose download Go has started: its 「DL可能」 badge reads 「取得中」.
+    let isDownloading: Bool
     let isSelected: Bool
     let activate: () -> Void
     let toggleSelection: () -> Void
@@ -187,7 +191,12 @@ private struct SongRow: View {
         case .artwork:
             AlbumRunArtwork(song: song, position: position)
         case .title:
-            text(song.title ?? "不明なタイトル")
+            HStack(spacing: 8) {
+                text(song.title ?? "不明なタイトル")
+                if let badge = RemoteSongPresentation.badgeText(for: song, isDownloading: isDownloading) {
+                    RemoteSongBadge(text: badge)
+                }
+            }
         case .artist:
             text(song.artist ?? "")
         case .album:
@@ -223,7 +232,7 @@ private struct AlbumRunArtwork: View {
     var body: some View {
         ZStack {
             if position.showsArtwork {
-                ArtworkView(artworkId: song.artworkId, pointSize: 40, shape: .rounded(4))
+                ArtworkView(artworkId: RemoteSongPresentation.artworkID(for: song), pointSize: 40, shape: .rounded(4))
                     .frame(width: 40, height: 40)
             } else {
                 GeometryReader { proxy in
@@ -241,6 +250,22 @@ private struct AlbumRunArtwork: View {
                 }
             }
         }
+    }
+}
+
+/// The 「DL可能」 mark after a remote song's title (`sync-availability-badge`).
+private struct RemoteSongBadge: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundStyle(Theme.textSecondary)
+            .lineLimit(1)
+            .padding(.horizontal, 6).padding(.vertical, 2)
+            .background(Capsule().fill(Theme.bgLight))
+            .fixedSize()
+            .accessibilityLabel(text)
     }
 }
 
