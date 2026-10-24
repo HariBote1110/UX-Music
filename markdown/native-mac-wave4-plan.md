@@ -12,7 +12,7 @@
 | 4 | UX Sync＋ペアリング | 揃っている | QR は data URL 画像、進捗はイベント | `dns-sd`（OS 標準） | L |
 | 5 | リモート（同期）曲の表示 | `GetLibrarySongs` が `GetUnifiedLibrary` と違いリモート曲を含めない（ネイティブ 836 曲／Web 938 曲の主因） | なし | なし | S〜M（Go 修正あり） |
 | 6 | サイドカー | 揃っている（メモリ上のみ） | 長押し・独自メニュー | なし | S |
-| 7 | MTP | 揃っている（`MTPGetStatus` は Web 側の死んだ呼び出し） | `confirm()`、独自メニュー | libusb（Homebrew） | M |
+| 7 | MTP | 揃っている（`MTPGetStatus` は Web 側の死んだ呼び出し） | `confirm()`、独自メニュー | libusb（同梱・静的リンク。Homebrew 不要） | M |
 | 8 | 音量ノーマライズ | 揃っている | `confirm()`、Electron 固有の `File.path` | ffmpeg（Homebrew） | M |
 | 9 | CD リッピング | 揃っている | `alert()` 多数、FileReader | IOKit、cdparanoia／ffmpeg（Homebrew） | L |
 | 10 | クイズ | 専用 API なし。Wails ではスコア保存が未実装で、ランキング表示が例外で落ちる | `new Audio()` | なし | M（＋Go） |
