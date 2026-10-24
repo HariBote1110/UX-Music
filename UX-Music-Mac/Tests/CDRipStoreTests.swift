@@ -84,7 +84,7 @@ struct CDRipStoreScanTests {
         await store.scanDisc()
         #expect(store.scan == .ready)
         #expect(store.rows.map(\.track.number) == [1, 2, 3, 4])
-        #expect(store.rows.allSatisfy(\.isSelected))
+        #expect(store.rows.allSatisfy { $0.isSelected })
     }
 
     @Test func noDiscIsAnEmptyStateNotAToast() async {

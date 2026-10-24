@@ -1,0 +1,471 @@
+import Foundation
+import Observation
+
+/// What Go does for CDからインポート. The app uses `CoreCDRipBackend`; tests and the debug harness stand in for it.
+@MainActor
+protocol CDRipBackend {
+    func scan() async throws -> [CDTrack]
+    func searchTOC(_ tracks: [CDTrack]) async throws -> [CDCandidate]
+    func searchText(_ query: String) async throws -> [CDCandidate]
+    func searchVocaDB(_ query: String) async throws -> [CDCandidate]
+    func applyMetadata(tracks: [CDTrack], releaseID: String) async throws -> CDMetadataResult
+    func applyVocaDBMetadata(tracks: [CDTrack], releaseID: String) async throws -> CDMetadataResult
+    /// Returns when the rip is over; the per-track events arrive meanwhile.
+    func startRip(_ request: CDRipRequest) async throws -> CDRipResult
+    func cancelRip() async throws
+    func eject() async throws
+    /// The app's own open panel (Go's dialog needs the Wails window); nil when cancelled.
+    func chooseArtwork() -> String?
+    func savedFormat() -> CDRipFormat?
+    func saveFormat(_ format: CDRipFormat)
+}
+
+struct CoreCDRipBackend: CDRipBackend {
+    private let client = CoreClient()
+
+    func scan() async throws -> [CDTrack] { try await client.cdScan() }
+    func searchTOC(_ tracks: [CDTrack]) async throws -> [CDCandidate] { try await client.cdSearchTOC(tracks) }
+    func searchText(_ query: String) async throws -> [CDCandidate] { try await client.cdSearchText(query) }
+    func searchVocaDB(_ query: String) async throws -> [CDCandidate] { try await client.cdSearchVocaDB(query) }
+    func applyMetadata(tracks: [CDTrack], releaseID: String) async throws -> CDMetadataResult {
+        try await client.cdApplyMetadata(tracks: tracks, releaseID: releaseID)
+    }
+    func applyVocaDBMetadata(tracks: [CDTrack], releaseID: String) async throws -> CDMetadataResult {
+        try await client.cdApplyVocaDBMetadata(tracks: tracks, releaseID: releaseID)
+    }
+    func startRip(_ request: CDRipRequest) async throws -> CDRipResult { try await client.cdStartRip(request) }
+    func cancelRip() async throws { try await client.cdCancelRip() }
+    func eject() async throws { try await client.cdEject() }
+    func chooseArtwork() -> String? { CDArtworkPicker.choose() }
+    func savedFormat() -> CDRipFormat? {
+        guard case .string(let saved)? = (try? client.getSettings())?["cdRipFormat"] else { return nil }
+        return CDRipFormat(saved: saved)
+    }
+    func saveFormat(_ format: CDRipFormat) { try? client.saveSettings(["cdRipFormat": .string(format.rawValue)]) }
+}
+
+/// A message for the toast; `revealPath` adds the 「Finder で表示」 action.
+struct CDRipNotice: Equatable, Sendable {
+    var message: String
+    var duration: TimeInterval? = 4
+    var revealPath: String?
+}
+
+enum CDRipSheet: Equatable { case metadata, ai }
+enum CDCandidateSource: Equatable { case musicBrainz, vocaDB }
+
+enum CDSearchState: Equatable {
+    case idle
+    case searching
+    case results([CDCandidate])
+    case empty
+    case failed(String)
+}
+
+/// The state of the CDからインポート page. It lives in the app model, not in the view: a rip goes on while another page is open,
+/// and coming back shows where it is. Go's `rip-progress` and `cd-rip-finished` events are routed here once, by the app model.
+@MainActor
+@Observable
+final class CDRipStore {
+    enum Scan: Equatable {
+        case notScanned
+        case scanning
+        case ready
+        /// No disc, or the drive could not be read: an empty state with the reason, not a modal.
+        case unavailable(String)
+    }
+
+    private(set) var scan = Scan.notScanned
+    private(set) var rows: [CDRipRow] = []
+    private(set) var album = CDAlbumInfo.empty
+    private(set) var artwork = CDArtwork.none
+    private(set) var statusMessage = ""
+    private(set) var format = CDRipFormat.flac
+    private(set) var bitrate = CDBitrate.k320
+    private(set) var isRipping = false
+    private(set) var isCancelling = false
+    private(set) var isEjecting = false
+    private(set) var progress: CDRipProgress?
+    private(set) var lastResult: CDRipResult?
+
+    // The 「アルバム情報を設定」 sheet and the AI sheet.
+    var sheet: CDRipSheet?
+    private(set) var tocSearch = CDSearchState.idle
+    private(set) var textSearch = CDSearchState.idle
+    private(set) var vocaSearch = CDSearchState.idle
+    private(set) var isApplyingMetadata = false
+    private(set) var metadataError: String?
+    private(set) var aiError: String?
+
+    @ObservationIgnored var notify: (@MainActor (CDRipNotice) -> Void)?
+    /// Called (once per burst of events) when the rip wrote songs into the library.
+    @ObservationIgnored var onLibraryChanged: (@MainActor () async -> Void)?
+    @ObservationIgnored var backend: CDRipBackend
+    @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var didRestoreFormat = false
+    @ObservationIgnored private var reloadTask: Task<Void, Never>?
+    @ObservationIgnored private var tocTask: Task<Void, Never>?
+
+    init(backend: CDRipBackend = CoreCDRipBackend()) { self.backend = backend }
+
+    // MARK: - Derived state
+
+    var selectedCount: Int { rows.filter(\.isSelected).count }
+    var selectionState: CDRipPlan.SelectionState { CDRipPlan.selection(of: rows) }
+    var showsBitrate: Bool { format.usesBitrate }
+    var canRip: Bool { scan == .ready && !isRipping && !isEjecting && selectedCount > 0 }
+    var canScan: Bool { !isRipping && !isEjecting && scan != .scanning }
+    var canSearchMetadata: Bool { scan == .ready && !isRipping }
+    var canEject: Bool { scan == .ready && !isRipping && !isEjecting }
+    var importTitle: String { CDRipWording.importButton(selected: selectedCount, total: rows.count) }
+    var aiPrompt: String { CDAiMetadata.prompt(trackCount: rows.count) }
+    private var currentTracks: [CDTrack] { rows.map(\.track) }
+
+    private func say(_ message: String, duration: TimeInterval? = 4, reveal: String? = nil) {
+        notify?(CDRipNotice(message: message, duration: duration, revealPath: reveal))
+    }
+
+    // MARK: - The disc
+
+    /// Opening the page: the first time (or after "no disc") the drive is read; later visits keep the tracks and edits.
+    func enter() async {
+        restoreSavedFormat()
+        guard !isRipping else { return }
+        switch scan {
+        case .notScanned, .unavailable: await scanDisc()
+        case .scanning, .ready: break
+        }
+    }
+
+    func restoreSavedFormat() {
+        guard !didRestoreFormat else { return }
+        didRestoreFormat = true
+        if let saved = backend.savedFormat() { format = saved }
+    }
+
+    /// 再読込: read the drive, then look the disc up by its table of contents.
+    func scanDisc() async {
+        guard canScan else { return }
+        generation += 1
+        let mine = generation
+        tocTask?.cancel()
+        scan = .scanning
+        rows = []
+        album = .empty
+        artwork = .none
+        lastResult = nil
+        progress = nil
+        statusMessage = CDRipWording.scanning
+        let tracks: [CDTrack]
+        do {
+            tracks = try await backend.scan()
+        } catch {
+            guard mine == generation else { return }
+            fail(with: error.localizedDescription)
+            return
+        }
+        guard mine == generation else { return }
+        guard !tracks.isEmpty else { fail(with: CDRipWording.noDisc); return }
+        rows = tracks.sorted { $0.number < $1.number }.map { CDRipRow(track: $0) }
+        scan = .ready
+        statusMessage = CDRipWording.detected(tracks.count)
+        await autoLookup(generation: mine)
+    }
+
+    private func fail(with message: String) {
+        let text = message.trimmingCharacters(in: .whitespacesAndNewlines)
+        scan = .unavailable(text.isEmpty ? CDRipWording.noDisc : text)
+        statusMessage = ""
+    }
+
+    private func autoLookup(generation mine: Int) async {
+        let found: [CDCandidate]
+        do { found = try await backend.searchTOC(currentTracks) } catch {
+            if mine == generation { statusMessage = CDRipWording.lookupFailed }
+            return
+        }
+        guard mine == generation else { return }
+        switch found.count {
+        case 0:
+            statusMessage = CDRipWording.notFoundHint
+        case 1:
+            statusMessage = CDRipWording.applying
+            await apply(found[0], from: .musicBrainz)
+        default:
+            tocSearch = .results(found)
+            metadataError = nil
+            sheet = .metadata
+            statusMessage = CDRipWording.chooseCandidate
+        }
+    }
+
+    func eject() async {
+        guard canEject else { return }
+        isEjecting = true
+        defer { isEjecting = false }
+        do {
+            try await backend.eject()
+            generation += 1
+            rows = []
+            album = .empty
+            artwork = .none
+            lastResult = nil
+            sheet = nil
+            scan = .unavailable(CDRipWording.ejected)
+            statusMessage = ""
+        } catch {
+            say(CDRipWording.ejectFailed(error.localizedDescription))
+        }
+    }
+
+    // MARK: - Tracks
+
+    func setSelected(_ number: Int, _ value: Bool) {
+        guard !isRipping, let index = rows.firstIndex(where: { $0.track.number == number }) else { return }
+        rows[index].isSelected = value
+    }
+
+    func setAllSelected(_ value: Bool) {
+        guard !isRipping else { return }
+        for index in rows.indices { rows[index].isSelected = value }
+    }
+
+    func setTitle(_ number: Int, _ text: String) {
+        if let index = rows.firstIndex(where: { $0.track.number == number }) { rows[index].track.title = text }
+    }
+
+    func setArtist(_ number: Int, _ text: String) {
+        if let index = rows.firstIndex(where: { $0.track.number == number }) { rows[index].track.artist = text }
+    }
+
+    // MARK: - Options
+
+    func setFormat(_ value: CDRipFormat) {
+        guard value != format else { return }
+        format = value
+        backend.saveFormat(value)
+    }
+
+    func setBitrate(_ value: CDBitrate) { bitrate = value }
+
+    func chooseArtwork() {
+        if let path = backend.chooseArtwork(), !path.isEmpty { artwork = .file(path) }
+    }
+
+    func clearArtwork() { artwork = .none }
+
+    // MARK: - Metadata
+
+    func openMetadataSheet() {
+        guard canSearchMetadata else { return }
+        metadataError = nil
+        sheet = .metadata
+        tocTask?.cancel()
+        tocTask = Task { await lookupTOC() }
+    }
+
+    func openAISheet() {
+        guard canSearchMetadata else { return }
+        aiError = nil
+        sheet = .ai
+    }
+
+    func closeSheet() {
+        sheet = nil
+        metadataError = nil
+        aiError = nil
+    }
+
+    private func lookupTOC() async {
+        tocSearch = .searching
+        do {
+            let found = try await backend.searchTOC(currentTracks)
+            guard !Task.isCancelled else { return }
+            tocSearch = found.isEmpty ? .empty : .results(found)
+        } catch {
+            guard !Task.isCancelled else { return }
+            tocSearch = .failed(error.localizedDescription)
+        }
+    }
+
+    func searchText(_ query: String) async {
+        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return }
+        textSearch = .searching
+        textSearch = await search { try await backend.searchText(query) }
+    }
+
+    func searchVocaDB(_ query: String) async {
+        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return }
+        vocaSearch = .searching
+        vocaSearch = await search { try await backend.searchVocaDB(query) }
+    }
+
+    private func search(_ call: () async throws -> [CDCandidate]) async -> CDSearchState {
+        do {
+            let found = try await call()
+            return found.isEmpty ? .empty : .results(found)
+        } catch {
+            return .failed(error.localizedDescription)
+        }
+    }
+
+    /// Picks a candidate: Go reads the release and the tracks come back named. A failure stays in the sheet.
+    func apply(_ candidate: CDCandidate, from source: CDCandidateSource) async {
+        guard !isApplyingMetadata else { return }
+        isApplyingMetadata = true
+        metadataError = nil
+        defer { isApplyingMetadata = false }
+        do {
+            let result: CDMetadataResult
+            switch source {
+            case .musicBrainz: result = try await backend.applyMetadata(tracks: currentTracks, releaseID: candidate.id)
+            case .vocaDB: result = try await backend.applyVocaDBMetadata(tracks: currentTracks, releaseID: candidate.id)
+            }
+            merge(result)
+            sheet = nil
+            statusMessage = source == .vocaDB ? CDRipWording.appliedVocaDB : CDRipWording.applied
+        } catch {
+            let message = CDRipWording.applyFailed(error.localizedDescription)
+            metadataError = message
+            statusMessage = message
+        }
+    }
+
+    private func merge(_ result: CDMetadataResult) {
+        for incoming in result.tracks {
+            guard let index = rows.firstIndex(where: { $0.track.number == incoming.number }) else { continue }
+            let old = rows[index].track
+            var track = incoming
+            if track.sectors == 0 { track.sectors = old.sectors }
+            if track.length == nil { track.length = old.length }
+            track.year = incoming.year ?? result.year ?? old.year
+            rows[index].track = track
+        }
+        album = CDAlbumInfo(title: result.album.isEmpty ? album.title : result.album,
+                            artist: result.artist.isEmpty ? album.artist : result.artist,
+                            year: result.year ?? album.year)
+        // A picture the user chose themselves stays; otherwise the release's cover (if any) is used.
+        if case .file = artwork {} else if let cover = result.artwork { artwork = CDArtwork(candidate: cover) }
+    }
+
+    private func take(_ application: CDMetadataApplication) {
+        for incoming in application.tracks {
+            if let index = rows.firstIndex(where: { $0.track.number == incoming.number }) { rows[index].track = incoming }
+        }
+        album = CDAlbumInfo(title: application.album.title.isEmpty ? album.title : application.album.title,
+                            artist: application.album.artist.isEmpty ? album.artist : application.album.artist,
+                            year: application.album.year ?? album.year)
+    }
+
+    /// 手入力 → 適用. Returns whether it was applied; otherwise `metadataError` says why.
+    @discardableResult
+    func applyManual(album: String, artist: String, yearText: String) -> Bool {
+        switch CDManualMetadata.apply(album: album, artist: artist, yearText: yearText, to: currentTracks) {
+        case .failure(let error):
+            metadataError = error.message
+            return false
+        case .success(let application):
+            take(application)
+            metadataError = nil
+            sheet = nil
+            statusMessage = CDRipWording.appliedManual
+            return true
+        }
+    }
+
+    @discardableResult
+    func applyAI(raw: String, albumOverride: String, artistOverride: String) -> Bool {
+        switch CDAiMetadata.parse(raw) {
+        case .failure(let error):
+            aiError = error.message
+            return false
+        case .success(let reply):
+            take(reply.apply(to: currentTracks, albumOverride: albumOverride, artistOverride: artistOverride))
+            aiError = nil
+            sheet = nil
+            statusMessage = CDRipWording.appliedAI
+            return true
+        }
+    }
+
+    // MARK: - Ripping
+
+    func startRip() async {
+        guard canRip else { return }
+        isRipping = true
+        isCancelling = false
+        lastResult = nil
+        for index in rows.indices { rows[index].status = rows[index].isSelected ? .waiting : .skipped }
+        let request = CDRipRequest(tracksToRip: CDRipPlan.tracksToRip(rows), options: CDRipOptions(format: format, bitrate: bitrate, artwork: artwork))
+        progress = CDRipProgress(trackNumbers: request.tracksToRip.map(\.number))
+        do {
+            finish(try await backend.startRip(request))
+        } catch {
+            isRipping = false
+            isCancelling = false
+            progress = nil
+            for index in rows.indices where !rows[index].status.isSettled || rows[index].status == .skipped { rows[index].status = .waiting }
+            say(CDRipWording.startFailed(error.localizedDescription), duration: 6)
+        }
+    }
+
+    func cancelRip() async {
+        guard isRipping, !isCancelling else { return }
+        isCancelling = true
+        do { try await backend.cancelRip() } catch {
+            isCancelling = false
+            say("中止できませんでした: \(error.localizedDescription)")
+        }
+    }
+
+    private func finish(_ result: CDRipResult) {
+        isRipping = false
+        isCancelling = false
+        progress = nil
+        lastResult = result
+        let failures = Dictionary(result.failed.map { ($0.trackNumber, $0.error) }, uniquingKeysWith: { first, _ in first })
+        for index in rows.indices {
+            let number = rows[index].track.number
+            if let reason = failures[number] {
+                rows[index].status = .failed(reason.isEmpty ? nil : reason)
+                continue
+            }
+            switch rows[index].status {
+            case .waiting, .ripping, .encoding: rows[index].status = result.cancelled ? .cancelled : .completed
+            case .completed, .failed, .cancelled, .skipped: break
+            }
+        }
+        let landed = result.count > 0
+        let reveal = landed ? result.outputDir : nil
+        say(CDRipWording.summary(result), duration: reveal == nil ? 6 : 12, reveal: reveal)
+    }
+
+    func dismissResult() { lastResult = nil }
+
+    // MARK: - Go's events
+
+    func handle(progress event: CDRipProgressEvent) {
+        guard isRipping, var current = progress else { return }
+        current.apply(event)
+        progress = current
+        if let index = rows.firstIndex(where: { $0.track.number == event.trackNumber }) { rows[index].status = CDTrackStatus(event: event) }
+    }
+
+    /// `cd-rip-finished` (or `cd-rip-complete`): the library changed. One reload serves a burst of events.
+    func libraryDidChange() {
+        guard reloadTask == nil else { return }
+        reloadTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(300))
+            guard let self else { return }
+            reloadTask = nil
+            await onLibraryChanged?()
+        }
+    }
+
+    func settleLibraryReload() async {
+        let task = reloadTask
+        await task?.value
+    }
+}

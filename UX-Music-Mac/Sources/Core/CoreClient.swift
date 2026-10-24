@@ -82,7 +82,16 @@ struct CoreClient {
         .init(name: "GetLoudnessValue", argumentCount: 1),
         .init(name: "NormalizeGetFFmpegStatus", argumentCount: 0),
         .init(name: "NormalizeStartJob", argumentCount: 3),
-        .init(name: "NormalizeCancelJob", argumentCount: 0)
+        .init(name: "NormalizeCancelJob", argumentCount: 0),
+        .init(name: "CDScan", argumentCount: 0),
+        .init(name: "CDSearchTOC", argumentCount: 1),
+        .init(name: "CDSearchText", argumentCount: 1),
+        .init(name: "CDSearchVocaDB", argumentCount: 1),
+        .init(name: "CDApplyMetadata", argumentCount: 1),
+        .init(name: "CDApplyVocaDBMetadata", argumentCount: 1),
+        .init(name: "CDStartRip", argumentCount: 1),
+        .init(name: "CDCancelRip", argumentCount: 0),
+        .init(name: "CDEject", argumentCount: 0)
     ]
     private let core: UXCore
     init(core: UXCore = .shared) { self.core = core }
@@ -309,6 +318,30 @@ extension CoreClient {
     func normalizeCancelJob() async throws { let _: JSONValue = try await core.callAsync("NormalizeCancelJob", args: [], as: JSONValue.self) }
 }
 
+extension CoreClient {
+    // MARK: - CDからインポート (Go emits `rip-progress` per track, `cd-rip-complete` with the new songs and `cd-rip-finished`)
+
+    /// A disc-less drive is an error (「CD が見つかりません。…」), not an empty list.
+    func cdScan() async throws -> [CDTrack] { try await core.callAsync("CDScan", args: [], as: [CDTrack]?.self) ?? [] }
+    func cdSearchTOC(_ tracks: [CDTrack]) async throws -> [CDCandidate] { try await core.callAsync("CDSearchTOC", args: [tracks], as: [CDCandidate]?.self) ?? [] }
+    func cdSearchText(_ query: String) async throws -> [CDCandidate] { try await core.callAsync("CDSearchText", args: [query], as: [CDCandidate]?.self) ?? [] }
+    func cdSearchVocaDB(_ query: String) async throws -> [CDCandidate] { try await core.callAsync("CDSearchVocaDB", args: [query], as: [CDCandidate]?.self) ?? [] }
+    func cdApplyMetadata(tracks: [CDTrack], releaseID: String) async throws -> CDMetadataResult {
+        try await core.callAsync("CDApplyMetadata", args: [CDApplyPayload(tracks: tracks, releaseId: releaseID)], as: CDMetadataResult.self)
+    }
+    func cdApplyVocaDBMetadata(tracks: [CDTrack], releaseID: String) async throws -> CDMetadataResult {
+        try await core.callAsync("CDApplyVocaDBMetadata", args: [CDApplyPayload(tracks: tracks, releaseId: releaseID)], as: CDMetadataResult.self)
+    }
+    /// Returns when the rip is over. Go refuses a second start with 「取り込み中です。」.
+    func cdStartRip(_ request: CDRipRequest) async throws -> CDRipResult {
+        try await core.callAsync("CDStartRip", args: [request], as: CDRipResult.self)
+    }
+    func cdCancelRip() async throws { let _: JSONValue = try await core.callAsync("CDCancelRip", args: [], as: JSONValue.self) }
+    /// Go refuses while a rip runs.
+    func cdEject() async throws { let _: JSONValue = try await core.callAsync("CDEject", args: [], as: JSONValue.self) }
+}
+
+private struct CDApplyPayload: Encodable { let tracks: [CDTrack]; let releaseId: String }
 private struct MTPWalkPayload: Encodable {
     let storageId: UInt32; let fullPath: String; let recursive: Bool; let skipDisallowedFiles: Bool; let skipHiddenFiles: Bool
 }
