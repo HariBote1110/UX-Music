@@ -3,8 +3,8 @@ import Testing
 @testable import UX_Music
 
 struct SettingsCatalogueTests {
-    @Test func theCategoriesAreTheWebOnesWithoutTheDeferredIntegrationPage() {
-        #expect(SettingsSection.allCases.map(\.title) == ["一般", "再生・オーディオ", "ライブラリ", "外観", "詳細"])
+    @Test func theCategoriesAreTheWebOnesWithTheIntegrationPageBeforeAdvanced() {
+        #expect(SettingsSection.allCases.map(\.title) == ["一般", "再生・オーディオ", "ライブラリ", "外観", "連携", "詳細"])
     }
 
     @Test func everyCategoryHasItemsAndTheWebHeadings() {
@@ -13,6 +13,7 @@ struct SettingsCatalogueTests {
         #expect(titles(.playback) == ["オーディオデバイス", "グラフィックイコライザー"])
         #expect(titles(.library) == ["インポートモード", "CDリッピングモード (Beta)"])
         #expect(titles(.appearance) == ["ビジュアライザーモード"]) // UIテーマ (MusicCenter layout) is a web-layout switch
+        #expect(titles(.integration) == ["モバイルアプリ連携（QR）", "UX Sync"])
         #expect(titles(.advanced) == ["ライセンス情報", "診断"])
     }
 
@@ -20,6 +21,15 @@ struct SettingsCatalogueTests {
         let everything = SettingsCatalogue.items.flatMap { [$0.title, $0.description ?? ""] + $0.options.flatMap { [$0.value, $0.title] } }
         #expect(!SettingsCatalogue.items.contains { $0.id == "youtubeMode" || $0.id == "youtubeQuality" })
         #expect(!everything.contains { $0.contains("ダウンロード") || $0.contains("ストリーミング") })
+    }
+
+    @Test func theIntegrationItemsCarryTheWebWordingAndAreSearchable() {
+        let items = SettingsCatalogue.items(in: .integration)
+        #expect(items[0].description?.contains("Pair with QR code") == true)
+        #expect(items[1].description == "端末検出、ペアリング、同期状態を専用画面で管理します。")
+        #expect(items[1].extraText.contains("UX Sync設定を開く"))
+        #expect(SettingsSearch.sectionsWithMatch(for: "QR") == [.integration])
+        #expect(SettingsSearch.sectionsWithMatch(for: "ペアリング") == [.integration])
     }
 
     @Test func radioGroupsCarryTheWebWording() {
