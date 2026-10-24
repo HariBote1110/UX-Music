@@ -28,7 +28,8 @@ struct NormalizeStoredLoudnessTests {
 
     @Test func aNonObjectPayloadIsEmpty() throws {
         #expect(NormalizeStoredLoudness.parse(.null).entry(for: "/a") == nil)
-        #expect(NormalizeStoredLoudness.parse(try json("[1,2]")).entry(for: "/a") == nil)
+        let array = try json("[1,2]")
+        #expect(NormalizeStoredLoudness.parse(array).entry(for: "/a") == nil)
     }
 
     @Test func lookupFindsTheOtherUnicodeNormalisationForm() throws {
@@ -73,7 +74,7 @@ struct NormalizeFileFilterTests {
         }
         let single = root.appendingPathComponent("a.mp3")
         let found = NormalizeFileFilter.collect(from: [root, single, root.appendingPathComponent("notes.txt")])
-        let relative = found.map { String($0.dropFirst(root.resolvingSymlinksInPath().path.count)) }
+        let relative = found.map { String($0.dropFirst(root.path.count)) }
         #expect(relative == ["/a.mp3", "/b/deep/c.WAV", "/b/z.flac"])
     }
 }
@@ -93,7 +94,7 @@ struct NormalizeRowListTests {
         #expect(list.rows[1].truePeak == nil)
         #expect(list.rows[2].status == .pending)
         #expect(list.rows[2].loudness == nil)
-        #expect(list.rows.allSatisfy(\.isSelected))
+        #expect(list.rows.allSatisfy { $0.isSelected })
         #expect(list.rows[0].name == "a.flac")
     }
 
@@ -112,7 +113,7 @@ struct NormalizeRowListTests {
 
     @Test func resultsAreFoundByIDThenByPath() {
         var list = NormalizeRowList()
-        _ = list.add(paths: ["/m/a.flac", "/m/b.flac"], newID: { $0 == "x" ? "" : UUID().uuidString })
+        _ = list.add(paths: ["/m/a.flac", "/m/b.flac"])
         let first = list.rows[0]
         #expect(list.index(id: first.id, path: nil) == 0)
         #expect(list.index(id: "7", path: "/m/b.flac") == 1) // the id was coerced on the way: the path still finds it
@@ -172,8 +173,7 @@ struct NormalizeRowListTests {
         _ = list.add(paths: ["/a.flac"])
         list.markBusy(ids: [list.rows[0].id], .analysing)
         list.rows[0].message = "old"
-        let index = list.record(analysis: NormalizeOutcome(success: true, loudness: -23.4, truePeak: -0.8, outputPath: nil, error: nil), at: 0)
-        #expect(index == 0)
+        list.record(analysis: NormalizeOutcome(success: true, loudness: -23.4, truePeak: -0.8, outputPath: nil, error: nil), at: 0)
         #expect(list.rows[0].status == .analysed)
         #expect(list.rows[0].loudness == -23.4)
         #expect(list.rows[0].truePeak == -0.8)
@@ -241,6 +241,19 @@ struct NormalizeRowListTests {
         #expect(list.rows[0].status == .error)
         #expect(list.rows[0].loudness == -23)
         #expect(list.rows[0].message == "disk full")
+    }
+}
+
+struct NormalizeCancellationTests {
+    @Test func aCancelledFileGoesBackToItsStateWithoutAnError() {
+        var list = NormalizeRowList()
+        _ = list.add(paths: ["/a.flac", "/b.flac"], stored: .parse(.object(["/b.flac": .number(-20)])))
+        let cancelled = NormalizeOutcome(success: false, loudness: nil, truePeak: nil, outputPath: nil, error: NormalizeWording.cancelledError)
+        list.markBusy(ids: list.rows.map(\.id), .applying)
+        list.record(analysis: cancelled, at: 0)
+        list.record(normalisation: cancelled, at: 1, mode: .overwrite, gain: 2, refreshedLoudness: nil)
+        #expect(list.rows[0].status == .pending && list.rows[0].message == nil && list.rows[0].busy == nil)
+        #expect(list.rows[1].status == .analysed && list.rows[1].loudness == -20 && list.rows[1].message == nil)
     }
 }
 
@@ -388,8 +401,9 @@ struct NormalizeWireTests {
         #expect(filesJSON?.first?["id"] as? String == "u1")
         #expect(filesJSON?.first?["path"] as? String == "/a.flac")
         #expect(filesJSON?.first?["gain"] as? Double == 2.5)
-        let optionsJSON = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(options)) as? [String: Any])
-        #expect(optionsJSON["backup"] as? Bool == true)
+        let optionsObject = try JSONSerialization.jsonObject(with: JSONEncoder().encode(options))
+        let optionsJSON = try #require(optionsObject as? [String: Any])
+        #expect(optionsJSON["backup"] as? Bool == false) // 別のフォルダ has no backup
         #expect(optionsJSON["basePath"] as? String == "/m")
         let output = try #require(optionsJSON["output"] as? [String: Any])
         #expect(output["mode"] as? String == "folder")
@@ -446,10 +460,12 @@ struct NormalizeWireTests {
     }
 
     @Test func ffmpegStatusDecodes() throws {
-        let status = try #require(NormalizeFFmpegStatus.parse(try json(#"{"available":true,"path":"/opt/homebrew/bin/ffmpeg"}"#)))
+        let available = try json(#"{"available":true,"path":"/opt/homebrew/bin/ffmpeg"}"#)
+        let status = try #require(NormalizeFFmpegStatus.parse(available))
         #expect(status.available)
         #expect(status.path == "/opt/homebrew/bin/ffmpeg")
-        #expect(NormalizeFFmpegStatus.parse(try json(#"{"available":false}"#))?.available == false)
+        let unavailable = try json(#"{"available":false}"#)
+        #expect(NormalizeFFmpegStatus.parse(unavailable)?.available == false)
         #expect(NormalizeFFmpegStatus.parse(.null) == nil)
     }
 }
