@@ -36,3 +36,33 @@ struct ToastStateTests {
         #expect(state.current == nil)
     }
 }
+
+/// 取り込み完了のトーストは 「Finder で表示」 のような操作を 1 つ持てる。
+@MainActor
+struct ToastActionTests {
+    private final class Counter { var runs = 0 }
+
+    @Test func aToastCanCarryOneAction() {
+        var state = ToastState()
+        let counter = Counter()
+        _ = state.show("8 曲を取り込みました", duration: 12, action: ToastAction(title: "Finder で表示") { counter.runs += 1 })
+        #expect(state.current?.action?.title == "Finder で表示")
+        state.current?.action?.handler()
+        #expect(counter.runs == 1)
+    }
+
+    @Test func aNewToastWithoutAnActionDropsTheOldOne() {
+        var state = ToastState()
+        _ = state.show("one", action: ToastAction(title: "A") {})
+        _ = state.show("two")
+        #expect(state.current?.action == nil)
+    }
+
+    @Test func plainToastsStillCompareByIdentity() {
+        var state = ToastState()
+        _ = state.show("same")
+        let first = state.current
+        _ = state.show("same")
+        #expect(state.current != first)
+    }
+}
