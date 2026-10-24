@@ -7,10 +7,49 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
-const userAgent = "UXMusic/0.1.0 ( contact@example.com )"
+const userAgent = "UXMusic/dev ( https://github.com/HariBote1110/UX-Music )"
+
+var musicBrainzBaseURL = "https://musicbrainz.org"
+var coverArtBaseURL = "https://coverartarchive.org"
+
+// One limiter is shared by all MusicBrainz search and detail requests.
+type requestLimiter struct {
+	mu    sync.Mutex
+	last  time.Time
+	now   func() time.Time
+	sleep func(time.Duration)
+}
+
+var mbLimiter = &requestLimiter{now: time.Now, sleep: time.Sleep}
+
+func (l *requestLimiter) do(client *http.Client, req *http.Request) (*http.Response, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if !l.last.IsZero() {
+		if delay := time.Second - l.now().Sub(l.last); delay > 0 {
+			l.sleep(delay)
+		}
+	}
+	// Keep dispatch inside the reservation, including delayed responses.
+	resp, err := client.Do(req)
+	l.last = l.now()
+	return resp, err
+}
+
+func releaseYear(date string) int {
+	if len(date) < 4 {
+		return 0
+	}
+	year, err := strconv.Atoi(date[:4])
+	if err != nil || year < 1 {
+		return 0
+	}
+	return year
+}
 
 // MusicBrainz API response structs (partial)
 type mbReleaseResponse struct {
@@ -61,7 +100,12 @@ func queryMusicBrainz(reqURL string) (json.RawMessage, error) {
 	}
 	req.Header.Set("User-Agent", userAgent)
 
-	resp, err := client.Do(req)
+	var resp *http.Response
+	if strings.HasPrefix(reqURL, musicBrainzBaseURL+"/ws/") {
+		resp, err = mbLimiter.do(client, req)
+	} else {
+		resp, err = client.Do(req)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -82,7 +126,7 @@ func queryMusicBrainz(reqURL string) (json.RawMessage, error) {
 }
 
 func getCoverArtURL(releaseID string) string {
-	u := fmt.Sprintf("https://coverartarchive.org/release/%s", releaseID)
+	u := fmt.Sprintf("%s/release/%s", coverArtBaseURL, url.PathEscape(releaseID))
 	data, err := queryMusicBrainz(u)
 	if err != nil || data == nil {
 		return ""
@@ -119,7 +163,7 @@ func SearchByTOC(tracks []Track) ([]ReleaseInfo, error) {
 	params = append(params, offsets...)
 	tocQuery := strings.Join(params, "+")
 
-	reqURL := fmt.Sprintf("https://musicbrainz.org/ws/2/discid/-?toc=%s&fmt=json", tocQuery)
+	reqURL := fmt.Sprintf("%s/ws/2/discid/-?toc=%s&fmt=json", musicBrainzBaseURL, tocQuery)
 	data, err := queryMusicBrainz(reqURL)
 	if err != nil {
 		return nil, err
@@ -141,7 +185,7 @@ func SearchByTOC(tracks []Track) ([]ReleaseInfo, error) {
 // SearchByText searches for metadata using text query
 func SearchByText(query string) ([]ReleaseInfo, error) {
 	q := url.QueryEscape(query)
-	reqURL := fmt.Sprintf("https://musicbrainz.org/ws/2/release/?query=%s&fmt=json&limit=15", q)
+	reqURL := fmt.Sprintf("%s/ws/2/release/?query=%s&fmt=json&limit=15", musicBrainzBaseURL, q)
 
 	data, err := queryMusicBrainz(reqURL)
 	if err != nil {
@@ -162,7 +206,7 @@ func SearchByText(query string) ([]ReleaseInfo, error) {
 // ApplyMetadata fetches detailed info for a release and merges it with tracks
 func ApplyMetadata(tracks []Track, releaseID string) (*ReleaseInfo, error) {
 	fmt.Printf("[Metadata] Applying metadata for release ID: %s\n", releaseID)
-	reqURL := fmt.Sprintf("https://musicbrainz.org/ws/2/release/%s?inc=artist-credits+recordings&fmt=json", releaseID)
+	reqURL := fmt.Sprintf("%s/ws/2/release/%s?inc=artist-credits+recordings&fmt=json", musicBrainzBaseURL, url.PathEscape(releaseID))
 	data, err := queryMusicBrainz(reqURL)
 	if err != nil || data == nil {
 		fmt.Printf("[Metadata] Failed to fetch release: %v\n", err)
@@ -194,13 +238,23 @@ func ApplyMetadata(tracks []Track, releaseID string) (*ReleaseInfo, error) {
 	copy(resultTracks, tracks)
 
 	for i := range resultTracks {
-		// Find matching track by position (assuming simple 1-1 mapping for now)
+		resultTracks[i].Year = releaseYear(release.Date)
+		resultTracks[i].AlbumArtist = albumArtist
 		var match *mbTrack
-		if i < len(mbTracks) {
+		hasPositions := false
+		for j := range mbTracks {
+			position, _ := strconv.Atoi(fmt.Sprint(mbTracks[j].Position))
+			if position > 0 {
+				hasPositions = true
+			}
+			if position == resultTracks[i].Number && position > 0 {
+				match = &mbTracks[j]
+				break
+			}
+		}
+		if match == nil && !hasPositions && i < len(mbTracks) {
 			match = &mbTracks[i]
 		}
-		// Attempt to find by number if possible.
-		// (MB API returns position as string or int, simplified here)
 
 		if match != nil {
 			resultTracks[i].Title = match.Title
@@ -218,6 +272,8 @@ func ApplyMetadata(tracks []Track, releaseID string) (*ReleaseInfo, error) {
 
 	fmt.Println("[Metadata] Metadata application complete")
 	return &ReleaseInfo{
+		Date:    release.Date,
+		Year:    releaseYear(release.Date),
 		ID:      release.ID,
 		Title:   albumTitle,
 		Artist:  albumArtist,
@@ -234,6 +290,8 @@ func convertReleases(mbs []mbRelease) []ReleaseInfo {
 			artist = r.ArtistCredit[0].Name
 		}
 		result = append(result, ReleaseInfo{
+			Date:   r.Date,
+			Year:   releaseYear(r.Date),
 			ID:     r.ID,
 			Title:  r.Title,
 			Artist: artist,

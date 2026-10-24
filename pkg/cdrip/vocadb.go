@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	vocaDBBaseURL = "https://vocadb.net"
+	vocaDBBaseURL  = "https://vocadb.net"
 	vocaDBIDPrefix = "vocadb:"
 )
 
@@ -22,7 +22,28 @@ type vocaDBPicture struct {
 	URLSmallThumb string `json:"urlSmallThumb"`
 }
 
+type vocaDBDate struct {
+	Year  int `json:"year"`
+	Month int `json:"month"`
+	Day   int `json:"day"`
+}
+
+func (d vocaDBDate) String() string {
+	if d.Year <= 0 {
+		return ""
+	}
+	date := fmt.Sprintf("%04d", d.Year)
+	if d.Month > 0 {
+		date += fmt.Sprintf("-%02d", d.Month)
+		if d.Day > 0 {
+			date += fmt.Sprintf("-%02d", d.Day)
+		}
+	}
+	return date
+}
+
 type vocaDBAlbumSummary struct {
+	ReleaseDate  vocaDBDate     `json:"releaseDate"`
 	ID           int            `json:"id"`
 	Name         string         `json:"name"`
 	ArtistString string         `json:"artistString"`
@@ -47,6 +68,7 @@ type vocaDBTrack struct {
 }
 
 type vocaDBAlbumDetail struct {
+	ReleaseDate  vocaDBDate     `json:"releaseDate"`
 	ID           int            `json:"id"`
 	Name         string         `json:"name"`
 	ArtistString string         `json:"artistString"`
@@ -140,6 +162,8 @@ func searchVocaDBByText(baseURL, query string) ([]ReleaseInfo, error) {
 			artwork = item.MainPicture.URLOriginal
 		}
 		results = append(results, ReleaseInfo{
+			Date:    item.ReleaseDate.String(),
+			Year:    item.ReleaseDate.Year,
 			ID:      fmt.Sprintf("%s%d", vocaDBIDPrefix, item.ID),
 			Title:   item.Name,
 			Artist:  item.ArtistString,
@@ -198,6 +222,8 @@ func applyVocaDBMetadata(baseURL string, tracks []Track, releaseID string) (*Rel
 
 	for i := range resultTracks {
 		num := resultTracks[i].Number
+		resultTracks[i].Year = detail.ReleaseDate.Year
+		resultTracks[i].AlbumArtist = detail.ArtistString
 		resultTracks[i].Album = detail.Name
 
 		if dbTrack, ok := dbTrackMap[num]; ok {
@@ -212,6 +238,8 @@ func applyVocaDBMetadata(baseURL string, tracks []Track, releaseID string) (*Rel
 	}
 
 	return &ReleaseInfo{
+		Date:    detail.ReleaseDate.String(),
+		Year:    detail.ReleaseDate.Year,
 		ID:      fmt.Sprintf("%s%d", vocaDBIDPrefix, detail.ID),
 		Title:   detail.Name,
 		Artist:  detail.ArtistString,

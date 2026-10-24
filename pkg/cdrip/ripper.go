@@ -2,8 +2,9 @@ package cdrip
 
 import (
 	"bufio"
-	"bytes"
+	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -23,7 +24,11 @@ type Ripper struct {
 	CDParanoiaPath string
 	FFmpegPath     string
 	UserDataPath   string
-	openDisc       func() (DiscReader, error)
+	// RunCommand may be supplied before use to replace external processes.
+	RunCommand func(context.Context, string, ...string) ([]byte, error)
+	mu         sync.Mutex
+	cancel     context.CancelFunc
+	openDisc   func() (DiscReader, error)
 }
 
 var resolvedBinaryPaths sync.Map
@@ -144,21 +149,18 @@ func (r *Ripper) GetTrackList() ([]Track, error) {
 		}
 		fmt.Printf("[CDRip] native reader unavailable; falling back to cdparanoia: %v\n", err)
 	}
-	cdparanoiaPath, err := resolveCDParanoiaPath(r.CDParanoiaPath)
+
+	output, err := r.run(context.Background(), "cdparanoia", "-Q")
 	if err != nil {
-		return nil, fmt.Errorf("failed to run cdparanoia: %w", err)
+		wording := strings.ToLower(string(output))
+		for _, phrase := range []string{"no disc", "no medium", "no cdrom", "no cd-rom", "unable to open disc", "unable to find an audio cd", "unable to open cdrom drive", "could not find any cd-rom drive", "no audio cd", "no drive"} {
+			if strings.Contains(wording, phrase) {
+				return nil, errors.New("CD が見つかりません。ディスクを入れてから再読込してください。")
+			}
+		}
+		return nil, fmt.Errorf("CD の読み込みに失敗しました: %w: %s", err, output)
 	}
-
-	cmd := exec.Command(cdparanoiaPath, "-Q")
-	var out bytes.Buffer
-	cmd.Stderr = &out
-	cmd.Stdout = &out
-
-	if err := cmd.Run(); err != nil {
-		return nil, fmt.Errorf("failed to run cdparanoia: %w", err)
-	}
-
-	return parseTrackList(out.String()), nil
+	return parseTrackList(string(output)), nil
 }
 
 func parseTrackList(output string) []Track {
@@ -187,77 +189,152 @@ func parseTrackList(output string) []Track {
 // StartRip rips selected tracks and returns the output file paths.
 // progressChan is used to report progress. It can be nil.
 func (r *Ripper) StartRip(tracks []Track, options RipOptions, libraryPath string, progressChan chan<- RipProgress) ([]string, error) {
-	outputDir := filepath.Join(libraryPath, "CD Rips")
-	if err := os.MkdirAll(outputDir, 0755); err != nil {
+	ctx, finish, err := r.BeginRip()
+	if err != nil {
 		return nil, err
 	}
+	defer finish()
+	result := r.RipContext(ctx, tracks, options, libraryPath, progressChan)
+	return result.Paths, nil
+}
 
-	// Prepare artwork file from URL or base64 data
-	var artworkPath string
-	if options.ArtworkData != "" {
-		// data:image/jpeg;base64,<data>
-		artworkPath = filepath.Join(r.UserDataPath, fmt.Sprintf("temp_artwork_%d.jpg", time.Now().UnixNano()))
-		if err := saveDataURL(options.ArtworkData, artworkPath); err != nil {
-			fmt.Printf("Failed to save artwork data: %v\n", err)
-			artworkPath = ""
-		} else {
-			defer os.Remove(artworkPath)
-		}
-	} else if options.ArtworkURL != "" {
-		artworkPath = filepath.Join(r.UserDataPath, fmt.Sprintf("temp_artwork_%d.jpg", time.Now().UnixNano()))
-		if err := downloadFile(options.ArtworkURL, artworkPath); err != nil {
-			fmt.Printf("Failed to download artwork: %v\n", err)
-			artworkPath = ""
-		} else {
-			defer os.Remove(artworkPath)
-		}
+// BeginRip reserves the drive until the returned release function is called.
+// Callers importing completed files should retain the reservation during import.
+func (r *Ripper) BeginRip() (context.Context, func(), error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.cancel != nil {
+		return nil, nil, errors.New("取り込み中です。")
 	}
+	ctx, cancel := context.WithCancel(context.Background())
+	r.cancel = cancel
+	var once sync.Once
+	return ctx, func() {
+		once.Do(func() {
+			r.mu.Lock()
+			defer r.mu.Unlock()
+			cancel()
+			r.cancel = nil
+		})
+	}, nil
+}
 
-	var outputPaths []string
+// CancelRip interrupts the current operation, if any.
+func (r *Ripper) CancelRip() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.cancel != nil {
+		r.cancel()
+	}
+}
+
+// Eject releases the disc only when no rip is reserved.
+func (r *Ripper) Eject() error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.cancel != nil {
+		return errors.New("取り込み中は取り出せません。")
+	}
+	output, err := r.run(context.Background(), "drutil", "eject")
+	if err != nil {
+		return fmt.Errorf("CD を取り出せませんでした: %w: %s", err, output)
+	}
+	return nil
+}
+
+func (r *Ripper) run(ctx context.Context, name string, args ...string) ([]byte, error) {
+	if r.RunCommand != nil {
+		return r.RunCommand(ctx, name, args...)
+	}
+	var path string
+	var err error
+	switch name {
+	case "cdparanoia":
+		path, err = resolveCDParanoiaPath(r.CDParanoiaPath)
+	case "ffmpeg":
+		path, err = resolveBinaryPath(name, r.FFmpegPath)
+	default:
+		path, err = exec.LookPath(name)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return exec.CommandContext(ctx, path, args...).CombinedOutput()
+}
+
+// RipContext processes every selected track and preserves successful results.
+// The caller must reserve the drive with BeginRip.
+func (r *Ripper) RipContext(ctx context.Context, tracks []Track, options RipOptions, libraryPath string, progressChan chan<- RipProgress) RipResult {
+	result := RipResult{Paths: []string{}, Failed: []RipFailure{}}
+	outputDir := r.OutputDir(libraryPath)
+	artworkPath, cleanup, err := r.prepareArtwork(ctx, options)
+	defer cleanup()
+	if err != nil {
+		result.ArtworkWarning = "アートワークを使用できませんでした: " + err.Error()
+	}
 	var reader DiscReader
-	if r.openDisc != nil {
-		var err error
+	if r.openDisc != nil && ctx.Err() == nil {
 		reader, err = r.openDisc()
 		if err != nil {
-			fmt.Printf("[CDRip] native reader unavailable; falling back to cdparanoia: %v\n", err)
+			fmt.Printf("[CDRip] native reader unavailable: %v\n", err)
 			reader = nil
 		} else {
 			defer reader.Close()
 		}
 	}
 	for _, track := range tracks {
-		fmt.Printf("[Ripper] Starting track %d\n", track.Number)
-		if progressChan != nil {
-			progressChan <- RipProgress{TrackNumber: track.Number, Status: "ripping", Percent: 0}
+		if ctx.Err() != nil {
+			result.Cancelled = true
+			break
 		}
-
-		outPath, err := r.ripAndConvert(track, outputDir, options, artworkPath, progressChan, reader)
-
+		if progressChan != nil {
+			progressChan <- RipProgress{TrackNumber: track.Number, Status: "ripping"}
+		}
+		path, err := r.ripAndConvert(ctx, track, outputDir, options, artworkPath, progressChan, reader)
 		if err != nil {
-			fmt.Printf("[Ripper] Error processing track %d: %v\n", track.Number, err)
+			if ctx.Err() != nil {
+				result.Cancelled = true
+				if progressChan != nil {
+					progressChan <- RipProgress{TrackNumber: track.Number, Status: "cancelled"}
+				}
+				break
+			}
+			result.Failed = append(result.Failed, RipFailure{TrackNumber: track.Number, Title: track.Title, Error: err.Error()})
 			if progressChan != nil {
 				progressChan <- RipProgress{TrackNumber: track.Number, Status: "error", Error: err.Error()}
 			}
-			return outputPaths, err
+			continue
 		}
-
-		outputPaths = append(outputPaths, outPath)
-		fmt.Printf("[Ripper] Completed track %d -> %s\n", track.Number, outPath)
+		result.Paths = append(result.Paths, path)
 		if progressChan != nil {
 			progressChan <- RipProgress{TrackNumber: track.Number, Status: "completed", Percent: 100}
 		}
 	}
-
-	return outputPaths, nil
+	if ctx.Err() != nil {
+		result.Cancelled = true
+	}
+	return result
 }
 
-func (r *Ripper) ripAndConvert(track Track, outputDir string, options RipOptions, artworkPath string, progressChan chan<- RipProgress, reader DiscReader) (string, error) {
+func (r *Ripper) ripAndConvert(ctx context.Context, track Track, outputDir string, options RipOptions, artworkPath string, progressChan chan<- RipProgress, reader DiscReader) (string, error) {
 	safeTitle := sanitize(track.Title)
-	safeArtist := sanitize(track.Artist)
+	artist := track.AlbumArtist
+	if strings.TrimSpace(artist) == "" {
+		artist = track.Artist
+	}
+	if strings.TrimSpace(artist) == "" {
+		artist = "Unknown Artist"
+	}
+	safeArtist := sanitize(artist)
+	album := track.Album
+	if strings.TrimSpace(album) == "" {
+		album = "Unknown Album"
+	}
 
 	tempWav := filepath.Join(r.UserDataPath, fmt.Sprintf("rip_%d_track%d.wav", time.Now().UnixNano(), track.Number))
 
-	artistDir := filepath.Join(outputDir, safeArtist)
+	defer os.Remove(tempWav)
+	artistDir := filepath.Join(outputDir, safeArtist, sanitize(album))
 	if err := os.MkdirAll(artistDir, 0755); err != nil {
 		return "", err
 	}
@@ -275,12 +352,22 @@ func (r *Ripper) ripAndConvert(track Track, outputDir string, options RipOptions
 
 	filename := fmt.Sprintf("%02d - %s.%s", track.Number, safeTitle, ext)
 	finalPath := filepath.Join(artistDir, filename)
+	partial, err := os.CreateTemp(artistDir, ".rip-*."+ext)
+	if err != nil {
+		return "", err
+	}
+	partialPath := partial.Name()
+	if err = partial.Close(); err != nil {
+		os.Remove(partialPath)
+		return "", err
+	}
+	defer os.Remove(partialPath)
 
 	// 1. Rip to WAV
 	if reader != nil {
 		fmt.Printf("[Ripper] Running native Go reader for track %d (mode: %s)\n", track.Number, options.Mode)
 		err := WritePCM16LEStream(tempWav, int64(track.Sectors*CDSectorBytes), func(writer io.Writer) error {
-			_, err := SecureReadTrackTo(writer, reader, track.Number, SecureReadOptions{
+			_, err := SecureReadTrackTo(contextWriter{ctx: ctx, writer: writer}, reader, track.Number, SecureReadOptions{
 				Mode: options.Mode,
 				Progress: func(sectorsRead int) {
 					if progressChan != nil && track.Sectors > 0 {
@@ -291,14 +378,9 @@ func (r *Ripper) ripAndConvert(track Track, outputDir string, options RipOptions
 			return err
 		})
 		if err != nil {
-			os.Remove(tempWav)
 			return "", err
 		}
 	} else {
-		cdparanoiaPath, err := resolveCDParanoiaPath(r.CDParanoiaPath)
-		if err != nil {
-			return "", fmt.Errorf("cdparanoia not found: %w", err)
-		}
 		fmt.Printf("[Ripper] Running cdparanoia for track %d (mode: %s)\n", track.Number, options.Mode)
 		cdArgs := []string{"-w"}
 		if options.Mode == "burst" {
@@ -334,16 +416,13 @@ func (r *Ripper) ripAndConvert(track Track, outputDir string, options RipOptions
 				}
 			}()
 		}
-		ripOutput, ripErr := exec.Command(cdparanoiaPath, cdArgs...).CombinedOutput()
+		ripOutput, ripErr := r.run(ctx, "cdparanoia", cdArgs...)
 		close(ripDone)
 		progressWg.Wait()
 		if ripErr != nil {
-			os.Remove(tempWav)
 			return "", fmt.Errorf("cdparanoia failed: %w. Output: %s", ripErr, string(ripOutput))
 		}
 	}
-	defer os.Remove(tempWav)
-
 	if progressChan != nil {
 		progressChan <- RipProgress{TrackNumber: track.Number, Status: "encoding", Percent: 95}
 	}
@@ -392,48 +471,132 @@ func (r *Ripper) ripAndConvert(track Track, outputDir string, options RipOptions
 		"-metadata", fmt.Sprintf("track=%d", track.Number),
 	)
 
-	args = append(args, "-y", finalPath)
-
-	ffmpegPath, err := resolveBinaryPath("ffmpeg", r.FFmpegPath)
-	if err != nil {
-		return "", fmt.Errorf("ffmpeg not found: %w", err)
+	if track.Year > 0 {
+		args = append(args, "-metadata", fmt.Sprintf("date=%d", track.Year))
 	}
-	encCmd := exec.Command(ffmpegPath, args...)
-	if output, err := encCmd.CombinedOutput(); err != nil {
+	if track.AlbumArtist != "" {
+		args = append(args, "-metadata", "album_artist="+track.AlbumArtist)
+	}
+	args = append(args, "-y", partialPath)
+
+	if output, err := r.run(ctx, "ffmpeg", args...); err != nil {
 		return "", fmt.Errorf("ffmpeg failed: %s: %w", string(output), err)
+	}
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	if err := os.Rename(partialPath, finalPath); err != nil {
+		return "", err
 	}
 
 	return finalPath, nil
 }
 
-func saveDataURL(dataURL, dest string) error {
-	// Strip "data:image/...;base64," prefix
-	comma := strings.Index(dataURL, ",")
-	if comma < 0 {
-		return fmt.Errorf("invalid data URL")
-	}
-	decoded, err := base64.StdEncoding.DecodeString(dataURL[comma+1:])
-	if err != nil {
-		return err
-	}
-	return os.WriteFile(dest, decoded, 0644)
+const maxArtworkBytes = 20 * 1024 * 1024
+
+type contextWriter struct {
+	ctx    context.Context
+	writer io.Writer
 }
 
-func downloadFile(url, dest string) error {
-	resp, err := http.Get(url)
-	if err != nil {
-		return err
+func (w contextWriter) Write(p []byte) (int, error) {
+	if err := w.ctx.Err(); err != nil {
+		return 0, err
 	}
-	defer resp.Body.Close()
+	return w.writer.Write(p)
+}
 
+func (r *Ripper) prepareArtwork(ctx context.Context, options RipOptions) (string, func(), error) {
+	if options.ArtworkData == "" && options.ArtworkPath == "" && options.ArtworkURL == "" {
+		return "", func() {}, nil
+	}
+	file, err := os.CreateTemp(r.UserDataPath, "temp_artwork_*.jpg")
+	if err != nil {
+		return "", func() {}, err
+	}
+	path := file.Name()
+	file.Close()
+	cleanup := func() { os.Remove(path) }
+	switch {
+	case options.ArtworkData != "":
+		err = saveDataURL(options.ArtworkData, path)
+	case options.ArtworkPath != "":
+		var source *os.File
+		source, err = os.Open(options.ArtworkPath)
+		if err == nil {
+			defer source.Close()
+			var info os.FileInfo
+			info, err = source.Stat()
+			if err == nil {
+				if !info.Mode().IsRegular() || info.Size() > maxArtworkBytes {
+					err = errors.New("アートワークには20 MB以下の通常ファイルを指定してください。")
+				} else {
+					err = saveArtwork(source, path)
+				}
+			}
+		}
+	default:
+		err = downloadArtwork(ctx, options.ArtworkURL, path)
+	}
+	if err != nil {
+		cleanup()
+		return "", func() {}, err
+	}
+	return path, cleanup, nil
+}
+
+func saveDataURL(dataURL, dest string) error {
+	comma := strings.Index(dataURL, ",")
+	if comma < 0 || !strings.HasPrefix(dataURL, "data:image/") || !strings.HasSuffix(dataURL[:comma], ";base64") {
+		return errors.New("画像データURLが不正です。")
+	}
+	encoded := dataURL[comma+1:]
+	if len(encoded) > base64.StdEncoding.EncodedLen(maxArtworkBytes) {
+		return errors.New("アートワークが20 MBを超えています。")
+	}
+	return saveArtwork(base64.NewDecoder(base64.StdEncoding, strings.NewReader(encoded)), dest)
+}
+
+func saveArtwork(source io.Reader, dest string) error {
 	out, err := os.Create(dest)
 	if err != nil {
 		return err
 	}
-	defer out.Close()
+	n, copyErr := io.Copy(out, io.LimitReader(source, maxArtworkBytes+1))
+	closeErr := out.Close()
+	if copyErr != nil {
+		os.Remove(dest)
+		return copyErr
+	}
+	if n > maxArtworkBytes {
+		os.Remove(dest)
+		return errors.New("アートワークが20 MBを超えています。")
+	}
+	return closeErr
+}
 
-	_, err = io.Copy(out, resp.Body)
-	return err
+func downloadArtwork(ctx context.Context, url, dest string) error {
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return err
+	}
+	resp, err := (&http.Client{Timeout: 15 * time.Second}).Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return fmt.Errorf("画像の取得に失敗しました（HTTP %d）。", resp.StatusCode)
+	}
+	if !strings.HasPrefix(strings.ToLower(resp.Header.Get("Content-Type")), "image/") {
+		return errors.New("画像以外の応答を受信しました。")
+	}
+	if resp.ContentLength > maxArtworkBytes {
+		return errors.New("アートワークが20 MBを超えています。")
+	}
+	return saveArtwork(resp.Body, dest)
 }
 
 func sanitize(name string) string {
@@ -442,6 +605,10 @@ func sanitize(name string) string {
 	result := name
 	for _, char := range invalid {
 		result = strings.ReplaceAll(result, char, "_")
+	}
+	result = strings.TrimSpace(result)
+	if result == "" || result == "." || result == ".." {
+		return "_"
 	}
 	return result
 }
