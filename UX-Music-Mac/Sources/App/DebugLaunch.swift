@@ -11,6 +11,7 @@ import Foundation
 /// `--debug-pane-collapsed` folds the right pane. `--debug-sync-sheet devices|sync|storage` opens the UX Sync sheet on that tab.
 /// `--debug-scan <folder>` scans a folder into the library (only when `UXM_USER_DATA_PATH` is a `fixture-data` directory)
 /// `--debug-drop-overlay` shows the drag-and-drop feedback without a drag
+/// `--debug-mtp` fake device (see `DebugMTP.swift`; never reaches Go)
 /// `--debug-input-script <file>` runs `DebugInputScript` (synthetic events to this app only, state logged to stderr)
 @MainActor
 enum DebugLaunch {
@@ -85,6 +86,8 @@ enum DebugLaunch {
         case "eq": model.rightPaneTab = .equaliser
         default: break
         }
+
+        applyMTP(to: model, arguments: arguments)
 
         if let script = value("--debug-input-script") { DebugInputScript.run(path: script, model: model) }
 

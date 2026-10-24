@@ -11,7 +11,7 @@ struct MTPBrowserView: View {
             Toolbar()
             FileList()
             if let activity = mtp.activity {
-                MTPProgressPanel(tracker: activity).padding(.horizontal, 16).padding(.bottom, 8)
+                MTPProgressPanel(tracker: activity).padding(.horizontal, 16).padding(.bottom, Theme.Metrics.footerHeight)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

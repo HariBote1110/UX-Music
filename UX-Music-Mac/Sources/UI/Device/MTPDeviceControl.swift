@@ -3,6 +3,7 @@ import SwiftUI
 /// `#mtp-device-button` and `#mtp-device-popup` in the playback bar: shown only while a device is connected.
 struct MTPDeviceControl: View {
     @Environment(AppModel.self) private var model
+    @State private var popupHeight: CGFloat = 200
 
     var body: some View {
         Button {
@@ -19,8 +20,9 @@ struct MTPDeviceControl: View {
             if model.mtp.isPopupOpen {
                 MTPDevicePopup()
                     .fixedSize()
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { popupHeight = $0 }
                     // Bottom edge 15px above the button, like `.device-popup { bottom: calc(100% + 15px) }`.
-                    .alignmentGuide(.top) { $0[.bottom] + 15 }
+                    .offset(y: -(popupHeight + 15))
                     .transition(.opacity.combined(with: .offset(y: 10)))
             }
         }
