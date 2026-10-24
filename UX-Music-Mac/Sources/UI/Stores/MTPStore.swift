@@ -71,7 +71,8 @@ final class MTPStore {
     private var history = MTPBrowserHistory(initial: "/")
 
     @ObservationIgnored var notify: (@MainActor (String, TimeInterval?) -> Void)?
-    @ObservationIgnored private let backend: MTPBackend
+    /// Replaced only by the DEBUG fake device.
+    @ObservationIgnored var backend: MTPBackend
     /// Bumped when the device goes away, so results of calls started before it are ignored.
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var lastScan: (songs: [MTPLibrarySong], scope: MTPTransferScope)?

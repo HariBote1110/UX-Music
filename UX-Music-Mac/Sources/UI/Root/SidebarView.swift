@@ -37,6 +37,8 @@ struct SidebarView: View {
                 }
             }
 
+            if model.mtp.isConnected { DevicesSection() }
+
             Spacer(minLength: 0)
 
             VStack(spacing: 8) {
@@ -107,6 +109,42 @@ private struct NavLink: View {
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
         .accessibilityAddTraits(isActive ? .isSelected : [])
+    }
+}
+
+/// `#devices-section`: the 「デバイス」 title under a rule, and the connected device's link (bold 16px, like `.nav-link`).
+private struct DevicesSection: View {
+    @Environment(AppModel.self) private var model
+    @State private var isHovered = false
+
+    var body: some View {
+        let isActive = model.route.isDeviceView
+        VStack(alignment: .leading, spacing: 0) {
+            Text("デバイス")
+                .font(.system(size: 11, weight: .semibold))
+                .tracking(0.5)
+                .foregroundStyle(Theme.textMuted)
+                .padding(.leading, 12).padding(.bottom, 8)
+            Button { model.openMTPTransfer() } label: {
+                HStack(spacing: 8) {
+                    Text("📱").font(.system(size: 16))
+                    Text(model.mtp.deviceName.isEmpty ? "MTPデバイス" : model.mtp.deviceName)
+                        .lineLimit(1)
+                }
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(isActive || isHovered ? Theme.textPrimary : Theme.textSecondary)
+                .padding(.horizontal, 12)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 4).fill(isActive || isHovered ? Theme.bgLight : .clear))
+                .contentShape(RoundedRectangle(cornerRadius: 4))
+            }
+            .buttonStyle(.plain)
+            .onHover { isHovered = $0 }
+            .accessibilityAddTraits(isActive ? .isSelected : [])
+        }
+        .padding(.top, 12)
+        .overlay(alignment: .top) { Theme.bgLight.frame(height: 1) }
+        .padding(.top, 16)
     }
 }
 

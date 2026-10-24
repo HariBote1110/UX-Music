@@ -16,4 +16,11 @@ enum ClickModifiers {
         #endif
         return (NSApp.currentEvent?.modifierFlags ?? NSEvent.modifierFlags).intersection(.deviceIndependentFlagsMask)
     }
+
+    /// 1 for a single click, 2 for the second click of a double click.
+    static var clickCount: Int {
+        // `clickCount` raises on a non-mouse event.
+        guard let event = NSApp.currentEvent, [.leftMouseDown, .leftMouseUp].contains(event.type) else { return 1 }
+        return event.clickCount
+    }
 }

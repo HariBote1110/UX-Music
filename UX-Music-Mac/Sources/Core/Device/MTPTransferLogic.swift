@@ -164,3 +164,22 @@ struct MTPTransferTracker: Equatable, Sendable {
         return "\(direction.verb)中: \(name) (\(completedFiles)件完了)"
     }
 }
+
+/// Words of the transfer page's lists (`ipc.ts`, the デバイス click handler).
+enum MTPTransferWording {
+    static func status(phase: MTPScanPhase, untransferredCount: Int) -> String {
+        switch phase {
+        case .idle: ""
+        case .scanning: "未転送の曲を確認中..."
+        case .loaded: untransferredCount == 0 ? "すべての曲が転送済みです 🎉" : "未転送の曲: \(untransferredCount)曲"
+        case .failed(let message): "未転送曲の確認に失敗しました: \(message)"
+        }
+    }
+
+    static func deviceCount(_ count: Int) -> String { "デバイス上のファイル: \(count)件" }
+
+    /// `正規化: "name" (N KB)`, the size rounded to whole kilobytes as the web UI does.
+    static func deviceFileDetail(_ file: MTPDeviceFile) -> String {
+        "正規化: \"\(file.normalizedName)\" (\(Int((Double(file.size) / 1024).rounded())) KB)"
+    }
+}

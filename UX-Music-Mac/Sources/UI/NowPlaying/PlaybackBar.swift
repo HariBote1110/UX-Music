@@ -14,6 +14,7 @@ struct PlaybackBar: View {
             AudioInfoBadge()
             VolumeControl()
             DeviceControl()
+            if model.mtp.isConnected { MTPDeviceControl() }
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 8)

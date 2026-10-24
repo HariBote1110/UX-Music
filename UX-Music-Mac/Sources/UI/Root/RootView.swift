@@ -50,6 +50,12 @@ struct RootView: View {
                     .onTapGesture { model.isDevicePopupOpen = false }
             }
 
+            if !model.fullscreen.isOpen && model.mtp.isPopupOpen {
+                Color.black.opacity(0.001)
+                    .contentShape(Rectangle())
+                    .onTapGesture { model.mtp.isPopupOpen = false }
+            }
+
             if !model.fullscreen.isOpen {
                 PlaybackBar()
                     .padding(.horizontal, 20)
@@ -235,7 +241,9 @@ private struct ContentRouter: View {
         case .artist(let name): ArtistDetailView(artistName: name)
         case .playlist(let name): PlaylistDetailView(playlistName: name)
         case .situation(let key): SituationDetailView(key: key)
-        case .mtpTransfer, .mtpBrowser, .section: EmptyView()
+        case .mtpTransfer: MTPTransferView()
+        case .mtpBrowser: MTPBrowserView()
+        case .section: EmptyView()
         }
     }
 }
