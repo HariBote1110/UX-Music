@@ -73,6 +73,10 @@ final class AppModel {
     let situation = SituationStore()
     let lyrics = LyricsStore()
     let fullscreen = FullscreenStore()
+    /// 連携: mobile pairing, UX Sync and the downloads of remote songs.
+    let sync = SyncStore()
+    /// The sidecar choices of the now-playing artwork's context menu.
+    let sidecar = SidecarStore()
     /// The WKWebView that plays official YouTube embeds (Go owns the session rules).
     let embed = YouTubeEmbedSession()
     /// The synced-lyrics editor, shown in place of the page while it is open (`#lrc-editor-view`).
@@ -101,6 +105,8 @@ final class AppModel {
     private(set) var isAddingYouTubeLink = false
     private(set) var isImportingPlaylist = false
     private(set) var startupError: String?
+    /// The toast showing "ダウンロード中" for a remote song, so a failure can withdraw exactly that one.
+    @ObservationIgnored private var downloadToastID: UInt64?
     #if DEBUG
     /// Shows the drop feedback without a drag (`--debug-drop-overlay`).
     var debugShowDropOverlay = false
@@ -118,7 +124,10 @@ final class AppModel {
         isSettingsOpen = true
         settings.reload()
     }
-    func closeSettings() { isSettingsOpen = false }
+    func closeSettings() {
+        sync.closeSheet()
+        isSettingsOpen = false
+    }
 
     /// 表示 ▸ 右ペインを隠す／表示 (⌘⌥S): the same state the edge drag and click flip; the width is kept.
     func toggleRightPane() { isRightPaneCollapsed.toggle() }
@@ -167,6 +176,10 @@ final class AppModel {
         equaliser.errorReporter = report
         embed.errorReporter = report
         devices.errorReporter = report
+        sidecar.errorReporter = report
+        sync.attach(settings: settings)
+        sync.notify = report
+        sync.onLibraryChanged = { [library] in await library.reload() }
         situation.errorReporter = report
         equaliser.saveHandler = { [settings] json in settings.save("equalizer", json) }
         do {
@@ -204,6 +217,7 @@ final class AppModel {
             return
         }
         if embed.handle(event) { return }
+        if handleSync(event) { return }
         if let progress = event.playlistImportProgress() {
             if isImportingPlaylist { toasts.show(progress.text, duration: nil) }
             return
@@ -224,6 +238,40 @@ final class AppModel {
     }
 }
 
+extension AppModel {
+    /// The 連携 events: LAN server status, transfer progress, the auto-sync toast and remote-song downloads.
+    fileprivate func handleSync(_ event: CoreEvent) -> Bool {
+        if let status = event.lanStatus() {
+            sync.handle(lanStatus: status)
+            return true
+        }
+        if let progress = event.syncTransferProgress() {
+            sync.handle(progress: progress)
+            return true
+        }
+        if let result = event.syncAutoResult() {
+            let message = UXSyncSettings.autoResultNotification(result)
+            if !message.isEmpty { toasts.show(message, duration: 5) }
+            return true
+        }
+        if let download = event.syncTrackDownload() {
+            switch sync.handle(download: download) {
+            case .showProgress(let message):
+                toasts.show(message, duration: nil)
+                downloadToastID = toasts.current?.id
+            case .showDone(let message):
+                toasts.show(message, duration: 3)
+            case .withdrawProgress:
+                // Go raises its own notification for the failure; only the progress notice has to go.
+                if toasts.current?.id == downloadToastID { toasts.dismiss() }
+            case .none:
+                break
+            }
+            return true
+        }
+        return false
+    }
+}
 
 /// The 表示 menu's right-pane command: its title follows the state, and it is off while the pane is covered
 /// (the settings page and the fullscreen view both replace the whole window, so the pane is not on screen).

@@ -54,7 +54,19 @@ struct CoreClient {
         .init(name: "EmbedReportEnded", argumentCount: 1),
         .init(name: "EmbedReportError", argumentCount: 2),
         .init(name: "EmbedSessionEnd", argumentCount: 1),
-        .init(name: "ReportEmbedPlaybackState", argumentCount: 3)
+        .init(name: "ReportEmbedPlaybackState", argumentCount: 3),
+        .init(name: "GetLANServerStatus", argumentCount: 0),
+        .init(name: "GetPairingQRDataURL", argumentCount: 0),
+        .init(name: "GetPairingURL", argumentCount: 0),
+        .init(name: "DiscoverSyncDevices", argumentCount: 1),
+        .init(name: "ListSyncDevices", argumentCount: 0),
+        .init(name: "ListPairedRemoteDevices", argumentCount: 0),
+        .init(name: "StartSyncPairing", argumentCount: 1),
+        .init(name: "ConfirmSyncPairing", argumentCount: 4),
+        .init(name: "PullSyncLibraryAssets", argumentCount: 2),
+        .init(name: "PushSyncLibraryAssetsWithOptions", argumentCount: 3),
+        .init(name: "GetSidecarTargetDevice", argumentCount: 0),
+        .init(name: "SetSidecarTargetDevice", argumentCount: 1)
     ]
     private let core: UXCore
     init(core: UXCore = .shared) { self.core = core }
@@ -188,6 +200,47 @@ extension CoreClient {
     }
 }
 
+extension CoreClient {
+    // MARK: - 連携: mobile pairing, UX Sync, sidecar (Go emits `lan-server-status`, `ux-sync-transfer-progress`, `ux-sync-auto-result`, `sync-track-download`)
+
+    func getLANServerStatus() async throws -> LANServerStatus {
+        try await core.callAsync("GetLANServerStatus", args: [], as: LANServerStatus.self)
+    }
+    /// A `data:image/png;base64,…` URL of the QR code the mobile app scans.
+    func getPairingQRDataURL() async throws -> String { try await core.callAsync("GetPairingQRDataURL", args: [], as: String.self) }
+    func getPairingURL() async throws -> String { try await core.callAsync("GetPairingURL", args: [], as: String.self) }
+
+    /// Bonjour browse for `timeoutMs` (Go caps it at 10 s); read with `UXSync.peers(from:)`.
+    func discoverSyncDevices(timeoutMs: Int) async throws -> JSONValue {
+        try await core.callAsync("DiscoverSyncDevices", args: [timeoutMs], as: JSONValue.self)
+    }
+    func listSyncDevices() async throws -> JSONValue { try await core.callAsync("ListSyncDevices", args: [], as: JSONValue.self) }
+    func listPairedRemoteDevices() async throws -> [PairedRemoteDevice] {
+        try await core.callAsync("ListPairedRemoteDevices", args: [], as: [PairedRemoteDevice]?.self) ?? []
+    }
+
+    func startSyncPairing(baseURL: String) async throws -> JSONValue {
+        try await core.callAsync("StartSyncPairing", args: [baseURL], as: JSONValue.self)
+    }
+    func confirmSyncPairing(baseURL: String, sessionID: String, code: String, expectedRemoteDeviceID: String) async throws -> JSONValue {
+        try await core.callAsync("ConfirmSyncPairing", args: [baseURL, sessionID, code, expectedRemoteDeviceID], as: JSONValue.self)
+    }
+    /// `limit` 0 means every track. Progress arrives as `ux-sync-transfer-progress`.
+    func pullSyncLibraryAssets(baseURL: String, limit: Int) async throws -> JSONValue {
+        try await core.callAsync("PullSyncLibraryAssets", args: [baseURL, limit], as: JSONValue.self)
+    }
+    func pushSyncLibraryAssets(baseURL: String, limit: Int, encodingMode: UXSyncSettings.EncodingMode) async throws -> JSONValue {
+        try await core.callAsync("PushSyncLibraryAssetsWithOptions", args: [baseURL, limit, SyncTransferOptionsPayload(encodingMode: encodingMode.rawValue)], as: JSONValue.self)
+    }
+
+    func getSidecarTargetDevice() async throws -> String { try await core.callAsync("GetSidecarTargetDevice", args: [], as: String.self) }
+    /// An empty id clears the target; Go refuses an id that is not a paired device.
+    func setSidecarTargetDevice(_ deviceID: String) async throws {
+        let _: JSONValue = try await core.callAsync("SetSidecarTargetDevice", args: [deviceID], as: JSONValue.self)
+    }
+}
+
+private struct SyncTransferOptionsPayload: Encodable { let encodingMode: String }
 private struct PlaylistImportPayload: Encodable { let url: String }
 private struct RenamePlaylistPayload: Encodable { let oldName: String; let newName: String }
 private struct AlbumAddResult: Decodable { let success: Bool; let addedCount: Int }

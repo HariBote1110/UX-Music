@@ -158,7 +158,7 @@ enum UXSyncSettings {
 
     /// Nil when the host field is unusable (nothing is sent to Go); throws when Go's answer is not a pairing start.
     static func startManualPairing(host: String, port: String?,
-                                   startPairing: (String) async throws -> JSONValue) async throws -> (peer: SyncPeer, started: SyncPairingStart)? {
+                                   startPairing: @Sendable (String) async throws -> JSONValue) async throws -> (peer: SyncPeer, started: SyncPairingStart)? {
         guard let baseURL = manualBaseURL(host: host, port: port) else { return nil }
         guard let started = UXSync.pairingStart(from: try await startPairing(baseURL)) else { throw UXSyncError.invalidPairingStart }
         return (manualPeer(baseUrl: baseURL, rawHost: host), started)
