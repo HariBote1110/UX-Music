@@ -20,8 +20,9 @@ var errNotInitialized = errors.New("mtp: device not initialized")
 // exported methods are serialised by mu, mirroring the behaviour of the
 // previous FFI-backed implementation.
 type Manager struct {
-	mu  sync.Mutex
-	dev rawDevice
+	ConnectionState ConnectionState
+	mu              sync.Mutex
+	dev             rawDevice
 }
 
 // NewManager creates a new MTP Manager.

@@ -1,9 +1,13 @@
 package server
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
+	"math/big"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"time"
 	"ux-music-sidecar/internal/pathutil"
@@ -36,71 +40,156 @@ func (a *App) MTPWalk(opts mtp.WalkOptions) (interface{}, error) {
 	}, nil
 }
 
-func (a *App) MTPUploadFiles(opts mtp.TransferOptions) error {
-	return a.mtpManager.UploadFiles(opts, func(data interface{}) {
-		a.emit("mtp-upload-preprocess", data)
-	}, func(prog mtp.TransferProgress) {
-		a.emit("mtp-upload-progress", prog)
-	})
-}
-
-func (a *App) MTPDownloadFiles(opts mtp.TransferOptions) error {
-	return a.mtpManager.DownloadFiles(opts, func(data interface{}) {
-		a.emit("mtp-download-preprocess", data)
-	}, func(prog mtp.TransferProgress) {
-		a.emit("mtp-download-progress", prog)
-	})
-}
-
-func (a *App) MTPUploadFilesWithStructure(data map[string]interface{}) (map[string]interface{}, error) {
-	storageID := uint32(data["storageId"].(float64))
-	transferList := data["transferList"].([]interface{})
-
-	fmt.Printf("[Wails] MTPUploadFilesWithStructure: storage=%d, items=%d\n", storageID, len(transferList))
-
-	groups := make(map[string][]string)
-	for _, item := range transferList {
-		m := item.(map[string]interface{})
-		src := m["source"].(string)
-		dest := m["destination"].(string)
-		groups[dest] = append(groups[dest], src)
+func runMTPTransfer(state *mtp.ConnectionState, run func() error) error {
+	state.Mu.Lock()
+	if state.ReconnectSuppressed {
+		state.Mu.Unlock()
+		return errors.New("デバイスは取り外されています。")
 	}
+	state.ActiveTransfers.Add(1)
+	state.Mu.Unlock()
+	defer state.ActiveTransfers.Add(-1)
+	return run()
+}
 
-	successCount := 0
-	errorCount := 0
-
-	for dest, sources := range groups {
-		parts := strings.Split(strings.Trim(dest, "/"), "/")
-		currentPath := ""
-		for _, part := range parts {
-			currentPath += "/" + part
-			_ = a.mtpManager.MakeDirectory(mtp.MakeDirOptions{
-				StorageID: storageID,
-				FullPath:  currentPath,
-			})
-		}
-
-		err := a.mtpManager.UploadFiles(mtp.TransferOptions{
-			StorageID:   storageID,
-			Sources:     sources,
-			Destination: dest,
-		}, func(data interface{}) {
+func (a *App) MTPUploadFiles(opts mtp.TransferOptions) error {
+	return runMTPTransfer(&a.mtpManager.ConnectionState, func() error {
+		return a.mtpManager.UploadFiles(opts, func(data interface{}) {
 			a.emit("mtp-upload-preprocess", data)
 		}, func(prog mtp.TransferProgress) {
 			a.emit("mtp-upload-progress", prog)
 		})
+	})
+}
 
-		if err != nil {
-			fmt.Printf("[Wails] Upload error to %s: %v\n", dest, err)
-			errorCount += len(sources)
-		} else {
-			successCount += len(sources)
+func (a *App) MTPDownloadFiles(opts mtp.TransferOptions) error {
+	return runMTPTransfer(&a.mtpManager.ConnectionState, func() error {
+		return a.mtpManager.DownloadFiles(opts, func(data interface{}) {
+			a.emit("mtp-download-preprocess", data)
+		}, func(prog mtp.TransferProgress) {
+			a.emit("mtp-download-progress", prog)
+		})
+	})
+}
+
+type mtpStructuredUploadOps interface {
+	MakeDirectory(mtp.MakeDirOptions) error
+	UploadFiles(mtp.TransferOptions, func(interface{}), func(mtp.TransferProgress)) error
+}
+
+func mtpStorageID(value interface{}) (uint32, bool) {
+	if number, ok := value.(json.Number); ok {
+		if !json.Valid([]byte(number)) {
+			return 0, false
 		}
+		rational, ok := new(big.Rat).SetString(string(number))
+		if !ok || !rational.IsInt() || !rational.Num().IsUint64() || rational.Num().Uint64() > math.MaxUint32 {
+			return 0, false
+		}
+		return uint32(rational.Num().Uint64()), true
+	}
+	if value == nil {
+		return 0, false
+	}
+	v := reflect.ValueOf(value)
+	switch v.Kind() {
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		n := v.Int()
+		if n < 0 || n > math.MaxUint32 {
+			return 0, false
+		}
+		return uint32(n), true
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		n := v.Uint()
+		if n > math.MaxUint32 {
+			return 0, false
+		}
+		return uint32(n), true
+	case reflect.Float32, reflect.Float64:
+		n := v.Float()
+		if math.IsNaN(n) || math.IsInf(n, 0) || n < 0 || n > math.MaxUint32 || math.Trunc(n) != n {
+			return 0, false
+		}
+		return uint32(n), true
+	}
+	return 0, false
+}
+
+func (a *App) MTPUploadFilesWithStructure(data map[string]interface{}) (map[string]interface{}, error) {
+	return uploadMTPFilesWithStructure(data, a.mtpManager, &a.mtpManager.ConnectionState, a.emit)
+}
+
+func uploadMTPFilesWithStructure(data map[string]interface{}, ops mtpStructuredUploadOps, state *mtp.ConnectionState, emit func(string, interface{})) (map[string]interface{}, error) {
+	storageID, validID := mtpStorageID(data["storageId"])
+	transferList, validList := data["transferList"].([]interface{})
+	if !validID || !validList {
+		return nil, errors.New("転送内容が正しくありません。")
 	}
 
+	fmt.Printf("[Wails] MTPUploadFilesWithStructure: storage=%d, items=%d\n", storageID, len(transferList))
+
+	groups := make(map[string][]string)
+	successCount, errorCount := 0, 0
+	transferErrors := make([]string, 0)
+	addError := func(name, reason string) {
+		errorCount++
+		if len(transferErrors) < 20 {
+			transferErrors = append(transferErrors, name+": "+reason)
+		}
+	}
+	for i, item := range transferList {
+		m, ok := item.(map[string]interface{})
+		src, validSource := m["source"].(string)
+		dest, validDestination := m["destination"].(string)
+		if !ok || !validSource || strings.TrimSpace(src) == "" || !validDestination || strings.TrimSpace(dest) == "" {
+			name := fmt.Sprintf("項目%d", i+1)
+			if validSource && strings.TrimSpace(src) != "" {
+				name = filepath.Base(src)
+			}
+			addError(name, "転送元または転送先が正しくありません。")
+			continue
+		}
+		groups[dest] = append(groups[dest], src)
+	}
+	// Keep the batch active across directory creation and gaps between groups.
+	err := runMTPTransfer(state, func() error {
+		for dest, sources := range groups {
+			parts := strings.Split(strings.Trim(dest, "/"), "/")
+			currentPath := ""
+			for _, part := range parts {
+				currentPath += "/" + part
+				_ = ops.MakeDirectory(mtp.MakeDirOptions{
+					StorageID: storageID,
+					FullPath:  currentPath,
+				})
+			}
+			err := ops.UploadFiles(mtp.TransferOptions{
+				StorageID:   storageID,
+				Sources:     sources,
+				Destination: dest,
+			}, func(data interface{}) {
+				emit("mtp-upload-preprocess", data)
+			}, func(prog mtp.TransferProgress) {
+				emit("mtp-upload-progress", prog)
+			})
+			if err != nil {
+				fmt.Printf("[Wails] Upload error to %s: %v\n", dest, err)
+				for _, src := range sources {
+					addError(filepath.Base(src), err.Error())
+				}
+			} else {
+				successCount += len(sources)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
 	return map[string]interface{}{
 		"successCount": successCount,
 		"errorCount":   errorCount,
+		"errors":       transferErrors,
 	}, nil
 }
 
@@ -128,6 +217,32 @@ func (a *App) MTPDispose() error {
 	return a.mtpManager.Dispose()
 }
 
+func (a *App) MTPEject() error {
+	return ejectMTP(a.mtpManager, &a.mtpManager.ConnectionState, a.mtpMonitorConnected, a.mtpMonitorOnDisconnected)
+}
+
+func ejectMTP(ops mtpMonitorOps, state *mtp.ConnectionState, isConnected func() bool, onDisconnected func()) error {
+	// Refuse without waiting for a monitor probe that may itself wait for USB I/O.
+	if !isConnected() {
+		return nil
+	}
+	if state.ActiveTransfers.Load() > 0 {
+		return errors.New("転送中は取り外せません。")
+	}
+	state.Mu.Lock()
+	defer state.Mu.Unlock()
+	if !isConnected() {
+		return nil
+	}
+	if state.ActiveTransfers.Load() > 0 {
+		return errors.New("転送中は取り外せません。")
+	}
+	err := ops.Dispose()
+	state.ReconnectSuppressed = true
+	onDisconnected()
+	return err
+}
+
 func (a *App) MTPGetUntransferredSongs(librarySongs []interface{}) (map[string]interface{}, error) {
 	fmt.Printf("[Wails] MTPGetUntransferredSongs started: processing %d library songs\n", len(librarySongs))
 
@@ -143,10 +258,19 @@ func (a *App) MTPGetUntransferredSongs(librarySongs []interface{}) (map[string]i
 		}, nil
 	}
 
+	return getMTPUntransferredSongs(a.mtpManager, librarySongs)
+}
+
+type mtpSongScanOps interface {
+	FetchStorages() ([]mtp.Storage, error)
+	Walk(mtp.WalkOptions) ([]mtp.FileInfo, error)
+}
+
+func getMTPUntransferredSongs(ops mtpSongScanOps, librarySongs []interface{}) (map[string]interface{}, error) {
 	deviceFilesMap := make(map[string][]map[string]interface{})
 	deviceFilesList := make([]map[string]interface{}, 0)
 
-	storages, err := a.mtpManager.FetchStorages()
+	storages, err := ops.FetchStorages()
 	if err != nil || len(storages) == 0 {
 		return nil, fmt.Errorf("failed to fetch storages: %v", err)
 	}
@@ -154,7 +278,7 @@ func (a *App) MTPGetUntransferredSongs(librarySongs []interface{}) (map[string]i
 
 	var scanDir func(string)
 	scanDir = func(path string) {
-		items, err := a.mtpManager.Walk(mtp.WalkOptions{
+		items, err := ops.Walk(mtp.WalkOptions{
 			StorageID:       storageID,
 			FullPath:        path,
 			SkipHiddenFiles: true,
@@ -366,6 +490,7 @@ func (a *App) startMTPMonitor() {
 		done := make(chan struct{})
 		monitor := mtpHotplugMonitor{
 			ops:            a.mtpManager,
+			state:          &a.mtpManager.ConnectionState,
 			events:         events,
 			settle:         500 * time.Millisecond,
 			retryDelays:    []time.Duration{time.Second, 2 * time.Second},
@@ -401,29 +526,17 @@ func (a *App) startMTPPolling() {
 		fmt.Println("[MTP Monitor] Started polling for MTP devices")
 
 		for range ticker.C {
-			if a.mtpMonitorConnected() {
-				if _, err := a.mtpManager.FetchStorages(); err != nil {
-					disconnectMTP(a.mtpManager, a.mtpMonitorOnDisconnected)
-					// Reset to fast polling after disconnect
-					currentInterval = minInterval
-					ticker.Reset(currentInterval)
-				}
-				continue
-			}
-
-			if err := a.mtpManager.Initialize(); err != nil {
-				// Exponential backoff: double the interval on each failure,
-				// up to the maximum, to reduce log noise from libusb.
-				currentInterval = currentInterval * 2
+			switch pollMTP(a.mtpManager, &a.mtpManager.ConnectionState, a.mtpMonitorConnected, a.mtpMonitorOnConnected, a.mtpMonitorOnDisconnected) {
+			case mtpPollDisconnected:
+				currentInterval = minInterval
+				ticker.Reset(currentInterval)
+			case mtpPollFailed:
+				currentInterval *= 2
 				if currentInterval > maxInterval {
 					currentInterval = maxInterval
 				}
 				ticker.Reset(currentInterval)
-				continue
-			}
-
-			if completeMTPConnection(a.mtpManager, a.mtpMonitorOnConnected) {
-				// Reset to connected interval on success
+			case mtpPollConnected:
 				currentInterval = connectedInterval
 				ticker.Reset(currentInterval)
 			}
@@ -431,7 +544,42 @@ func (a *App) startMTPPolling() {
 	}()
 }
 
+type mtpPollResult int
+
+const (
+	mtpPollUnchanged mtpPollResult = iota
+	mtpPollDisconnected
+	mtpPollFailed
+	mtpPollConnected
+)
+
+// pollMTP performs one polling tick, sharing the same guard as ejection.
+func pollMTP(ops mtpMonitorOps, state *mtp.ConnectionState, isConnected func() bool, onConnected func(interface{}), onDisconnected func()) mtpPollResult {
+	state.Mu.Lock()
+	defer state.Mu.Unlock()
+	if isConnected() {
+		if _, err := ops.FetchStorages(); err != nil {
+			disconnectMTP(ops, onDisconnected)
+			return mtpPollDisconnected
+		}
+		return mtpPollUnchanged
+	}
+	if err := ops.Initialize(); err != nil {
+		state.ReconnectSuppressed = false
+		return mtpPollFailed
+	}
+	if state.ReconnectSuppressed {
+		_ = ops.Dispose()
+		return mtpPollUnchanged
+	}
+	if completeMTPConnection(ops, onConnected) {
+		return mtpPollConnected
+	}
+	return mtpPollUnchanged
+}
+
 type mtpHotplugMonitor struct {
+	state          *mtp.ConnectionState
 	ops            mtpMonitorOps
 	events         <-chan bool
 	settle         time.Duration
@@ -444,10 +592,17 @@ type mtpHotplugMonitor struct {
 // run settles arrival bursts before connecting, retries failed arrivals twice,
 // and checks or cancels pending work when a device leaves.
 func (m mtpHotplugMonitor) run(stop <-chan struct{}) {
-	fmt.Println("[MTP Monitor] Hotplug initial connection attempt")
-	if err := m.ops.Initialize(); err == nil {
-		completeMTPConnection(m.ops, m.onConnected)
+	if m.state == nil {
+		m.state = &mtp.ConnectionState{}
 	}
+	fmt.Println("[MTP Monitor] Hotplug initial connection attempt")
+	m.state.Mu.Lock()
+	if !m.state.ReconnectSuppressed {
+		if err := m.ops.Initialize(); err == nil {
+			completeMTPConnection(m.ops, m.onConnected)
+		}
+	}
+	m.state.Mu.Unlock()
 	var timer *time.Timer
 	var timerC <-chan time.Time
 	attempts := 0
@@ -480,14 +635,16 @@ func (m mtpHotplugMonitor) run(stop <-chan struct{}) {
 				return
 			default:
 			}
+			m.state.Mu.Lock()
 			if arrived {
 				fmt.Println("[MTP Monitor] USB device arrived")
-				if !m.isConnected() {
+				if !m.isConnected() && !m.state.ReconnectSuppressed {
 					attempts = 0
 					schedule(m.settle)
 				}
 			} else {
 				fmt.Println("[MTP Monitor] USB device left")
+				m.state.ReconnectSuppressed = false
 				if m.isConnected() {
 					if _, err := m.ops.FetchStorages(); err != nil {
 						disconnectMTP(m.ops, m.onDisconnected)
@@ -497,10 +654,13 @@ func (m mtpHotplugMonitor) run(stop <-chan struct{}) {
 					attempts = 0
 				}
 			}
+			m.state.Mu.Unlock()
 		case <-timerC:
 			timer = nil
 			timerC = nil
-			if m.isConnected() {
+			m.state.Mu.Lock()
+			if m.isConnected() || m.state.ReconnectSuppressed {
+				m.state.Mu.Unlock()
 				continue
 			}
 			attempts++
@@ -508,12 +668,14 @@ func (m mtpHotplugMonitor) run(stop <-chan struct{}) {
 			if err := m.ops.Initialize(); err == nil {
 				if completeMTPConnection(m.ops, m.onConnected) {
 					attempts = 0
+					m.state.Mu.Unlock()
 					continue
 				}
 			}
 			if attempts <= len(m.retryDelays) {
 				schedule(m.retryDelays[attempts-1])
 			}
+			m.state.Mu.Unlock()
 		}
 	}
 }
