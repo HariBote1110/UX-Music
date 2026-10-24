@@ -36,7 +36,7 @@ struct PairingFlowTests {
         #expect(flow.phase == .confirming(started))
         #expect(flow.isBusy)
         #expect(flow.status == "ペアリングを確定しています。")
-        let confirmed = try #require(UXSync.confirmedPairing(from: jsonValue(#"{"remoteDeviceId":"r","remoteDisplayName":"iPhone 15","tokenSaved":true}"#)))
+        let confirmed = try UXSync.confirmedPairing(from: jsonValue(#"{"remoteDeviceId":"r","remoteDisplayName":"iPhone 15","tokenSaved":true}"#))
         flow.confirmed(confirmed, started: started, peerName: "Peer")
         #expect(flow.phase == .done)
         #expect(flow.status == "iPhone 15 とペアリングしました。")

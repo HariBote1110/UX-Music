@@ -116,6 +116,12 @@ enum PlayCounts {
     static func value(forPath path: String?, in counts: [String: Int]) -> Int {
         path.flatMap { counts[$0] } ?? 0
     }
+
+    /// `songPlayCountValue`: this device's count by path, else the count other devices reported (`syncPlayCount`), else 0.
+    static func value(for song: Song, in counts: [String: Int]) -> Int {
+        if let path = song.path, let local = counts[path] { return local }
+        return song.syncPlayCount?.count ?? 0
+    }
 }
 
 /// What a click on a song row does (`handleSongItemClick` in `list-renderer.ts`): a plain click

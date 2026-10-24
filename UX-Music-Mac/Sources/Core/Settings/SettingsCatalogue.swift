@@ -1,10 +1,9 @@
 import Foundation
 
-/// The settings page's categories (`SECTION_IDS` / `buildSettingsSections` in the web UI). 連携 (mobile
-/// pairing, UX Sync) is not in the native app yet, so it has no entry rather than a dead one. YouTube has
-/// none either: the native app plays official embeds only, so the web's stream / download choices are not offered.
+/// The settings page's categories (`SECTION_IDS` / `buildSettingsSections` in the web UI), 連携 (mobile
+/// pairing, UX Sync) included. YouTube has no entry: the native app plays official embeds only, so the web's stream / download choices are not offered.
 enum SettingsSection: String, CaseIterable, Identifiable, Sendable {
-    case general, playback, library, appearance, advanced
+    case general, playback, library, appearance, integration, advanced
 
     var id: String { rawValue }
     var title: String {
@@ -13,6 +12,7 @@ enum SettingsSection: String, CaseIterable, Identifiable, Sendable {
         case .playback: "再生・オーディオ"
         case .library: "ライブラリ"
         case .appearance: "外観"
+        case .integration: "連携"
         case .advanced: "詳細"
         }
     }
@@ -81,6 +81,12 @@ enum SettingsCatalogue {
             SettingsOption(value: "active", title: "アクティブ (推奨)", detail: "音声をリアルタイムで解析して描画します。CPUを少し使用します。"),
             SettingsOption(value: "static", title: "スタティック (軽量)", detail: "シンプルなアニメーションを繰り返します。CPU負荷を軽減します。")
         ]),
+
+        SettingsItem(id: "mobilePairing", section: .integration, title: "モバイルアプリ連携（QR）",
+                     description: "iPhone の UX Music アプリで Settings の「Pair with QR code」を選び、この QR を読み取ります。デスクトップと iPhone を同じ Wi\u{2011}Fi に接続してください。"),
+        SettingsItem(id: "uxSync", section: .integration, title: "UX Sync",
+                     description: "端末検出、ペアリング、同期状態を専用画面で管理します。",
+                     extraText: ["UX Sync設定を開く", "利用可能"]),
 
         SettingsItem(id: "licences", section: .advanced, title: "ライセンス情報",
                      extraText: LicenceList.sections.flatMap { section in

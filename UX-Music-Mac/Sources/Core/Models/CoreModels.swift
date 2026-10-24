@@ -1,7 +1,13 @@
 import Foundation
 
 struct Song: Codable, Sendable, Identifiable {
-    enum SourceType: String, Codable, Sendable { case local, youtube }
+    enum SourceType: String, Codable, Sendable {
+        case local, youtube
+        /// A type this app does not know reads as local, so one odd entry never fails the whole library.
+        init(from decoder: Decoder) throws {
+            self = SourceType(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .local
+        }
+    }
     let id: String
     let path: String?
     let title: String?
@@ -26,11 +32,35 @@ struct Song: Codable, Sendable, Identifiable {
     let isHiRes: Bool?
     /// The official link a YouTube song carries (`hubUrl`); absent on local songs.
     var hubUrl: String? = nil
+    /// "local" / "remote" (a song of another device's catalogue, downloaded when played); absent from older Go.
+    var syncAvailability: String? = nil
+    var syncSourceDeviceId: String? = nil
+    var syncSourcePeerName: String? = nil
+    var syncSourceTrackId: String? = nil
+    var syncPlayCount: SyncPlayCount? = nil
     enum CodingKeys: String, CodingKey {
         case id, path, title, artist, album, year, genre, duration, trackNumber, discNumber
         case fileSize, fileType, sampleRate, bitDepth, artworkId, sourceURL, hasLocalAudio, customOrder, isHiRes, hubUrl
+        case syncAvailability, syncSourceDeviceId, syncSourcePeerName, syncSourceTrackId, syncPlayCount
         case albumArtist = "albumartist"
         case sourceType = "type"
+    }
+}
+
+/// The play count other devices reported for a remote song (`syncPlayCount`); only `count` is read.
+struct SyncPlayCount: Codable, Sendable, Equatable {
+    var count: Int?
+    private enum CodingKeys: String, CodingKey { case count }
+    init(count: Int?) { self.count = count }
+    init(from decoder: Decoder) throws {
+        guard let container = try? decoder.container(keyedBy: CodingKeys.self) else { count = nil; return }
+        if let whole = try? container.decodeIfPresent(Int.self, forKey: .count) {
+            count = whole
+        } else if let fractional = try? container.decodeIfPresent(Double.self, forKey: .count), fractional.isFinite {
+            count = Int(fractional)
+        } else {
+            count = nil
+        }
     }
 }
 

@@ -25,7 +25,11 @@ struct CoreEvent: Sendable {
     /// The queue item Go wants played as an official YouTube embed.
     func queuePlayEmbed() -> QueueItem? { name == "queue-play-embed" ? try? decode(QueueItem.self) : nil }
     func embedCommand() -> EmbedCommandEvent? { name == "embed-command" ? try? decode(EmbedCommandEvent.self) : nil }
-    func lanServerStatus() throws -> JSONValue? { name == "lan-server-status" ? try decode(JSONValue.self) : nil }
+    func lanStatus() -> LANServerStatus? { name == "lan-server-status" ? try? decode(LANServerStatus.self) : nil }
+    func syncAutoResult() -> SyncAutoResult? { name == "ux-sync-auto-result" ? payload.flatMap(UXSync.autoResult) : nil }
+    func syncTransferProgress() -> SyncTransferProgress? { name == "ux-sync-transfer-progress" ? payload.flatMap(UXSync.transferProgress) : nil }
+    func syncTrackDownload() -> SyncTrackDownload? { name == "sync-track-download" ? SyncTrackDownload.parse(data) : nil }
+    private var payload: JSONValue? { try? decode(JSONValue.self) }
 }
 
 @MainActor
