@@ -49,7 +49,7 @@ struct MTPTransferPlanTests {
     }
 
     @Test func forbiddenCharactersBecomeUnderscores() {
-        #expect(MTPTransferPlan.destination(artist: #"AC/DC"#, album: #"What? "Live": <1>|2*"#) == "/Music/AC_DC/What_ _Live_ _1__2_/")
+        #expect(MTPTransferPlan.destination(artist: #"AC/DC"#, album: #"What? "Live": <1>|2*"#) == "/Music/AC_DC/What_ _Live__ _1__2_/")
         #expect(MTPTransferPlan.destination(artist: #"a\b"#, album: "c") == "/Music/a_b/c/")
     }
 
