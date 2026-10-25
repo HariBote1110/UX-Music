@@ -650,7 +650,7 @@ func TestEmbedSilentTapWatchdog(t *testing.T) {
 				for _, e := range *events {
 					if e.name == "show-notification" {
 						notifications++
-						if e.data != "YouTube の音声を取り込めません。システム設定の「画面収録とシステムオーディオ録音」で UX Music の許可を確認してください。ミュートのまま再生を続けます。" {
+						if e.data != "YouTube の音声を取り込めません。システム設定の「画面収録とシステムオーディオ録音」で UX Music Native の許可を確認してください。ミュートのまま再生を続けます。" {
 							t.Fatal(e.data)
 						}
 					}

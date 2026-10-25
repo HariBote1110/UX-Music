@@ -2,12 +2,15 @@ package server
 
 import (
 	"encoding/json"
+	"errors"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
+	"ux-music-sidecar/internal/instancelock"
 )
 
 func identityStub(t *testing.T, roles []string) *httptest.Server {
@@ -212,5 +215,114 @@ func TestAppShutdown_DoesNotRestoreAgentWhenNotBootedOut(t *testing.T) {
 
 	if len(stub.bootstrapCalls) != 0 {
 		t.Fatalf("expected no Bootstrap call when we never booted out the resident agent, got %v", stub.bootstrapCalls)
+	}
+}
+
+// Exercise the pre-startup path without starting audio, GUI or launchd.
+func TestAcquireGUIInstanceLock_ResidentHandoff(t *testing.T) {
+	for _, mode := range []string{"serve", "headless"} {
+		t.Run(mode, func(t *testing.T) {
+			t.Setenv("HOME", t.TempDir())
+			dir := t.TempDir()
+			residentRelease, err := instancelock.Acquire(dir, instancelock.Holder{App: "native", Mode: mode})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer residentRelease()
+			stub := &stubLaunchAgentRunner{bootoutErr: errBootoutFailedForTest}
+			withStubLaunchAgentRunner(t, stub)
+			var stopped atomic.Bool
+			released := make(chan struct{})
+			mux := http.NewServeMux()
+			mux.HandleFunc("/v1/identity", func(w http.ResponseWriter, r *http.Request) {
+				if stopped.Load() {
+					http.Error(w, "gone", http.StatusServiceUnavailable)
+					return
+				}
+				json.NewEncoder(w).Encode(map[string]interface{}{"roles": []string{ModeHeadless}})
+			})
+			mux.HandleFunc("/v1/local/shutdown", func(w http.ResponseWriter, r *http.Request) {
+				stopped.Store(true)
+				go func() {
+					// The HTTP endpoint disappears before process teardown releases flock.
+					time.Sleep(50 * time.Millisecond)
+					residentRelease()
+					close(released)
+				}()
+			})
+			srv := httptest.NewServer(mux)
+			defer srv.Close()
+			withHandoffProbeTargets(t, []string{srv.URL})
+			release, bootedOut, err := AcquireGUIInstanceLock(dir, "wails")
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer release()
+			if !bootedOut || len(stub.bootoutCalls) != 1 || !stopped.Load() {
+				t.Fatalf("handoff: bootedOut=%v calls=%v stopped=%v", bootedOut, stub.bootoutCalls, stopped.Load())
+			}
+			<-released
+			if other, err := instancelock.Acquire(dir, instancelock.Holder{}); err == nil {
+				other()
+				t.Fatal("GUI must own the lock")
+			}
+			a := NewAppWithResidentHandoff(bootedOut)
+			// Startup's second probe sees no resident; it must retain the first result.
+			a.performGUIHandoff()
+			if !a.bootedOutResidentAgent {
+				t.Fatal("startup lost pre-startup handoff")
+			}
+			a.Shutdown(nil)
+			if len(stub.bootstrapCalls) != 1 {
+				t.Fatalf("Shutdown bootstrap calls: %v", stub.bootstrapCalls)
+			}
+		})
+	}
+}
+
+func TestAcquireGUIInstanceLock_TimeoutAndGUIConflict(t *testing.T) {
+	for _, mode := range []string{"serve", "gui"} {
+		t.Run(mode, func(t *testing.T) {
+			dir := t.TempDir()
+			held, err := instancelock.Acquire(dir, instancelock.Holder{App: "wails", Mode: mode})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer held()
+			stub := &stubLaunchAgentRunner{}
+			withStubLaunchAgentRunner(t, stub)
+			var probes atomic.Int32
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if probes.Add(1) == 1 {
+					json.NewEncoder(w).Encode(map[string]interface{}{"roles": []string{ModeHeadless}})
+				} else {
+					http.Error(w, "gone", http.StatusServiceUnavailable)
+				}
+			}))
+			defer srv.Close()
+			withHandoffProbeTargets(t, []string{srv.URL})
+			started := time.Now()
+			release, _, err := acquireGUIInstanceLock(dir, "native", 30*time.Millisecond)
+			if release != nil {
+				release()
+				t.Fatal("acquired held lock")
+			}
+			var conflict *instancelock.ConflictError
+			if !errors.As(err, &conflict) || conflict.Holder == nil || conflict.Holder.Mode != mode {
+				t.Fatalf("expected holder conflict, got %v", err)
+			}
+			if mode == "gui" {
+				if probes.Load() != 0 || len(stub.bootoutCalls) != 0 {
+					t.Fatal("GUI conflict attempted handoff")
+				}
+			} else {
+				if len(stub.bootoutCalls) != 1 {
+					t.Fatal("resident handoff was not attempted")
+				}
+				if time.Since(started) < 30*time.Millisecond || time.Since(started) > time.Second {
+					t.Fatal("retry did not respect bounded wait")
+				}
+			}
+		})
 	}
 }
