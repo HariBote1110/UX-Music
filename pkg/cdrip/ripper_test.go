@@ -1,11 +1,59 @@
 package cdrip
 
 import (
+	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 )
+
+func TestCDScanDeviceErrors(t *testing.T) {
+	const banner = "cd-paranoia III release 10.2 (September 11, 2008)\n"
+	const noDisc = "CD が見つかりません。ディスクを入れてから再読込してください。"
+	const driveBusy = "CD を読み込めません。ほかのアプリ（ミュージックなど）が CD を使っていないか確認してから再読込してください。"
+	type testCase struct {
+		name    string
+		output  string
+		message string
+		want    error
+	}
+	tests := []testCase{
+		{"libcdio 2.2.0", banner + "++ WARN: cdio_get_default_device() - No CD/DVD/BD media - returning NULL\nUnable find or access a CD-ROM drive with an audio CD in it.\n", noDisc, ErrNoDisc},
+		{"media warning", "++ WARN: cdio_get_default_device() - No CD/DVD/BD media - returning NULL", noDisc, ErrNoDisc},
+		{"unable find", "Unable find or access a CD-ROM drive with an audio CD in it.", noDisc, ErrNoDisc},
+		{"unable to find", "Unable to find or access a CD-ROM drive with an audio CD in it.", noDisc, ErrNoDisc},
+		{"busy opening device", banner + "Unable to open /dev/rdisk4: Resource busy\n", driveBusy, ErrDriveBusy},
+		{"busy before no disc", "Unable to open /dev/rdisk4: Resource busy\nUnable find or access a CD-ROM drive with an audio CD in it.\n", driveBusy, ErrDriveBusy},
+	}
+	for _, phrase := range []string{"no disc", "no medium", "no cdrom", "no cd-rom", "unable to open disc", "unable to find an audio cd", "unable to open cdrom drive", "could not find any cd-rom drive", "no audio cd", "no drive"} {
+		tests = append(tests, testCase{phrase, phrase, noDisc, ErrNoDisc})
+	}
+	for _, tt := range tests {
+		for _, variant := range []struct{ name, output string }{{"original", tt.output}, {"uppercase", strings.ToUpper(tt.output)}} {
+			t.Run(tt.name+"/"+variant.name, func(t *testing.T) {
+				r := &Ripper{RunCommand: func(_ context.Context, name string, args ...string) ([]byte, error) {
+					if name != "cdparanoia" || len(args) != 1 || args[0] != "-Q" {
+						t.Fatalf("unexpected command: %s %v", name, args)
+					}
+					return []byte(variant.output), errors.New("exit status 1")
+				}}
+				tracks, err := r.GetTrackList()
+				if err == nil || err.Error() != tt.message {
+					t.Fatalf("GetTrackList() error = %v; want %q", err, tt.message)
+				}
+				if !errors.Is(err, tt.want) {
+					t.Fatalf("GetTrackList() error = %v; want sentinel %v", err, tt.want)
+				}
+				if len(tracks) != 0 {
+					t.Fatalf("GetTrackList() tracks = %v; want none", tracks)
+				}
+			})
+		}
+	}
+}
 
 // requirePOSIXShellScripts skips tests that stand in for cdparanoia/ffmpeg
 // with `#!/bin/sh` scripts, which Windows cannot execute directly. Windows
