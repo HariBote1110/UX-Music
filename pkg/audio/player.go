@@ -130,13 +130,17 @@ type equalizerSettings struct {
 
 // Player handles audio playback using PortAudio
 type Player struct {
-	mu               sync.RWMutex
-	stream           audioStream
-	devices          []*portaudio.DeviceInfo
-	currentDevice    *portaudio.DeviceInfo
-	decoder          Decoder
-	file             *os.File
-	openOutputStream func() (audioStream, error)
+	mu            sync.RWMutex
+	stream        audioStream
+	devices       []*portaudio.DeviceInfo
+	currentDevice *portaudio.DeviceInfo
+	// explicitDevice is guarded by mu; its zero value follows the system default.
+	explicitDevice bool
+	// selectOutputDevice replaces the PortAudio rescan and lookup in device-free tests.
+	selectOutputDevice func(string) (*portaudio.DeviceInfo, error)
+	decoder            Decoder
+	file               *os.File
+	openOutputStream   func() (audioStream, error)
 	// currentPath is the path of the track last started by Play (guarded by mu).
 	// It lets Resume rebuild the track from scratch after a long pause / system
 	// sleep, where the cached stream or subprocess-backed decoder may be dead.
@@ -469,8 +473,8 @@ func (p *Player) refreshDevices() error {
 
 // ListDevices returns available output devices
 func (p *Player) ListDevices() ([]Device, error) {
-	p.mu.RLock()
-	defer p.mu.RUnlock()
+	p.mu.Lock()
+	defer p.mu.Unlock()
 
 	if err := p.refreshDevices(); err != nil {
 		return nil, err
@@ -504,96 +508,108 @@ func (p *Player) ListDevices() ([]Device, error) {
 // default we stop any active stream, then Terminate+Initialize PortAudio so
 // that DefaultOutputDevice() and Devices() return fresh data.
 func (p *Player) SetDevice(deviceID string) error {
-	wasPlaying := p.IsPlaying()
-	var resumePos float64
-	if wasPlaying {
-		resumePos = p.GetPosition()
-	}
-
-	// ストリーム停止から PA 再初期化・デバイスキャッシュクリアまでを単一ロックで保護する。
-	// アンロック区間があると他ゴルーチンが終了済みの PA へアクセスできてしまうため。
 	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.explicitDevice = deviceID != "default"
+	return p.setDeviceLocked(deviceID)
+}
+
+// FollowsSystemDefault reports whether output follows the live system default.
+func (p *Player) FollowsSystemDefault() bool {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	return !p.explicitDevice
+}
+
+// FollowSystemDefault moves following players to the live default when it changes.
+func (p *Player) FollowSystemDefault(newDefaultName string) (bool, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.explicitDevice || (p.currentDevice != nil && p.currentDevice.Name == newDefaultName) {
+		return false, nil
+	}
+	if err := p.setDeviceLocked("default"); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+// setDeviceLocked is shared by explicit selection and default following. Holding
+// mu throughout keeps a pending watcher switch from overriding an explicit choice.
+func (p *Player) setDeviceLocked(deviceID string) error {
 	if p.stream != nil {
 		_ = p.stream.Stop()
 		_ = p.stream.Close()
 		p.stream = nil
 	}
+	resumePos := p.GetPosition()
+	selectDevice := p.selectOutputDevice
+	if selectDevice == nil {
+		selectDevice = p.lookupOutputDeviceLocked
+	}
+	device, err := selectDevice(deviceID)
+	if err != nil {
+		return err
+	}
+	p.currentDevice = device
+	fmt.Printf("[Audio] Device set to: %s\n", device.Name)
+
+	if !p.playing.Load() {
+		return nil
+	}
+	// Restore the decoder before starting callbacks on the replacement stream.
+	if err := p.seekLocked(resumePos); err != nil {
+		return fmt.Errorf("failed to seek after device change: %w", err)
+	}
+	if p.paused.Load() {
+		// Keep a stopped stream ready for Resume without starting playback.
+		p.stream, err = p.newOutputStream()
+	} else {
+		err = p.reopenStream()
+	}
+	if err != nil {
+		return fmt.Errorf("failed to reopen stream on new device: %w", err)
+	}
+	fmt.Printf("[Audio] Device switched at %.2fs\n", resumePos)
+	return nil
+}
+
+// lookupOutputDeviceLocked refreshes PortAudio and resolves the requested device.
+func (p *Player) lookupOutputDeviceLocked(deviceID string) (*portaudio.DeviceInfo, error) {
 	if deviceID == "default" {
-		// Force PortAudio to rescan host APIs and devices so that the
-		// reported default reflects the current system setting.
-		_ = portaudio.Terminate()
-		if err := portaudio.Initialize(); err != nil {
-			// リカバリ: 一度だけ再試行して PA を使用可能な状態に戻す。
-			// 失敗したままだと以降の再生操作がすべてクラッシュするため。
-			if recovErr := portaudio.Initialize(); recovErr != nil {
-				p.mu.Unlock()
-				return fmt.Errorf("PortAudio reinitialisation failed (%w); recovery also failed: %v", err, recovErr)
-			}
-			// リカバリ成功: デバイスキャッシュをクリアして続行する
-		}
-		// Previous DeviceInfo pointers are now invalid.
+		// PortAudio caches the default until it is reinitialised. Previous
+		// DeviceInfo pointers become invalid as soon as Terminate is called.
 		p.currentDevice = nil
 		p.devices = nil
+		_ = portaudio.Terminate()
+		if err := portaudio.Initialize(); err != nil {
+			if recovErr := portaudio.Initialize(); recovErr != nil {
+				return nil, fmt.Errorf("PortAudio reinitialisation failed (%w); recovery also failed: %v", err, recovErr)
+			}
+		}
 	}
-	p.mu.Unlock()
-
 	if err := p.refreshDevices(); err != nil {
-		return fmt.Errorf("failed to refresh devices: %w", err)
+		return nil, fmt.Errorf("failed to refresh devices: %w", err)
 	}
-
 	var idx int
 	if deviceID == "default" {
 		defaultDev, err := portaudio.DefaultOutputDevice()
 		if err != nil || defaultDev == nil {
-			return fmt.Errorf("no default output device available")
+			return nil, fmt.Errorf("no default output device available")
 		}
-		found := false
-		for i, d := range p.devices {
-			if d.Name == defaultDev.Name {
-				idx = i
-				found = true
-				break
+		for _, device := range p.devices {
+			if device.Name == defaultDev.Name {
+				return device, nil
 			}
 		}
-		if !found {
-			return fmt.Errorf("default device not found in device list")
-		}
+		return nil, fmt.Errorf("default device not found in device list")
 	} else if _, err := fmt.Sscanf(deviceID, "%d", &idx); err != nil {
-		return fmt.Errorf("invalid device ID: %s", deviceID)
+		return nil, fmt.Errorf("invalid device ID: %s", deviceID)
 	}
-
-	p.mu.Lock()
 	if idx < 0 || idx >= len(p.devices) {
-		p.mu.Unlock()
-		return fmt.Errorf("device ID out of range: %d", idx)
+		return nil, fmt.Errorf("device ID out of range: %d", idx)
 	}
-	p.currentDevice = p.devices[idx]
-	deviceName := p.currentDevice.Name
-	p.mu.Unlock()
-
-	fmt.Printf("[Audio] Device set to: %s\n", deviceName)
-
-	if !wasPlaying {
-		return nil
-	}
-	currentPos := resumePos
-
-	p.ringAvailable.Store(0)
-	p.ringReadPos.Store(0)
-	p.ringWritePos.Store(0)
-
-	p.mu.Lock()
-	err := p.reopenStream()
-	p.mu.Unlock()
-	if err != nil {
-		return fmt.Errorf("failed to reopen stream on new device: %w", err)
-	}
-	if err := p.Seek(currentPos); err != nil {
-		fmt.Printf("[Audio] Warning: failed to seek after device change: %v\n", err)
-	} else {
-		fmt.Printf("[Audio] Device switched and playback resumed at %.2fs\n", currentPos)
-	}
-	return nil
+	return p.devices[idx], nil
 }
 
 // GetCurrentDevice returns the current device name
@@ -1250,11 +1266,9 @@ func (p *Player) processAudio(out []float32) {
 
 // Pause pauses playback
 func (p *Player) Pause() error {
-	p.mu.RLock()
-	stream := p.stream
-	p.mu.RUnlock()
-
-	if stream == nil {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.stream == nil {
 		return nil
 	}
 
@@ -1351,11 +1365,6 @@ func (p *Player) Stop() error {
 		p.stream = nil
 	}
 	p.stopLiveSourceLocked()
-	p.mu.Unlock()
-
-	// 補正は曲（ライブ捕捉）に紐づく状態なので、次の再生へ持ち越さない。
-	p.StopLiveLoudnessCorrection()
-
 	p.playing.Store(false)
 	p.paused.Store(false)
 	p.pausedSince.Store(0)
@@ -1363,19 +1372,25 @@ func (p *Player) Stop() error {
 	p.ringAvailable.Store(0)
 	p.ringReadPos.Store(0)
 	p.ringWritePos.Store(0)
+	p.mu.Unlock()
 
+	// 補正は曲（ライブ捕捉）に紐づく状態なので、次の再生へ持ち越さない。
+	p.StopLiveLoudnessCorrection()
 	return nil
 }
 
 // Seek seeks to a position in seconds
 func (p *Player) Seek(seconds float64) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.seekLocked(seconds)
+}
+
+func (p *Player) seekLocked(seconds float64) error {
 	if p.liveSource.Load() {
 		// Live capture sources have no timeline to seek within.
 		return nil
 	}
-
-	p.mu.Lock()
-	defer p.mu.Unlock()
 
 	if p.decoder == nil {
 		return nil

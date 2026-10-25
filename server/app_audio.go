@@ -11,12 +11,13 @@ import (
 
 // Player-call seams keep transport and capture tests independent of devices.
 var (
-	audioPausePlayer      = (*audio.Player).Pause
-	audioResumePlayer     = (*audio.Player).Resume
-	audioSeekPlayer       = (*audio.Player).Seek
-	audioStopPlayer       = (*audio.Player).Stop
-	webViewHelperPIDs     = audio.WebKitHelperPIDs
-	webViewPlayProcessTap = (*audio.Player).PlayProcessTap
+	audioPausePlayer               = (*audio.Player).Pause
+	audioResumePlayer              = (*audio.Player).Resume
+	audioSeekPlayer                = (*audio.Player).Seek
+	audioStopPlayer                = (*audio.Player).Stop
+	audioFollowSystemDefaultPlayer = (*audio.Player).FollowSystemDefault
+	webViewHelperPIDs              = audio.WebKitHelperPIDs
+	webViewPlayProcessTap          = (*audio.Player).PlayProcessTap
 )
 
 type AudioEqualizerSettings struct {
@@ -459,12 +460,24 @@ func (a *App) StartDeviceWatcher() {
 				currentDefault := liveDefaultName(devices)
 				if currentDefault != lastDefaultName {
 					lastDefaultName = currentDefault
-					fmt.Printf("[Audio] Default device changed to: %s\n", currentDefault)
-					a.emit("audio-default-device-changed", nil)
+					a.handleDefaultOutputChange(currentDefault)
 				}
 			}
 		}
 	}()
+}
+
+// handleDefaultOutputChange moves playback before notifying device-list consumers.
+func (a *App) handleDefaultOutputChange(name string) {
+	if a.audioPlayer != nil {
+		switched, err := audioFollowSystemDefaultPlayer(a.audioPlayer, name)
+		if err != nil {
+			fmt.Printf("[Audio] Failed to follow default device %q: %v\n", name, err)
+		} else {
+			fmt.Printf("[Audio] Default device changed to: %s (stream switched: %t)\n", name, switched)
+		}
+	}
+	a.emit("audio-default-device-changed", nil)
 }
 
 // StopDeviceWatcher stops the device polling goroutine.
