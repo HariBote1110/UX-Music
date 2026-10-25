@@ -33,6 +33,12 @@ type Ripper struct {
 
 var resolvedBinaryPaths sync.Map
 
+// ErrNoDisc identifies a scan that could not find an audio CD.
+var ErrNoDisc = errors.New("CD が見つかりません。ディスクを入れてから再読込してください。")
+
+// ErrDriveBusy identifies a scan whose device is in use by another application.
+var ErrDriveBusy = errors.New("CD を読み込めません。ほかのアプリ（ミュージックなど）が CD を使っていないか確認してから再読込してください。")
+
 // NewRipper creates a new Ripper instance
 func NewRipper(cdParanoiaPath, ffmpegPath, userDataPath string) *Ripper {
 	ripper := &Ripper{
@@ -153,9 +159,12 @@ func (r *Ripper) GetTrackList() ([]Track, error) {
 	output, err := r.run(context.Background(), "cdparanoia", "-Q")
 	if err != nil {
 		wording := strings.ToLower(string(output))
-		for _, phrase := range []string{"no disc", "no medium", "no cdrom", "no cd-rom", "unable to open disc", "unable to find an audio cd", "unable to open cdrom drive", "could not find any cd-rom drive", "no audio cd", "no drive"} {
+		if strings.Contains(wording, "resource busy") {
+			return nil, ErrDriveBusy
+		}
+		for _, phrase := range []string{"no disc", "no medium", "no cdrom", "no cd-rom", "unable to open disc", "unable to find an audio cd", "unable to open cdrom drive", "could not find any cd-rom drive", "no audio cd", "no drive", "no cd/dvd/bd media", "unable find or access a cd-rom drive", "unable to find or access a cd-rom drive"} {
 			if strings.Contains(wording, phrase) {
-				return nil, errors.New("CD が見つかりません。ディスクを入れてから再読込してください。")
+				return nil, ErrNoDisc
 			}
 		}
 		return nil, fmt.Errorf("CD の読み込みに失敗しました: %w: %s", err, output)
