@@ -142,6 +142,9 @@ struct CDRipProgress: Equatable, Sendable {
 
 enum CDRipWording {
     static let noDisc = "CD が見つかりません。ディスクを入れてから再読込してください。"
+    static let driveBusy = "CD を読み込めません。ほかのアプリ（ミュージックなど）が CD を使っていないか確認してから再読込してください。"
+    static let discInserted = "CD が入りました"
+    static let emptyDetail = "CD を入れると自動で読み込みます。うまくいかないときは「再読込」を押してください。"
     static let ejected = "ディスクを取り出しました。"
     static let unknownError = "原因不明のエラーです"
     static let scanning = "ドライブをスキャン中…"

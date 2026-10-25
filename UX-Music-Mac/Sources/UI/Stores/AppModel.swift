@@ -93,6 +93,7 @@ final class AppModel {
     let normalize = NormalizeStore()
     /// CDからインポート. The store outlives the page: a rip goes on in the background.
     let cdRip = CDRipStore()
+    private let discWatcher = OpticalDiscWatcher()
     /// The WKWebView that plays official YouTube embeds (Go owns the session rules).
     let embed = YouTubeEmbedSession()
     /// The synced-lyrics editor, shown in place of the page while it is open (`#lrc-editor-view`).
@@ -208,8 +209,17 @@ final class AppModel {
             let reveal = notice.revealPath.map { path in
                 ToastAction(title: "Finder で表示") { NSWorkspace.shared.open(URL(fileURLWithPath: path)) }
             }
-            toasts.show(notice.message, duration: notice.duration, action: reveal)
+            let open = notice.offersOpen ? ToastAction(title: "開く") { [weak self] in self?.openCDRip() } : nil
+            toasts.show(notice.message, duration: notice.duration, action: reveal ?? open)
         }
+        cdRip.isPageVisible = { [weak self] in self?.route == .cdRip }
+        discWatcher.onEvent = { [cdRip] event, isInitial in
+            switch event {
+            case .appeared: cdRip.discDidAppear(announce: !isInitial)
+            case .disappeared: cdRip.discDidDisappear()
+            }
+        }
+        discWatcher.start()
         cdRip.onLibraryChanged = { [library] in await library.reload() }
         mtp.notify = { [toasts] message, duration in toasts.show(message, duration: duration) }
         sync.attach(settings: settings)

@@ -16,7 +16,7 @@ struct CDRipView: View {
             case .scanning where store.rows.isEmpty:
                 CDEmptyState(title: CDRipWording.scanning, detail: nil, showsRescan: false)
             case .unavailable(let message):
-                CDEmptyState(title: message, detail: "ディスクを入れたら「再読込」を押してください。", showsRescan: true)
+                CDEmptyState(title: message, detail: CDRipWording.emptyDetail, showsRescan: true)
             case .notScanned:
                 CDEmptyState(title: "CDドライブを確認中…", detail: nil, showsRescan: false)
             default:

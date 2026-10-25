@@ -43,7 +43,7 @@ targets:
           -framework CoreAudio -framework CoreFoundation -framework Foundation
           -framework AppKit -framework MediaPlayer -framework AudioToolbox
           -framework AudioUnit -framework CoreServices -framework IOKit
-          -framework Security -lresolv
+          -framework Security -framework DiskArbitration -lresolv
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.music
         GENERATE_INFOPLIST_FILE: YES
     preBuildScripts:

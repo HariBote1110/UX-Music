@@ -49,6 +49,8 @@ struct CDRipNotice: Equatable, Sendable {
     var message: String
     var duration: TimeInterval? = 4
     var revealPath: String?
+    /// Adds the 「開く」 action that goes to the CD import page.
+    var offersOpen = false
 }
 
 enum CDRipSheet: Equatable { case metadata, ai }
@@ -105,6 +107,12 @@ final class CDRipStore {
     @ObservationIgnored private var didRestoreFormat = false
     @ObservationIgnored private var reloadTask: Task<Void, Never>?
     @ObservationIgnored private var tocTask: Task<Void, Never>?
+    @ObservationIgnored private var autoScanTask: Task<Void, Never>?
+    /// A disc came while the page was closed: the tracks kept from an earlier visit may belong to another disc.
+    @ObservationIgnored private var isStale = false
+    /// Whether the CD import page is the one on screen; the app model supplies it.
+    @ObservationIgnored var isPageVisible: @MainActor () -> Bool = { false }
+    @ObservationIgnored var sleep: @MainActor (TimeInterval) async -> Void = { try? await Task.sleep(for: .seconds($0)) }
 
     init(backend: CDRipBackend = CoreCDRipBackend()) { self.backend = backend }
 
@@ -121,8 +129,8 @@ final class CDRipStore {
     var aiPrompt: String { CDAiMetadata.prompt(trackCount: rows.count) }
     private var currentTracks: [CDTrack] { rows.map(\.track) }
 
-    private func say(_ message: String, duration: TimeInterval? = 4, reveal: String? = nil) {
-        notify?(CDRipNotice(message: message, duration: duration, revealPath: reveal))
+    private func say(_ message: String, duration: TimeInterval? = 4, reveal: String? = nil, offersOpen: Bool = false) {
+        notify?(CDRipNotice(message: message, duration: duration, revealPath: reveal, offersOpen: offersOpen))
     }
 
     // MARK: - The disc
@@ -133,6 +141,7 @@ final class CDRipStore {
         guard !isRipping else { return }
         switch scan {
         case .notScanned, .unavailable: await scanDisc()
+        case .ready where isStale: await scanDisc()
         case .scanning, .ready: break
         }
     }
@@ -149,6 +158,7 @@ final class CDRipStore {
         generation += 1
         let mine = generation
         tocTask?.cancel()
+        isStale = false
         scan = .scanning
         rows = []
         album = .empty
@@ -196,6 +206,64 @@ final class CDRipStore {
             metadataError = nil
             sheet = .metadata
             statusMessage = CDRipWording.chooseCandidate
+        }
+    }
+
+    // MARK: - Discs coming and going
+
+    /// A disc appeared in the drive. With the page open it is read on its own (after the drive settles, retrying while it
+    /// answers "no disc" or "busy"); otherwise the page is marked stale and, if `announce`, a toast offers to open it.
+    func discDidAppear(announce: Bool) {
+        guard !isRipping else { return }
+        autoScanTask?.cancel()
+        guard isPageVisible() else {
+            autoScanTask = nil
+            isStale = true
+            if announce { say(CDRipWording.discInserted, duration: 6, offersOpen: true) }
+            return
+        }
+        autoScanTask = Task { await autoScan() }
+    }
+
+    /// The disc left the drive: back to the empty state, unless a rip is running (Go reports that failure itself) or this
+    /// app ejected it (that message stays).
+    func discDidDisappear() {
+        autoScanTask?.cancel()
+        autoScanTask = nil
+        guard !isRipping, !isEjecting else { return }
+        switch scan {
+        case .scanning, .ready: break
+        case .notScanned, .unavailable: return
+        }
+        generation += 1
+        tocTask?.cancel()
+        isStale = false
+        rows = []
+        album = .empty
+        artwork = .none
+        lastResult = nil
+        progress = nil
+        sheet = nil
+        scan = .unavailable(CDRipWording.noDisc)
+        statusMessage = ""
+    }
+
+    /// Returns when a pending automatic scan is over.
+    func settleAutoScan() async {
+        let task = autoScanTask
+        await task?.value
+    }
+
+    private func autoScan() async {
+        await sleep(CDAutoScanPolicy.settleDelay)
+        var attempt = 0
+        while !Task.isCancelled, !isRipping {
+            await scanDisc()
+            guard !Task.isCancelled,
+                  case .unavailable(let message) = scan, CDAutoScanPolicy.isRetryable(message),
+                  let delay = CDAutoScanPolicy.retryDelay(afterAttempt: attempt) else { return }
+            attempt += 1
+            await sleep(delay)
         }
     }
 
