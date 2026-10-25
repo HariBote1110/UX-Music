@@ -1,0 +1,4 @@
+data/
+*.heap.txt
+*.vmmap*.txt
+*.stderr.txt

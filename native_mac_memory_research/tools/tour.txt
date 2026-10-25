@@ -1,0 +1,65 @@
+sleep 8
+log start
+scrollto 700 450 1500
+sleep 0.6
+scrollto 700 450 3000
+sleep 0.6
+scrollto 700 450 4500
+sleep 0.6
+scrollto 700 450 6000
+sleep 0.6
+scrollto 700 450 7500
+sleep 0.6
+scrollto 700 450 9000
+sleep 0.6
+scrollto 700 450 10500
+sleep 0.6
+scrollto 700 450 12000
+sleep 0.6
+scrollto 700 450 13500
+sleep 0.6
+scrollto 700 450 15000
+sleep 0.6
+scrollto 700 450 16500
+sleep 0.6
+scrollto 700 450 18000
+sleep 0.6
+scrollto 700 450 19500
+sleep 0.6
+scrollto 700 450 21000
+sleep 0.6
+scrollto 700 450 22500
+sleep 0.6
+scrollto 700 450 24000
+sleep 0.6
+scrollto 700 450 25500
+sleep 0.6
+scrollto 700 450 27000
+sleep 0.6
+scrollto 700 450 28500
+sleep 0.6
+scrollto 700 450 30000
+sleep 0.6
+scrollto 700 450 31500
+sleep 0.6
+scrollto 700 450 33000
+sleep 0.6
+scrollto 700 450 34500
+sleep 0.6
+scrollto 700 450 36000
+sleep 0.6
+scrollto 700 450 37500
+sleep 0.6
+scrollto 700 450 39000
+sleep 0.6
+scrollto 700 450 40500
+sleep 0.6
+scrollto 700 450 42000
+sleep 0.6
+scrollto 700 450 43500
+sleep 0.6
+scrollto 700 450 45000
+sleep 0.6
+scrollto 700 450 0
+sleep 3
+log toured
