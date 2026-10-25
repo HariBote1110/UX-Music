@@ -1,3 +1,4 @@
+- [in-app-memory.md](in-app-memory.md) — 実アプリへ go-taglib をリンクした footprint 増加（cold 約 +12／warm 約 +6 MiB、継続編集で横ばい）と ColorSync ノイズの切り分け。
 - [go-taglib-verdict.md](go-taglib-verdict.md) — 総合判定は制約付き採用、Phase 1 の必須条件と実機メモリ測定手順。
 - [reimport-duplication.md](reimport-duplication.md) — library 再スキャンでの重複を関数抽出実験と行番号で実証。
 - [concurrency-corruption.md](concurrency-corruption.md) — 別ファイル並列呼出しと破損入力のエラー・成功扱い・timeout 検証。
