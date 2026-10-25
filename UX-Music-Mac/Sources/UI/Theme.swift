@@ -96,8 +96,9 @@ struct HoverHighlightStyle: ButtonStyle {
                         .fill(style.isSelected ? style.selected : (isHovered ? style.hovered : style.normal))
                 )
                 .opacity(configuration.isPressed ? 0.8 : 1)
-                .onHover { isHovered = $0 }
-                .animation(.easeOut(duration: 0.15), value: isHovered)
+                .onHover { hovering in
+                    withAnimation(.easeOut(duration: 0.15)) { isHovered = hovering }
+                }
         }
     }
 }

@@ -44,6 +44,7 @@ struct WindowedScrollView<Row: View, Header: View>: View {
                         ForEach(Array(window.range), id: \.self) { index in
                             row(index)
                                 .frame(height: rowHeight, alignment: .top)
+                                .environment(\.artworkIsVisible, window.visibleRange.contains(index))
                                 .id(itemIDs[index * columns])
                         }
                     }
@@ -67,7 +68,7 @@ struct WindowedScrollView<Row: View, Header: View>: View {
                         // Sub-row movement needs no new views.
                         let next = RowWindow(count: count, rowHeight: rowHeight, spacing: spacing, offset: value,
                                              viewport: proxy.size.height, headerHeight: headerHeight, overscan: overscan)
-                        if offset == nil || next.range != window.range { offset = value }
+                        if offset == nil || next.range != window.range || next.visibleRange != window.visibleRange { offset = value }
                     }
                     .frame(width: 0, height: 0)
                 }

@@ -2,6 +2,17 @@ import AppKit
 import ImageIO
 import SwiftUI
 
+private struct ArtworkVisibility: EnvironmentKey {
+    static let defaultValue = true
+}
+
+extension EnvironmentValues {
+    var artworkIsVisible: Bool {
+        get { self[ArtworkVisibility.self] }
+        set { self[ArtworkVisibility.self] = newValue }
+    }
+}
+
 /// Loads artwork files named by `GetArtworkFilePath` and keeps decoded thumbnails in memory.
 /// Decoding happens off the main thread; the cache key is artwork id + size bucket.
 @MainActor
@@ -97,6 +108,7 @@ struct ArtworkView: View {
     var shape: Shape = .rounded(4)
 
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.artworkIsVisible) private var artworkIsVisible
     @State private var image: NSImage?
     @State private var isVisible = false
 
@@ -108,22 +120,23 @@ struct ArtworkView: View {
                     let drawnSize = max(proxy.size.width, proxy.size.height)
                     let bucket = ArtworkStore.Bucket(pointSize: drawnSize > 0 ? drawnSize : pointSize, displayScale: displayScale)
                     ZStack {
-                        if let image {
+                        if let image, artworkIsVisible {
                             Image(nsImage: image).resizable().interpolation(.high).aspectRatio(contentMode: .fill)
                         } else {
                             ArtworkPlaceholder()
                         }
                     }
-                    .task(id: "\(artworkId ?? "")#\(bucket.rawValue)#\(drawnSize > 0)#\(isVisible)") {
+                    .task(id: "\(artworkId ?? "")#\(bucket.rawValue)#\(drawnSize > 0)#\(isVisible)#\(artworkIsVisible)") {
                         guard !Task.isCancelled else { return }
                         guard isVisible, drawnSize > 0, let artworkId, !artworkId.isEmpty else { image = nil; return }
                         if let cached = ArtworkStore.shared.cachedImage(for: artworkId, bucket: bucket) {
-                            image = cached
+                            image = artworkIsVisible ? cached : nil
                             return
                         }
                         image = nil
+                        // Overscan still prefetches into the bounded cache, without retaining a card bitmap.
                         let loaded = await ArtworkStore.shared.image(for: artworkId, bucket: bucket)
-                        guard isVisible, !Task.isCancelled else { return }
+                        guard isVisible, artworkIsVisible, !Task.isCancelled else { return }
                         image = loaded
                     }
                 }
@@ -132,6 +145,7 @@ struct ArtworkView: View {
             .accessibilityHidden(true)
             .onAppear { isVisible = true }
             .onDisappear { isVisible = false; image = nil }
+            .onChange(of: artworkIsVisible) { if !artworkIsVisible { image = nil } }
     }
 
     private var clipShape: AnyShape {

@@ -3,6 +3,7 @@ import CoreGraphics
 /// Bounded rows for `#music-list` and `grid-renderer.ts`, retaining the full scroll extent.
 struct RowWindow {
     let range: Range<Int>
+    let visibleRange: Range<Int>
     let leadingHeight: CGFloat
     let renderedHeight: CGFloat
     let trailingHeight: CGFloat
@@ -10,6 +11,9 @@ struct RowWindow {
     init(count: Int, rowHeight: CGFloat, spacing: CGFloat = 0, offset: CGFloat, viewport: CGFloat,
          headerHeight: CGFloat = 0, overscan: Int = 10) {
         let pitch = rowHeight + spacing
+        let visibleFirst = min(count, max(0, Int(floor(max(0, offset - headerHeight + spacing) / pitch))))
+        let visibleEnd = min(count, max(visibleFirst, Int(ceil(max(0, offset + viewport - headerHeight) / pitch))))
+        visibleRange = visibleFirst..<(viewport > 0 && offset + viewport > headerHeight ? visibleEnd : visibleFirst)
         let first = min(max(0, count - 1), max(0, Int(floor(max(0, offset - headerHeight) / pitch))))
         let end = min(count, max(first + 1, Int(ceil(max(0, offset + viewport - headerHeight) / pitch))))
         let lower = max(0, first - overscan)

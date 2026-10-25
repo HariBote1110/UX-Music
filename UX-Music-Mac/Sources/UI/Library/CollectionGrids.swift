@@ -1,4 +1,22 @@
+import AppKit
 import SwiftUI
+
+/// AppKit owns tooltip presentation without copying help styles through each card's view tree.
+struct CollectionToolTip: NSViewRepresentable {
+    let text: String
+
+    func makeNSView(context: Context) -> ToolTipView { ToolTipView() }
+    func updateNSView(_ view: ToolTipView, context: Context) { view.update(text: text) }
+
+    final class ToolTipView: NSView {
+        func update(text: String) {
+            let value = text.isEmpty ? nil : text
+            if toolTip != value { toolTip = value }
+        }
+
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    }
+}
 
 /// One card of the album / artist / playlist grids (`.album-grid-item` in views.css): `--bg-medium`
 /// tile, 8px radius, 16px padding, bold 16px title and a bold grey 14px subtitle.
@@ -30,19 +48,33 @@ struct CollectionCard<Artwork: View>: View {
             .padding(16)
         }
         .buttonStyle(HoverHighlightStyle(normal: Theme.bgMedium, hovered: Theme.bgLight, cornerRadius: 8))
-        .help(subtitle.map { "\(title) — \($0)" } ?? title)
+        .background(CollectionToolTip(text: subtitle.map { "\(title) — \($0)" } ?? title))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(subtitle.map { "\(title)、\($0)" } ?? title)
         .accessibilityAddTraits(.isButton)
     }
 }
 
-extension CollectionCard where Artwork == AnyView {
+extension CollectionCard where Artwork == CollectionArtwork {
     init(title: String, subtitle: String? = nil, artworkId: String?, circular: Bool = false,
          artworkPointSize: CGFloat = 220, action: @escaping () -> Void) {
         self.init(title: title, subtitle: subtitle, action: action) {
-            AnyView(ArtworkView(artworkId: artworkId, pointSize: artworkPointSize, shape: circular ? .circle : .rounded(4))
-                .shadow(color: circular ? .black.opacity(0.4) : .clear, radius: 15, y: 4))
+            CollectionArtwork(artworkId: artworkId, pointSize: artworkPointSize, circular: circular)
+        }
+    }
+}
+
+struct CollectionArtwork: View {
+    let artworkId: String?
+    let pointSize: CGFloat
+    let circular: Bool
+
+    var body: some View {
+        if circular {
+            ArtworkView(artworkId: artworkId, pointSize: pointSize, shape: .circle)
+                .shadow(color: .black.opacity(0.4), radius: 15, y: 4)
+        } else {
+            ArtworkView(artworkId: artworkId, pointSize: pointSize, shape: .rounded(4))
         }
     }
 }

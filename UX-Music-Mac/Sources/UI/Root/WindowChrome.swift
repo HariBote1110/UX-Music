@@ -1,6 +1,14 @@
 import AppKit
 import SwiftUI
 
+enum WindowPersistence {
+    @MainActor
+    static func configure(_ window: NSWindow) {
+        // SwiftUI still needs window restoration to reopen the window and restore its frame.
+        window.disableSnapshotRestoration()
+    }
+}
+
 /// Makes the dark web-UI colours reach the window's top edge: no title bar, content under it, and
 /// the window's own background set to the web UI's `--bg-dark`, so no system material shows through.
 struct WindowChrome: NSViewRepresentable {
@@ -11,6 +19,7 @@ struct WindowChrome: NSViewRepresentable {
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             guard let window else { return }
+            WindowPersistence.configure(window)
             window.titlebarAppearsTransparent = true
             window.titleVisibility = .hidden
             window.styleMask.insert(.fullSizeContentView)

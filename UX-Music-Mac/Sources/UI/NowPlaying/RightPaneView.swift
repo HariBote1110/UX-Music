@@ -81,7 +81,7 @@ struct RightPaneView: View {
             EmbedVideoSlot(session: model.embed, cornerRadius: 8)
                 .frame(width: width, height: width * 9 / 16)
         } else {
-            ArtworkView(artworkId: item?.artworkId, pointSize: Theme.Metrics.rightPaneMaxWidth, shape: .rounded(8))
+            ArtworkView(artworkId: item?.artworkId, pointSize: artworkSide, shape: .rounded(8))
                 .frame(width: artworkSide, height: artworkSide)
         }
     }

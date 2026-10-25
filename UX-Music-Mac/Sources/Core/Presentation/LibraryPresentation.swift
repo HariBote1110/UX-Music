@@ -30,33 +30,33 @@ struct LibraryIndex {
     let songs: [Song]
     let collections: LibraryCollections
     let playlists: [PlaylistSummary]
-    private let songsByID: [String: Song]
-    private let albumsByKey: [String: LibraryAlbum]
+    private let songOffsetsByID: [String: Int]
+    private let albumOffsetsByKey: [String: Int]
     private let albumKeysBySongID: [String: String]
-    private let artistsByName: [String: LibraryArtist]
+    private let artistOffsetsByName: [String: Int]
 
     init(songs: [Song], collections: LibraryCollections, playlists: [PlaylistSummary]) {
         self.songs = songs
         self.collections = collections
         self.playlists = playlists
-        songsByID = Dictionary(songs.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        albumsByKey = Dictionary(collections.albums.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
+        songOffsetsByID = Dictionary(songs.enumerated().map { ($0.element.id, $0.offset) }, uniquingKeysWith: { first, _ in first })
+        albumOffsetsByKey = Dictionary(collections.albums.enumerated().map { ($0.element.key, $0.offset) }, uniquingKeysWith: { first, _ in first })
         var albumKeys: [String: String] = [:]
         for album in collections.albums { for id in album.songIds where albumKeys[id] == nil { albumKeys[id] = album.key } }
         albumKeysBySongID = albumKeys
-        artistsByName = Dictionary(collections.artists.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
+        artistOffsetsByName = Dictionary(collections.artists.enumerated().map { ($0.element.name, $0.offset) }, uniquingKeysWith: { first, _ in first })
     }
 
     static let empty = LibraryIndex(songs: [], collections: LibraryCollections(albums: [], artists: []), playlists: [])
 
-    func songs(for ids: [String]) -> [Song] { ids.compactMap { songsByID[$0] } }
+    func songs(for ids: [String]) -> [Song] { ids.compactMap { song(forID: $0) } }
     /// The key of the album Go grouped the song into (`song.albumKey` in the web UI); empty when none.
     func albumKey(forSongID id: String) -> String { albumKeysBySongID[id] ?? "" }
-    func song(forID id: String) -> Song? { songsByID[id] }
-    func album(forKey key: String) -> LibraryAlbum? { albumsByKey[key] }
-    func artist(named name: String) -> LibraryArtist? { artistsByName[name] }
+    func song(forID id: String) -> Song? { songOffsetsByID[id].map { songs[$0] } }
+    func album(forKey key: String) -> LibraryAlbum? { albumOffsetsByKey[key].map { collections.albums[$0] } }
+    func artist(named name: String) -> LibraryArtist? { artistOffsetsByName[name].map { collections.artists[$0] } }
     func playlist(named name: String) -> PlaylistSummary? { playlists.first { $0.name == name } }
-    func albums(for artist: LibraryArtist) -> [LibraryAlbum] { artist.albumKeys.compactMap { albumsByKey[$0] } }
+    func albums(for artist: LibraryArtist) -> [LibraryAlbum] { artist.albumKeys.compactMap { album(forKey: $0) } }
 }
 
 enum LibrarySearch {
