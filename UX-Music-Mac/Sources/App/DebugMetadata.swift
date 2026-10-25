@@ -19,7 +19,7 @@ final class FakeMetadataBackend: MetadataEditBackend {
             var values: [MetadataField: String] = [
                 .title: song.title ?? "", .artist: song.artist ?? "", .album: song.album ?? "", .albumArtist: song.albumArtist ?? "",
                 .year: song.year.map(String.init) ?? "", .genre: song.genre ?? "",
-                .trackNumber: song.trackNumber.map(String.init) ?? "", .discNumber: song.discNumber.map(String.init) ?? ""
+                .trackNumber: song.trackNumber.map(String.init) ?? "", .discNumber: song.discNumber.flatMap { $0 > 0 ? String($0) : nil } ?? ""
             ]
             if scenario == "multi" || scenario == "partial" {
                 values[.trackTotal] = "12"
@@ -53,16 +53,32 @@ final class FakeMetadataBackend: MetadataEditBackend {
 }
 
 extension DebugLaunch {
+    /// `--debug-metadata real` uses Go on a fixture library (`--debug-metadata-songs id,id`, `--debug-metadata-artwork <path|remove>`, `--debug-metadata-save`).
     /// `--debug-metadata single|multi|libraryonly|partial|mismatch|slow` opens the sheet on the first song(s) with the fake backend;
     /// `--debug-metadata-file-tab` opens on the ファイル tab, `--debug-metadata-edit title=X,genre=Y` types into fields first.
+    private static func value(after flag: String, in arguments: [String]) -> String? {
+        guard let at = arguments.firstIndex(of: flag), arguments.indices.contains(at + 1) else { return nil }
+        return arguments[at + 1]
+    }
+
     static func applyMetadata(to model: AppModel, arguments: [String]) {
         guard let index = arguments.firstIndex(of: "--debug-metadata"), arguments.indices.contains(index + 1) else { return }
         let scenario = arguments[index + 1]
         let songs = model.library.index.songs.filter { !$0.isRemote }
         let chosen = scenario == "single" || scenario == "mismatch" ? Array(songs.prefix(1)) : Array(songs.prefix(3))
         guard !chosen.isEmpty else { return }
-        model.debugMetadataBackend = { FakeMetadataBackend(songs: $0, scenario: scenario) }
-        model.openMetadataEditor(songs: chosen)
+        // "real" keeps Go behind the sheet (it writes files), so it is limited to a throw-away fixture library.
+        if scenario == "real" {
+            guard DebugSafety.isFixtureData else {
+                FileHandle.standardError.write(Data("[debug] --debug-metadata real refused: UXM_USER_DATA_PATH is not a fixture-data directory\n".utf8))
+                return
+            }
+        } else {
+            model.debugMetadataBackend = { FakeMetadataBackend(songs: $0, scenario: scenario) }
+        }
+        let wanted = value(after: "--debug-metadata-songs", in: arguments).map { Set($0.split(separator: ",").map(String.init)) }
+        let targets = wanted.map { ids in songs.filter { ids.contains($0.id) } } ?? chosen
+        model.openMetadataEditor(songs: targets)
         if let at = arguments.firstIndex(of: "--debug-metadata-edit"), arguments.indices.contains(at + 1) {
             Task {
                 try? await Task.sleep(for: .milliseconds(600))
@@ -70,6 +86,11 @@ extension DebugLaunch {
                 for pair in arguments[at + 1].split(separator: ",") {
                     let parts = pair.split(separator: "=", maxSplits: 1).map(String.init)
                     if parts.count == 2, let field = MetadataField(rawValue: parts[0]) { store.draft.setText(parts[1], for: field) }
+                }
+                if let art = value(after: "--debug-metadata-artwork", in: arguments) { store.draft.artwork = art == "remove" ? .remove : .replace(path: art) }
+                if arguments.contains("--debug-metadata-save") {
+                    await store.save()
+                    FileHandle.standardError.write(Data("[metadata] saved: failures=\(store.failures.map { "\($0.title): \($0.error)" }) error=\(store.errorMessage ?? "-") toast=\(model.toasts.current?.message ?? "-")\n".utf8))
                 }
             }
         }

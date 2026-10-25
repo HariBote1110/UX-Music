@@ -23,7 +23,7 @@ struct MetadataEditHost: View {
                 content
                 footer
             }
-            .frame(width: 640, height: 580)
+            .frame(width: 640, height: 600)
             .background(RoundedRectangle(cornerRadius: 12).fill(Theme.bgMedium))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
             .overlay { if store.isConfirmingDiscard { DiscardConfirmation(store: store) } }
@@ -55,7 +55,7 @@ struct MetadataEditHost: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .frame(width: 220)
+            .fixedSize()
             .accessibilityLabel("表示するタブ")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -82,14 +82,14 @@ struct MetadataEditHost: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .ready, .saving:
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 12) {
                     MetadataNotices(store: store)
                     switch tab {
                     case .details: MetadataDetailsTab(store: store)
                     case .file: MetadataFileTab(entries: store.entries)
                     }
                 }
-                .padding(.horizontal, 24).padding(.vertical, 16)
+                .padding(.horizontal, 24).padding(.vertical, 12)
             }
             .disabled(store.phase == .saving)
         }
@@ -222,10 +222,10 @@ private struct MetadataDetailsTab: View {
             }
         }
         HStack(alignment: .top, spacing: 12) {
-            MetadataTextRow(store: store, field: .year)
+            MetadataTextRow(store: store, field: .year).frame(maxWidth: 110)
             MetadataTextRow(store: store, field: .genre)
+            MetadataTextRow(store: store, field: .composer)
         }
-        MetadataTextRow(store: store, field: .composer)
         HStack(alignment: .top, spacing: 12) {
             MetadataPairRow(store: store, label: "トラック", number: .trackNumber, total: .trackTotal)
             MetadataPairRow(store: store, label: "ディスク", number: .discNumber, total: .discTotal)
