@@ -14,6 +14,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillFinishLaunching(_ notification: Notification) {
         // The web UI is dark-only; keep panels and alerts dark too.
         NSApp.appearance = NSAppearance(named: .darkAqua)
+        // Start the core before any window exists: if another process holds the data directory's lock,
+        // the user hears about it (or the other instance comes forward) and the app quits windowless.
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil { return }
+        do {
+            try UXCore.shared.start()
+        } catch let conflict as UXCore.InstanceLockedError {
+            Self.resolveLockConflict(holderJSON: conflict.holderJSON)
+        } catch {
+            // Any other failure is reported by `AppModel.start()`, which retries the start.
+        }
+    }
+
+    /// Never returns: quits the process once the user has been told.
+    private static func resolveLockConflict(holderJSON: String?) -> Never {
+        switch InstanceLockConflict.resolve(holderJSON: holderJSON) {
+        case .activateRunningInstance(let pid):
+            let own = ProcessInfo.processInfo.processIdentifier
+            let others = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
+                .filter { $0.processIdentifier != own }
+            (others.first { $0.processIdentifier == pid } ?? others.first)?.activate()
+        case .alert(let title, let message):
+            let alert = NSAlert()
+            alert.alertStyle = .critical
+            alert.messageText = title
+            alert.informativeText = message
+            alert.addButton(withTitle: "OK")
+            NSApp.activate(ignoringOtherApps: true)
+            alert.runModal()
+        }
+        exit(2)
     }
     func applicationWillTerminate(_ notification: Notification) { UXCore.shared.shutdown() }
 }
@@ -27,7 +57,7 @@ struct UXMusicMacApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("UX Music") {
+        WindowGroup("UX Music Native") {
             RootView()
                 .environment(model)
                 .preferredColorScheme(.dark)

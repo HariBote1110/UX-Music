@@ -58,15 +58,22 @@ struct CoreEvent: Sendable {
 @MainActor
 final class CoreEvents {
     private var listeners: [UUID: AsyncStream<CoreEvent>.Continuation] = [:]
+    /// The core starts in the app delegate, before `AppModel.start()` subscribes; events in that gap
+    /// are kept and replayed to the first stream so none is lost.
+    private var earlyEvents: [CoreEvent]? = []
+    private static let earlyEventLimit = 200
     func stream() -> AsyncStream<CoreEvent> {
         let id = UUID()
         return AsyncStream { continuation in
             listeners[id] = continuation
+            for event in earlyEvents ?? [] { continuation.yield(event) }
+            earlyEvents = nil
             continuation.onTermination = { @Sendable _ in Task { @MainActor in self.listeners.removeValue(forKey: id) } }
         }
     }
     func emit(_ event: CoreEvent) {
         for listener in listeners.values { listener.yield(event) }
+        if earlyEvents != nil, earlyEvents!.count < Self.earlyEventLimit { earlyEvents!.append(event) }
         switch event.name {
         case "native-tray-show":
             NSApp.activate(ignoringOtherApps: true)

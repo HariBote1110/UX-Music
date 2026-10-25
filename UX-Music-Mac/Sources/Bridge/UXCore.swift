@@ -46,8 +46,18 @@ final class UXCore {
         uxm_set_event_handler(eventCallback)
         uxm_set_async_handler(asyncCallback)
         uxm_set_dialog_handler(dialogCallback)
-        guard uxm_start_gui() == 0 else { throw CoreError(code: "start_failed", message: "Go core could not start") }
+        let status = uxm_start_gui()
+        if status == 2 { throw InstanceLockedError(holderJSON: Self.lockHolderJSON()) }
+        guard status == 0 else { throw CoreError(code: "start_failed", message: "Go core could not start") }
         started = true
+    }
+    /// Another process holds the data directory's instance lock (`uxm_start_gui` / `uxm_run_headless` returned 2).
+    struct InstanceLockedError: Error { let holderJSON: String? }
+    /// The lock holder's record as JSON, or nil when Go has none.
+    nonisolated static func lockHolderJSON() -> String? {
+        guard let pointer = uxm_instance_lock_holder() else { return nil }
+        defer { uxm_free(pointer) }
+        return String(cString: pointer)
     }
     func shutdown() {
         guard started else { return }
@@ -58,7 +68,13 @@ final class UXCore {
     }
     nonisolated static func runHeadlessIfRequested(arguments: [String]) -> Bool {
         guard arguments.contains("--serve") else { return false }
-        exit(Int32(uxm_run_headless()))
+        let status = uxm_run_headless()
+        if status == 2, case .alert(let title, let message) = InstanceLockConflict.resolve(holderJSON: lockHolderJSON()) {
+            FileHandle.standardError.write(Data("\(title)\n\(message)\n".utf8))
+        } else if status == 2 {
+            FileHandle.standardError.write(Data("UX Music Native はすでに起動しています\n".utf8))
+        }
+        exit(Int32(status))
     }
 
     func call<Value: Decodable>(_ method: String, args: [any Encodable], as type: Value.Type) throws -> Value {
