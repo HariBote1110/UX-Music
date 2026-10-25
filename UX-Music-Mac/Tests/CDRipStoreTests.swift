@@ -10,6 +10,8 @@ private struct Boom: LocalizedError {
 @MainActor
 private final class FakeCDBackend: CDRipBackend {
     var scanResult: Result<[CDTrack], Error> = .success([])
+    /// Consumed first, one per scan; `scanResult` answers once it is empty.
+    var scanQueue: [Result<[CDTrack], Error>] = []
     var tocResult: Result<[CDCandidate], Error> = .success([])
     var textResult: Result<[CDCandidate], Error> = .success([])
     var vocaResult: Result<[CDCandidate], Error> = .success([])
@@ -31,7 +33,11 @@ private final class FakeCDBackend: CDRipBackend {
     private(set) var ejectCount = 0
     private(set) var savedFormats: [CDRipFormat] = []
 
-    func scan() async throws -> [CDTrack] { scanCount += 1; return try scanResult.get() }
+    func scan() async throws -> [CDTrack] {
+        scanCount += 1
+        if !scanQueue.isEmpty { return try scanQueue.removeFirst().get() }
+        return try scanResult.get()
+    }
     func searchTOC(_ tracks: [CDTrack]) async throws -> [CDCandidate] { try tocResult.get() }
     func searchText(_ query: String) async throws -> [CDCandidate] { queries.append(query); return try textResult.get() }
     func searchVocaDB(_ query: String) async throws -> [CDCandidate] { queries.append("voca:" + query); return try vocaResult.get() }
@@ -498,5 +504,158 @@ struct CDRipStoreRipTests {
         store.libraryDidChange()
         await store.settleLibraryReload()
         #expect(reloads == 1)
+    }
+}
+
+
+private let busyError = CoreError(code: "error", message: CDRipWording.driveBusy)
+private let noDiscError = CoreError(code: "error", message: CDRipWording.noDisc)
+
+@MainActor private final class Sleeps { var delays: [TimeInterval] = [] }
+
+/// A store whose "is the CD page open" answer and sleeping are under the test's control.
+@MainActor
+private func makeAutoStore(visible: Bool = true) -> (CDRipStore, FakeCDBackend, Notices, Sleeps) {
+    let (store, backend, notices) = makeStore()
+    let sleeps = Sleeps()
+    store.isPageVisible = { visible }
+    store.sleep = { sleeps.delays.append($0) }
+    return (store, backend, notices, sleeps)
+}
+
+@MainActor
+struct CDRipStoreAutoScanTests {
+    @Test func aDiscThatAppearsWhileTheViewIsOpenIsScannedAfterTheSettleDelay() async {
+        let (store, backend, _, sleeps) = makeAutoStore()
+        backend.scanResult = .success(discTracks)
+        store.discDidAppear(announce: true)
+        await store.settleAutoScan()
+        #expect(store.scan == .ready)
+        #expect(backend.scanCount == 1)
+        #expect(sleeps.delays == [CDAutoScanPolicy.settleDelay])
+    }
+
+    @Test func aStillSpinningUpDriveIsRetriedUntilTheDiscReads() async {
+        let (store, backend, _, sleeps) = makeAutoStore()
+        backend.scanQueue = [.failure(noDiscError), .failure(busyError)]
+        backend.scanResult = .success(discTracks)
+        store.discDidAppear(announce: true)
+        await store.settleAutoScan()
+        #expect(store.scan == .ready)
+        #expect(backend.scanCount == 3)
+        #expect(sleeps.delays == [CDAutoScanPolicy.settleDelay] + CDAutoScanPolicy.retryDelays.prefix(2))
+    }
+
+    @Test func retriesStopAfterTheBackoffIsUsedUp() async {
+        let (store, backend, _, sleeps) = makeAutoStore()
+        backend.scanResult = .failure(busyError)
+        store.discDidAppear(announce: true)
+        await store.settleAutoScan()
+        #expect(backend.scanCount == 1 + CDAutoScanPolicy.retryDelays.count)
+        #expect(store.scan == .unavailable(CDRipWording.driveBusy))
+        #expect(sleeps.delays == [CDAutoScanPolicy.settleDelay] + CDAutoScanPolicy.retryDelays)
+    }
+
+    @Test func anotherFailureIsNotRetried() async {
+        let (store, backend, _, _) = makeAutoStore()
+        backend.scanResult = .failure(Boom(text: "読み取れません"))
+        store.discDidAppear(announce: true)
+        await store.settleAutoScan()
+        #expect(backend.scanCount == 1)
+        #expect(store.scan == .unavailable("読み取れません"))
+    }
+
+    @Test func nothingHappensToARipWhenADiscAppears() async {
+        let (store, backend, notices, _) = makeAutoStore()
+        backend.scanResult = .success(discTracks)
+        await store.scanDisc()
+        backend.duringRip = { store.discDidAppear(announce: true) }
+        await store.startRip()
+        await store.settleAutoScan()
+        #expect(backend.scanCount == 1)
+        #expect(notices.items.allSatisfy { !$0.offersOpen })
+    }
+
+    @Test func aClosedViewIsOnlyMarkedStaleAndAnnounced() async {
+        let (store, backend, notices, sleeps) = makeAutoStore(visible: false)
+        backend.scanResult = .success(discTracks)
+        await store.scanDisc()
+        store.discDidAppear(announce: true)
+        await store.settleAutoScan()
+        #expect(backend.scanCount == 1)
+        #expect(sleeps.delays.isEmpty)
+        #expect(notices.items.map(\.message) == [CDRipWording.discInserted])
+        #expect(notices.items.first?.offersOpen == true)
+        // Opening the page scans fresh, although the old tracks were still there.
+        await store.enter()
+        #expect(backend.scanCount == 2)
+    }
+
+    @Test func aDiscThatWasThereBeforeLaunchIsNotAnnounced() async {
+        let (store, _, notices, _) = makeAutoStore(visible: false)
+        store.discDidAppear(announce: false)
+        await store.settleAutoScan()
+        #expect(notices.items.isEmpty)
+    }
+
+    @Test func aStaleStoreIsNotRescannedWhenNothingChanged() async {
+        let (store, backend, _, _) = makeAutoStore(visible: false)
+        backend.scanResult = .success(discTracks)
+        await store.scanDisc()
+        await store.enter()
+        #expect(backend.scanCount == 1)
+    }
+
+    @Test func aDiscThatLeavesClearsTheTracks() async {
+        let (store, backend, notices, _) = makeAutoStore()
+        backend.scanResult = .success(discTracks)
+        await store.scanDisc()
+        store.discDidDisappear()
+        #expect(store.scan == .unavailable(CDRipWording.noDisc))
+        #expect(store.rows.isEmpty)
+        #expect(!store.canRip)
+        #expect(notices.items.isEmpty)
+    }
+
+    @Test func aDiscThatLeavesDuringARipIsLeftToTheRipsOwnFailure() async {
+        let (store, backend, _, _) = makeAutoStore()
+        backend.scanResult = .success(discTracks)
+        await store.scanDisc()
+        backend.duringRip = { store.discDidDisappear() }
+        await store.startRip()
+        #expect(store.scan == .ready)
+        #expect(store.rows.count == 4)
+    }
+
+    @Test func ourOwnEjectKeepsItsMessage() async {
+        let (store, backend, _, _) = makeAutoStore()
+        backend.scanResult = .success(discTracks)
+        await store.scanDisc()
+        await store.eject()
+        store.discDidDisappear()
+        #expect(store.scan == .unavailable(CDRipWording.ejected))
+    }
+
+    @Test func leavingStopsAPendingAutoScan() async {
+        let (store, backend, _, _) = makeAutoStore()
+        backend.scanResult = .failure(noDiscError)
+        var sleepCount = 0
+        store.sleep = { _ in
+            sleepCount += 1
+            if sleepCount == 2 { store.discDidDisappear() }
+        }
+        store.discDidAppear(announce: true)
+        await store.settleAutoScan()
+        #expect(backend.scanCount == 1)
+        #expect(store.scan == .unavailable(CDRipWording.noDisc))
+    }
+
+    @Test func aNewAppearanceReplacesAPendingOne() async {
+        let (store, backend, _, _) = makeAutoStore()
+        backend.scanResult = .success(discTracks)
+        store.discDidAppear(announce: true)
+        store.discDidAppear(announce: true)
+        await store.settleAutoScan()
+        #expect(backend.scanCount == 1)
     }
 }
