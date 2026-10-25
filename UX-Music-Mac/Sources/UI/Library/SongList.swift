@@ -9,9 +9,12 @@ struct SongList: View {
     /// `QueuePlaySongIDs` context: "" / "album" / "playlist".
     var kind = ""
     var key = ""
+    var scrollKey: String?
 
     @Environment(AppModel.self) private var model
     @AppStorage("songColumnsHidden") private var hiddenColumns = ""
+
+    private var scrollPage: String { scrollKey ?? ScrollAnchorStore.page(kind: kind, key: key) }
 
     private var visibleColumns: [SongColumn] {
         let hidden = Set(hiddenColumns.split(separator: ",").map(String.init))
@@ -44,8 +47,10 @@ struct SongList: View {
                             .contextMenu { contextMenu(for: song, at: offset, ids: ids) }
                         }
                     }
+                    .scrollTargetLayout()
                     .padding(.bottom, Theme.Metrics.footerHeight)
                 }
+                .rememberedScrollPosition(scrollPage, itemIDs: ids)
             }
         }
         .accessibilityLabel("曲の一覧")

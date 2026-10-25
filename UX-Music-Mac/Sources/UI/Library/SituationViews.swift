@@ -13,7 +13,7 @@ struct SituationView: View {
             } else if cards.isEmpty {
                 ScrollView { SituationEmptyCard().padding(.horizontal, Theme.Metrics.contentPadding) }
             } else {
-                CollectionGrid(items: cards) { card, density in
+                CollectionGrid(items: cards, scrollKey: "forYou") { card, density in
                     SituationCard(playlist: card, artworkPointSize: density.minItemWidth * 1.4)
                 }
             }
@@ -102,7 +102,9 @@ struct SituationDetailView: View {
                 if songs.isEmpty {
                     EmptyStateView(title: "このプレイリストに曲はありません")
                 } else {
-                    SongList(songs: songs, kind: "playlist", key: playlist.title).padding(.horizontal, Theme.Metrics.contentPadding)
+                    SongList(songs: songs, kind: "playlist", key: playlist.title,
+                             scrollKey: ScrollAnchorStore.page(kind: "situation", key: key))
+                        .padding(.horizontal, Theme.Metrics.contentPadding)
                 }
             } else {
                 EmptyStateView(title: "プレイリストが見つかりません")

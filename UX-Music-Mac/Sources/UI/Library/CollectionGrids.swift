@@ -49,8 +49,9 @@ extension CollectionCard where Artwork == AnyView {
 
 /// Scrollable adaptive grid whose minimum item width follows the 小 / 標準 / 大 setting
 /// (`repeat(auto-fill, minmax(var(--grid-item-min), 1fr))`, gap 24px).
-struct CollectionGrid<Item: Identifiable, Card: View>: View {
+struct CollectionGrid<Item: Identifiable, Card: View>: View where Item.ID == String {
     let items: [Item]
+    let scrollKey: String
     @ViewBuilder let card: (Item, GridDensity) -> Card
     @Environment(AppModel.self) private var model
 
@@ -64,9 +65,11 @@ struct CollectionGrid<Item: Identifiable, Card: View>: View {
                           spacing: Theme.Metrics.gridSpacing) {
                     ForEach(items) { card($0, density) }
                 }
+                .scrollTargetLayout()
                 .padding(.horizontal, Theme.Metrics.contentPadding)
                 .padding(.bottom, Theme.Metrics.footerHeight)
             }
+            .rememberedScrollPosition(scrollKey, itemIDs: items.map(\.id))
         }
     }
 }
@@ -87,7 +90,7 @@ struct AlbumsView: View {
             } else if albums.isEmpty {
                 EmptyStateView(title: model.searchText.isEmpty ? "アルバムがありません" : "一致するアルバムはありません")
             } else {
-                CollectionGrid(items: albums) { album, density in
+                CollectionGrid(items: albums, scrollKey: "albums") { album, density in
                     CollectionCard(title: album.title, subtitle: album.artist, artworkId: album.artworkId,
                                    artworkPointSize: density.minItemWidth * 1.4) {
                         model.open(.album(key: album.key))
@@ -137,7 +140,7 @@ struct ArtistsView: View {
             } else if artists.isEmpty {
                 EmptyStateView(title: model.searchText.isEmpty ? "アーティストがいません" : "一致するアーティストはいません")
             } else {
-                CollectionGrid(items: artists) { artist, density in
+                CollectionGrid(items: artists, scrollKey: "artists") { artist, density in
                     CollectionCard(title: artist.name, artworkId: artist.artworkId, circular: true,
                                    artworkPointSize: density.minItemWidth * 1.4) {
                         model.open(.artist(name: artist.name))
@@ -172,7 +175,7 @@ struct PlaylistsView: View {
             } else if playlists.isEmpty {
                 EmptyStateView(title: model.searchText.isEmpty ? "プレイリストはまだありません。「+ 新規作成」から作成できます。" : "一致するプレイリストはありません")
             } else {
-                CollectionGrid(items: playlists) { playlist, density in
+                CollectionGrid(items: playlists, scrollKey: "playlists") { playlist, density in
                     CollectionCard(title: playlist.name) {
                         model.open(.playlist(name: playlist.name))
                     } artwork: {

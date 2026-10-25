@@ -83,6 +83,7 @@ final class AppModel {
     let situation = SituationStore()
     let lyrics = LyricsStore()
     let fullscreen = FullscreenStore()
+    var scrollAnchors = ScrollAnchorStore()
     /// 連携: mobile pairing, UX Sync and the downloads of remote songs.
     let sync = SyncStore()
     /// The sidecar choices of the now-playing artwork's context menu.

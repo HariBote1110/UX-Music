@@ -20,6 +20,15 @@ struct PlaybackBar: View {
         .padding(.vertical, 8)
         .frame(minHeight: 40)
         .modifier(BarSurface())
+        .background {
+            RoundedRectangle(cornerRadius: PlaybackBarHitRegion.cornerRadius)
+                .fill(Color.white.opacity(0.0001))
+                .contentShape(RoundedRectangle(cornerRadius: PlaybackBarHitRegion.cornerRadius))
+                .onTapGesture {}
+        }
+        .background(PlaybackBarInputSurface())
+        .contentShape(RoundedRectangle(cornerRadius: PlaybackBarHitRegion.cornerRadius))
+        .onHover { _ in }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("再生バー")
     }
@@ -29,7 +38,7 @@ struct PlaybackBar: View {
 /// content scrolling underneath is refracted. macOS 14/15: the web's hand-made translucent fill,
 /// 1px border and shadow (rgba(20, 20, 22, 0.15), rgba(255, 255, 255, 0.2)).
 private struct BarSurface: ViewModifier {
-    private static let corner: CGFloat = 16
+    private static let corner = PlaybackBarHitRegion.cornerRadius
 
     func body(content: Content) -> some View {
         if #available(macOS 26.0, *) {
@@ -76,13 +85,15 @@ private struct FooterNowPlaying: View {
 /// shuffle / previous / play-pause / next / loop (`.playback-controls`, gap 16).
 private struct TransportControls: View {
     @Environment(AppModel.self) private var model
+    @State private var shuffleTrigger = 0
+    @State private var loopTrigger = 0
 
     var body: some View {
         let player = model.player
         HStack(spacing: 16) {
             modeButton(isOn: player.isShuffled, badge: nil, label: player.isShuffled ? "シャッフル: オン" : "シャッフル: オフ") {
-                StrokeIconView(shape: ShuffleShape())
-            } action: { player.toggleShuffle() }
+                AnimatedModeIcon(kind: .shuffle, trigger: shuffleTrigger)
+            } action: { shuffleTrigger += 1; player.toggleShuffle() }
 
             Button { player.previous() } label: { WebIconView(icon: .skipBack) }
                 .buttonStyle(IconButtonStyle())
@@ -107,8 +118,8 @@ private struct TransportControls: View {
                 .accessibilityLabel("次の曲")
 
             modeButton(isOn: player.loopMode != .off, badge: player.loopMode == .one ? "1" : nil, label: loopLabel(player.loopMode)) {
-                StrokeIconView(shape: LoopShape())
-            } action: { player.cycleLoopMode() }
+                AnimatedModeIcon(kind: .loop, trigger: loopTrigger)
+            } action: { loopTrigger += 1; player.cycleLoopMode() }
         }
         .frame(maxWidth: .infinity)
     }

@@ -88,11 +88,13 @@ struct ArtistDetailView: View {
                                     }
                                 }
                             }
+                            .scrollTargetLayout()
                         }
                     }
                     .padding(.horizontal, Theme.Metrics.contentPadding)
                     .padding(.bottom, Theme.Metrics.footerHeight)
                 }
+                .rememberedScrollPosition(ScrollAnchorStore.page(kind: "artist", key: artistName), itemIDs: albums.map(\.id))
                 }
             }
         } else {

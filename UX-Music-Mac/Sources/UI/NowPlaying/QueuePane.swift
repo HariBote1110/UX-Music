@@ -13,13 +13,17 @@ struct QueuePane: View {
                     LazyVStack(spacing: 0) {
                         ForEach(rows) { row in
                             QueueRowView(row: row) { model.player.jump(to: row.index) }
-                                .id(row.id)
+                                .id(String(row.id))
                         }
                     }
+                    .scrollTargetLayout()
                     .padding(.leading, 24).padding(.trailing, 16)
                     .padding(.bottom, Theme.Metrics.footerHeight)
                 }
-                .onAppear { scrollToCurrent(proxy, animated: false) }
+                .rememberedScrollPosition("queue", itemIDs: rows.map { String($0.id) })
+                .onAppear {
+                    if model.scrollAnchors.recall("queue") == nil { scrollToCurrent(proxy, animated: false) }
+                }
                 .onChange(of: model.player.queue?.index) { scrollToCurrent(proxy, animated: true) }
             }
         }
@@ -28,9 +32,9 @@ struct QueuePane: View {
     private func scrollToCurrent(_ proxy: ScrollViewProxy, animated: Bool) {
         guard let index = model.player.queue?.index, index >= 0 else { return }
         if animated {
-            withAnimation(.easeInOut(duration: 0.3)) { proxy.scrollTo(index, anchor: .center) }
+            withAnimation(.easeInOut(duration: 0.3)) { proxy.scrollTo(String(index), anchor: .center) }
         } else {
-            proxy.scrollTo(index, anchor: .center)
+            proxy.scrollTo(String(index), anchor: .center)
         }
     }
 }
