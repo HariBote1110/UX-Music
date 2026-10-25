@@ -247,10 +247,10 @@ func (a *App) GetSongMetadata(songIDs []string) (snapshot SongMetadataSnapshot, 
 		}
 		for k, v := range s.Library {
 			if fv, ok := s.FileTags[k]; ok {
-				s.Mismatch[k] = v != fv
+				s.Mismatch[k] = s.TagWritable && v != fv
 			}
 		}
-		s.Mismatch["artwork"] = s.FileHasArtwork != (s.Artwork != nil)
+		s.Mismatch["artwork"] = s.TagWritable && s.FileHasArtwork && s.Artwork == nil
 		snapshot.Songs = append(snapshot.Songs, s)
 	}
 	for k := range metadataKeys {
@@ -363,11 +363,11 @@ func (a *App) metadataBatch(req SongMetadataUpdate, reload bool) (result SongMet
 				return fmt.Errorf("曲が見つかりません。")
 			}
 			writable, _ = metadataWritable(m)
+			if reload && !writable {
+				return fmt.Errorf("この曲はファイルのタグを読み直せません。")
+			}
 			if m["syncAvailability"] == "remote" {
 				return fmt.Errorf("リモートの曲は編集できません。")
-			}
-			if reload && !writable {
-				return fmt.Errorf("この曲のタグは読み直せません。")
 			}
 			p, _ := m["path"].(string)
 			release, e := reserveMetadataPaths(p)
