@@ -2,12 +2,14 @@ package server
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
 	"strconv"
 	"sync"
 	"time"
+	"ux-music-sidecar/internal/instancelock"
 )
 
 // handoffProbeBaseURLsFunc returns every loopback candidate the GUI probes at
@@ -163,4 +165,45 @@ func waitForPortFree(baseURL string) {
 		}
 		time.Sleep(handoffPortPollInterval)
 	}
+}
+
+// AcquireGUIInstanceLock takes ownership before GUI startup, handing off only
+// when the lock metadata identifies a resident server.
+func AcquireGUIInstanceLock(userDataPath, app string) (func(), bool, error) {
+	return acquireGUIInstanceLock(userDataPath, app, handoffPortPollTimeout)
+}
+
+func acquireGUIInstanceLock(userDataPath, app string, timeout time.Duration) (func(), bool, error) {
+	holder := instancelock.Holder{App: app, Mode: "gui"}
+	release, err := instancelock.Acquire(userDataPath, holder)
+	var conflict *instancelock.ConflictError
+	if !errors.As(err, &conflict) || conflict.Holder == nil ||
+		(conflict.Holder.Mode != "serve" && conflict.Holder.Mode != "headless") {
+		return release, false, err
+	}
+
+	bootedOut := performGUIHandoff()
+	// Port shutdown can precede process exit and flock release. Retry even when
+	// no resident answered the probe, as it may already be shutting down.
+	deadline := time.Now().Add(timeout)
+	for {
+		release, err = instancelock.Acquire(userDataPath, holder)
+		if !errors.As(err, &conflict) {
+			return release, bootedOut, err
+		}
+		// A competing GUI may have won the race. Never evict it or wait for it.
+		if conflict.Holder != nil && conflict.Holder.Mode == "gui" {
+			return nil, bootedOut, err
+		}
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			return nil, bootedOut, err
+		}
+		time.Sleep(min(handoffPortPollInterval, remaining))
+	}
+}
+
+// performGUIHandoff preserves any takeover already performed before startup.
+func (a *App) performGUIHandoff() {
+	a.bootedOutResidentAgent = performGUIHandoff() || a.bootedOutResidentAgent
 }

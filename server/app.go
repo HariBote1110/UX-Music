@@ -51,7 +51,7 @@ type App struct {
 	mediaSongID       string
 	mediaArtworkID    string
 	deviceWatcherStop chan struct{}
-	// bootedOutResidentAgent records whether Startup booted out a resident
+	// bootedOutResidentAgent records whether lock acquisition or Startup booted out a resident
 	// `--serve` LaunchAgent to take over port 8765 (see performGUIHandoff in
 	// app_handoff.go). When set, Shutdown re-bootstraps the agent so it
 	// resumes its KeepAlive-managed run.
@@ -102,6 +102,13 @@ func NewApp() *App {
 	}
 }
 
+// NewAppWithResidentHandoff carries a pre-startup takeover into Shutdown.
+func NewAppWithResidentHandoff(bootedOut bool) *App {
+	a := NewApp()
+	a.bootedOutResidentAgent = bootedOut
+	return a
+}
+
 // emit forwards an event to the frontend via the injected emitter. In GUI
 // mode this reaches wailsRuntime.EventsEmit (wired by wireWailsRuntime);
 // headless it is a safe no-op. data may be nil for events that carry no
@@ -132,7 +139,7 @@ func (a *App) startup(ctx context.Context, wire func()) {
 	// app_handoff.go). If another GUI instance holds it instead, this
 	// deliberately does not take over — StartLANServer's bind failure is
 	// logged but non-fatal.
-	a.bootedOutResidentAgent = performGUIHandoff()
+	a.performGUIHandoff()
 
 	// Start the LAN HTTP server for Apple Watch / iPhone / Mobile companion.
 	// Binding is synchronous, so the renderer receives the actual port (or a

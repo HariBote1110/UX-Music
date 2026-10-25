@@ -2,8 +2,13 @@ package main
 
 import (
 	"embed"
+	"errors"
+	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
+	"strconv"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/menu"
@@ -13,6 +18,7 @@ import (
 
 	"ux-music-sidecar/internal/config"
 	"ux-music-sidecar/internal/diagnostics"
+	"ux-music-sidecar/internal/instancelock"
 	"ux-music-sidecar/server"
 )
 
@@ -28,7 +34,10 @@ func main() {
 
 	// UserDataPath の初期化 (AssetHandler でも使用するため wails.Run の前に実行)
 	configDir, _ := os.UserConfigDir()
-	userDataPath := filepath.Join(configDir, "ux-music")
+	userDataPath := os.Getenv("UXM_USER_DATA_PATH")
+	if userDataPath == "" {
+		userDataPath = filepath.Join(configDir, "ux-music")
+	}
 	config.SetUserDataPath(userDataPath)
 	var crashErr error
 	crashLog, crashErr = diagnostics.EnableCrashOutput(filepath.Join(userDataPath, "logs"))
@@ -36,6 +45,19 @@ func main() {
 		println("Warning: could not enable crash output:", crashErr.Error())
 	}
 
+	// Resident server modes must lock before RunSyncCLI starts the server.
+	// One-shot sync CLI commands deliberately do not acquire the instance lock.
+	// KeepAlive=true restarts even exit 1: GUI handoff must boot out the agent;
+	// the conflict exit alone does not prevent a launchd restart loop.
+	serve := len(os.Args) > 1 && (os.Args[1] == "--serve" || os.Args[1] == "--sync-serve")
+	if serve {
+		release, err := instancelock.Acquire(config.GetUserDataPath(), instancelock.Holder{App: "wails", Mode: "serve"})
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "起動できません:", err)
+			os.Exit(1)
+		}
+		defer release()
+	}
 	if handled, err := server.RunSyncCLI(os.Args[1:]); handled {
 		if err != nil {
 			println("Error:", err.Error())
@@ -44,10 +66,27 @@ func main() {
 		return
 	}
 
+	release, bootedOut, lockErr := server.AcquireGUIInstanceLock(config.GetUserDataPath(), "wails")
+	if lockErr != nil {
+		message := "データフォルダーのロックを取得できません。\n" + lockErr.Error()
+		var conflict *instancelock.ConflictError
+		if errors.As(lockErr, &conflict) {
+			message = instanceConflictMessage(conflict.Holder)
+		}
+		fmt.Fprintln(os.Stderr, message)
+		if runtime.GOOS == "darwin" {
+			script := `display alert "UX-Music を起動できません" message ` + strconv.Quote(message) + ` as critical`
+			if err := exec.Command("/usr/bin/osascript", "-e", script).Run(); err != nil {
+				fmt.Fprintln(os.Stderr, "起動エラーの表示に失敗しました:", err)
+			}
+		}
+		os.Exit(1)
+	}
+	defer release()
 	server.SetServerMode(server.ModeGUI)
 
 	// Create an instance of the app structure
-	app := server.NewApp()
+	app := server.NewAppWithResidentHandoff(bootedOut)
 
 	// Create application with options
 	err := wails.Run(&options.App{
@@ -98,4 +137,22 @@ func main() {
 	if err != nil {
 		println("Error:", err.Error())
 	}
+}
+
+func instanceConflictMessage(holder *instancelock.Holder) string {
+	if holder != nil {
+		switch holder.App {
+		case "native":
+			if holder.Mode == "headless" {
+				return "UX Music Native のヘッドレスモードが起動中です。終了してから開いてください。"
+			}
+			return "UX Music Native が起動中です。終了してから開いてください。"
+		case "wails":
+			if holder.Mode == "serve" {
+				return "UX-Music のサーバーモードが起動中です。終了してから開いてください。"
+			}
+			return "UX-Music が起動中です。終了してから開いてください。"
+		}
+	}
+	return "同じデータフォルダーを使用するアプリが起動中です。終了してから開いてください。"
 }

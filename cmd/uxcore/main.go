@@ -16,6 +16,7 @@ import "C"
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -24,19 +25,23 @@ import (
 	"unsafe"
 	"ux-music-sidecar/internal/config"
 	"ux-music-sidecar/internal/diagnostics"
+	"ux-music-sidecar/internal/instancelock"
 	"ux-music-sidecar/internal/nativebridge"
 	"ux-music-sidecar/server"
 )
 
 var state struct {
 	sync.RWMutex
-	app        *server.App
-	dispatcher *nativebridge.Dispatcher
-	broker     *nativebridge.DialogBroker
-	ctx        context.Context
-	cancel     context.CancelFunc
-	starting   bool
-	headless   bool
+	app                    *server.App
+	dispatcher             *nativebridge.Dispatcher
+	broker                 *nativebridge.DialogBroker
+	ctx                    context.Context
+	cancel                 context.CancelFunc
+	starting               bool
+	headless               bool
+	releaseLock            func()
+	lockHolder             *instancelock.Holder
+	bootedOutResidentAgent bool
 }
 var handlers struct {
 	sync.RWMutex
@@ -124,8 +129,68 @@ func sendAsync(id uint64, response []byte) {
 	C.send_async(h, C.uint64_t(id), r)
 }
 
+//export uxm_instance_lock_holder
+func uxm_instance_lock_holder() *C.char {
+	data := instanceLockHolderJSON()
+	if data == nil {
+		return nil
+	}
+	return C.CString(string(data))
+}
+
+func instanceLockHolderJSON() []byte {
+	state.RLock()
+	defer state.RUnlock()
+	if state.lockHolder == nil {
+		return nil
+	}
+	data, _ := json.Marshal(state.lockHolder)
+	return data
+}
+
+var acquireGUIInstanceLock = server.AcquireGUIInstanceLock
+
+// acquireInstanceLock is called with lifecycleMu held, after initialise.
+func acquireInstanceLock(mode string) int32 {
+	var release func()
+	var err error
+	var bootedOut bool
+	if mode == "gui" {
+		release, bootedOut, err = acquireGUIInstanceLock(config.GetUserDataPath(), "native")
+	} else {
+		release, err = instancelock.Acquire(config.GetUserDataPath(), instancelock.Holder{App: "native", Mode: mode})
+	}
+	state.Lock()
+	defer state.Unlock()
+	state.lockHolder = nil
+	state.bootedOutResidentAgent = bootedOut
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "uxcore instance lock:", err)
+		var conflict *instancelock.ConflictError
+		if errors.As(err, &conflict) {
+			state.lockHolder = conflict.Holder
+			return 2
+		}
+		return 1
+	}
+	state.releaseLock = release
+	return 0
+}
+
+func releaseInstanceLock() {
+	state.Lock()
+	release := state.releaseLock
+	state.releaseLock = nil
+	state.Unlock()
+	if release != nil {
+		release()
+	}
+}
+
 //export uxm_start_gui
-func uxm_start_gui() (result C.int32_t) {
+func uxm_start_gui() C.int32_t { return C.int32_t(startGUI()) }
+
+func startGUI() (result int32) {
 	result = 1
 	defer func() {
 		if v := recover(); v != nil {
@@ -144,8 +209,19 @@ func uxm_start_gui() (result C.int32_t) {
 	state.Unlock()
 	defer func() { state.Lock(); state.starting = false; state.Unlock() }()
 	initialise()
+	if code := acquireInstanceLock("gui"); code != 0 {
+		return code
+	}
+	defer func() {
+		if result != 0 {
+			releaseInstanceLock()
+		}
+	}()
 	server.SetServerMode(server.ModeGUI)
-	a := server.NewApp()
+	state.RLock()
+	bootedOut := state.bootedOutResidentAgent
+	state.RUnlock()
+	a := server.NewAppWithResidentHandoff(bootedOut)
 	ctx, cancel := context.WithCancel(context.Background())
 	var broker *nativebridge.DialogBroker
 	broker = nativebridge.NewDialogBroker(func(id uint64, kind string, opts []byte) { sendDialog(broker, id, kind, opts) }, dialogAvailable)
@@ -179,13 +255,17 @@ func uxm_start_gui() (result C.int32_t) {
 }
 
 //export uxm_run_headless
-func uxm_run_headless() (result C.int32_t) {
+func uxm_run_headless() C.int32_t { return C.int32_t(runHeadless()) }
+
+func runHeadless() (result int32) {
 	result = 1
 	defer func() {
 		if v := recover(); v != nil {
 			reportPanic(v)
 		}
 	}()
+	lifecycleMu.Lock()
+	defer lifecycleMu.Unlock()
 	state.Lock()
 	if state.app != nil || state.starting || state.headless {
 		state.Unlock()
@@ -196,6 +276,10 @@ func uxm_run_headless() (result C.int32_t) {
 	state.Unlock()
 	defer func() { state.Lock(); state.headless = false; state.Unlock() }()
 	initialise()
+	if code := acquireInstanceLock("headless"); code != 0 {
+		return code
+	}
+	defer releaseInstanceLock()
 	if err := server.RunHeadlessServe(); err != nil {
 		fmt.Fprintln(os.Stderr, "uxcore headless:", err)
 		return
@@ -212,6 +296,7 @@ func uxm_shutdown() {
 	}()
 	lifecycleMu.Lock()
 	defer lifecycleMu.Unlock()
+	defer releaseInstanceLock()
 	state.Lock()
 	a, ctx, cancel := state.app, state.ctx, state.cancel
 	audioApp.Store(nil)

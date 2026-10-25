@@ -109,7 +109,7 @@ func (a *App) checkNativeEmbedTap(w *embedTapWatchdog) {
 	w.stop()
 	if failed {
 		a.emit("embed-command", map[string]interface{}{"action": "mute", "value": 0.0, "songId": songID})
-		a.emit("show-notification", "YouTube の音声を取り込めません。システム設定の「画面収録とシステムオーディオ録音」で UX Music の許可を確認してください。ミュートのまま再生を続けます。")
+		a.emit("show-notification", "YouTube の音声を取り込めません。システム設定の「画面収録とシステムオーディオ録音」で UX Music Native の許可を確認してください。ミュートのまま再生を続けます。")
 		fmt.Printf("[Embed] No live input signal after 3 seconds of playing; muting song %s; check system audio recording permission\n", songID)
 	}
 }
