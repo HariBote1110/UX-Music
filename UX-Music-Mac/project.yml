@@ -27,11 +27,14 @@ targets:
     info:
       path: Sources/App/Info.plist
       properties:
+        CFBundleDisplayName: $(PRODUCT_NAME)
         NSMicrophoneUsageDescription: 音声を再生するために使用します。
         NSAudioCaptureUsageDescription: YouTube の公式再生の音声を、イコライザーや音量の調整に通すために使用します。
     settings:
       base:
-        PRODUCT_NAME: UX Music
+        PRODUCT_NAME: UX Music Native
+        # Tests import the module as UX_Music; keep it independent of the product name.
+        PRODUCT_MODULE_NAME: UX_Music
         PRODUCT_BUNDLE_IDENTIFIER: com.uxlabs.uxMusicMac
         SWIFT_OBJC_BRIDGING_HEADER: Sources/Bridge/UXCore-Bridging-Header.h
         HEADER_SEARCH_PATHS: $(SRCROOT)/../cmd/uxcore
@@ -63,6 +66,6 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.uxlabs.uxMusicMacTests
-        TEST_HOST: $(BUILT_PRODUCTS_DIR)/UX Music.app/Contents/MacOS/UX Music
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/UX Music Native.app/Contents/MacOS/UX Music Native
         BUNDLE_LOADER: $(TEST_HOST)
         GENERATE_INFOPLIST_FILE: YES

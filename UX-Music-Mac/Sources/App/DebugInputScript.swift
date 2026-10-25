@@ -26,7 +26,7 @@ import ObjectiveC
 @MainActor
 final class DebugInputScript {
     private let model: AppModel
-    private lazy var window: NSWindow? = NSApp.windows.first { $0.isVisible && $0.frame.width > 600 && $0.frame.width < 4000 && $0.title == "UX Music" } ?? NSApp.windows.first
+    private lazy var window: NSWindow? = NSApp.windows.first { $0.isVisible && $0.frame.width > 600 && $0.frame.width < 4000 && $0.title == "UX Music Native" } ?? NSApp.windows.first
     private var pendingMenuPick: String?
     /// `menu-hold`: leaves the next context menu open so it can be photographed.
     private var holdNextMenu = false

@@ -9,7 +9,7 @@ struct SidebarView: View {
     var body: some View {
         @Bindable var model = model
         VStack(alignment: .leading, spacing: 0) {
-            Text("UX Music")
+            Text("UX Music Native")
                 .font(.system(size: 16))
                 .foregroundStyle(Theme.textPrimary)
                 .padding(.vertical, 16)

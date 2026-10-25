@@ -275,7 +275,7 @@ enum UXSyncSettings {
         if !status.listening {
             return LANStatusView(
                 kind: .error, addressText: "",
-                message: "LAN サーバーを起動できませんでした（ポート \(status.preferredPort)〜\(status.preferredPort + 9) がすべて使用中）。iPhone・Apple Watch・TV から接続できません。ポートを使っている他のアプリを終了し、UX Music を再起動してください。",
+                message: "LAN サーバーを起動できませんでした（ポート \(status.preferredPort)〜\(status.preferredPort + 9) がすべて使用中）。iPhone・Apple Watch・TV から接続できません。ポートを使っている他のアプリを終了し、UX Music Native を再起動してください。",
                 detail: status.error)
         }
         if status.hopped {
