@@ -11,7 +11,8 @@ enum LicenceList {
         ]),
         Section(title: "バンドルバイナリ", entries: [
             Entry(name: "cdparanoia", licence: "GPL-2.0", note: "Monty Montgomery & the Xiph.Org Foundation", isProprietary: false),
-            Entry(name: "libusb", licence: "LGPL-2.1+", note: "libusb contributors", isProprietary: false)
+            Entry(name: "libusb", licence: "LGPL-2.1+", note: "libusb contributors", isProprietary: false),
+            Entry(name: "TagLib 2.1.1", licence: "LGPL-2.1", note: "WebAssembly 版を同梱（go.senan.xyz/taglib 経由）", isProprietary: false)
         ]),
         Section(title: "外部プログラム（同梱せず、実行時に利用）", entries: [
             Entry(name: "FFmpeg / FFprobe", licence: "ユーザー環境のインストール", note: "PATH 上の実行ファイルを利用（同梱なし。ライセンスはユーザー自身のビルドに依存）", isProprietary: true),
@@ -43,8 +44,10 @@ enum LicenceList {
             Entry(name: "github.com/pkg/errors", licence: "BSD-2-Clause", note: "", isProprietary: false),
             Entry(name: "github.com/rivo/uniseg", licence: "MIT", note: "", isProprietary: false),
             Entry(name: "github.com/skip2/go-qrcode", licence: "MIT", note: "", isProprietary: false),
+            Entry(name: "github.com/tetratelabs/wazero", licence: "Apache-2.0", note: "", isProprietary: false),
             Entry(name: "github.com/wailsapp/go-webview2", licence: "MIT", note: "", isProprietary: false),
             Entry(name: "github.com/wailsapp/wails/v2", licence: "MIT", note: "", isProprietary: false),
+            Entry(name: "go.senan.xyz/taglib", licence: "LGPL-2.1", note: "v0.15.0 · TagLib の WebAssembly 版", isProprietary: false),
             Entry(name: "golang.org/x/crypto", licence: "BSD-3-Clause", note: "", isProprietary: false),
             Entry(name: "golang.org/x/net", licence: "BSD-3-Clause", note: "", isProprietary: false),
             Entry(name: "golang.org/x/sys", licence: "BSD-3-Clause", note: "", isProprietary: false),
