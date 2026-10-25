@@ -128,6 +128,31 @@ struct QueueRowsTests {
 }
 
 struct LibraryIndexTests {
+    @Test func lookupStorageKeepsOffsetsRatherThanCopiesOfTheLibraryRecords() {
+        let storage = Mirror(reflecting: index).children
+        #expect(storage.first { $0.label == "songOffsetsByID" }?.value is [String: Int])
+        #expect(storage.first { $0.label == "albumOffsetsByKey" }?.value is [String: Int])
+        #expect(storage.first { $0.label == "artistOffsetsByName" }?.value is [String: Int])
+    }
+
+    @Test func offsetLookupsPreserveTheFirstDuplicateAndRequestedOrder() {
+        let songs = [song("same", title: "First"), song("same", title: "Second"), song("other", title: "Other")]
+        let albums = [LibraryAlbum(key: "same", title: "First", artist: "A", artworkId: "", songIds: ["same"]),
+                      LibraryAlbum(key: "same", title: "Second", artist: "A", artworkId: "", songIds: ["other"])]
+        let artists = [LibraryArtist(name: "A", artworkId: "first", songIds: ["same"], albumKeys: ["same"]),
+                       LibraryArtist(name: "A", artworkId: "second", songIds: ["other"], albumKeys: [])]
+        let library = LibraryIndex(songs: songs, collections: LibraryCollections(albums: albums, artists: artists), playlists: [])
+        #expect(library.songs.map(\.title) == songs.map(\.title))
+        #expect(library.songs(for: ["other", "same", "missing", "same"]).map(\.title)
+                == [songs[2].title, songs[0].title, songs[0].title])
+        #expect(library.album(forKey: "same")?.title == albums[0].title)
+        #expect(library.artist(named: "A")?.artworkId == artists[0].artworkId)
+        #expect(library.albumKey(forSongID: "other") == albums[1].key)
+        #expect(library.song(forID: "missing") == nil)
+        #expect(library.album(forKey: "missing") == nil)
+        #expect(library.artist(named: "missing") == nil)
+    }
+
     private func song(_ id: String, title: String, artist: String = "Artist", album: String = "Album", artworkId: String? = nil) -> Song {
         Song(id: id, path: nil, title: title, artist: artist, album: album, albumArtist: nil, year: nil, genre: nil,
              duration: 60, trackNumber: nil, discNumber: nil, fileSize: nil, fileType: nil, sampleRate: nil, bitDepth: nil,

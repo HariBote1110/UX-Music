@@ -1,13 +1,13 @@
-import CoreGraphics
+import AppKit
 import Testing
 @testable import UX_Music
 
 struct ArtworkMemoryTests {
     @Test func choosesTheSmallestBucketCoveringTheDrawnPixels() {
-        let buckets = [64, 96, 128, 256, 384, 512, 768, 1200]
+        let buckets = [64, 96, 128, 256, 336, 384, 480, 512, 768, 1200]
         #expect(ArtworkSizing.Bucket.allCases.map(\.rawValue) == buckets)
         for scale: CGFloat in [1, 1.5, 2, 3] {
-            for points: CGFloat in [32, 40, 96, 128, 160, 220, 320, 600] {
+            for points: CGFloat in [32, 40, 96, 128, 160, 163.25, 220, 236.333, 320, 600] {
                 let pixels = Int((points * scale).rounded(.up))
                 let expected = buckets.first { $0 >= pixels } ?? buckets.last!
                 #expect(ArtworkSizing.Bucket(pointSize: points, displayScale: scale).rawValue == expected)
@@ -27,7 +27,109 @@ struct ArtworkMemoryTests {
         let height = 93
         let bytesPerRow = ((width * 4 + 63) / 64) * 64
         #expect(ArtworkSizing.byteCost(bytesPerRow: bytesPerRow, height: height) == bytesPerRow * height)
-        #expect(ArtworkSizing.cacheByteLimit == 48 * 1024 * 1024)
-        #expect(ArtworkSizing.cacheCountLimit == 24)
+        #expect(ArtworkSizing.cacheByteLimit == ArtworkSizing.referenceCacheBudget.byteLimit)
+        #expect(ArtworkSizing.cacheCountLimit == ArtworkSizing.referenceCacheBudget.countLimit)
+        #expect(ArtworkSizing.cacheByteLimit < 48 * 1024 * 1024)
+    }
+
+    @Test func cacheBudgetCoversTheVisibleGridAndOneScreenOfMargin() {
+        for density in GridDensity.allCases {
+            for width: CGFloat in [573, 873, 1180] {
+                let viewport = CGSize(width: width, height: 900 - 32)
+                let budget = ArtworkSizing.CacheBudget(viewport: viewport, density: density, displayScale: 2)
+                let available = width - 2 * Theme.Metrics.contentPadding
+                let columns = Int((available + Theme.Metrics.gridSpacing) / (density.minItemWidth + Theme.Metrics.gridSpacing))
+                let cardWidth = (available - CGFloat(columns - 1) * Theme.Metrics.gridSpacing) / CGFloat(columns)
+                let pitch = cardWidth + 50 + Theme.Metrics.gridSpacing
+                let screenRows = Int(ceil(viewport.height / pitch))
+                let pixels = ArtworkSizing.Bucket(pointSize: cardWidth - 2 * 16, displayScale: 2).rawValue
+                let expectedCards = columns * (2 * screenRows + 1)
+                let expectedBytes = expectedCards * pixels * pixels * 4
+                #expect(budget.countLimit == expectedCards)
+                #expect(budget.byteLimit == expectedBytes)
+            }
+        }
+        let reference = ArtworkSizing.CacheBudget(
+            viewport: CGSize(width: 1400 - Theme.Metrics.sidebarWidth - Theme.Metrics.rightPaneDefaultWidth - 7,
+                             height: 900 - Theme.Metrics.titleBarHeight), density: .large, displayScale: 2)
+        #expect(ArtworkSizing.referenceCacheBudget == reference)
+    }
+}
+
+struct WindowMemoryTests {
+    @Test @MainActor func mainWindowDisablesSnapshotsAndStaysRestorableWithoutAddingFrameAutosave() {
+        let window = SnapshotTrackingWindow(contentRect: NSRect(x: 100, y: 100, width: 700, height: 500),
+                                            styleMask: [.titled, .resizable], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let originalFrame = window.frame
+        #expect(window.isRestorable)
+        #expect(window.frameAutosaveName.isEmpty)
+        #expect(!window.snapshotRestorationWasDisabled)
+        WindowPersistence.configure(window)
+        #expect(window.snapshotRestorationWasDisabled)
+        #expect(window.isRestorable)
+        #expect(window.frameAutosaveName.isEmpty)
+        #expect(window.frame == originalFrame)
+    }
+
+    @Test @MainActor func snapshotSuppressionKeepsExistingFrameAutosaveAndRestoration() {
+        let name = "WindowMemoryTests.\(UUID().uuidString)"
+        defer { NSWindow.removeFrame(usingName: name) }
+        let frame = NSRect(x: 100, y: 100, width: 700, height: 500)
+        let window = SnapshotTrackingWindow(contentRect: frame, styleMask: [.titled, .resizable], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.setFrameAutosaveName(name)
+        let originalFrame = window.frame
+        WindowPersistence.configure(window)
+        WindowPersistence.configure(window)
+        #expect(window.snapshotRestorationWasDisabled)
+        #expect(window.isRestorable)
+        #expect(window.frameAutosaveName == name)
+        #expect(window.frame == originalFrame)
+        window.saveFrame(usingName: name)
+        let restored = NSWindow(contentRect: frame.offsetBy(dx: 50, dy: 50), styleMask: [.titled, .resizable],
+                                backing: .buffered, defer: true)
+        restored.isReleasedWhenClosed = false
+        defer { restored.close() }
+        #expect(restored.setFrameUsingName(name))
+        #expect(restored.frame == originalFrame)
+    }
+
+    @Test @MainActor func snapshotSuppressionAlsoPreservesAnExistingNonRestorableWindow() {
+        let window = SnapshotTrackingWindow(contentRect: NSRect(x: 100, y: 100, width: 700, height: 500),
+                                            styleMask: [.titled, .resizable], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.isRestorable = false
+        WindowPersistence.configure(window)
+        #expect(window.snapshotRestorationWasDisabled)
+        #expect(!window.isRestorable)
+        #expect(window.frameAutosaveName.isEmpty)
+    }
+
+    @MainActor
+    private final class SnapshotTrackingWindow: NSWindow {
+        private(set) var snapshotRestorationWasDisabled = false
+
+        override func disableSnapshotRestoration() {
+            super.disableSnapshotRestoration()
+            snapshotRestorationWasDisabled = true
+        }
+    }
+}
+
+struct CollectionToolTipTests {
+    @Test @MainActor func tooltipUpdatesReusedCardsWithoutInterceptingTheirClicks() {
+        let view = CollectionToolTip.ToolTipView(frame: NSRect(x: 0, y: 0, width: 220, height: 270))
+        view.update(text: "Album — Artist")
+        #expect(view.toolTip == "Album — Artist")
+        #expect(view.hitTest(NSPoint(x: 20, y: 20)) == nil)
+        #expect(!view.isAccessibilityElement())
+        view.update(text: "Next album — Next artist")
+        #expect(view.toolTip == "Next album — Next artist")
+        view.update(text: "")
+        #expect(view.toolTip == nil)
     }
 }

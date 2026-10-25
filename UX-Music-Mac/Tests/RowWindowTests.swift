@@ -3,6 +3,25 @@ import Testing
 @testable import UX_Music
 
 struct RowWindowTests {
+    @Test func onlyRowsIntersectingTheViewportKeepArtwork() {
+        let count = 30
+        let height: CGFloat = 200
+        let spacing: CGFloat = 24
+        let header: CGFloat = 50
+        for viewport: CGFloat in [0, 80, 450] {
+            for offset: CGFloat in [-100, 0, 30, 50, 250, 260, 274, 510, 6700, 7000] {
+                let window = RowWindow(count: count, rowHeight: height, spacing: spacing, offset: offset,
+                                       viewport: viewport, headerHeight: header, overscan: 2)
+                let expected = (0..<count).filter { row in
+                    let top = header + CGFloat(row) * (height + spacing)
+                    return viewport > 0 && top < offset + viewport && top + height > offset
+                }
+                #expect(Array(window.visibleRange) == expected)
+                #expect(window.visibleRange.allSatisfy(window.range.contains))
+            }
+        }
+    }
+
     @Test func rendersOnlyTheViewportAndTenRowsOnEitherSide() {
         let height: CGFloat = 56
         let first = 300
