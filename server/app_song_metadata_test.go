@@ -113,6 +113,110 @@ func TestMetadataLibraryOnlyRemoteAndEvents(t *testing.T) {
 		t.Fatal(payloads[3])
 	}
 }
+func TestMetadataLibraryOnlySnapshotAfterEdit(t *testing.T) {
+	p := metadataSample(t, "wav", "pcm_s16le")
+	metadataLibrary(t,
+		map[string]interface{}{"id": "wav", "path": p, "artwork": map[string]interface{}{"full": "album.webp"}},
+		map[string]interface{}{"id": "yt", "type": "youtube", "path": "https://youtu.be/test", "artwork": "thumbnail"},
+	)
+	a := &App{}
+	result, err := a.UpdateSongMetadata(SongMetadataUpdate{SongIDs: []string{"wav", "yt"}, Fields: metadataFields(map[string]string{"title": "編集した曲", "artist": "編集した歌手"})})
+	if err != nil || len(result.LibraryOnly) != 2 || len(result.Failed) != 0 {
+		t.Fatalf("update: %+v %v", result, err)
+	}
+	snapshot, err := a.GetSongMetadata([]string{"wav", "yt"})
+	if err != nil || len(snapshot.Songs) != 2 {
+		t.Fatalf("snapshot: %+v %v", snapshot, err)
+	}
+	for _, song := range snapshot.Songs {
+		if song.TagWritable || song.Library["title"] != "編集した曲" || song.Library["artist"] != "編集した歌手" {
+			t.Errorf("library-only edit: %+v", song)
+		}
+		if song.SongID == "wav" && song.FileTags["title"] != "元の曲" {
+			t.Errorf("file tags: %+v", song.FileTags)
+		}
+		for key, mismatch := range song.Mismatch {
+			if mismatch {
+				t.Errorf("%s: unexpected %s mismatch", song.SongID, key)
+			}
+		}
+	}
+}
+
+func TestMetadataReloadRefusesLibraryOnly(t *testing.T) {
+	p := metadataSample(t, "wav", "pcm_s16le")
+	metadataLibrary(t,
+		map[string]interface{}{"id": "wav", "path": p, "title": "編集した曲", "metadataRevision": 3, "artwork": map[string]interface{}{"full": "album.webp"}},
+		map[string]interface{}{"id": "yt", "type": "youtube", "path": "https://youtu.be/test", "title": "動画"},
+	)
+	before, err := os.ReadFile(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	libraryBefore, err := os.ReadFile(store.Instance.GetPath("library"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := (&App{}).ReloadSongTagsFromFile([]string{"wav", "yt"})
+	if err != nil || len(result.Updated) != 0 || len(result.LibraryOnly) != 0 || len(result.Failed) != 2 {
+		t.Fatalf("reload: %+v %v", result, err)
+	}
+	for i, id := range []string{"wav", "yt"} {
+		if result.Failed[i].SongID != id || result.Failed[i].Error != "この曲はファイルのタグを読み直せません。" {
+			t.Errorf("failure: %+v", result.Failed[i])
+		}
+	}
+	libraryAfter, err := os.ReadFile(store.Instance.GetPath("library"))
+	if err != nil || !bytes.Equal(libraryBefore, libraryAfter) {
+		t.Fatalf("reload changed library: %v", err)
+	}
+	after, err := os.ReadFile(p)
+	if err != nil || !bytes.Equal(before, after) {
+		t.Fatalf("reload changed file: %v", err)
+	}
+	items, err := store.Instance.LoadSlice("library")
+	if err != nil || items[0].(map[string]interface{})["title"] != "編集した曲" {
+		t.Fatalf("cached library: %+v %v", items, err)
+	}
+}
+
+func TestMetadataArtworkMismatch(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		embedded   bool
+		libraryArt bool
+		mismatch   bool
+	}{
+		{"album-shared", false, true, false},
+		{"file-only", true, false, true},
+		{"both", true, true, false},
+		{"neither", false, false, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := metadataSample(t, "flac", "flac")
+			cover, data := metadataImage(t, color.RGBA{R: 255, A: 255})
+			if tc.embedded {
+				if err := taglib.WriteImage(p, data); err != nil {
+					t.Fatal(err)
+				}
+			}
+			song := map[string]interface{}{"id": "one", "path": p, "title": "元の曲", "artist": "元の歌手", "album": "Album"}
+			if tc.libraryArt {
+				song["artwork"] = map[string]interface{}{"full": cover}
+			}
+			metadataLibrary(t, song)
+			snapshot, err := (&App{}).GetSongMetadata([]string{"one"})
+			if err != nil || len(snapshot.Songs) != 1 {
+				t.Fatalf("snapshot: %+v %v", snapshot, err)
+			}
+			s := snapshot.Songs[0]
+			if !s.TagWritable || s.FileHasArtwork != tc.embedded || (s.Artwork != nil) != tc.libraryArt || s.Mismatch["artwork"] != tc.mismatch {
+				t.Fatalf("artwork mismatch: %+v", s)
+			}
+		})
+	}
+}
+
 func TestMetadataSnapshotReloadBusyAndRefusal(t *testing.T) {
 	p := metadataSample(t, "m4a", "aac")
 	metadataLibrary(t, map[string]interface{}{"id": "one", "path": p, "title": "stale"}, map[string]interface{}{"id": "two", "type": "youtube", "title": "other"})
