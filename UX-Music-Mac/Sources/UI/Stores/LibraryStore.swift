@@ -71,7 +71,7 @@ final class LibraryStore {
 
     func handle(_ event: CoreEvent) async {
         switch event.name {
-        case "scan-complete", "load-library", "songs-deleted", "album-order-saved", "artwork-changed":
+        case "scan-complete", "load-library", "songs-deleted", "album-order-saved", "artwork-changed", "song-metadata-changed":
             isScanning = false
             await reload()
         case "play-counts-updated":

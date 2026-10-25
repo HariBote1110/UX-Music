@@ -71,6 +71,10 @@ struct SongList: View {
                 }
             }
         }
+        let editable = MetadataEditTargets.editable(targets)
+        if !editable.isEmpty {
+            Button("情報を編集...") { model.openMetadataEditor(songs: editable) }
+        }
         Divider()
         Button(SongActionTargets.deleteMenuTitle(count: targets.count), role: .destructive) { model.confirmDelete(targets) }
     }

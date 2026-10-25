@@ -99,7 +99,7 @@ struct AlbumsView: View {
     }
 }
 
-/// `grid-renderer.ts` album menu: プレイリストに追加 ▸ / 曲順を編集... / 既定のシャッフル ▸ / アートワークを変更...
+/// `grid-renderer.ts` album menu: プレイリストに追加 ▸ / 曲順を編集... / アルバム情報を編集... / 既定のシャッフル ▸ / アートワークを変更...
 private struct AlbumContextMenu: View {
     let album: LibraryAlbum
     @Environment(AppModel.self) private var model
@@ -117,6 +117,9 @@ private struct AlbumContextMenu: View {
         }
         Divider()
         Button("曲順を編集...") { model.openAlbumOrderEditor(album) }
+        if !MetadataEditTargets.editable(model.albumSongs(album)).isEmpty {
+            Button("アルバム情報を編集...") { model.openMetadataEditor(album: album) }
+        }
         Menu("既定のシャッフル") { ShufflePreferencePicker(ref: CollectionRef(kind: .album, key: album.key)) }
         Button("アートワークを変更...") { model.changeArtwork(of: album) }
     }

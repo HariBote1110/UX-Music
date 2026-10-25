@@ -126,6 +126,8 @@ final class AppModel {
     #if DEBUG
     /// Shows the drop feedback without a drag (`--debug-drop-overlay`).
     var debugShowDropOverlay = false
+    /// Stands in for Go in the 情報を編集 sheet (`--debug-metadata`); never set outside the debug harness.
+    @ObservationIgnored var debugMetadataBackend: (@MainActor ([Song]) -> MetadataEditBackend)?
     #endif
 
     @ObservationIgnored private var started = false
@@ -253,6 +255,7 @@ final class AppModel {
         if embed.handle(event) { return }
         if handleMTP(event) { return }
         if await handleNormalize(event) { return }
+        if let progress = event.metadataProgress() { modals.metadataEdit?.store.handle(progress: progress); return }
         if let progress = event.cdRipProgress() { cdRip.handle(progress: progress); return }
         if event.isCDRipFinished { cdRip.libraryDidChange(); return }
         if handleSync(event) { return }

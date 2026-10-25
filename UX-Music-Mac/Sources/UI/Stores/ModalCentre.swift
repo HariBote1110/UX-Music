@@ -26,6 +26,12 @@ struct AlbumOrderRequest: Identifiable {
     let songs: [Song]
 }
 
+/// The 情報を編集 sheet: its store holds the draft, so the key monitor can ask it to cancel (Esc) without a view.
+struct MetadataEditRequest: Identifiable {
+    let id = UUID()
+    let store: MetadataEditStore
+}
+
 /// The 和訳の貼り付け modal (`#lyrics-translation-modal-overlay`): how many lines the paste must have.
 struct TranslationPasteRequest: Identifiable {
     let id = UUID()
@@ -51,8 +57,12 @@ final class ModalCentre {
     private(set) var albumOrder: AlbumOrderRequest?
     private(set) var translationPaste: TranslationPasteRequest?
     private(set) var captionChooser: CaptionChooserRequest?
+    private(set) var metadataEdit: MetadataEditRequest?
 
-    var isPresenting: Bool { input != nil || albumOrder != nil || translationPaste != nil || captionChooser != nil }
+    var isPresenting: Bool { input != nil || albumOrder != nil || translationPaste != nil || captionChooser != nil || metadataEdit != nil }
+
+    func present(_ request: MetadataEditRequest) { metadataEdit = request }
+    func closeMetadataEdit() { metadataEdit = nil }
 
     func present(_ request: CaptionChooserRequest) { captionChooser = request }
     func closeCaptionChooser() { captionChooser = nil }
@@ -84,6 +94,6 @@ final class ModalCentre {
 
     /// Esc: closes whichever modal is open.
     func dismissTopmost() {
-        if captionChooser != nil { captionChooser = nil } else if translationPaste != nil { translationPaste = nil } else if albumOrder != nil { albumOrder = nil } else { cancelInput() }
+        if captionChooser != nil { captionChooser = nil } else if translationPaste != nil { translationPaste = nil } else if albumOrder != nil { albumOrder = nil } else if let metadataEdit { metadataEdit.store.requestCancel() } else { cancelInput() }
     }
 }

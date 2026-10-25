@@ -96,6 +96,9 @@ struct RootView: View {
             if let request = model.modals.albumOrder {
                 AlbumOrderEditorHost(request: request).id(request.id).transition(.opacity)
             }
+            if let request = model.modals.metadataEdit {
+                MetadataEditHost(store: request.store).id(request.id).transition(.opacity)
+            }
             if let request = model.modals.translationPaste {
                 TranslationPasteHost(request: request).id(request.id).transition(.opacity)
             }
@@ -113,11 +116,12 @@ struct RootView: View {
         .animation(.easeOut(duration: 0.15), value: model.modals.input?.id)
         .animation(.easeOut(duration: 0.15), value: model.cdRip.sheet)
         .animation(.easeOut(duration: 0.15), value: model.modals.albumOrder?.id)
+        .animation(.easeOut(duration: 0.15), value: model.modals.metadataEdit?.id)
         .animation(.easeOut(duration: 0.15), value: model.modals.captionChooser?.id)
         .animation(.easeOut(duration: 0.15), value: model.modals.translationPaste?.id)
         .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
             // The normalise page takes its own drops; they must not also be imported into the library.
-            if model.route == .normalize { return false }
+            if model.route == .normalize || model.modals.isPresenting { return false }
             DroppedFiles.load(from: providers) { model.importDropped($0) }
             return true
         }

@@ -50,6 +50,13 @@ struct UXMusicMacApp: App {
             CommandGroup(replacing: .appSettings) {
                 Button("設定…") { model.openSettings() }.keyboardShortcut(",", modifiers: .command)
             }
+            // ⌘I edits the selected songs (⌘-click selection), as Music.app's 情報を見る does.
+            CommandGroup(after: .pasteboard) {
+                Divider()
+                Button("情報を編集...") { model.openMetadataEditorForSelection() }
+                    .keyboardShortcut("i", modifiers: .command)
+                    .disabled(!model.canEditSelectionMetadata)
+            }
             NavigationCommands(model: model)
             PlaybackCommands(model: model)
         }
