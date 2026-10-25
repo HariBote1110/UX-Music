@@ -15,4 +15,4 @@ sleep 5
 footprint $PID > $HERE/$LABEL.footprint.txt
 F=$(awk '/Footprint:/{print $(NF-5),$(NF-4)}' $HERE/$LABEL.footprint.txt)
 echo "$LABEL screen=$SCREEN pid=$PID after-tour=$F" | tee -a $HERE/results.txt
-[[ -n "${KEEP:-}" ]] && echo $PID > keep.pid || kill $PID
+[[ -n "${KEEP:-}" ]] && echo $PID > keep.pid || { osascript -e "tell application \"$APP\" to quit" >/dev/null 2>&1; sleep 4; kill $PID 2>/dev/null; }

@@ -21,4 +21,4 @@ sleep 28; F30=$(footprint $PID | awk '/Footprint:/{print $(NF-5),$(NF-4)}')
 sleep 30; footprint $PID > $HERE/$LABEL.footprint.txt; F60=$(awk '/Footprint:/{print $(NF-5),$(NF-4)}' $HERE/$LABEL.footprint.txt)
 vmmap --summary $PID > $HERE/$LABEL.vmmap.txt 2>/dev/null
 echo "$LABEL pid=$PID t30=$F30 t60=$F60" | tee -a $HERE/results.txt
-kill $PID
+osascript -e "tell application \"$APP\" to quit" >/dev/null 2>&1; sleep 4; kill $PID 2>/dev/null
