@@ -39,14 +39,21 @@ func (s *failingStartStream) Start() error {
 	return errors.New("stream start failed")
 }
 
-type fakeDecoder struct{}
+type fakeDecoder struct {
+	onSeek func(int64) error
+}
 
 func (d fakeDecoder) Read(_ []byte) (int, error) { return 0, io.EOF }
 func (d fakeDecoder) SampleRate() int            { return 44100 }
 func (d fakeDecoder) Channels() int              { return 2 }
 func (d fakeDecoder) Length() int64              { return 44100 }
-func (d fakeDecoder) Seek(_ int64) error         { return nil }
-func (d fakeDecoder) Close() error               { return nil }
+func (d fakeDecoder) Seek(sample int64) error {
+	if d.onSeek != nil {
+		return d.onSeek(sample)
+	}
+	return nil
+}
+func (d fakeDecoder) Close() error { return nil }
 
 func TestResumeRestartsPausedOutputStream(t *testing.T) {
 	stream := &fakeAudioStream{}
