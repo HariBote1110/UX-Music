@@ -126,6 +126,14 @@ export function CDApplyVocaDBMetadata(arg1) {
   return window['go']['server']['App']['CDApplyVocaDBMetadata'](arg1);
 }
 
+export function CDCancelRip() {
+  return window['go']['server']['App']['CDCancelRip']();
+}
+
+export function CDEject() {
+  return window['go']['server']['App']['CDEject']();
+}
+
 export function CDScan() {
   return window['go']['server']['App']['CDScan']();
 }
@@ -166,10 +174,6 @@ export function DeletePlaylist(arg1) {
   return window['go']['server']['App']['DeletePlaylist'](arg1);
 }
 
-export function GetCollectionShufflePreferences() {
-  return window['go']['server']['App']['GetCollectionShufflePreferences']();
-}
-
 export function DeleteSongs(arg1, arg2) {
   return window['go']['server']['App']['DeleteSongs'](arg1, arg2);
 }
@@ -186,6 +190,26 @@ export function EmbedDebugLog(arg1) {
   return window['go']['server']['App']['EmbedDebugLog'](arg1);
 }
 
+export function EmbedReportEnded(arg1) {
+  return window['go']['server']['App']['EmbedReportEnded'](arg1);
+}
+
+export function EmbedReportError(arg1, arg2) {
+  return window['go']['server']['App']['EmbedReportError'](arg1, arg2);
+}
+
+export function EmbedSessionBegin(arg1) {
+  return window['go']['server']['App']['EmbedSessionBegin'](arg1);
+}
+
+export function EmbedSessionEnd(arg1) {
+  return window['go']['server']['App']['EmbedSessionEnd'](arg1);
+}
+
+export function EmbedStartAudioTap(arg1) {
+  return window['go']['server']['App']['EmbedStartAudioTap'](arg1);
+}
+
 export function GetAllLoudnessData() {
   return window['go']['server']['App']['GetAllLoudnessData']();
 }
@@ -198,8 +222,16 @@ export function GetArtworkAsDataURL(arg1) {
   return window['go']['server']['App']['GetArtworkAsDataURL'](arg1);
 }
 
+export function GetArtworkFilePath(arg1) {
+  return window['go']['server']['App']['GetArtworkFilePath'](arg1);
+}
+
 export function GetArtworksDir() {
   return window['go']['server']['App']['GetArtworksDir']();
+}
+
+export function GetCollectionShufflePreferences() {
+  return window['go']['server']['App']['GetCollectionShufflePreferences']();
 }
 
 export function GetE2EEmbedVideoID() {
@@ -214,8 +246,16 @@ export function GetLANServerStatus() {
   return window['go']['server']['App']['GetLANServerStatus']();
 }
 
+export function GetLibraryCollections() {
+  return window['go']['server']['App']['GetLibraryCollections']();
+}
+
 export function GetLibraryForNormalize() {
   return window['go']['server']['App']['GetLibraryForNormalize']();
+}
+
+export function GetLibrarySongs() {
+  return window['go']['server']['App']['GetLibrarySongs']();
 }
 
 export function GetLoudnessValue(arg1) {
@@ -246,6 +286,10 @@ export function GetPlaylistDetails(arg1) {
   return window['go']['server']['App']['GetPlaylistDetails'](arg1);
 }
 
+export function GetPlaylistSummaries() {
+  return window['go']['server']['App']['GetPlaylistSummaries']();
+}
+
 export function GetSettings() {
   return window['go']['server']['App']['GetSettings']();
 }
@@ -256,6 +300,14 @@ export function GetSidecarTargetDevice() {
 
 export function GetSituationPlaylists() {
   return window['go']['server']['App']['GetSituationPlaylists']();
+}
+
+export function GetSongLyrics(arg1) {
+  return window['go']['server']['App']['GetSongLyrics'](arg1);
+}
+
+export function GetSongMetadata(arg1) {
+  return window['go']['server']['App']['GetSongMetadata'](arg1);
 }
 
 export function GetUnifiedLibrary() {
@@ -276,6 +328,10 @@ export function GetYouTubeInfo(arg1) {
 
 export function HandleLyricsDrop(arg1) {
   return window['go']['server']['App']['HandleLyricsDrop'](arg1);
+}
+
+export function ImportYouTubePlaylist(arg1) {
+  return window['go']['server']['App']['ImportYouTubePlaylist'](arg1);
 }
 
 export function IncrementPlayCount(arg1) {
@@ -308,6 +364,10 @@ export function MTPDispose() {
 
 export function MTPDownloadFiles(arg1) {
   return window['go']['server']['App']['MTPDownloadFiles'](arg1);
+}
+
+export function MTPEject() {
+  return window['go']['server']['App']['MTPEject']();
 }
 
 export function MTPFetchDeviceInfo() {
@@ -358,6 +418,14 @@ export function NormalizeApply(arg1) {
   return window['go']['server']['App']['NormalizeApply'](arg1);
 }
 
+export function NormalizeCancelJob() {
+  return window['go']['server']['App']['NormalizeCancelJob']();
+}
+
+export function NormalizeGetFFmpegStatus() {
+  return window['go']['server']['App']['NormalizeGetFFmpegStatus']();
+}
+
 export function NormalizeStartJob(arg1, arg2, arg3) {
   return window['go']['server']['App']['NormalizeStartJob'](arg1, arg2, arg3);
 }
@@ -402,16 +470,16 @@ export function QueueNext() {
   return window['go']['server']['App']['QueueNext']();
 }
 
+export function QueuePlaySongIDs(arg1, arg2, arg3, arg4) {
+  return window['go']['server']['App']['QueuePlaySongIDs'](arg1, arg2, arg3, arg4);
+}
+
 export function QueuePrev() {
   return window['go']['server']['App']['QueuePrev']();
 }
 
 export function QueueSet(arg1, arg2) {
   return window['go']['server']['App']['QueueSet'](arg1, arg2);
-}
-
-export function QueueSetWithShuffle(arg1, arg2, arg3) {
-  return window['go']['server']['App']['QueueSetWithShuffle'](arg1, arg2, arg3);
 }
 
 export function QueueSetLoopMode(arg1) {
@@ -422,12 +490,24 @@ export function QueueSetShuffle(arg1) {
   return window['go']['server']['App']['QueueSetShuffle'](arg1);
 }
 
+export function QueueSetWithShuffle(arg1, arg2, arg3) {
+  return window['go']['server']['App']['QueueSetWithShuffle'](arg1, arg2, arg3);
+}
+
+export function QueueStartCollection(arg1, arg2, arg3, arg4) {
+  return window['go']['server']['App']['QueueStartCollection'](arg1, arg2, arg3, arg4);
+}
+
 export function RecordParkUIState(arg1, arg2) {
   return window['go']['server']['App']['RecordParkUIState'](arg1, arg2);
 }
 
 export function RefreshSyncRemoteCatalog() {
   return window['go']['server']['App']['RefreshSyncRemoteCatalog']();
+}
+
+export function ReloadSongTagsFromFile(arg1) {
+  return window['go']['server']['App']['ReloadSongTagsFromFile'](arg1);
 }
 
 export function RenamePlaylist(arg1) {
@@ -452,10 +532,6 @@ export function ResolveYouTubeStreamURL(arg1) {
 
 export function SaveAlbumSongOrder(arg1, arg2) {
   return window['go']['server']['App']['SaveAlbumSongOrder'](arg1, arg2);
-}
-
-export function SetCollectionShufflePreference(arg1, arg2, arg3) {
-  return window['go']['server']['App']['SetCollectionShufflePreference'](arg1, arg2, arg3);
 }
 
 export function SaveLrcFile(arg1, arg2) {
@@ -490,6 +566,10 @@ export function SelectNormalizeOutputFolder() {
   return window['go']['server']['App']['SelectNormalizeOutputFolder']();
 }
 
+export function SetCollectionShufflePreference(arg1, arg2, arg3) {
+  return window['go']['server']['App']['SetCollectionShufflePreference'](arg1, arg2, arg3);
+}
+
 export function SetLibraryPath() {
   return window['go']['server']['App']['SetLibraryPath']();
 }
@@ -520,6 +600,10 @@ export function StopDeviceWatcher() {
 
 export function UpdatePlaylistSongOrder(arg1) {
   return window['go']['server']['App']['UpdatePlaylistSongOrder'](arg1);
+}
+
+export function UpdateSongMetadata(arg1) {
+  return window['go']['server']['App']['UpdateSongMetadata'](arg1);
 }
 
 export function WindowSetParked(arg1) {

@@ -33,3 +33,4 @@ UX-Music-Mobile/build/
 /build/uxcore/
 UX-Music-Mac/*.xcodeproj/
 UX-Music-Mac/build/
+UX-Music-Mac/build-release/

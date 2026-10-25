@@ -70,6 +70,10 @@ export function CDApplyMetadata(arg1:Record<string, any>):Promise<cdrip.ReleaseI
 
 export function CDApplyVocaDBMetadata(arg1:Record<string, any>):Promise<cdrip.ReleaseInfo>;
 
+export function CDCancelRip():Promise<void>;
+
+export function CDEject():Promise<void>;
+
 export function CDScan():Promise<Array<cdrip.Track>>;
 
 export function CDSearchTOC(arg1:Array<cdrip.Track>):Promise<Array<cdrip.ReleaseInfo>>;
@@ -90,8 +94,6 @@ export function CreatePlaylist(arg1:string):Promise<void>;
 
 export function DeletePlaylist(arg1:string):Promise<void>;
 
-export function GetCollectionShufflePreferences():Promise<Record<string, string>>;
-
 export function DeleteSongs(arg1:Array<string>,arg2:boolean):Promise<Array<string>>;
 
 export function DiscoverSyncDevices(arg1:number):Promise<Array<uxsync.MDNSPeer>>;
@@ -100,13 +102,27 @@ export function DownloadSyncTrack(arg1:string,arg2:string):Promise<server.SyncPu
 
 export function EmbedDebugLog(arg1:string):Promise<void>;
 
+export function EmbedReportEnded(arg1:string):Promise<void>;
+
+export function EmbedReportError(arg1:string,arg2:number):Promise<void>;
+
+export function EmbedSessionBegin(arg1:string):Promise<server.EmbedSessionInfo>;
+
+export function EmbedSessionEnd(arg1:string):Promise<void>;
+
+export function EmbedStartAudioTap(arg1:string):Promise<server.EmbedTapResult>;
+
 export function GetAllLoudnessData():Promise<Record<string, any>>;
 
 export function GetAllPlaylists():Promise<Array<string>>;
 
 export function GetArtworkAsDataURL(arg1:string):Promise<string>;
 
+export function GetArtworkFilePath(arg1:string):Promise<string>;
+
 export function GetArtworksDir():Promise<string>;
+
+export function GetCollectionShufflePreferences():Promise<Record<string, string>>;
 
 export function GetE2EEmbedVideoID():Promise<string>;
 
@@ -114,7 +130,11 @@ export function GetLANAddress():Promise<string>;
 
 export function GetLANServerStatus():Promise<server.LANServerStatus>;
 
+export function GetLibraryCollections():Promise<server.LibraryCollections>;
+
 export function GetLibraryForNormalize():Promise<Array<any>>;
+
+export function GetLibrarySongs():Promise<Array<Record<string, any>>>;
 
 export function GetLoudnessValue(arg1:string):Promise<any>;
 
@@ -130,11 +150,17 @@ export function GetPerformanceSnapshot():Promise<server.PerformanceSnapshot>;
 
 export function GetPlaylistDetails(arg1:string):Promise<any>;
 
+export function GetPlaylistSummaries():Promise<Array<Record<string, any>>>;
+
 export function GetSettings():Promise<any>;
 
 export function GetSidecarTargetDevice():Promise<string>;
 
 export function GetSituationPlaylists():Promise<any>;
+
+export function GetSongLyrics(arg1:string):Promise<server.SongLyrics>;
+
+export function GetSongMetadata(arg1:Array<string>):Promise<server.SongMetadataSnapshot>;
 
 export function GetUnifiedLibrary():Promise<Record<string, any>>;
 
@@ -145,6 +171,8 @@ export function GetYouTubeEmbedURL(arg1:string):Promise<string>;
 export function GetYouTubeInfo(arg1:string):Promise<any>;
 
 export function HandleLyricsDrop(arg1:Array<string>):Promise<void>;
+
+export function ImportYouTubePlaylist(arg1:Record<string, any>):Promise<server.YouTubePlaylistImportResult>;
 
 export function IncrementPlayCount(arg1:Record<string, any>):Promise<void>;
 
@@ -161,6 +189,8 @@ export function MTPDeleteFile(arg1:mtp.DeleteOptions):Promise<void>;
 export function MTPDispose():Promise<void>;
 
 export function MTPDownloadFiles(arg1:mtp.TransferOptions):Promise<void>;
+
+export function MTPEject():Promise<void>;
 
 export function MTPFetchDeviceInfo():Promise<Record<string, any>>;
 
@@ -186,6 +216,10 @@ export function NormalizeAnalyze(arg1:string):Promise<normalize.AnalysisResult>;
 
 export function NormalizeApply(arg1:normalize.NormalizeJob):Promise<normalize.NormalizeResult>;
 
+export function NormalizeCancelJob():Promise<void>;
+
+export function NormalizeGetFFmpegStatus():Promise<Record<string, any>>;
+
 export function NormalizeStartJob(arg1:string,arg2:Array<any>,arg3:any):Promise<void>;
 
 export function NotifyYouTubePlaybackState(arg1:boolean,arg2:string,arg3:string):Promise<void>;
@@ -208,19 +242,25 @@ export function QueueJump(arg1:number):Promise<void>;
 
 export function QueueNext():Promise<void>;
 
+export function QueuePlaySongIDs(arg1:Array<string>,arg2:number,arg3:string,arg4:string):Promise<void>;
+
 export function QueuePrev():Promise<void>;
 
 export function QueueSet(arg1:Array<Record<string, any>>,arg2:number):Promise<void>;
-
-export function QueueSetWithShuffle(arg1:Array<Record<string, any>>,arg2:number,arg3:boolean):Promise<void>;
 
 export function QueueSetLoopMode(arg1:string):Promise<void>;
 
 export function QueueSetShuffle(arg1:boolean):Promise<void>;
 
+export function QueueSetWithShuffle(arg1:Array<Record<string, any>>,arg2:number,arg3:boolean):Promise<void>;
+
+export function QueueStartCollection(arg1:Array<Record<string, any>>,arg2:number,arg3:string,arg4:string):Promise<void>;
+
 export function RecordParkUIState(arg1:string,arg2:number):Promise<void>;
 
 export function RefreshSyncRemoteCatalog():Promise<void>;
+
+export function ReloadSongTagsFromFile(arg1:Array<string>):Promise<server.SongMetadataResult>;
 
 export function RenamePlaylist(arg1:Record<string, any>):Promise<void>;
 
@@ -233,8 +273,6 @@ export function RequestPlaylistsWithArtwork():Promise<void>;
 export function ResolveYouTubeStreamURL(arg1:string):Promise<string>;
 
 export function SaveAlbumSongOrder(arg1:string,arg2:Array<string>):Promise<void>;
-
-export function SetCollectionShufflePreference(arg1:string,arg2:string,arg3:string):Promise<void>;
 
 export function SaveLrcFile(arg1:string,arg2:string):Promise<void>;
 
@@ -252,6 +290,8 @@ export function SelectMTPDownloadFolder():Promise<string>;
 
 export function SelectNormalizeOutputFolder():Promise<string>;
 
+export function SetCollectionShufflePreference(arg1:string,arg2:string,arg3:string):Promise<void>;
+
 export function SetLibraryPath():Promise<string>;
 
 export function SetSidecarTargetDevice(arg1:string):Promise<void>;
@@ -267,5 +307,7 @@ export function StartSyncPairing(arg1:string):Promise<server.SyncPairingStartRes
 export function StopDeviceWatcher():Promise<void>;
 
 export function UpdatePlaylistSongOrder(arg1:Record<string, any>):Promise<void>;
+
+export function UpdateSongMetadata(arg1:server.SongMetadataUpdate):Promise<server.SongMetadataResult>;
 
 export function WindowSetParked(arg1:boolean):Promise<void>;
