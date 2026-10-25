@@ -22,6 +22,9 @@ type Song struct {
 	Year        int         `json:"year"`
 	Genre       string      `json:"genre"`
 	Duration    float64     `json:"duration"`
+	Composer    string      `json:"composer"`
+	TrackTotal  int         `json:"trackTotal"`
+	DiscTotal   int         `json:"discTotal"`
 	TrackNumber int         `json:"trackNumber"`
 	DiscNumber  int         `json:"discNumber"`
 	FileSize    int64       `json:"fileSize"`
@@ -32,6 +35,7 @@ type Song struct {
 }
 
 var supportedExtensions = map[string]bool{
+	".opus": true,
 	".mp3":  true,
 	".flac": true,
 	".wav":  true,
@@ -96,6 +100,9 @@ func walkDirectory(root string, wg *sync.WaitGroup, songsChan chan<- Song, artwo
 		if d.IsDir() {
 			return nil
 		}
+		if strings.HasPrefix(d.Name(), ".ux-metadata-") {
+			return nil
+		}
 
 		ext := strings.ToLower(filepath.Ext(path))
 		if supportedExtensions[ext] {
@@ -141,8 +148,9 @@ func parseFile(path string, info os.FileInfo, artworksDir string) Song {
 		song.AlbumArtist = m.AlbumArtist()
 		song.Year = m.Year()
 		song.Genre = m.Genre()
-		song.TrackNumber, _ = m.Track()
-		song.DiscNumber, _ = m.Disc()
+		song.Composer = ReadComposer(m)
+		song.TrackNumber, song.TrackTotal = m.Track()
+		song.DiscNumber, song.DiscTotal = m.Disc()
 	}
 
 	needsProbe := fileType == ".m4a" || fileType == ".mp4" ||
@@ -202,4 +210,13 @@ func parseFile(path string, info os.FileInfo, artworksDir string) Song {
 	}
 
 	return song
+}
+
+// ReadComposer avoids the Vorbis reader's performer/artist fallback.
+func ReadComposer(m tag.Metadata) string {
+	if m.Format() == tag.VORBIS {
+		value, _ := m.Raw()["composer"].(string)
+		return value
+	}
+	return m.Composer()
 }

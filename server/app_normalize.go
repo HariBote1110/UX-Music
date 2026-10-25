@@ -233,6 +233,26 @@ func (a *App) NormalizeStartJob(jobType string, files []interface{}, options int
 }
 
 func (a *App) applyNormalizationContext(ctx context.Context, job normalize.NormalizeJob) normalize.NormalizeResult {
+	outputPath := job.FilePath
+	if job.Output.Mode != "overwrite" {
+		ext := strings.ToLower(filepath.Ext(job.FilePath))
+		outputExt := ext
+		if ext == ".mp4" || ext == ".m4a" {
+			outputExt = ".flac"
+		}
+		relativeDir := ""
+		if job.BasePath != "" {
+			if rel, err := filepath.Rel(job.BasePath, job.FilePath); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+				relativeDir = filepath.Dir(rel)
+			}
+		}
+		outputPath = filepath.Join(job.Output.Path, relativeDir, strings.TrimSuffix(filepath.Base(job.FilePath), ext)+outputExt)
+	}
+	releasePaths, err := reserveMetadataPaths(job.FilePath, outputPath)
+	if err != nil {
+		return normalize.NormalizeResult{Error: err.Error()}
+	}
+	defer releasePaths()
 	a.loudnessMu.Lock()
 	existing := loadLoudnessMap()
 	var loudness, peak float64

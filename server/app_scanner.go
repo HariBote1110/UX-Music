@@ -136,6 +136,18 @@ func importSongsToLibrary(songs []scanner.Song, libraryPath string) []scanner.So
 			continue
 		}
 
+		// Managed files retain their location even after external tag edits.
+		// External originals still use the tag-derived destination; changing their
+		// tags can create another import because no provenance is recorded.
+		if metadataPathWithin(song.Path, libraryPath) {
+			key := metadataCanonicalPath(song.Path)
+			if _, exists := seenDestinations[key]; !exists {
+				seenDestinations[key] = struct{}{}
+				imported = append(imported, song)
+			}
+			continue
+		}
+
 		artistDir := sanitiseFileName(song.AlbumArtist)
 		if artistDir == "_" {
 			artistDir = sanitiseFileName(song.Artist)
@@ -329,9 +341,12 @@ func mergeScannedSong(existing map[string]interface{}, scanned scanner.Song) {
 	updateString("album", scanned.Album, false)
 	updateString("albumartist", scanned.AlbumArtist, false)
 	updateString("genre", scanned.Genre, false)
+	updateString("composer", scanned.Composer, false)
 	updateString("fileType", scanned.FileType, false)
 
 	updateInt("year", scanned.Year)
+	updateInt("trackTotal", scanned.TrackTotal)
+	updateInt("discTotal", scanned.DiscTotal)
 	updateInt("trackNumber", scanned.TrackNumber)
 	updateInt("discNumber", scanned.DiscNumber)
 	updateInt("sampleRate", scanned.SampleRate)

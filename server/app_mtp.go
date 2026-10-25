@@ -53,6 +53,11 @@ func runMTPTransfer(state *mtp.ConnectionState, run func() error) error {
 }
 
 func (a *App) MTPUploadFiles(opts mtp.TransferOptions) error {
+	releasePaths, err := reserveMetadataPaths(opts.Sources...)
+	if err != nil {
+		return err
+	}
+	defer releasePaths()
 	return runMTPTransfer(&a.mtpManager.ConnectionState, func() error {
 		return a.mtpManager.UploadFiles(opts, func(data interface{}) {
 			a.emit("mtp-upload-preprocess", data)
@@ -63,6 +68,11 @@ func (a *App) MTPUploadFiles(opts mtp.TransferOptions) error {
 }
 
 func (a *App) MTPDownloadFiles(opts mtp.TransferOptions) error {
+	releasePaths, err := reserveMetadataPaths(opts.Destination)
+	if err != nil {
+		return err
+	}
+	defer releasePaths()
 	return runMTPTransfer(&a.mtpManager.ConnectionState, func() error {
 		return a.mtpManager.DownloadFiles(opts, func(data interface{}) {
 			a.emit("mtp-download-preprocess", data)
@@ -151,6 +161,15 @@ func uploadMTPFilesWithStructure(data map[string]interface{}, ops mtpStructuredU
 		}
 		groups[dest] = append(groups[dest], src)
 	}
+	allSources := []string{}
+	for _, sources := range groups {
+		allSources = append(allSources, sources...)
+	}
+	releasePaths, reserveErr := reserveMetadataPaths(allSources...)
+	if reserveErr != nil {
+		return nil, reserveErr
+	}
+	defer releasePaths()
 	// Keep the batch active across directory creation and gaps between groups.
 	err := runMTPTransfer(state, func() error {
 		for dest, sources := range groups {

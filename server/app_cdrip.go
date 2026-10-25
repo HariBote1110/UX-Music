@@ -87,6 +87,12 @@ func (a *App) CDStartRip(args map[string]interface{}) (interface{}, error) {
 		return nil, fmt.Errorf("ライブラリパスが設定されていません")
 	}
 
+	releasePaths, err := reserveMetadataPaths(a.ripper.OutputDir(libraryPath))
+	if err != nil {
+		return nil, err
+	}
+	defer releasePaths()
+
 	fmt.Printf("[Wails] Starting rip of %d tracks to %s\n", len(tracks), libraryPath)
 
 	progressChan := make(chan cdrip.RipProgress)
