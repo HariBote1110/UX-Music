@@ -106,6 +106,15 @@ func (a *App) ReloadSongTagsFromFile(songIDs []string) (SongMetadataResult, erro
 3. **Phase 2（Swift、Sonnet）:** §7 の画面。Go の API の形を先に固め、Phase 1 と並行して作る。
 4. **Phase 3（確認）:** 作業用のライブラリで、各形式を編集 → 再生・同期・スマホでの表示を確かめる。ユーザーの実機で最終確認する。
 
+## 8.1 Phase 0 の結果（2026-10-25）
+
+- **方式 A（go-taglib v0.15.0）を条件付きで採用。** 詳細は `metadata_research/notes/go-taglib-verdict.md`・`in-app-memory.md`。
+- 書き込み対象は mp3・FLAC・m4a（AAC／ALAC）・Ogg Vorbis・Opus。WAV はライブラリのみ。m4a のジャケット削除は、読み取り側を直すまで出さない。
+- 書いたあとは go-taglib と dhowden/tag の両方で読み直して確かめる（mp3・WAV は壊れたファイルでも成功が返るため）。
+- 番号の形式: mp3／m4a は `3/12`、FLAC／Vorbis／Opus は TRACKNUMBER と TRACKTOTAL を分ける。複数アーティストは 1 本の連名文字列で書く。
+- **再スキャンの重複を直すこと。** アルバム名やアルバムアーティストを変えてから読み直すと、`importSongsToLibrary` が新しいフォルダへコピーし、曲が 2 件になる。ライブラリの中のファイルはコピーしない。
+- メモリ: リンクしただけでは増えない。最初の編集から常駐が増え、裏に回して約 40 秒後で中央値 +12.4 MiB（初回）／+6.5 MiB（キャッシュあり）。そのあと編集を続けても増えない。wazero のランタイムは解放できないので、初期化は最初の編集のときまで遅らせる。Phase 1 で `debug.FreeOSMemory()` の効果を確かめる。
+
 ## 9. 決定事項（2026-10-24 ユーザー決定）
 
 1. **ファイルは移さない。** アーティストやアルバムを直しても、ファイルの名前と場所はそのまま。
