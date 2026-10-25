@@ -128,6 +128,7 @@
 - [native-mac-library-operations.md](native-mac-library-operations.md) — ネイティブ Mac 版: Web のライブラリ操作（トースト・モーダル・プレイリスト・曲/アルバムの右クリック・曲順エディタ・既定シャッフル・ドロップ取り込み）の移植と、Web 側の不具合（⌘V・モーダル説明文・#drop-zone）の扱い
 - [native-mac-playback-settings.md](native-mac-playback-settings.md) — ネイティブ Mac 版: Web の設定画面（カテゴリ・検索・デバイス管理）・グラフィック EQ・出力デバイス・音声情報・For You・ビジュアライザー（エコモード）の移植と、Go 設定を正本にする方針・検証上の注意
 - [native-mac-lyrics-fullscreen.md](native-mac-lyrics-fullscreen.md) — ネイティブ Mac 版: 歌詞の右クリックメニュー・同期歌詞（LRC）エディタ・和訳のコピー/貼り付け保存・歌詞ファイルのドロップ・実ウィンドウ全画面の今再生中ビューと公式リンクの移植、歌詞の書き込み先（ユーザーデータの Lyrics のみ）、Web 側の `_` 保存名の不具合
+- [metadata-edit.md](metadata-edit.md) — 曲のメタデータ編集: go-taglib で一時コピーに書いて確認してから差し替え、形式ごとの扱い（WAV・YouTube はライブラリのみ）、再スキャンの重複修正、常駐メモリ、ネイティブの編集画面
 - [native-mac-cd-rip.md](native-mac-cd-rip.md) — ネイティブ Mac 版: CD リッピング画面の移植と、Go の部分成功・中止・取り出し・年・アルバム別保存先・ジャケット取得の上限・MusicBrainz の UA と送信間隔
 - [native-mac-normalise.md](native-mac-normalise.md) — ネイティブ Mac 版: 音量ノーマライズ画面の移植と、Go の二重補正（保存ラウドネス未更新）・ジャケット消失・パス境界の修正、ffmpeg 確認と中止
 - [native-mac-mtp.md](native-mac-mtp.md) — ネイティブ Mac 版: MTP デバイス転送（フッター・サイドバー・転送画面・ブラウザ）、Go の入力検証と安全な取り外し MTPEject、libusb は同梱
