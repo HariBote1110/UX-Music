@@ -1,0 +1,78 @@
+#if DEBUG
+import Foundation
+
+/// A Go that exists only in the Swift store (`--debug-metadata`): it answers the 情報を編集 sheet from the library's own song values
+/// and canned file facts, and "saves" nothing. It never reaches Go and never writes a file.
+@MainActor
+final class FakeMetadataBackend: MetadataEditBackend {
+    let songs: [Song]
+    /// "single", "multi", "libraryonly", "partial", "mismatch" or "slow".
+    let scenario: String
+
+    init(songs: [Song], scenario: String) {
+        self.songs = songs
+        self.scenario = scenario
+    }
+
+    func snapshot(songIDs: [String]) async throws -> MetadataSnapshot {
+        MetadataSnapshot(entries: songs.enumerated().map { offset, song in
+            var values: [MetadataField: String] = [
+                .title: song.title ?? "", .artist: song.artist ?? "", .album: song.album ?? "", .albumArtist: song.albumArtist ?? "",
+                .year: song.year.map(String.init) ?? "", .genre: song.genre ?? "",
+                .trackNumber: song.trackNumber.map(String.init) ?? "", .discNumber: song.discNumber.map(String.init) ?? ""
+            ]
+            if scenario == "multi" || scenario == "partial" {
+                values[.trackTotal] = "12"
+                values[.composer] = offset == 0 ? "作曲者 A" : "作曲者 B"
+            }
+            let libraryOnly = scenario == "libraryonly" && offset == 0
+            let ext = libraryOnly ? "wav" : "m4a"
+            return SongMetadataEntry(songID: song.id, title: song.title ?? "", values: values, fileValues: nil, tagWritable: !libraryOnly,
+                                     tagReason: libraryOnly ? "この曲は UX Music の中だけで変更します。" : nil,
+                                     mismatch: scenario == "mismatch" && offset == 0 ? [.title, .year] : [], artworkRemovable: nil, artworkID: song.artworkId,
+                                     info: MetadataFileInfo(format: ext.uppercased(), bitrate: libraryOnly ? nil : 256, sampleRate: song.sampleRate ?? 44100,
+                                                            bitDepth: song.bitDepth ?? 16, duration: song.duration, path: song.path ?? "/music/\(song.id).\(ext)",
+                                                            fileSize: song.fileSize ?? 7_300_000))
+        })
+    }
+
+    func update(_ request: SongMetadataUpdateRequest) async throws -> SongMetadataResult {
+        if scenario == "slow" {
+            for _ in request.songIDs { try await Task.sleep(for: .seconds(1)) }
+        }
+        if scenario == "partial", request.songIDs.count > 1 {
+            let failed = SongMetadataFailure(songID: request.songIDs[1], title: songs.first { $0.id == request.songIDs[1] }?.title ?? "",
+                                             error: "ファイルを書き込めませんでした: 別の処理が使用中です。")
+            return SongMetadataResult(updated: [request.songIDs[0]] + request.songIDs.dropFirst(2), libraryOnly: [], failed: [failed])
+        }
+        return SongMetadataResult(updated: request.songIDs, libraryOnly: [], failed: [])
+    }
+
+    func reloadTags(songIDs: [String]) async throws -> SongMetadataResult { SongMetadataResult(updated: songIDs, libraryOnly: [], failed: []) }
+    func chooseArtwork() -> String? { nil }
+}
+
+extension DebugLaunch {
+    /// `--debug-metadata single|multi|libraryonly|partial|mismatch|slow` opens the sheet on the first song(s) with the fake backend;
+    /// `--debug-metadata-file-tab` opens on the ファイル tab, `--debug-metadata-edit title=X,genre=Y` types into fields first.
+    static func applyMetadata(to model: AppModel, arguments: [String]) {
+        guard let index = arguments.firstIndex(of: "--debug-metadata"), arguments.indices.contains(index + 1) else { return }
+        let scenario = arguments[index + 1]
+        let songs = model.library.index.songs.filter { !$0.isRemote }
+        let chosen = scenario == "single" || scenario == "mismatch" ? Array(songs.prefix(1)) : Array(songs.prefix(3))
+        guard !chosen.isEmpty else { return }
+        model.debugMetadataBackend = { FakeMetadataBackend(songs: $0, scenario: scenario) }
+        model.openMetadataEditor(songs: chosen)
+        if let at = arguments.firstIndex(of: "--debug-metadata-edit"), arguments.indices.contains(at + 1) {
+            Task {
+                try? await Task.sleep(for: .milliseconds(600))
+                guard let store = model.modals.metadataEdit?.store else { return }
+                for pair in arguments[at + 1].split(separator: ",") {
+                    let parts = pair.split(separator: "=", maxSplits: 1).map(String.init)
+                    if parts.count == 2, let field = MetadataField(rawValue: parts[0]) { store.draft.setText(parts[1], for: field) }
+                }
+            }
+        }
+    }
+}
+#endif
