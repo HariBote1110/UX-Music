@@ -13,8 +13,8 @@ struct SituationView: View {
             } else if cards.isEmpty {
                 ScrollView { SituationEmptyCard().padding(.horizontal, Theme.Metrics.contentPadding) }
             } else {
-                CollectionGrid(items: cards, scrollKey: "forYou") { card, density in
-                    SituationCard(playlist: card, artworkPointSize: density.minItemWidth * 1.4)
+                CollectionGrid(items: cards, scrollKey: "forYou", windowRows: false) { card, _ in
+                    SituationCard(playlist: card)
                 }
             }
         }
@@ -27,14 +27,13 @@ struct SituationView: View {
 /// `.playlist-grid-item` with a `.playlist-description` under the title (two lines at most).
 private struct SituationCard: View {
     let playlist: SituationPlaylist
-    let artworkPointSize: CGFloat
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let songs = model.library.index.songs(for: playlist.songIDs)
         Button { model.open(.situation(key: playlist.key)) } label: {
             VStack(alignment: .leading, spacing: 0) {
-                PlaylistArtworkView(layout: PlaylistCollage.layout(for: songs), pointSize: artworkPointSize)
+                PlaylistArtworkView(layout: PlaylistCollage.layout(for: songs))
                     .padding(.bottom, 12)
                 Text(playlist.title.isEmpty ? "不明" : playlist.title)
                     .font(.system(size: 16, weight: .bold))

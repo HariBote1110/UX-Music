@@ -52,25 +52,76 @@ extension CollectionCard where Artwork == AnyView {
 struct CollectionGrid<Item: Identifiable, Card: View>: View where Item.ID == String {
     let items: [Item]
     let scrollKey: String
+    var heading: String?
+    var windowRows = true
     @ViewBuilder let card: (Item, GridDensity) -> Card
     @Environment(AppModel.self) private var model
+    @State private var rowMeasurement: CollectionRowMeasurement?
 
     var body: some View {
         let density = model.settings.values.gridDensity
         GeometryReader { proxy in
-            // A column never asks for more than the page has (a wide right pane can leave under 200pt).
-            let columnMinimum = max(1, min(density.minItemWidth, proxy.size.width - 2 * Theme.Metrics.contentPadding))
-            ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: columnMinimum), spacing: Theme.Metrics.gridSpacing, alignment: .top)],
-                          spacing: Theme.Metrics.gridSpacing) {
-                    ForEach(items) { card($0, density) }
+            let layout = CollectionGridLayout(width: proxy.size.width, minimum: density.minItemWidth,
+                                              padding: Theme.Metrics.contentPadding, spacing: Theme.Metrics.gridSpacing)
+            let measuredHeight = rowMeasurement.flatMap { $0.width == layout.cardWidth ? $0.height : nil }
+            if windowRows {
+                WindowedScrollView(itemIDs: items.map(\.id), page: scrollKey,
+                                   rowHeight: measuredHeight ?? layout.cardWidth + 50,
+                                   columns: layout.columns, spacing: Theme.Metrics.gridSpacing, overscan: 1,
+                                   leadingPadding: Theme.Metrics.contentPadding,
+                                   trailingPadding: Theme.Metrics.contentPadding, isLayoutReady: measuredHeight != nil) {
+                    if let heading {
+                        Text(heading)
+                            .font(.system(size: 24, weight: .bold))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.bottom, 20)
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                } row: { row in
+                    HStack(alignment: .top, spacing: Theme.Metrics.gridSpacing) {
+                        ForEach(Array(layout.items(in: row, count: items.count)), id: \.self) { index in
+                            card(items[index], density).frame(width: layout.cardWidth)
+                        }
+                        if layout.items(in: row, count: items.count).count < layout.columns { Spacer(minLength: 0) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .background {
+                        GeometryReader { geometry in
+                            Color.clear.preference(key: CollectionRowHeight.self,
+                                                   value: CollectionRowMeasurement(width: layout.cardWidth, height: geometry.size.height))
+                        }
+                    }
                 }
-                .scrollTargetLayout()
-                .padding(.horizontal, Theme.Metrics.contentPadding)
-                .padding(.bottom, Theme.Metrics.footerHeight)
+                .onPreferenceChange(CollectionRowHeight.self) { measurement in
+                    if let measurement, measurement.height > 0, rowMeasurement != measurement { rowMeasurement = measurement }
+                }
+            } else {
+                // Situation descriptions wrap to different heights; retain their intrinsic layout.
+                ScrollView {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: min(density.minItemWidth, max(1, proxy.size.width - 2 * Theme.Metrics.contentPadding))),
+                                                 spacing: Theme.Metrics.gridSpacing, alignment: .top)], spacing: Theme.Metrics.gridSpacing) {
+                        ForEach(items) { card($0, density) }
+                    }
+                    .scrollTargetLayout()
+                    .padding(.horizontal, Theme.Metrics.contentPadding)
+                    .padding(.bottom, Theme.Metrics.footerHeight)
+                }
+                .rememberedScrollPosition(scrollKey, itemIDs: items.map(\.id))
             }
-            .rememberedScrollPosition(scrollKey, itemIDs: items.map(\.id))
         }
+    }
+}
+
+private struct CollectionRowMeasurement: Equatable {
+    let width: CGFloat
+    let height: CGFloat
+}
+
+private struct CollectionRowHeight: PreferenceKey {
+    static let defaultValue: CollectionRowMeasurement? = nil
+    static func reduce(value: inout CollectionRowMeasurement?, nextValue: () -> CollectionRowMeasurement?) {
+        if let next = nextValue(), value == nil || next.height > value!.height { value = next }
     }
 }
 
@@ -90,9 +141,8 @@ struct AlbumsView: View {
             } else if albums.isEmpty {
                 EmptyStateView(title: model.searchText.isEmpty ? "アルバムがありません" : "一致するアルバムはありません")
             } else {
-                CollectionGrid(items: albums, scrollKey: "albums") { album, density in
-                    CollectionCard(title: album.title, subtitle: album.artist, artworkId: album.artworkId,
-                                   artworkPointSize: density.minItemWidth * 1.4) {
+                CollectionGrid(items: albums, scrollKey: "albums") { album, _ in
+                    CollectionCard(title: album.title, subtitle: album.artist, artworkId: album.artworkId) {
                         model.open(.album(key: album.key))
                     }
                     .contextMenu { AlbumContextMenu(album: album) }
@@ -140,9 +190,8 @@ struct ArtistsView: View {
             } else if artists.isEmpty {
                 EmptyStateView(title: model.searchText.isEmpty ? "アーティストがいません" : "一致するアーティストはいません")
             } else {
-                CollectionGrid(items: artists, scrollKey: "artists") { artist, density in
-                    CollectionCard(title: artist.name, artworkId: artist.artworkId, circular: true,
-                                   artworkPointSize: density.minItemWidth * 1.4) {
+                CollectionGrid(items: artists, scrollKey: "artists") { artist, _ in
+                    CollectionCard(title: artist.name, artworkId: artist.artworkId, circular: true) {
                         model.open(.artist(name: artist.name))
                     }
                 }
@@ -175,12 +224,11 @@ struct PlaylistsView: View {
             } else if playlists.isEmpty {
                 EmptyStateView(title: model.searchText.isEmpty ? "プレイリストはまだありません。「+ 新規作成」から作成できます。" : "一致するプレイリストはありません")
             } else {
-                CollectionGrid(items: playlists, scrollKey: "playlists") { playlist, density in
+                CollectionGrid(items: playlists, scrollKey: "playlists") { playlist, _ in
                     CollectionCard(title: playlist.name) {
                         model.open(.playlist(name: playlist.name))
                     } artwork: {
-                        PlaylistArtworkView(layout: PlaylistCollage.layout(for: index.songs(for: playlist.songIds)),
-                                            pointSize: density.minItemWidth * 1.4)
+                        PlaylistArtworkView(layout: PlaylistCollage.layout(for: index.songs(for: playlist.songIds)))
                     }
                     .contextMenu {
                         Button("名前を変更") { model.promptRenamePlaylist(playlist) }

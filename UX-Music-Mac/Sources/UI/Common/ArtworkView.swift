@@ -8,22 +8,29 @@ import SwiftUI
 final class ArtworkStore {
     static let shared = ArtworkStore()
 
-    enum Bucket: Int {
-        case small = 96, medium = 480, large = 1200
-
-        /// Picks the smallest bucket that still covers `pointSize` on a Retina display.
-        init(pointSize: CGFloat) {
-            let pixels = pointSize * 2
-            self = pixels <= 96 ? .small : (pixels <= 480 ? .medium : .large)
-        }
-    }
+    typealias Bucket = ArtworkSizing.Bucket
 
     private let cache = NSCache<NSString, NSImage>()
     private var paths: [String: String] = [:]
     private var inFlight: [String: Task<NSImage?, Never>] = [:]
     private let client = CoreClient()
+    private var memoryPressureSource: (any DispatchSourceMemoryPressure)?
+    private var cacheGeneration = 0
 
-    private init() { cache.countLimit = 1500 }
+    private init() {
+        cache.countLimit = ArtworkSizing.cacheCountLimit
+        cache.totalCostLimit = ArtworkSizing.cacheByteLimit
+        let source = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .main)
+        source.setEventHandler { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                cacheGeneration += 1
+                cache.removeAllObjects()
+            }
+        }
+        source.resume()
+        memoryPressureSource = source
+    }
 
     func cachedImage(for artworkId: String, bucket: Bucket) -> NSImage? {
         cache.object(forKey: Self.key(artworkId, bucket))
@@ -34,6 +41,7 @@ final class ArtworkStore {
         let key = Self.key(artworkId, bucket)
         if let image = cache.object(forKey: key) { return image }
         if let task = inFlight[key as String] { return await task.value }
+        let generation = cacheGeneration
         let task = Task<NSImage?, Never> { [client] in
             let path: String
             if let known = paths[artworkId] {
@@ -51,7 +59,11 @@ final class ArtworkStore {
         inFlight[key as String] = task
         let image = await task.value
         inFlight[key as String] = nil
-        if let image { cache.setObject(image, forKey: key) }
+        if let image, generation == cacheGeneration,
+           let bitmap = image.cgImage(forProposedRect: nil, context: nil, hints: nil) {
+            cache.setObject(image, forKey: key,
+                            cost: ArtworkSizing.byteCost(bytesPerRow: bitmap.bytesPerRow, height: bitmap.height))
+        }
         return image
     }
 
@@ -80,36 +92,46 @@ struct ArtworkView: View {
     enum Shape { case rounded(CGFloat), circle }
 
     let artworkId: String?
-    /// The largest side this view is expected to be drawn at, in points (chooses the cache bucket).
+    /// A size hint for callers; the laid-out size takes precedence when choosing the thumbnail.
     var pointSize: CGFloat = 200
     var shape: Shape = .rounded(4)
 
+    @Environment(\.displayScale) private var displayScale
     @State private var image: NSImage?
-
-    private var bucket: ArtworkStore.Bucket { .init(pointSize: pointSize) }
-    private var taskKey: String { "\(artworkId ?? "")#\(bucket.rawValue)" }
+    @State private var isVisible = false
 
     var body: some View {
         Color.clear
             .aspectRatio(1, contentMode: .fit)
             .overlay {
-                if let image {
-                    Image(nsImage: image).resizable().interpolation(.high).aspectRatio(contentMode: .fill)
-                } else {
-                    ArtworkPlaceholder()
+                GeometryReader { proxy in
+                    let drawnSize = max(proxy.size.width, proxy.size.height)
+                    let bucket = ArtworkStore.Bucket(pointSize: drawnSize > 0 ? drawnSize : pointSize, displayScale: displayScale)
+                    ZStack {
+                        if let image {
+                            Image(nsImage: image).resizable().interpolation(.high).aspectRatio(contentMode: .fill)
+                        } else {
+                            ArtworkPlaceholder()
+                        }
+                    }
+                    .task(id: "\(artworkId ?? "")#\(bucket.rawValue)#\(drawnSize > 0)#\(isVisible)") {
+                        guard !Task.isCancelled else { return }
+                        guard isVisible, drawnSize > 0, let artworkId, !artworkId.isEmpty else { image = nil; return }
+                        if let cached = ArtworkStore.shared.cachedImage(for: artworkId, bucket: bucket) {
+                            image = cached
+                            return
+                        }
+                        image = nil
+                        let loaded = await ArtworkStore.shared.image(for: artworkId, bucket: bucket)
+                        guard isVisible, !Task.isCancelled else { return }
+                        image = loaded
+                    }
                 }
             }
             .clipShape(clipShape)
             .accessibilityHidden(true)
-            .task(id: taskKey) {
-                guard let artworkId, !artworkId.isEmpty else { image = nil; return }
-                if let cached = ArtworkStore.shared.cachedImage(for: artworkId, bucket: bucket) {
-                    image = cached
-                    return
-                }
-                image = nil
-                image = await ArtworkStore.shared.image(for: artworkId, bucket: bucket)
-            }
+            .onAppear { isVisible = true }
+            .onDisappear { isVisible = false; image = nil }
     }
 
     private var clipShape: AnyShape {

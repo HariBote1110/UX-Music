@@ -63,38 +63,30 @@ struct ArtistDetailView: View {
         if let artist = index.artist(named: artistName) {
             let songs = index.songs(for: artist.songIds)
             let albums = index.albums(for: artist)
-            let density = model.settings.values.gridDensity
             DetailPage {
                 CollectionDetailHeader(title: artist.name, lines: ["\(albums.count)枚のアルバム, \(songs.count)曲"]) {
                     ArtworkView(artworkId: artist.artworkId, pointSize: 200, shape: .circle)
                 }
             } content: {
-                GeometryReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("アルバム")
-                            .font(.system(size: 24, weight: .bold))
-                            .padding(.bottom, 20)
-                            .accessibilityAddTraits(.isHeader)
-                        if albums.isEmpty {
+                if albums.isEmpty {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text("アルバム")
+                                .font(.system(size: 24, weight: .bold))
+                                .padding(.bottom, 20)
+                                .accessibilityAddTraits(.isHeader)
                             EmptyStateView(title: "このアーティストのアルバムは見つかりません")
-                        } else {
-                            LazyVGrid(columns: [GridItem(.adaptive(minimum: max(1, min(density.minItemWidth, proxy.size.width - 2 * Theme.Metrics.contentPadding))), spacing: Theme.Metrics.gridSpacing, alignment: .top)],
-                                      spacing: Theme.Metrics.gridSpacing) {
-                                ForEach(albums) { album in
-                                    CollectionCard(title: album.title, subtitle: album.artist, artworkId: album.artworkId,
-                                                   artworkPointSize: density.minItemWidth * 1.4) {
-                                        model.open(.album(key: album.key))
-                                    }
-                                }
-                            }
-                            .scrollTargetLayout()
+                        }
+                        .padding(.horizontal, Theme.Metrics.contentPadding)
+                        .padding(.bottom, Theme.Metrics.footerHeight)
+                    }
+                } else {
+                    CollectionGrid(items: albums, scrollKey: ScrollAnchorStore.page(kind: "artist", key: artistName),
+                                   heading: "アルバム") { album, _ in
+                        CollectionCard(title: album.title, subtitle: album.artist, artworkId: album.artworkId) {
+                            model.open(.album(key: album.key))
                         }
                     }
-                    .padding(.horizontal, Theme.Metrics.contentPadding)
-                    .padding(.bottom, Theme.Metrics.footerHeight)
-                }
-                .rememberedScrollPosition(ScrollAnchorStore.page(kind: "artist", key: artistName), itemIDs: albums.map(\.id))
                 }
             }
         } else {

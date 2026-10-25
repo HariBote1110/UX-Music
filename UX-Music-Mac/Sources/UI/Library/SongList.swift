@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The song list shared by 曲 and the album / playlist pages, built like the web UI's
 /// `#music-list` (views.css, element-factory.ts, list-renderer.ts): a header row, then 56px rows
-/// with no separators, in a lazily built stack. A click plays from that row (the visible order is
+/// with no separators, in a bounded scroll window. A click plays from that row (the visible order is
 /// the queue); ⌘-click selects. Right-click on the header chooses the visible columns.
 struct SongList: View {
     let songs: [Song]
@@ -33,24 +33,18 @@ struct SongList: View {
             let placed = SongColumnLayout.resolve(availableWidth: proxy.size.width, visible: visibleColumns)
             VStack(spacing: 0) {
                 SongListHeader(placed: placed, hiddenColumns: $hiddenColumns)
-                ScrollView {
-                    LazyVStack(spacing: 0) {
-                        ForEach(Array(songs.enumerated()), id: \.element.id) { offset, song in
-                            SongRow(song: song, number: offset + 1, placed: placed, position: positions[offset],
-                                    isPlaying: song.id == currentID, playCount: PlayCounts.value(for: song, in: counts),
-                                    isDownloading: downloads.isDownloading(song.id),
-                                    isSelected: model.selectedSongIDs.contains(song.id)) {
-                                play(at: offset, ids: ids)
-                            } toggleSelection: {
-                                toggleSelection(song)
-                            }
-                            .contextMenu { contextMenu(for: song, at: offset, ids: ids) }
-                        }
+                WindowedScrollView(itemIDs: ids, page: scrollPage, rowHeight: Theme.Metrics.songRowHeight) { offset in
+                    let song = songs[offset]
+                    SongRow(song: song, number: offset + 1, placed: placed, position: positions[offset],
+                            isPlaying: song.id == currentID, playCount: PlayCounts.value(for: song, in: counts),
+                            isDownloading: downloads.isDownloading(song.id),
+                            isSelected: model.selectedSongIDs.contains(song.id)) {
+                        play(at: offset, ids: ids)
+                    } toggleSelection: {
+                        toggleSelection(song)
                     }
-                    .scrollTargetLayout()
-                    .padding(.bottom, Theme.Metrics.footerHeight)
+                    .contextMenu { contextMenu(for: song, at: offset, ids: ids) }
                 }
-                .rememberedScrollPosition(scrollPage, itemIDs: ids)
             }
         }
         .accessibilityLabel("曲の一覧")
