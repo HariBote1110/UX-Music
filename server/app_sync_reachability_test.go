@@ -45,15 +45,30 @@ func TestListSyncDevicesDoesNotProbeKnownPeers(t *testing.T) {
 
 func TestSyncContactRecoversAndPersistsStalePeerPort(t *testing.T) {
 	newTempSyncStore(t)
-	const (
-		preferredPort = 8765
-		fallbackPort  = 8766
-		remoteID      = "dev_remote"
-	)
-	listener, err := net.Listen("tcp", "127.0.0.1:"+strconv.Itoa(fallbackPort))
-	if err != nil {
-		t.Skipf("candidate port %d is unavailable: %v", fallbackPort, err)
+	const remoteID = "dev_remote"
+	// Own both endpoints: an already running desktop may occupy 8765 and
+	// answer identity successfully, so it cannot stand in for a stale peer.
+	var listeners []net.Listener
+	for _, port := range lanServerCandidatePorts() {
+		listener, err := net.Listen("tcp", "127.0.0.1:"+strconv.Itoa(port))
+		if err == nil {
+			listeners = append(listeners, listener)
+			if len(listeners) == 2 {
+				break
+			}
+		}
 	}
+	defer closeListeners(listeners)
+	if len(listeners) != 2 {
+		t.Skip("two free candidate ports are required for the recovery fixture")
+	}
+	preferredPort := listeners[0].Addr().(*net.TCPAddr).Port
+	stale := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, "stale endpoint", http.StatusServiceUnavailable)
+	}))
+	stale.Listener = listeners[0]
+	stale.Start()
+	defer stale.Close()
 	remote := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/v1/identity":
@@ -62,7 +77,7 @@ func TestSyncContactRecoversAndPersistsStalePeerPort(t *testing.T) {
 			http.NotFound(w, r)
 		}
 	}))
-	remote.Listener = listener
+	remote.Listener = listeners[1]
 	remote.Start()
 	defer remote.Close()
 
