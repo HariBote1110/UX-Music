@@ -62,104 +62,20 @@ extension View {
 /// 小 / 標準 / 大, persisted across launches and shared by every grid (`.grid-density-control`).
 struct GridDensityPicker: View {
     @Environment(AppModel.self) private var model
-    @Namespace private var coordinateSpace
-    @State private var measuredFrames: [Int: CGRect] = [:]
-    @GestureState private var dragX: CGFloat?
-
-    private let densities = GridDensity.allCases
-    private let spring = Animation.spring(response: 0.3, dampingFraction: 0.8)
-
-    private var selectedIndex: Int { densities.firstIndex(of: model.settings.values.gridDensity) ?? 1 }
-    private var frames: [CGRect] {
-        densities.indices.compactMap { measuredFrames[$0] }
-    }
-
     var body: some View {
-        HStack(spacing: 2) {
-            ForEach(Array(densities.enumerated()), id: \.element.id) { index, density in
-                Button { select(index) } label: {
-                    Text(density.label)
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(selectedIndex == index ? Theme.textPrimary : Theme.textSecondary)
-                        .padding(.horizontal, 12).padding(.vertical, 6)
-                        .background {
-                            GeometryReader { proxy in
-                                Color.clear.preference(key: DensitySegmentFrames.self,
-                                                       value: [index: proxy.frame(in: .named(coordinateSpace))])
-                            }
-                        }
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(selectedIndex == index ? .isSelected : [])
+        Picker("グリッド表示密度", selection: Binding(
+            get: { model.settings.values.gridDensity },
+            set: { model.settings.save("gridDensity", .string($0.rawValue)) }
+        )) {
+            ForEach(GridDensity.allCases) { density in
+                Text(density.label).tag(density)
             }
         }
-        .padding(2)
-        .background(alignment: .topLeading) {
-            if frames.count == densities.count {
-                let frame = dragX.map { SegmentThumbMotion.frame(at: $0, frames: frames) } ?? frames[selectedIndex]
-                DensityThumb()
-                    .frame(width: frame.width, height: frame.height)
-                    .scaleEffect(dragX == nil ? 1 : 1.08)
-                    .offset(x: frame.minX, y: frame.minY)
-                    .animation(spring, value: selectedIndex)
-                    .animation(spring, value: dragX == nil)
-                    .allowsHitTesting(false)
-            }
-        }
-        .liquidGlass(in: Capsule(), fallback: Color(hex: 0x2A2A2C))
+        .pickerStyle(.segmented)
+        .labelsHidden()
         .fixedSize()
-        .coordinateSpace(name: coordinateSpace)
-        .onPreferenceChange(DensitySegmentFrames.self) { measuredFrames = $0 }
-        .contentShape(Capsule())
-        .highPriorityGesture(
-            DragGesture(minimumDistance: 0, coordinateSpace: .named(coordinateSpace))
-                .updating($dragX) { value, state, _ in
-                    guard frames.count == densities.count else { return }
-                    state = dragCentre(value)
-                }
-                .onEnded { value in
-                    guard frames.count == densities.count else { return }
-                    let isTap = hypot(value.translation.width, value.translation.height) < 3
-                    if let index = SegmentThumbMotion.nearest(to: isTap ? value.location.x : dragCentre(value), frames: frames) {
-                        select(index)
-                    }
-                }
-        )
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("表示サイズ")
+        .accessibilityLabel("グリッド表示密度")
         .accessibilityValue(model.settings.values.gridDensity.label)
-        .accessibilityAdjustableAction { direction in
-            select(min(densities.count - 1, max(0, selectedIndex + (direction == .increment ? 1 : -1))))
-        }
-    }
-
-    private func dragCentre(_ value: DragGesture.Value) -> CGFloat {
-        let selected = frames[selectedIndex]
-        let offset = selected.contains(value.startLocation) ? selected.midX - value.startLocation.x : 0
-        return value.location.x + offset
-    }
-
-    private func select(_ index: Int) {
-        guard index != selectedIndex else { return }
-        withAnimation(spring) { model.settings.save("gridDensity", .string(densities[index].rawValue)) }
-    }
-}
-
-private struct DensitySegmentFrames: PreferenceKey {
-    static var defaultValue: [Int: CGRect] { [:] }
-    static func reduce(value: inout [Int: CGRect], nextValue: () -> [Int: CGRect]) {
-        value.merge(nextValue(), uniquingKeysWith: { _, new in new })
-    }
-}
-
-private struct DensityThumb: View {
-    var body: some View {
-        if #available(macOS 26.0, *) {
-            Capsule().fill(.clear)
-                .glassEffect(.regular.tint(.white.opacity(0.18)).interactive(), in: Capsule())
-        } else {
-            Capsule().fill(Color.white.opacity(0.18))
-        }
     }
 }
 
