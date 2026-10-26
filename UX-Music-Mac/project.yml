@@ -32,6 +32,7 @@ targets:
         NSAudioCaptureUsageDescription: YouTube の公式再生の音声を、イコライザーや音量の調整に通すために使用します。
     settings:
       base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         PRODUCT_NAME: UX Music Native
         # Tests import the module as UX_Music; keep it independent of the product name.
         PRODUCT_MODULE_NAME: UX_Music
