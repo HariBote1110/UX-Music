@@ -57,7 +57,7 @@ struct NoLyricsText: View {
         Text(lines.joined(separator: "\n"))
             .font(.system(size: fontSize))
             .lineSpacing(fontSize * 0.6 - fontSize * 0.2)
-            .foregroundStyle(Theme.textMuted)
+            .foregroundStyle(Theme.textSecondary)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
