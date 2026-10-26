@@ -39,7 +39,7 @@ struct UXSyncSheet: View {
         HStack(alignment: .top, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("UX Sync").font(.system(size: 24, weight: .bold)).accessibilityAddTraits(.isHeader)
-                Text("LAN内端末の検出とペアリング").font(.system(size: 13)).foregroundStyle(Theme.textSecondary)
+                Text("LAN内端末の検出とペアリング").font(.system(size: 13)).foregroundStyle(Theme.textSecondaryRaised)
             }
             Spacer(minLength: 0)
             PillButton(title: "閉じる") { model.sync.closeSheet() }
@@ -54,7 +54,7 @@ struct UXSyncSheet: View {
                 Button { model.sync.select(tab: tab) } label: {
                     Text(tab.title)
                         .font(.system(size: 13.33, weight: isActive ? .bold : .regular))
-                        .foregroundStyle(isActive ? Theme.textPrimary : Theme.textSecondary)
+                        .foregroundStyle(isActive ? Theme.textPrimary : Theme.textSecondaryRaised)
                         .padding(.horizontal, 12).padding(.vertical, 10)
                         .overlay(alignment: .bottom) { if isActive { Theme.highlightBlue.frame(height: 2) } }
                         .contentShape(Rectangle())
@@ -87,7 +87,7 @@ private struct PanelToolbar<Trailing: View>: View {
         HStack(alignment: .top, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.system(size: 16, weight: .bold)).accessibilityAddTraits(.isHeader)
-                Text(status).font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
+                Text(status).font(.system(size: 12)).foregroundStyle(Theme.textSecondaryRaised)
             }
             Spacer(minLength: 0)
             trailing
@@ -100,7 +100,7 @@ private struct FieldLabel: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(text).font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.textSecondary)
+        Text(text).font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.textSecondaryRaised)
     }
 }
 
@@ -145,7 +145,7 @@ private struct DevicesPanel: View {
             }
             .padding(.top, 14)
             if !sync.manualStatus.isEmpty {
-                Text(sync.manualStatus).font(.system(size: 12)).foregroundStyle(Theme.textSecondary).padding(.top, 10)
+                Text(sync.manualStatus).font(.system(size: 12)).foregroundStyle(Theme.textSecondaryRaised).padding(.top, 10)
             }
             if let manual = sync.manualPeer, let flow = sync.flows[SyncStore.manualFlowKey] {
                 PairingActions(peer: manual, flow: flow, showsStart: false,
@@ -189,7 +189,7 @@ private struct PeerRow: View {
     }
 
     private func meta(_ text: String) -> some View {
-        Text(text).font(.system(size: 12)).foregroundStyle(Theme.textSecondary).textSelection(.enabled)
+        Text(text).font(.system(size: 12)).foregroundStyle(Theme.textSecondaryRaised).textSelection(.enabled)
     }
 }
 
@@ -232,7 +232,7 @@ private struct PairingActions: View {
     private var status: some View {
         Text(flow.status)
             .font(.system(size: 12))
-            .foregroundStyle(Theme.textSecondary)
+            .foregroundStyle(Theme.textSecondaryRaised)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -269,7 +269,7 @@ private struct TransferPanel: View {
             .padding(.top, 14)
             Text(sync.transferLog)
                 .font(.system(size: 12, design: .monospaced))
-                .foregroundStyle(Theme.textSecondary)
+                .foregroundStyle(Theme.textSecondaryRaised)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, minHeight: 22, alignment: .topLeading)
                 .padding(10)

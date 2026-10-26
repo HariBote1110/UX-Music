@@ -95,7 +95,7 @@ private struct Breadcrumb: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 4) {
                 ForEach(Array(model.mtp.crumbs.enumerated()), id: \.element.id) { index, crumb in
-                    if index > 0 { Text("/").foregroundStyle(Theme.textMuted).padding(.horizontal, 2) }
+                    if index > 0 { Text("/").foregroundStyle(Theme.textMutedRaised).padding(.horizontal, 2) }
                     CrumbView(crumb: crumb)
                 }
             }
@@ -116,7 +116,7 @@ private struct CrumbView: View {
     var body: some View {
         Text(crumb.title)
             .fontWeight(crumb.isCurrent ? .medium : .regular)
-            .foregroundStyle(crumb.isCurrent ? Theme.textPrimary : (isHovered ? Theme.textPrimary : Theme.textSecondary))
+            .foregroundStyle(crumb.isCurrent ? Theme.textPrimary : (isHovered ? Theme.textPrimary : Theme.textSecondaryRaised))
             .lineLimit(1).fixedSize()
             .contentShape(Rectangle())
             .onHover { isHovered = !crumb.isCurrent && $0 }

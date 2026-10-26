@@ -284,7 +284,7 @@ private struct CollectionShuffleButton: View {
         switch preference {
         case .on: Theme.highlightPink
         case .off: Theme.textPrimary
-        case .unset: isHovered ? Theme.textPrimary : Theme.textSecondary
+        case .unset: isHovered ? Theme.textPrimary : Theme.textSecondaryRaised
         }
     }
 

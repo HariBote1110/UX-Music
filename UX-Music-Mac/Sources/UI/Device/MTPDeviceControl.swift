@@ -12,7 +12,7 @@ struct MTPDeviceControl: View {
         } label: {
             Text("📱").font(.system(size: 20)).padding(5)
         }
-        .buttonStyle(IconButtonStyle())
+        .buttonStyle(IconButtonStyle(tint: Theme.textSecondaryRaised))
         .padding(.leading, 8)
         .help("MTPデバイス")
         .accessibilityLabel("MTPデバイス")
@@ -40,7 +40,7 @@ private struct MTPDevicePopup: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(mtp.deviceName).font(.system(size: 14, weight: .bold)).lineLimit(1)
                 MTPGradientBar(fraction: mtp.usage.usedFraction)
-                Text(mtp.usage.popupLabel).font(.system(size: 11)).foregroundStyle(Theme.textSecondary).lineLimit(1)
+                Text(mtp.usage.popupLabel).font(.system(size: 11)).foregroundStyle(Theme.textSecondaryRaised).lineLimit(1)
             }
             .padding(.horizontal, 12).padding(.vertical, 10)
             VStack(spacing: 0) {

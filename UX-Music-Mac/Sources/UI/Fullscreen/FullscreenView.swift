@@ -88,7 +88,7 @@ private struct FullscreenLeft: View {
                     .lineLimit(1).truncationMode(.tail)
                 Text(item?.artist ?? "")
                     .font(.system(size: 17.6, weight: .medium))
-                    .foregroundStyle(Theme.textSecondary)
+                    .foregroundStyle(Theme.textSecondaryRaised)
                     .lineLimit(1).truncationMode(.tail)
             }
             .frame(width: media)
@@ -151,7 +151,7 @@ private struct FullscreenProgress: View {
                     Text(TimeFormat.string(timing.duration))
                 }
                 .font(.system(size: 13.12).monospacedDigit())
-                .foregroundStyle(Theme.textSecondary)
+                .foregroundStyle(Theme.textSecondaryRaised)
             }
         }
     }
@@ -269,7 +269,7 @@ private struct FullscreenRight: View {
         return Button { model.fullscreen.tab = value } label: {
             Text(title)
                 .font(.system(size: 25.6, weight: .bold))
-                .foregroundStyle(selected ? Theme.textPrimary : Theme.textSecondary)
+                .foregroundStyle(selected ? Theme.textPrimary : Theme.textSecondaryRaised)
                 .padding(.bottom, 10)
                 .overlay(alignment: .bottom) { Rectangle().fill(selected ? Color.white : .clear).frame(height: 3) }
                 .contentShape(Rectangle())
@@ -297,7 +297,7 @@ private struct FullscreenLyrics: View {
                 switch store.document {
                 case .none:
                     Text(LyricsGuidance.noSong)
-                        .font(.system(size: 16)).foregroundStyle(Theme.textMuted)
+                        .font(.system(size: 16)).foregroundStyle(Theme.textMutedRaised)
                         .padding(.top, 20)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 case .synced(let lines):
@@ -321,9 +321,9 @@ private struct FullscreenPlainLyrics: View {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(line.text).font(.system(size: 29.6, weight: .bold)).foregroundStyle(Theme.textSecondary)
+                        Text(line.text).font(.system(size: 29.6, weight: .bold)).foregroundStyle(Theme.textSecondaryRaised)
                         if let translation = line.translation {
-                            Text(translation).font(.system(size: 29.6 * 0.7, weight: .bold)).foregroundStyle(Theme.textSecondary)
+                            Text(translation).font(.system(size: 29.6 * 0.7, weight: .bold)).foregroundStyle(Theme.textSecondaryRaised)
                         }
                     }
                     .lineSpacing(29.6 * 0.45)
@@ -373,11 +373,11 @@ private struct FullscreenQueueRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(row.item.title.nonEmpty ?? "不明なタイトル")
                     .font(.system(size: 16, weight: row.isCurrent ? .bold : .medium))
-                    .foregroundStyle(row.isCurrent ? Theme.textPrimary : Theme.textSecondary)
+                    .foregroundStyle(row.isCurrent ? Theme.textPrimary : Theme.textSecondaryRaised)
                     .lineLimit(1).truncationMode(.tail)
                 Text(row.item.artist)
                     .font(.system(size: 13.12))
-                    .foregroundStyle(Theme.textSecondary)
+                    .foregroundStyle(Theme.textSecondaryRaised)
                     .lineLimit(1).truncationMode(.tail)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

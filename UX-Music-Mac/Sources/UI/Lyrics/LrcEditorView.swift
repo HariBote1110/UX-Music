@@ -170,7 +170,7 @@ private struct EditorControls: View {
                     Text(LrcTimeline.timeLabel(timing.duration)).frame(minWidth: 40)
                 }
                 .font(.system(size: 14.4).monospacedDigit())
-                .foregroundStyle(Theme.textMuted)
+                .foregroundStyle(Theme.textMutedRaised)
             }
 
             Button("選択行を現在位置へ ( T )") { editor.addTimestamp() }
@@ -198,7 +198,7 @@ private struct TimelinePanel: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("タイムライン編集").font(.system(size: 15, weight: .bold))
                     Text("中央ドラッグで移動、左右端ドラッグで長さを調整できます。")
-                        .font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
+                        .font(.system(size: 12)).foregroundStyle(Theme.textSecondaryRaised)
                         .lineLimit(2)
                 }
                 Spacer(minLength: 0)
@@ -268,7 +268,7 @@ private struct TimelineRuler: View {
                     .frame(width: 1)
                     .overlay(alignment: .topLeading) {
                         Text(LrcTimeline.timeLabel(tick.seconds))
-                            .font(.system(size: 11)).foregroundStyle(Theme.textMuted)
+                            .font(.system(size: 11)).foregroundStyle(Theme.textMutedRaised)
                             .fixedSize().offset(x: 4, y: -2)
                     }
                     .offset(x: tick.fraction * width)
@@ -413,7 +413,7 @@ private struct UnassignedLines: View {
         let items = LrcTimeline.unassigned(lines: editor.model.lines)
         WrapLayout(spacing: 6, rowSpacing: 6) {
             if items.isEmpty {
-                Text("未配置の歌詞行はありません。").font(.system(size: 12)).foregroundStyle(Theme.textMuted)
+                Text("未配置の歌詞行はありません。").font(.system(size: 12)).foregroundStyle(Theme.textMutedRaised)
             }
             ForEach(items, id: \.index) { item in
                 UnassignedChip(label: item.label, isActive: editor.model.activeIndex == item.index) { editor.select(item.index) }
@@ -436,7 +436,7 @@ private struct UnassignedChip: View {
         Button(action: action) {
             Text(label)
                 .font(.system(size: 12))
-                .foregroundStyle(isActive ? Color(hex: 0xFFE7B6) : (isHovered ? Theme.textPrimary : Theme.textSecondary))
+                .foregroundStyle(isActive ? Color(hex: 0xFFE7B6) : (isHovered ? Theme.textPrimary : Theme.textSecondaryRaised))
                 .lineLimit(1).truncationMode(.tail)
                 .padding(.horizontal, 10).padding(.vertical, 4)
                 .background(Capsule().fill(isHovered ? Color(red: 79 / 255, green: 86 / 255, blue: 109 / 255, opacity: 0.55) : Color(red: 58 / 255, green: 63 / 255, blue: 80 / 255, opacity: 0.45)))
@@ -590,7 +590,7 @@ private struct EditorHelpPopup: View {
                 Button { editor.isHelpVisible = false } label: {
                     Text("閉じる")
                         .font(.system(size: 13.33))
-                        .foregroundStyle(closeHovered ? Theme.textPrimary : Theme.textSecondary)
+                        .foregroundStyle(closeHovered ? Theme.textPrimary : Theme.textSecondaryRaised)
                         .padding(.horizontal, 10).padding(.vertical, 5)
                         .background(RoundedRectangle(cornerRadius: 4).fill(closeHovered ? Theme.bgLight : .clear))
                         .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.bgLight, lineWidth: 1))
@@ -601,7 +601,7 @@ private struct EditorHelpPopup: View {
             }
             .padding(.top, 15)
         }
-        .foregroundStyle(Theme.textSecondary)
+        .foregroundStyle(Theme.textSecondaryRaised)
         .padding(20)
         .frame(maxWidth: 500)
         .readableGlass(in: RoundedRectangle(cornerRadius: 8), fallback: Theme.bgMedium)

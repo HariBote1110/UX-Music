@@ -47,7 +47,7 @@ struct MetadataEditHost: View {
                     .accessibilityAddTraits(.isHeader)
                 Text(subtitle)
                     .font(.system(size: 12))
-                    .foregroundStyle(Theme.textSecondary)
+                    .foregroundStyle(Theme.textSecondaryRaised)
                     .lineLimit(1)
             }
             Picker("", selection: $tab) {
@@ -73,7 +73,7 @@ struct MetadataEditHost: View {
     private var content: some View {
         switch store.phase {
         case .loading:
-            VStack { ProgressView().controlSize(.small); Text("読み込み中…").font(.system(size: 12)).foregroundStyle(Theme.textMuted) }
+            VStack { ProgressView().controlSize(.small); Text("読み込み中…").font(.system(size: 12)).foregroundStyle(Theme.textMutedRaised) }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .failedToLoad(let reason):
             Text("曲の情報を読み込めませんでした: \(reason)")
@@ -146,10 +146,10 @@ private struct MetadataNotices: View {
                     ForEach(Array(store.failures.enumerated()), id: \.offset) { _, failure in
                         VStack(alignment: .leading, spacing: 1) {
                             Text(failure.title.isEmpty ? failure.songID : failure.title).font(.system(size: 12)).lineLimit(1)
-                            Text(failure.error).font(.system(size: 11)).foregroundStyle(Theme.textMuted).fixedSize(horizontal: false, vertical: true)
+                            Text(failure.error).font(.system(size: 11)).foregroundStyle(Theme.textMutedRaised).fixedSize(horizontal: false, vertical: true)
                         }
                     }
-                    Text("保存を押すと、失敗した曲だけをもう一度更新します。").font(.system(size: 11)).foregroundStyle(Theme.textMuted)
+                    Text("保存を押すと、失敗した曲だけをもう一度更新します。").font(.system(size: 11)).foregroundStyle(Theme.textMutedRaised)
                 }
                 .padding(10)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -197,9 +197,9 @@ private struct SavingStatus: View {
             ProgressView().controlSize(.small)
             if let progress = store.progress {
                 Text("\(progress.current) / \(progress.total)\(progress.title.isEmpty ? "" : " — \(progress.title)")")
-                    .font(.system(size: 12)).foregroundStyle(Theme.textSecondary).lineLimit(1).truncationMode(.tail)
+                    .font(.system(size: 12)).foregroundStyle(Theme.textSecondaryRaised).lineLimit(1).truncationMode(.tail)
             } else {
-                Text("保存しています…").font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
+                Text("保存しています…").font(.system(size: 12)).foregroundStyle(Theme.textSecondaryRaised)
             }
         }
         .accessibilityElement(children: .combine)
@@ -241,7 +241,7 @@ private struct MetadataFieldLabel: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Text(text).font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.textSecondary)
+            Text(text).font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.textSecondaryRaised)
             if isEdited {
                 Button(action: revert) {
                     Circle().fill(Theme.highlightPink).frame(width: 7, height: 7).padding(4).contentShape(Rectangle())
@@ -285,7 +285,7 @@ private struct MetadataTextRow: View {
                     .accessibilityLabel(field.label)
                 if draft.isMixed(field) && !draft.isEdited(field) {
                     Button { store.draft.clear(field) } label: {
-                        Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.textMuted).padding(2).contentShape(Rectangle())
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.textMutedRaised).padding(2).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .help("すべての曲でこの項目を空にします")
@@ -314,7 +314,7 @@ private struct MetadataPairRow: View {
             }
             HStack(spacing: 6) {
                 numberField(number)
-                Text("/").foregroundStyle(Theme.textMuted)
+                Text("/").foregroundStyle(Theme.textMutedRaised)
                 numberField(total)
             }
             if let error = draft.errors[number] ?? draft.errors[total] { Text(error).font(.system(size: 11)).foregroundStyle(Color(hex: 0xFF8A8A)) }
@@ -364,7 +364,7 @@ private struct MetadataArtworkEditor: View {
             if draft.artwork != nil {
                 HStack(spacing: 4) {
                     Circle().fill(Theme.highlightPink).frame(width: 7, height: 7)
-                    Text("変更あり").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                    Text("変更あり").font(.system(size: 11)).foregroundStyle(Theme.textSecondaryRaised)
                 }
             }
         }
@@ -409,7 +409,7 @@ private struct MetadataFileTab: View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 HStack(alignment: .firstTextBaseline, spacing: 16) {
-                    Text(row.label).font(.system(size: 12)).foregroundStyle(Theme.textSecondary).frame(width: 130, alignment: .trailing)
+                    Text(row.label).font(.system(size: 12)).foregroundStyle(Theme.textSecondaryRaised).frame(width: 130, alignment: .trailing)
                     Text(row.value).font(.system(size: 13)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding(.vertical, 7)
@@ -445,7 +445,7 @@ private struct MetadataSheetButton: View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: small ? 12 : 13))
-                .foregroundStyle(primary ? Color.white : Theme.textSecondary)
+                .foregroundStyle(primary ? Color.white : Theme.textSecondaryRaised)
                 .padding(.horizontal, small ? 12 : 16).padding(.vertical, small ? 4 : 6)
                 .background(RoundedRectangle(cornerRadius: 6).fill(primary ? Theme.accent : Theme.bgLight))
                 .contentShape(RoundedRectangle(cornerRadius: 6))
@@ -463,7 +463,7 @@ private struct DiscardConfirmation: View {
             Color.black.opacity(0.5).contentShape(Rectangle()).onTapGesture { store.keepEditing() }
             VStack(alignment: .leading, spacing: 10) {
                 Text("変更を破棄しますか？").font(.system(size: 15, weight: .semibold)).accessibilityAddTraits(.isHeader)
-                Text("保存していない変更は失われます。").font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
+                Text("保存していない変更は失われます。").font(.system(size: 12)).foregroundStyle(Theme.textSecondaryRaised)
                 HStack(spacing: 8) {
                     Spacer(minLength: 0)
                     MetadataSheetButton(title: "編集を続ける", primary: false) { store.keepEditing() }

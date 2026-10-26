@@ -100,7 +100,7 @@ private struct TransportControls: View {
             } action: { shuffleTrigger += 1; player.toggleShuffle() }
 
             Button { player.previous() } label: { WebIconView(icon: .skipBack) }
-                .buttonStyle(IconButtonStyle())
+                .buttonStyle(IconButtonStyle(tint: Theme.textSecondaryRaised))
                 .help("前の曲")
                 .accessibilityLabel("前の曲")
 
@@ -117,7 +117,7 @@ private struct TransportControls: View {
             .accessibilityLabel(player.isPlaying ? "一時停止" : "再生")
 
             Button { player.next() } label: { WebIconView(icon: .skipNext) }
-                .buttonStyle(IconButtonStyle())
+                .buttonStyle(IconButtonStyle(tint: Theme.textSecondaryRaised))
                 .help("次の曲")
                 .accessibilityLabel("次の曲")
 
@@ -148,7 +148,7 @@ private struct TransportControls: View {
                     }
                 }
         }
-        .buttonStyle(IconButtonStyle(tint: isOn ? Theme.highlightPink : Theme.textSecondary))
+        .buttonStyle(IconButtonStyle(tint: isOn ? Theme.highlightPink : Theme.textSecondaryRaised))
         .help(label)
         .accessibilityLabel(label)
         .accessibilityAddTraits(isOn ? .isSelected : [])
@@ -196,7 +196,7 @@ private struct PlaybackProgress: View {
                 Text(TimeFormat.string(timing.duration))
             }
             .font(.system(size: 12.8).monospacedDigit())
-            .foregroundStyle(Theme.textMuted)
+            .foregroundStyle(Theme.textMutedRaised)
         }
         .padding(.horizontal, 20)
         .frame(maxWidth: .infinity)
@@ -266,8 +266,8 @@ struct AudioInfoBadge: View {
         #endif
         let song = model.player.currentItem.flatMap { model.library.index.song(forID: $0.id) }
         let info = AudioInfo(song: model.player.currentItem == nil ? nil : song)
-        let tint: Color = info.isHiRes ? (isHovered ? Color(hex: 0xF0C93A) : Color(hex: 0xD4AF37)) : (isHovered ? Theme.textPrimary : Theme.textSecondary)
-        let border: Color = info.isHiRes ? (isHovered ? Color(hex: 0xF0C93A) : Color(hex: 0xC8A228)) : (isHovered ? Theme.textPrimary : Theme.textMuted)
+        let tint: Color = info.isHiRes ? (isHovered ? Color(hex: 0xF0C93A) : Color(hex: 0xD4AF37)) : (isHovered ? Theme.textPrimary : Theme.textSecondaryRaised)
+        let border: Color = info.isHiRes ? (isHovered ? Color(hex: 0xF0C93A) : Color(hex: 0xC8A228)) : (isHovered ? Theme.textPrimary : Theme.textMutedRaised)
         let hoverFill: Color = info.isHiRes ? Color(red: 212 / 255, green: 175 / 255, blue: 55 / 255, opacity: 0.12) : Color.white.opacity(0.08)
         WaveformShape()
             .stroke(tint, lineWidth: 0.8)
@@ -353,7 +353,7 @@ private struct VolumeControl: View {
             } label: {
                 WebIconView(icon: VolumeLevel.glyph(for: player.volume).icon).padding(5)
             }
-            .buttonStyle(IconButtonStyle())
+            .buttonStyle(IconButtonStyle(tint: Theme.textSecondaryRaised))
             .padding(.trailing, 10)
             .help(player.volume > 0 ? "消音" : "消音を解除")
             .accessibilityLabel(player.volume > 0 ? "消音" : "消音を解除")
@@ -377,7 +377,7 @@ private struct DeviceControl: View {
         Button { model.toggleDevicePopup() } label: {
             WebIconView(icon: .device).padding(5)
         }
-        .buttonStyle(IconButtonStyle())
+        .buttonStyle(IconButtonStyle(tint: Theme.textSecondaryRaised))
         .padding(.leading, 20)
         .help("出力デバイス")
         .accessibilityLabel("出力デバイス")

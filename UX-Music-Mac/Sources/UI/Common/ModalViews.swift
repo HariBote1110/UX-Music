@@ -22,7 +22,7 @@ struct InputModalHost: View {
                 if let message = request.message {
                     Text(message)
                         .font(.system(size: 14))
-                        .foregroundStyle(Theme.textMuted)
+                        .foregroundStyle(Theme.textMutedRaised)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.bottom, 14)
                 }
@@ -129,7 +129,7 @@ struct AlbumOrderEditorHost: View {
                         .accessibilityAddTraits(.isHeader)
                     Text("\(request.albumTitle) — 番号を入力して確定してください")
                         .font(.system(size: 12))
-                        .foregroundStyle(Theme.textSecondary)
+                        .foregroundStyle(Theme.textSecondaryRaised)
                         .lineLimit(1)
                         .truncationMode(.tail)
                 }
@@ -179,7 +179,7 @@ struct AlbumOrderEditorHost: View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 13))
-                .foregroundStyle(primary ? Color.white : Theme.textSecondary)
+                .foregroundStyle(primary ? Color.white : Theme.textSecondaryRaised)
                 .padding(.horizontal, 16).padding(.vertical, 6)
                 .background(RoundedRectangle(cornerRadius: 6).fill(primary ? Theme.accent : Theme.bgLight))
                 .contentShape(RoundedRectangle(cornerRadius: 6))
@@ -220,7 +220,7 @@ private struct AlbumOrderRow: View {
                 .accessibilityLabel("\(row.title) の曲順")
             VStack(alignment: .leading, spacing: 2) {
                 Text(row.title).font(.system(size: 13)).lineLimit(1).truncationMode(.tail)
-                Text(row.subtitle).font(.system(size: 11)).foregroundStyle(Theme.textMuted).lineLimit(1).truncationMode(.tail)
+                Text(row.subtitle).font(.system(size: 11)).foregroundStyle(Theme.textMutedRaised).lineLimit(1).truncationMode(.tail)
             }
             Spacer(minLength: 0)
         }
@@ -252,7 +252,7 @@ struct TranslationPasteHost: View {
                     .accessibilityAddTraits(.isHeader)
                 Text(Self.description)
                     .font(.system(size: 14))
-                    .foregroundStyle(Theme.textMuted)
+                    .foregroundStyle(Theme.textMutedRaised)
                     .fixedSize(horizontal: false, vertical: true)
                 TextEditor(text: $text)
                     .font(.system(size: 13, design: .monospaced))
@@ -324,7 +324,7 @@ struct CaptionChooserHost: View {
                     .font(.system(size: 16, weight: .semibold))
                     .accessibilityAddTraits(.isHeader)
                 if let title = request.videoTitle, !title.isEmpty {
-                    Text(title).font(.system(size: 13)).foregroundStyle(Theme.textMuted).lineLimit(1).truncationMode(.tail)
+                    Text(title).font(.system(size: 13)).foregroundStyle(Theme.textMutedRaised).lineLimit(1).truncationMode(.tail)
                 }
                 ScrollView {
                     VStack(spacing: 6) {
@@ -334,7 +334,7 @@ struct CaptionChooserHost: View {
                     }
                 }
                 Button { model.modals.closeCaptionChooser() } label: {
-                    Text("キャンセル").font(.system(size: 13)).foregroundStyle(Theme.textMuted)
+                    Text("キャンセル").font(.system(size: 13)).foregroundStyle(Theme.textMutedRaised)
                         .frame(maxWidth: .infinity).padding(.vertical, 10).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -362,7 +362,7 @@ private struct CaptionChoiceButton: View {
     private var tint: Color {
         switch choice {
         case .auto: Theme.highlightBlue
-        case .none: Theme.textSecondary
+        case .none: Theme.textSecondaryRaised
         case .track: Theme.textPrimary
         }
     }

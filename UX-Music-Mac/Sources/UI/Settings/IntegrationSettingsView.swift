@@ -46,7 +46,7 @@ struct MobilePairingView: View {
             if !sync.pairingURLText.isEmpty {
                 Text(sync.pairingURLText)
                     .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(Theme.textSecondary)
+                    .foregroundStyle(Theme.textSecondaryRaised)
                     .textSelection(.enabled)
                     .padding(.top, 8)
             }
@@ -55,12 +55,12 @@ struct MobilePairingView: View {
             }
             switch lan.kind {
             case .info:
-                Text(lan.message).font(.system(size: 12)).foregroundStyle(Theme.textSecondary).padding(.top, 8)
+                Text(lan.message).font(.system(size: 12)).foregroundStyle(Theme.textSecondaryRaised).padding(.top, 8)
             case .error:
                 VStack(alignment: .leading, spacing: 4) {
                     Text(lan.message).font(.system(size: 12)).foregroundStyle(Color(hex: 0xF87171))
                     if !lan.detail.isEmpty {
-                        Text(lan.detail).font(.system(size: 11, design: .monospaced)).foregroundStyle(Theme.textMuted)
+                        Text(lan.detail).font(.system(size: 11, design: .monospaced)).foregroundStyle(Theme.textMutedRaised)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -84,7 +84,7 @@ struct UXSyncEntryView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             PillButton(title: "UX Sync設定を開く") { model.sync.openSheet() }
-            Text("利用可能").font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
+            Text("利用可能").font(.system(size: 12)).foregroundStyle(Theme.textSecondaryRaised)
         }
         .padding(.top, 10)
     }

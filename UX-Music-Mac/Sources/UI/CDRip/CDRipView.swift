@@ -140,17 +140,17 @@ private struct CDArtworkButton: View {
     private func picture(_ artwork: CDArtwork) -> some View {
         switch artwork {
         case .none:
-            Text("画像なし").font(.system(size: 12)).foregroundStyle(Theme.textMuted)
+            Text("画像なし").font(.system(size: 12)).foregroundStyle(Theme.textMutedRaised)
         case .file(let path):
             if let image = NSImage(contentsOfFile: path) {
                 Image(nsImage: image).resizable().scaledToFill()
             } else {
-                Text("読み込めません").font(.system(size: 12)).foregroundStyle(Theme.textMuted)
+                Text("読み込めません").font(.system(size: 12)).foregroundStyle(Theme.textMutedRaised)
             }
         case .remote(let url):
             AsyncImage(url: URL(string: url)) { phase in
                 if let image = phase.image { image.resizable().scaledToFill() }
-                else { Text(phase.error == nil ? "読み込み中…" : "読み込めません").font(.system(size: 12)).foregroundStyle(Theme.textMuted) }
+                else { Text(phase.error == nil ? "読み込み中…" : "読み込めません").font(.system(size: 12)).foregroundStyle(Theme.textMutedRaised) }
             }
         case .embedded(let data):
             if let comma = data.firstIndex(of: ","), let bytes = Data(base64Encoded: String(data[data.index(after: comma)...])), let image = NSImage(data: bytes) {
@@ -168,7 +168,7 @@ private struct CDControls: View {
         VStack(spacing: 12) {
             VStack(spacing: 8) {
                 HStack {
-                    Text("形式").font(.system(size: 13)).foregroundStyle(Theme.textSecondary)
+                    Text("形式").font(.system(size: 13)).foregroundStyle(Theme.textSecondaryRaised)
                     Spacer()
                     Picker("形式", selection: Binding(get: { store.format }, set: { store.setFormat($0) })) {
                         ForEach(CDRipFormat.allCases) { Text($0.label).tag($0) }
@@ -177,7 +177,7 @@ private struct CDControls: View {
                 }
                 if store.showsBitrate {
                     HStack {
-                        Text("品質").font(.system(size: 13)).foregroundStyle(Theme.textSecondary)
+                        Text("品質").font(.system(size: 13)).foregroundStyle(Theme.textSecondaryRaised)
                         Spacer()
                         Picker("品質", selection: Binding(get: { store.bitrate }, set: { store.setBitrate($0) })) {
                             ForEach(CDBitrate.allCases) { Text($0.label).tag($0) }
@@ -238,7 +238,7 @@ private struct CDProgressCard: View {
                 HStack {
                     Text(model.cdRip.isCancelling ? "中止しています…" : progress.statusLine).font(.system(size: 14))
                     Spacer()
-                    Text(progress.countText).font(.system(size: 13)).monospacedDigit().foregroundStyle(Theme.textSecondary)
+                    Text(progress.countText).font(.system(size: 13)).monospacedDigit().foregroundStyle(Theme.textSecondaryRaised)
                 }
                 MTPGradientBar(fraction: progress.fraction)
             }
@@ -260,11 +260,11 @@ private struct CDResultCard: View {
                 HStack {
                     Text(CDRipWording.summary(result)).font(.system(size: 15, weight: .semibold))
                     Spacer()
-                    Button("閉じる") { store.dismissResult() }.buttonStyle(.plain).font(.system(size: 13)).foregroundStyle(Theme.textSecondary)
+                    Button("閉じる") { store.dismissResult() }.buttonStyle(.plain).font(.system(size: 13)).foregroundStyle(Theme.textSecondaryRaised)
                 }
                 if let dir = result.outputDir, result.count > 0 {
                     HStack(spacing: 10) {
-                        Text(dir).font(.system(size: 12)).foregroundStyle(Theme.textMuted).lineLimit(2).truncationMode(.middle)
+                        Text(dir).font(.system(size: 12)).foregroundStyle(Theme.textMutedRaised).lineLimit(2).truncationMode(.middle)
                         MTPPillButton(title: "Finder で表示") { NSWorkspace.shared.open(URL(fileURLWithPath: dir)) }
                     }
                 }

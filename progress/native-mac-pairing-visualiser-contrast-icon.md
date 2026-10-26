@@ -38,21 +38,137 @@ Go 全体テストでは既存 `TestSyncContactRecoversAndPersistsStalePeerPort`
 
 ### 4. 文字のコントラスト
 
-原因は `Sources/UI/Theme.swift` の旧 secondary `#A1A1AA`／muted `#71717A` と、歌詞行の二重 opacity、各ビューの独自の灰色。旧トークンの `bgHover` に対する比率は secondary 約3.79:1、muted 約2.01:1。
+`dd6edab3` の全体的な明色化（secondary `#E0E0E6`／muted `#C0C0C8`）は、曲番号・アルバム／アートワークのグループ表示まで白くして情報階層を失わせたため、ユーザーに却下された。暗い背景では Web の `base.css:4,6` と同じ secondary `#A1A1AA`／muted `#71717A` に戻す。明るい色は新しい `textSecondaryRaised`／`textMutedRaised` として灰色面・設定カード・glass・全画面アートワーク上に限定する。背景・配置・フォント・バージョンは変更しない。
 
-secondary を `#E0E0E6`、muted を `#C0C0C8` に変更。検索 placeholder、MTP、EQ目盛、連携URL、設定説明／ライセンス、サイドバー／全画面の歌詞／翻訳／キューをトークンへ揃え、文字への opacity の重ね掛けを取り除いた。検索不一致カテゴリは透明度で薄めず muted で区別する。
+`Theme.swift:8,9` が base、`:10,11` が Raised。共有 `IconButtonStyle` の既定は base のまま（`:123`）、Raised を明示した glass ボタンにも従来の白ホバーを適用する（`:138`）。
 
-ガラス上の文字には `Theme.glassTextBacking`（bgDark の80%）を文字と glass の間に敷く `readableGlass` を適用した。再生バーの macOS 14/15 fallback は bgDark とした。ガラスの輪郭は残るが文字領域は以前より暗い。密度 Picker はこの独自処理を使わず標準描画のまま。
+**Raised へ移した全利用箇所**
 
-Python でソースのトークンを読んで WCAG の sRGB 線形化式から計算。基本6背景、再生／選択／選択ホバーの合成18背景、白背景上のガラス backing、全画面の最大輝度背景とその7%白ホバーを対象にした。
+| 利用箇所（`UX-Music-Mac/Sources/UI/` 基準） | 面と判断 |
+| --- | --- |
+| `CDRip/CDRipView.swift:143, 148, 153, 171, 180, 241, 263, 267` | bgMedium の画像プレースホルダー、形式／品質、進行・結果カード。 |
+| `CDRip/CDSheets.swift:40, 41, 207` | bgMedium シートの見出し・注記・AI説明。 |
+| `Common/CommonViews.swift:287` | コレクションの glass シャッフルボタン。 |
+| `Common/ModalViews.swift:25, 132, 182, 223, 255, 327, 337, 365` | 入力／翻訳 glass の説明、bgMedium 曲順モーダルの説明・副題、bgLight ボタン／字幕選択。 |
+| `Device/MTPBrowserView.swift:98, 119` | #2A2A2A のパンくず欄の区切り・非現在フォルダー。 |
+| `Device/MTPDeviceControl.swift:15, 43` | glass 再生バー上のボタン、glass／bgLight ポップアップの使用量。 |
+| `Equaliser/EqualiserView.swift:34, 69, 92, 93, 172` | EQ パネルのリセット、bgLight プリセット矢印、周波数・ゲイン・目盛・ポイント。 |
+| `Fullscreen/FullscreenView.swift:91, 154, 272, 300, 324, 326, 376, 380` | アートワーク由来背景上のアーティスト、時刻、タブ、案内、プレーン歌詞・翻訳、キュー曲名・アーティスト。 |
+| `Lyrics/LrcEditorView.swift:173, 201, 271, 416, 439, 593, 604` | bgMedium 操作欄の時刻、タイムラインカードの説明・目盛・未配置案内／チップ、glass ヘルプ本文・閉じる。 |
+| `MetadataEdit/MetadataEditSheet.swift:50, 76, 149, 152, 200, 202, 244, 288, 317, 367, 412, 448, 466` | bgMedium シートの副題、読込・失敗・保存状態、項目ラベル、クリアアイコン、区切り、変更表示、ファイル情報、bgLight ボタン・破棄確認。 |
+| `Normalize/NormalizeView.swift:177, 200` | bgMedium 保存カードの出力先、ラジオの輪郭。 |
+| `NowPlaying/LyricsPane.swift:108, 109` | 全画面スタイルの非アクティブ本文・翻訳。右ペインとは色設定を分ける。 |
+| `NowPlaying/PlaybackBar.swift:103, 120, 151, 199, 269, 270, 356, 380` | glass 再生バーの前後／モード／音量／出力ボタン、時刻、通常音質バッジ・輪郭。 |
+| `Root/SidebarView.swift:18, 201` | #2A2A2A 検索欄の placeholder、glass／bgLight ライブラリアクション。 |
+| `Settings/IntegrationSettingsView.swift:49, 58, 63, 87` | 設定カードの連携URL、LAN状態／詳細、利用可能表示。 |
+| `Settings/SettingsView.swift:102, 163, 214, 223, 250, 277, 371, 384, 395` | bgLight 設定ナビ、設定カード（bgDark の内側を含む）の説明・ラジオ・トグル・有効期間・ライセンス。検索不一致は Raised muted、opacity は戻さない。 |
+| `Settings/UXSyncSheet.swift:42, 57, 90, 103, 148, 192, 235, 272` | bgLight シートの副題・タブ、設定カード内の状態・ラベル・端末情報・ペアリング状態・転送ログ。 |
 
-| トークン | 旧値での最小比 | 新値での最小比 | 要件 |
-| --- | ---: | ---: | ---: |
-| primary | 6.0354:1 | 6.0354:1 | ≥4.5 |
-| secondary | 2.3549:1 | 4.5910:1 | ≥4.5 |
-| muted | 1.2488:1 | 3.3382:1 | ≥3 |
+**base のまま維持／復元した全利用箇所**
 
-最小となる背景は全画面の最大輝度＋キューホバー。`ThemeContrastTests` は実際の SwiftUI Color を sRGB に変換して同じ token／surface 組合せを検証する。先にテストを追加した。旧 secondary／muted は各 assertion を満たさず Red（Swift 実行はホスト）。Python による旧値での未達、新値での合格は実行済み。disabled 表現とスクロール端の fade mask はこの token の保証対象には含めない。
+| 利用箇所（`UX-Music-Mac/Sources/UI/` 基準） | 面と判断 |
+| --- | --- |
+| `CDRip/CDRipView.swift:50, 94, 96, 219, 337` | 暗い画面の空状態、アルバム情報、暗い disabled ボタン、トラック状態。 |
+| `CDRip/CDSheets.swift:128, 129, 130, 134, 166, 170` | bgDark 候補一覧の待機・検索・空状態・アーティスト・年。ホバー時も元の階層を維持。 |
+| `Common/CommonViews.swift:16, 91, 96, 208` | 暗い画面のヘッダー副題、空状態、コレクション詳細。 |
+| `Common/ModalViews.swift:268` | 翻訳 TextEditor の bgDark 内の placeholder。 |
+| `Device/MTPBrowserView.swift:33, 76, 159, 181` | #1A1A1A 上の使用量ヘッダー（淡い青グラデーション）、#222222 の閉じる、暗いファイル一覧の空状態・副列。 |
+| `Device/MTPTransferView.swift:13, 29, 134, 148` | 暗い画面の端末名・スキャン状態、転送パネル内 bgDark 一覧の注記・詳細。 |
+| `Library/CollectionGrids.swift:42` | アートワーク下のグリッド副題。ファイル変更なし。 |
+| `Library/SituationViews.swift:46, 71` | For You のカード説明・空状態。カード背景は bgMedium だが、明示指定を優先して従来トークンのまま。ファイル変更なし。 |
+| `Library/SongList.swift:96, 191, 252, 266` | 列見出し、曲番号、アルバム連続行のアートワーク括弧線、DLバッジ。バッジ自体は bgLight でも明示指定を優先して従来トークン。ファイル変更なし。 |
+| `Lyrics/LrcEditorView.swift:101, 206, 463, 518, 550` | bgDark ヘッダーのアーティスト、暗い倍率カプセル、歌詞一覧の案内・時刻、bgDark 貼付欄の placeholder。 |
+| `MetadataEdit/MetadataEditSheet.swift:386, 392` | bgDark のジャケット削除／複数画像プレースホルダー。 |
+| `Normalize/NormalizeView.swift:104, 169, 238, 297, 342, 370` | 暗いドロップ案内、bgDarkest フォルダー選択／disabled ボタン、暗い一覧の空状態・待機状態・補足。 |
+| `NowPlaying/LyricsPane.swift:60, 228` | bgDark 相当の右ペインの歌詞なし案内、プレーン歌詞本文。 |
+| `NowPlaying/PlaybackBar.swift:308` | 独立した rgba(18,18,20,0.95) tooltip のラベル。 |
+| `NowPlaying/QueuePane.swift:39` | sidebarBackground のキューアーティスト。ファイル変更なし。 |
+| `NowPlaying/RightPaneView.swift:100` | sidebarBackground の非選択タブ。 |
+| `Root/SidebarView.swift:48, 103, 126, 135` | sidebarBackground のプレイリスト件数、ナビ・プレイリスト行、節見出し。 |
+| `Settings/IntegrationSettingsView.swift:14` | bgDarkest の共有 PillButton。 |
+| `Settings/SettingsView.swift:51, 72, 309` | bgDarkest の閉じる／デバイス管理、bgDark 検索欄の placeholder。 |
+| `Settings/UXSyncSheet.swift:112` | bgDarkest の接続入力欄の placeholder。 |
+
+右ペインの独自表現も復元した。`NowPlaying/RightPaneView.swift:50` のアーティストは旧 `#B3B3B3`。`NowPlaying/LyricsPane.swift:96,97,156,164,178` は sidebar の非アクティブ本文を白62%（ホバー100%）、翻訳をアクティブ78%／非アクティブ58%、行全体を非アクティブ42%へ戻す。プレーン翻訳（`:230`）も白52%へ戻す。全画面は同じ描画器の別スタイル（`:108,109`）で Raised、不透明のまま。
+
+`dd6edab3`／`edd39316` の変更箇所をすべて確認した。`readableGlass` は保持し、`Common/ModalViews.swift:56,290`、`Common/ToastView.swift:57`、`Device/MTPCommonViews.swift:20`、`Device/MTPDeviceControl.swift:54`、`Library/CollectionGrids.swift:289`、`Lyrics/LrcEditorView.swift:607`、`NowPlaying/PlaybackBar.swift:410`、`Root/SidebarView.swift:184` の backing は戻さない。Toast／MTP pill／新規プレイリスト／エディタ pill／出力デバイス行は既存 primary のままで変更不要。再生バーの backing／旧OS fallback も保持した（`NowPlaying/PlaybackBar.swift:47,52`）。
+
+曖昧な面は元の色を優先した。MTP の薄いグラデーション付きヘッダー・暗い toolbar、独立した暗い音声 tooltip、暗い倍率カプセル、各シート内の暗い入力／一覧、設定の bgDarkest ボタンは base。For You と曲一覧DLバッジは背景色より「従来トークンのまま」という明示指定を優先する。
+
+**Python で計算した比率**
+
+ソースの RGB を読み、sRGB チャンネルの alpha 合成後に WCAG の線形化式で計算。base の基準は bgDarkest／bgDark（sidebarBackground も追加）で secondary ≥4.5:1、muted ≥3:1。Raised は従来と同じ基本6背景＋再生／選択／選択ホバー18合成背景＋白上の backing＋全画面2背景の計27背景で同じ基準を満たす。以下の base 列は Raised 専用面では参考値であり、適用を推奨するものではない。
+
+| 背景 | base secondary | base muted | Raised secondary | Raised muted |
+| --- | ---: | ---: | ---: | ---: |
+| bgDarkest | 7.0511:1 | 3.7392:1 | 13.7465:1 | 9.9953:1 |
+| bgDark | 6.6388:1 | 3.5206:1 | 12.9428:1 | 9.4109:1 |
+| bgMedium | 5.4378:1 | 2.8837:1 | 10.6014:1 | 7.7084:1 |
+| bgLight | 4.4282:1 | 2.3483:1 | 8.6330:1 | 6.2772:1 |
+| bgHover | 3.7915:1 | 2.0107:1 | 7.3918:1 | 5.3747:1 |
+| sidebarBackground | 6.7804:1 | 3.5957:1 | 13.2189:1 | 9.6116:1 |
+| bgDarkest＋再生 | 5.3411:1 | 2.8324:1 | 10.4128:1 | 7.5713:1 |
+| bgDarkest＋選択 | 5.2134:1 | 2.7647:1 | 10.1638:1 | 7.3902:1 |
+| bgDarkest＋選択＋ホバー | 4.1431:1 | 2.1971:1 | 8.0772:1 | 5.8730:1 |
+| bgDark＋再生 | 4.9420:1 | 2.6208:1 | 9.6347:1 | 7.0055:1 |
+| bgDark＋選択 | 4.8878:1 | 2.5920:1 | 9.5290:1 | 6.9287:1 |
+| bgDark＋選択＋ホバー | 3.9219:1 | 2.0798:1 | 7.6460:1 | 5.5595:1 |
+| bgMedium＋再生 | 3.9686:1 | 2.1046:1 | 7.7370:1 | 5.6257:1 |
+| bgMedium＋選択 | 4.0799:1 | 2.1636:1 | 7.9541:1 | 5.7835:1 |
+| bgMedium＋選択＋ホバー | 3.3819:1 | 1.7934:1 | 6.5931:1 | 4.7940:1 |
+| bgLight＋再生 | 3.2554:1 | 1.7263:1 | 6.3465:1 | 4.6146:1 |
+| bgLight＋選択 | 3.4648:1 | 1.8374:1 | 6.7548:1 | 4.9115:1 |
+| bgLight＋選択＋ホバー | 2.9693:1 | 1.5746:1 | 5.7889:1 | 4.2092:1 |
+| bgHover＋再生 | 2.8269:1 | 1.4991:1 | 5.5112:1 | 4.0073:1 |
+| bgHover＋選択 | 3.0812:1 | 1.6340:1 | 6.0070:1 | 4.3677:1 |
+| bgHover＋選択＋ホバー | 2.7075:1 | 1.4358:1 | 5.2784:1 | 3.8380:1 |
+| sidebarBackground＋再生 | 5.0735:1 | 2.6905:1 | 9.8911:1 | 7.1919:1 |
+| sidebarBackground＋選択 | 4.9952:1 | 2.6490:1 | 9.7385:1 | 7.0810:1 |
+| sidebarBackground＋選択＋ホバー | 3.9945:1 | 2.1183:1 | 7.7875:1 | 5.6624:1 |
+| 白背景＋glass backing | 3.4844:1 | 1.8478:1 | 6.7930:1 | 4.9393:1 |
+| 全画面・白アートワーク | 2.8221:1 | 1.4966:1 | 5.5019:1 | 4.0005:1 |
+| 全画面・白アートワーク＋7%白ホバー | 2.3549:1 | 1.2488:1 | 4.5910:1 | 3.3382:1 |
+
+通常の曲行ホバーは不透明 bgLight なので base secondary 4.4282:1／muted 2.3483:1。暗いリストの再生・選択合成では muted が3:1未満、選択＋ホバーでは secondary も4.5:1未満となる。元の階層を優先する明示指示に従い、色・背景を変更せず未達を記録する。
+
+**テスト・検証と残る確認**
+
+`ThemeContrastTests.swift:30` に元の2色の RGB 一致、`:39` に暗い3背景の基準、`:47` に暗いリストの6合成＋通常ホバーの実測比率、`:65` に Raised 25背景、`:77` に全画面2背景のテストを置いた。テストを先に編集し、変更前のトークンが元の RGB と一致しないことを Python で確認した（Red）。実装後は元の RGB、一致テスト内の6合成期待値、全27背景の Raised 基準を Python で検証済み（Green）。Swift Testing 本体はホストで実行する。
+
+変更した Swift 20ファイルの `swiftc -parse` と `git diff --check` を実施。型検査、`xcodebuild test`、macOS の glass 合成・実画面はホストで確認する。全画面キューの既存行 opacity（通常0.5／ホバー0.85、`Fullscreen/FullscreenView.swift:386`）、disabled、端の fade は変更せず、上表の不透明トークンの保証対象には含めない。曲一覧では曲番号・列見出し・グループ括弧線・グリッド副題が旧灰色、設定カード／ポップアップ／再生バーでは明るい文字のままであることをスクリーンショットで確認する。
+
+**今回のコミット案（ホスト側で実施、バージョン更新なし）**
+
+1. `test: 暗色面の元の文字色と面別コントラストを検証`
+
+```text
+UX-Music-Mac/Tests/ThemeContrastTests.swift
+```
+
+2. `fix: 暗色面の文字階層を戻し灰色面とガラス用の色を分離`
+
+```text
+UX-Music-Mac/Sources/UI/CDRip/CDRipView.swift
+UX-Music-Mac/Sources/UI/CDRip/CDSheets.swift
+UX-Music-Mac/Sources/UI/Common/CommonViews.swift
+UX-Music-Mac/Sources/UI/Common/ModalViews.swift
+UX-Music-Mac/Sources/UI/Device/MTPBrowserView.swift
+UX-Music-Mac/Sources/UI/Device/MTPDeviceControl.swift
+UX-Music-Mac/Sources/UI/Equaliser/EqualiserView.swift
+UX-Music-Mac/Sources/UI/Fullscreen/FullscreenView.swift
+UX-Music-Mac/Sources/UI/Lyrics/LrcEditorView.swift
+UX-Music-Mac/Sources/UI/MetadataEdit/MetadataEditSheet.swift
+UX-Music-Mac/Sources/UI/Normalize/NormalizeView.swift
+UX-Music-Mac/Sources/UI/NowPlaying/LyricsPane.swift
+UX-Music-Mac/Sources/UI/NowPlaying/PlaybackBar.swift
+UX-Music-Mac/Sources/UI/NowPlaying/RightPaneView.swift
+UX-Music-Mac/Sources/UI/Root/SidebarView.swift
+UX-Music-Mac/Sources/UI/Settings/IntegrationSettingsView.swift
+UX-Music-Mac/Sources/UI/Settings/SettingsView.swift
+UX-Music-Mac/Sources/UI/Settings/UXSyncSheet.swift
+UX-Music-Mac/Sources/UI/Theme.swift
+progress/native-mac-pairing-visualiser-contrast-icon.md
+```
 
 ### 5. アプリアイコン
 
@@ -73,7 +189,7 @@ Python でソースのトークンを読んで WCAG の sRGB 線形化式から�
 - デスクトップに新たな Tailscale 専用 API／ホスト固定 picker を追加：共通経路に差分がなく、iOS 側の接続先固定と役割が重なるため採用しない。
 - 色設定キーを独自追加：Web の実装はジャケット由来の CSS 変数なので採用しない。既存抽出器を共有して追従する。
 - 密度用の独自 glass fallback／ドラッグ処理を維持：標準 Picker を使うユーザー判断に従い削除。
-- すべての文字を白にする：secondary／hint の階層は残し、合成背景を含む測定で必要な明度を選んだ。
+- secondary／muted を全体的に明るくする：一覧の情報階層が失われたためユーザーに却下された。§4の base／Raised 分離に置き換えた。
 - ガラス上の明度を背景コンテンツ任せにする：明るいジャケットの通過で比率が下がるため、暗い backing を追加。
 
 ## 制約・注意点（Constraints / Gotchas）
@@ -96,7 +212,7 @@ Python でソースのトークンを読んで WCAG の sRGB 線形化式から�
 6. 設定カード、検索欄、ライセンス、連携URL／sheet、MTPの使用量／パンくず／一覧、EQ目盛、出力先popup、通知、メタデータmodal、歌詞翻訳／非アクティブ行、全画面キューを確認。明るいジャケットを再生バーの下へスクロールし、文字の読みやすさと glass の縁を確認。全画面は白に近いジャケットでも確認する。
 7. ビルドしたアプリの Finder／Dock／起動中表示に既存 Wails と同じアイコンが付くことを確認。小サイズでも空の汎用アイコンにならないこと。
 
-### コミット案と正確なファイル対象
+### 前回変更時のコミット案とファイル対象（履歴）
 
 すべてリポジトリルート相対。コミットはホスト側で実施する。以下のグループはファイルが重複しない。
 

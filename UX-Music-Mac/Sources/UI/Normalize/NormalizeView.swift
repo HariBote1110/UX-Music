@@ -174,7 +174,7 @@ private struct SaveCard: View {
                     .buttonStyle(.plain)
                     .disabled(store.isRunning)
                     Text(store.outputPath ?? "選択されていません")
-                        .font(.system(size: 12)).foregroundStyle(Theme.textMuted)
+                        .font(.system(size: 12)).foregroundStyle(Theme.textMutedRaised)
                         .lineLimit(3).truncationMode(.middle)
                 }
             } else {
@@ -197,7 +197,7 @@ private struct RadioChoice: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Circle()
-                    .strokeBorder(isOn ? Theme.highlightBlue : Theme.textMuted, lineWidth: 1.5)
+                    .strokeBorder(isOn ? Theme.highlightBlue : Theme.textMutedRaised, lineWidth: 1.5)
                     .background(Circle().fill(isOn ? Theme.highlightBlue : .clear).padding(3.5))
                     .frame(width: 14, height: 14)
                 Text(title).font(.system(size: 13)).foregroundStyle(Theme.textPrimary)

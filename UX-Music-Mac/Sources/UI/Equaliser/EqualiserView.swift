@@ -31,7 +31,7 @@ struct EqualiserView: View {
                 Button { store.reset() } label: {
                     Text("リセット")
                         .font(.system(size: 12))
-                        .foregroundStyle(Theme.textSecondary)
+                        .foregroundStyle(Theme.textSecondaryRaised)
                         .padding(.horizontal, 8).padding(.vertical, 4)
                         .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.bgLight, lineWidth: 1))
                 }
@@ -66,7 +66,7 @@ private struct PresetMenu: View {
             HStack {
                 Text(current ?? "カスタム").font(.system(size: 13)).foregroundStyle(Theme.textPrimary)
                 Spacer(minLength: 4)
-                Image(systemName: "chevron.up.chevron.down").font(.system(size: 9)).foregroundStyle(Theme.textSecondary)
+                Image(systemName: "chevron.up.chevron.down").font(.system(size: 9)).foregroundStyle(Theme.textSecondaryRaised)
             }
             .padding(.horizontal, 8).padding(.vertical, 5)
             .frame(maxWidth: .infinity)
@@ -89,8 +89,8 @@ private struct Readout: View {
             ForEach(Array(EqualiserMaths.bandFrequencies.enumerated()), id: \.offset) { index, frequency in
                 let value = index < bands.count ? bands[index] : 0
                 HStack(spacing: 4) {
-                    Text("\(EqualiserMaths.frequencyLabel(frequency))Hz").fontWeight(.semibold).foregroundStyle(Theme.textSecondary)
-                    Text("\(value > 0 ? "+" : "")\(String(format: "%.1f", value))dB").foregroundStyle(Theme.textMuted)
+                    Text("\(EqualiserMaths.frequencyLabel(frequency))Hz").fontWeight(.semibold).foregroundStyle(Theme.textSecondaryRaised)
+                    Text("\(value > 0 ? "+" : "")\(String(format: "%.1f", value))dB").foregroundStyle(Theme.textMutedRaised)
                 }
                 .font(.system(size: fontSize))
                 .fixedSize()
@@ -135,9 +135,7 @@ struct FlowLayout: Layout {
     }
 }
 
-/// The curve editor canvas, drawn exactly as the web canvas renders: faint dB / band grid lines with
-/// `#888` labels, the curve and the band points (the web's `var(--highlight-pink)` is not a valid canvas
-/// colour, so the browser keeps the grid's faint white stroke and `#888` fill — reproduced as seen).
+/// The curve editor canvas follows the web grid and curve, with brighter labels for the panel.
 private struct EqualiserCurve: View {
     let layout: EqualiserView.Layout
     @Environment(AppModel.self) private var model
@@ -171,7 +169,7 @@ private struct EqualiserCurve: View {
     private func draw(_ context: inout GraphicsContext, size: CGSize, bands: [Double], dragging: Int?) {
         let width = Double(size.width), height = Double(size.height)
         let gridColour = Color.white.opacity(0.12)
-        let labelColour = Theme.textMuted
+        let labelColour = Theme.textMutedRaised
         var db = EqualiserMaths.minDB
         while db <= EqualiserMaths.maxDB {
             let y = EqualiserMaths.dbToY(db, height: height)

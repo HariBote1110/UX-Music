@@ -15,7 +15,7 @@ struct SidebarView: View {
                 .padding(.vertical, 16)
 
             // `.search-box-container { padding: 0 20px 15px 20px }`, `#search-input` inline style.
-            TextField("", text: $model.searchText, prompt: Text("検索...").foregroundStyle(Theme.textMuted))
+            TextField("", text: $model.searchText, prompt: Text("検索...").foregroundStyle(Theme.textMutedRaised))
                 .textFieldStyle(.plain)
                 .font(.system(size: 13))
                 .foregroundStyle(Theme.textPrimary)
@@ -198,7 +198,7 @@ private struct PopupActionButton: View {
             Text(title)
                 .opacity(isEnabled ? 1 : 0.4)
                 .font(.system(size: 13))
-                .foregroundStyle(isHovered ? Theme.textPrimary : Theme.textSecondary)
+                .foregroundStyle(isHovered ? Theme.textPrimary : Theme.textSecondaryRaised)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(10)
                 .background(RoundedRectangle(cornerRadius: 4).fill(isHovered ? Theme.bgHover : .clear))

@@ -99,7 +99,7 @@ private struct NavItem: View {
         Button { model.settingsSection = section } label: {
             Text(section.title)
                 .font(.system(size: 13, weight: isActive ? .bold : .regular))
-                .foregroundStyle(isActive || isHovered ? Theme.textPrimary : (hasMatch ? Theme.textSecondary : Theme.textMuted))
+                .foregroundStyle(isActive || isHovered ? Theme.textPrimary : (hasMatch ? Theme.textSecondaryRaised : Theme.textMutedRaised))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 12).padding(.vertical, 10)
                 .background {
@@ -160,7 +160,7 @@ private struct SettingsItemView: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(item.title).font(.system(size: 16, weight: .bold)).padding(.bottom, 4).accessibilityAddTraits(.isHeader)
             if let description = item.description {
-                Text(description).font(.system(size: 12)).foregroundStyle(Theme.textSecondary).padding(.bottom, 15)
+                Text(description).font(.system(size: 12)).foregroundStyle(Theme.textSecondaryRaised).padding(.bottom, 15)
             }
             control(settings)
         }
@@ -211,7 +211,7 @@ private struct RadioRow: View {
         Button(action: action) {
             HStack(spacing: 15) {
                 ZStack {
-                    Circle().strokeBorder(isSelected ? Theme.highlightPink : Theme.textSecondary, lineWidth: 2)
+                    Circle().strokeBorder(isSelected ? Theme.highlightPink : Theme.textSecondaryRaised, lineWidth: 2)
                     if isSelected {
                         Circle().fill(LinearGradient(colors: [Theme.highlightPink, Theme.highlightBlue], startPoint: .bottomLeading, endPoint: .topTrailing))
                             .frame(width: 10.4, height: 10.4)
@@ -220,7 +220,7 @@ private struct RadioRow: View {
                 .frame(width: 18.4, height: 18.4)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(option.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.textPrimary)
-                    Text(option.detail).font(.system(size: 12)).foregroundStyle(Theme.textSecondary).fixedSize(horizontal: false, vertical: true)
+                    Text(option.detail).font(.system(size: 12)).foregroundStyle(Theme.textSecondaryRaised).fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -247,7 +247,7 @@ struct ToggleRow: View {
         HStack(spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.textPrimary)
-                Text(detail).font(.system(size: 12)).foregroundStyle(Theme.textSecondary).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
+                Text(detail).font(.system(size: 12)).foregroundStyle(Theme.textSecondaryRaised).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Toggle(title, isOn: Binding(get: { isOn }, set: onChange))
@@ -274,7 +274,7 @@ private struct OtherSettings: View {
             }
             if settings.analysedQueueEnabled {
                 VStack(alignment: .leading, spacing: 5) {
-                    Text("スコアの有効期間: \(AppSettings.decayLabels[Int(sliderValue)])").font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
+                    Text("スコアの有効期間: \(AppSettings.decayLabels[Int(sliderValue)])").font(.system(size: 12)).foregroundStyle(Theme.textSecondaryRaised)
                     Slider(value: $sliderValue, in: 0...4, step: 1) { editing in
                         if !editing { model.settings.save(AppSettings.analysedQueuePatch(enabled: true, sliderIndex: Int(sliderValue))) }
                     }
@@ -368,7 +368,7 @@ private struct LicenceListView: View {
                     Text("▶").font(.system(size: 9)).rotationEffect(.degrees(isOpen ? 90 : 0))
                     Text("ライセンス情報").font(.system(size: 13, weight: .semibold))
                 }
-                .foregroundStyle(Theme.textSecondary)
+                .foregroundStyle(Theme.textSecondaryRaised)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -381,7 +381,7 @@ private struct LicenceListView: View {
                             VStack(alignment: .leading, spacing: 8) {
                                 Text(section.title.uppercased())
                                     .font(.system(size: 11, weight: .semibold)).tracking(0.66)
-                                    .foregroundStyle(Theme.textMuted)
+                                    .foregroundStyle(Theme.textMutedRaised)
                                 ForEach(Array(section.entries.enumerated()), id: \.offset) { index, entry in
                                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                                         Text(entry.name).font(.system(size: 11, design: .monospaced)).frame(maxWidth: .infinity, alignment: .leading)
@@ -392,7 +392,7 @@ private struct LicenceListView: View {
                                                 .padding(.horizontal, 6).padding(.vertical, 1)
                                                 .background(RoundedRectangle(cornerRadius: 3).fill((entry.isProprietary ? Color(hex: 0xF6AD55) : Color(hex: 0x63B3ED)).opacity(0.15)))
                                                 .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder((entry.isProprietary ? Color(hex: 0xF6AD55) : Color(hex: 0x63B3ED)).opacity(0.3), lineWidth: 1))
-                                            if !entry.note.isEmpty { Text(entry.note).font(.system(size: 11)).foregroundStyle(Theme.textSecondary) }
+                                            if !entry.note.isEmpty { Text(entry.note).font(.system(size: 11)).foregroundStyle(Theme.textSecondaryRaised) }
                                         }
                                     }
                                     .padding(.vertical, 5)

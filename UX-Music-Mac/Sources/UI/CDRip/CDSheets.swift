@@ -37,8 +37,8 @@ private struct CDSectionLabel: View {
     var note: String?
     var body: some View {
         HStack(spacing: 6) {
-            Text(text).font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.textSecondary).textCase(.uppercase)
-            if let note { Text(note).font(.system(size: 11)).foregroundStyle(Theme.textMuted) }
+            Text(text).font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.textSecondaryRaised).textCase(.uppercase)
+            if let note { Text(note).font(.system(size: 11)).foregroundStyle(Theme.textMutedRaised) }
         }
     }
 }
@@ -204,7 +204,7 @@ struct CDAISheet: View {
         let store = model.cdRip
         CDSheetFrame(title: "AIでメタデータを生成", close: { store.closeSheet() }) {
             Text("ジャケット画像とともに以下のプロンプトを任意のAI（ChatGPT・Claude等）に送り、返答のJSONをペーストしてください。")
-                .font(.system(size: 13)).foregroundStyle(Theme.textSecondary).fixedSize(horizontal: false, vertical: true)
+                .font(.system(size: 13)).foregroundStyle(Theme.textSecondaryRaised).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 10) {
                 ModalCancelButton(title: "プロンプトをコピー", action: copyPrompt)
                 Text(copyStatus).font(.system(size: 12)).foregroundStyle(Color(hex: 0x4CAF50))

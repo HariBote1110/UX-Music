@@ -3,10 +3,12 @@ import SwiftUI
 /// Colour and metric tokens mirrored from the web UI (`src/renderer/styles/base.css`, `layout.css`,
 /// `components.css`, `views.css`). The app is dark-only, like the web UI.
 enum Theme {
-    // Dark surfaces follow base.css; text is brighter to retain contrast on raised surfaces.
+    // Base text follows base.css; raised surfaces and glass use brighter text.
     static let textPrimary = Color(hex: 0xFFFFFF)
-    static let textSecondary = Color(hex: 0xE0E0E6)
-    static let textMuted = Color(hex: 0xC0C0C8)
+    static let textSecondary = Color(hex: 0xA1A1AA)
+    static let textMuted = Color(hex: 0x71717A)
+    static let textSecondaryRaised = Color(hex: 0xE0E0E6)
+    static let textMutedRaised = Color(hex: 0xC0C0C8)
     static let bgDarkest = Color(hex: 0x161618)
     static let bgDark = Color(hex: 0x1C1C1E)
     static let bgMedium = Color(hex: 0x2C2C2E)
@@ -133,7 +135,7 @@ struct IconButtonStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .foregroundStyle(isHovered && tint == Theme.textSecondary ? Theme.textPrimary : tint)
+                .foregroundStyle(isHovered && (tint == Theme.textSecondary || tint == Theme.textSecondaryRaised) ? Theme.textPrimary : tint)
                 .contentShape(Rectangle())
                 .scaleEffect(configuration.isPressed ? 0.95 : (isHovered ? hoverScale : 1))
                 .onHover { isHovered = $0 }
