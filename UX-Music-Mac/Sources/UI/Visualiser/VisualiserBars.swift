@@ -13,13 +13,14 @@ struct VisualiserBars: NSViewRepresentable {
     let mode: VisualiserPolicy.Mode
     /// Eco mode (default on): stop while the indicator is scrolled out of view or its window is hidden.
     let eco: Bool
+    var colours = VisualiserColours.resolve(artwork: nil)
 
     static let size = CGSize(width: 25, height: 20)
 
     func makeNSView(context: Context) -> VisualiserBarsView { VisualiserBarsView() }
 
     func updateNSView(_ view: VisualiserBarsView, context: Context) {
-        view.configure(isPlaying: isPlaying, mode: mode, eco: eco)
+        view.configure(isPlaying: isPlaying, mode: mode, eco: eco, colours: colours)
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: VisualiserBarsView, context: Context) -> CGSize? { Self.size }
@@ -49,8 +50,6 @@ final class VisualiserBarsView: NSView {
         layer?.masksToBounds = false
         for bar in 0..<VisualiserMapping.barCount {
             let layer = CAGradientLayer()
-            layer.colors = [NSColor(srgbRed: 1, green: 0x5D / 255, blue: 0x77 / 255, alpha: 1).cgColor,
-                            NSColor(srgbRed: 0x3B / 255, green: 0x82 / 255, blue: 0xF6 / 255, alpha: 1).cgColor]
             layer.startPoint = CGPoint(x: 0, y: 0)
             layer.endPoint = CGPoint(x: 1, y: 1)
             layer.cornerRadius = 1.25
@@ -64,6 +63,7 @@ final class VisualiserBarsView: NSView {
             self.layer?.addSublayer(rect)
             staticLayers.append(rect)
         }
+        apply(colours: .resolve(artwork: nil))
         layoutBars(heights: [Double](repeating: VisualiserMapping.minHeight, count: 6))
     }
 
@@ -71,11 +71,24 @@ final class VisualiserBarsView: NSView {
 
     override var intrinsicContentSize: NSSize { VisualiserBars.size }
 
-    func configure(isPlaying: Bool, mode: VisualiserPolicy.Mode, eco: Bool) {
+    func configure(isPlaying: Bool, mode: VisualiserPolicy.Mode, eco: Bool, colours: VisualiserColours) {
+        apply(colours: colours)
         self.isPlaying = isPlaying
         self.mode = mode
         self.eco = eco
         reevaluate()
+    }
+
+    /// Update existing layers even if the playback/visibility policy has not changed.
+    private func apply(colours: VisualiserColours) {
+        func cgColour(_ colour: QuantisedColour) -> CGColor {
+            NSColor(srgbRed: Double(colour.red) / 255, green: Double(colour.green) / 255, blue: Double(colour.blue) / 255, alpha: 1).cgColor
+        }
+        let gradient = [cgColour(colours.start), cgColour(colours.end)]
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        barLayers.forEach { $0.colors = gradient }
+        CATransaction.commit()
     }
 
     override func viewDidMoveToWindow() {

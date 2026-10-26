@@ -283,17 +283,25 @@ private struct HiResBadge: View {
     }
 }
 
-/// `.playing-indicator`: six small bars with the pink → blue gradient that follow the music (active mode) or
+/// `.playing-indicator`: six small bars with artwork colours that follow the music (active mode) or
 /// loop decoratively (static mode); see `VisualiserBars`.
 private struct PlayingIndicator: View {
     @Environment(AppModel.self) private var model
     @AppStorage("visualiserEcoMode") private var eco = true
+    @State private var colours = VisualiserColours.resolve(artwork: nil)
 
     var body: some View {
         VisualiserBars(isPlaying: model.player.isPlaying,
                        mode: VisualiserPolicy.Mode(setting: model.settings.values.visualizerMode),
-                       eco: eco)
+                       eco: eco, colours: colours)
             .frame(width: VisualiserBars.size.width, height: VisualiserBars.size.height)
             .accessibilityLabel("再生中")
+            .task(id: model.player.currentItem?.artworkId) {
+                colours = .resolve(artwork: nil)
+                guard let id = model.player.currentItem?.artworkId, !id.isEmpty,
+                      let image = await ArtworkStore.shared.image(for: id, bucket: .medium),
+                      !Task.isCancelled else { return }
+                colours = .resolve(artwork: ArtworkPaletteImage.dominantPair(of: image))
+            }
     }
 }
