@@ -15,7 +15,7 @@ struct SidebarView: View {
                 .padding(.vertical, 16)
 
             // `.search-box-container { padding: 0 20px 15px 20px }`, `#search-input` inline style.
-            TextField("", text: $model.searchText, prompt: Text("検索...").foregroundStyle(Color(hex: 0x757575)))
+            TextField("", text: $model.searchText, prompt: Text("検索...").foregroundStyle(Theme.textMuted))
                 .textFieldStyle(.plain)
                 .font(.system(size: 13))
                 .foregroundStyle(Theme.textPrimary)
@@ -181,7 +181,7 @@ struct LibraryActionsPopup: View {
         }
         .padding(8)
         .frame(width: Theme.Metrics.sidebarWidth - 40)
-        .liquidGlass(in: RoundedRectangle(cornerRadius: 12), fallback: Theme.bgLight)
+        .readableGlass(in: RoundedRectangle(cornerRadius: 12), fallback: Theme.bgLight)
         .shadow(color: .black.opacity(isGlass ? 0 : 0.3), radius: 6, y: -4)
         .disabled(model.library.isScanning)
     }

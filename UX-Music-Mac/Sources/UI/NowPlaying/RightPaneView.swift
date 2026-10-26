@@ -47,7 +47,7 @@ struct RightPaneView: View {
                 if let artist = item?.artist.nonEmpty {
                     Text(artist)
                         .font(.system(size: 16))
-                        .foregroundStyle(Color(hex: 0xB3B3B3))
+                        .foregroundStyle(Theme.textSecondary)
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .frame(height: 24, alignment: .leading)

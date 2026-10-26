@@ -99,7 +99,7 @@ private struct NavItem: View {
         Button { model.settingsSection = section } label: {
             Text(section.title)
                 .font(.system(size: 13, weight: isActive ? .bold : .regular))
-                .foregroundStyle(isActive || isHovered ? Theme.textPrimary : Theme.textSecondary)
+                .foregroundStyle(isActive || isHovered ? Theme.textPrimary : (hasMatch ? Theme.textSecondary : Theme.textMuted))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 12).padding(.vertical, 10)
                 .background {
@@ -112,7 +112,6 @@ private struct NavItem: View {
                 .contentShape(RoundedRectangle(cornerRadius: 6))
         }
         .buttonStyle(.plain)
-        .opacity(hasMatch ? 1 : 0.35)
         .onHover { isHovered = $0 }
         .accessibilityAddTraits(isActive ? .isSelected : [])
     }
@@ -221,7 +220,7 @@ private struct RadioRow: View {
                 .frame(width: 18.4, height: 18.4)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(option.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.textPrimary)
-                    Text(option.detail).font(.system(size: 12)).foregroundStyle(Color(hex: 0xB3B3B3)).fixedSize(horizontal: false, vertical: true)
+                    Text(option.detail).font(.system(size: 12)).foregroundStyle(Theme.textSecondary).fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -382,7 +381,7 @@ private struct LicenceListView: View {
                             VStack(alignment: .leading, spacing: 8) {
                                 Text(section.title.uppercased())
                                     .font(.system(size: 11, weight: .semibold)).tracking(0.66)
-                                    .foregroundStyle(Theme.textSecondary.opacity(0.7))
+                                    .foregroundStyle(Theme.textMuted)
                                 ForEach(Array(section.entries.enumerated()), id: \.offset) { index, entry in
                                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                                         Text(entry.name).font(.system(size: 11, design: .monospaced)).frame(maxWidth: .infinity, alignment: .leading)

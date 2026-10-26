@@ -46,7 +46,7 @@ struct MobilePairingView: View {
             if !sync.pairingURLText.isEmpty {
                 Text(sync.pairingURLText)
                     .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(Color(hex: 0xAAAAAA))
+                    .foregroundStyle(Theme.textSecondary)
                     .textSelection(.enabled)
                     .padding(.top, 8)
             }

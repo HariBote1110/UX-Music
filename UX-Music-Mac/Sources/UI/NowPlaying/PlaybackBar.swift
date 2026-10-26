@@ -35,17 +35,21 @@ struct PlaybackBar: View {
 }
 
 /// The bar's material. macOS 26: real Liquid Glass (`glassEffect`) in a `GlassEffectContainer`, so the
-/// content scrolling underneath is refracted. macOS 14/15: the web's hand-made translucent fill,
-/// 1px border and shadow (rgba(20, 20, 22, 0.15), rgba(255, 255, 255, 0.2)).
+/// content scrolling underneath is refracted behind a dark text backing. macOS 14/15: a dark fill,
+/// 1px border and shadow keep text readable even when bright artwork scrolls underneath.
 private struct BarSurface: ViewModifier {
     private static let corner = PlaybackBarHitRegion.cornerRadius
 
     func body(content: Content) -> some View {
         if #available(macOS 26.0, *) {
-            GlassEffectContainer { content.glassEffect(.regular, in: .rect(cornerRadius: Self.corner)) }
+            GlassEffectContainer {
+                content
+                    .background(RoundedRectangle(cornerRadius: Self.corner).fill(Theme.glassTextBacking))
+                    .glassEffect(.regular, in: .rect(cornerRadius: Self.corner))
+            }
         } else {
             content
-                .background(RoundedRectangle(cornerRadius: Self.corner).fill(Color(red: 20 / 255, green: 20 / 255, blue: 22 / 255, opacity: 0.15)))
+                .background(RoundedRectangle(cornerRadius: Self.corner).fill(Theme.bgDark))
                 .overlay(RoundedRectangle(cornerRadius: Self.corner).strokeBorder(Color.white.opacity(0.2), lineWidth: 1))
                 .shadow(color: .black.opacity(0.5), radius: 20, y: 12)
         }
@@ -403,7 +407,7 @@ private struct DevicePopup: View {
         }
         .frame(width: 234, height: min(184, CGFloat(model.deviceEntries.count) * 40 + 4))
         .padding(8)
-        .liquidGlass(in: RoundedRectangle(cornerRadius: 12), fallback: Theme.bgLight)
+        .readableGlass(in: RoundedRectangle(cornerRadius: 12), fallback: Theme.bgLight)
         .shadow(color: .black.opacity(0.5), radius: 6, y: 4)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("出力デバイス")

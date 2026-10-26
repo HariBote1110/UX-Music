@@ -286,7 +286,7 @@ private struct CreatePlaylistButton: View {
                 .lineLimit(1)
                 .fixedSize()
                 .padding(.horizontal, 16).padding(.vertical, 8)
-                .liquidGlass(in: Capsule(), interactive: true, fallback: Color(hex: isHovered ? 0x444444 : 0x333333))
+                .readableGlass(in: Capsule(), interactive: true, fallback: Color(hex: isHovered ? 0x444444 : 0x333333))
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)

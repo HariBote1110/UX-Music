@@ -54,7 +54,7 @@ private struct ToastCard: View {
             content.frame(width: 420, alignment: .leading)
         }
             .padding(.horizontal, 20).padding(.vertical, 12)
-            .liquidGlass(in: RoundedRectangle(cornerRadius: 8), fallback: Theme.bgLight)
+            .readableGlass(in: RoundedRectangle(cornerRadius: 8), fallback: Theme.bgLight)
             .shadow(color: .black.opacity(0.5), radius: 12, y: 4)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.updatesFrequently)

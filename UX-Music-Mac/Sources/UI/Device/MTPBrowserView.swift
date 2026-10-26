@@ -30,7 +30,7 @@ private struct DeviceHeader: View {
             Text("📱").font(.system(size: 48))
             VStack(alignment: .leading, spacing: 4) {
                 Text(mtp.deviceName.isEmpty ? "MTPデバイス" : mtp.deviceName).font(.system(size: 20, weight: .semibold)).lineLimit(1)
-                Text(mtp.usage.headerLabel).font(.system(size: 13)).foregroundStyle(Color(hex: 0x888888)).lineLimit(1)
+                Text(mtp.usage.headerLabel).font(.system(size: 13)).foregroundStyle(Theme.textSecondary).lineLimit(1)
             }
             Spacer(minLength: 0)
             MTPGradientBar(fraction: mtp.usage.usedFraction).frame(width: 120)
@@ -73,7 +73,7 @@ private struct ToolButton: View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 14))
-                .foregroundStyle(quiet && !isHovered ? Color(hex: 0x888888) : Theme.textPrimary)
+                .foregroundStyle(quiet && !isHovered ? Theme.textSecondary : Theme.textPrimary)
                 .padding(.horizontal, 12).padding(.vertical, 6)
                 .background(RoundedRectangle(cornerRadius: 6).fill(quiet ? .clear : Color(hex: isHovered && isEnabled ? 0x3A3A3A : 0x2A2A2A)))
                 .contentShape(Rectangle())
@@ -95,7 +95,7 @@ private struct Breadcrumb: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 4) {
                 ForEach(Array(model.mtp.crumbs.enumerated()), id: \.element.id) { index, crumb in
-                    if index > 0 { Text("/").foregroundStyle(Color(hex: 0x555555)).padding(.horizontal, 2) }
+                    if index > 0 { Text("/").foregroundStyle(Theme.textMuted).padding(.horizontal, 2) }
                     CrumbView(crumb: crumb)
                 }
             }
@@ -116,7 +116,7 @@ private struct CrumbView: View {
     var body: some View {
         Text(crumb.title)
             .fontWeight(crumb.isCurrent ? .medium : .regular)
-            .foregroundStyle(crumb.isCurrent ? Theme.textPrimary : (isHovered ? Color(hex: 0x7289DA) : Color(hex: 0x888888)))
+            .foregroundStyle(crumb.isCurrent ? Theme.textPrimary : (isHovered ? Theme.textPrimary : Theme.textSecondary))
             .lineLimit(1).fixedSize()
             .contentShape(Rectangle())
             .onHover { isHovered = !crumb.isCurrent && $0 }
@@ -156,7 +156,7 @@ private struct FileList: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func message(_ text: String, colour: Color = Color(hex: 0x888888)) -> some View {
+    private func message(_ text: String, colour: Color = Theme.textSecondary) -> some View {
         Text(text).font(.system(size: 14)).foregroundStyle(colour).frame(maxWidth: .infinity, minHeight: 200)
             .frame(maxHeight: .infinity, alignment: .top)
     }
@@ -178,7 +178,7 @@ private struct FileRow: View {
             Text(MTPFileKind.typeLabel(for: entry)).frame(width: 80, alignment: .trailing)
         }
         .font(.system(size: 12))
-        .foregroundStyle(Color(hex: 0x888888))
+        .foregroundStyle(Theme.textSecondary)
         .padding(.horizontal, 12).padding(.vertical, 8)
         .background(RoundedRectangle(cornerRadius: 6).fill(isSelected ? Color(hex: 0x7289DA, opacity: isHovered ? 0.3 : 0.2) : (isHovered ? Color.white.opacity(0.05) : .clear)))
         .contentShape(Rectangle())

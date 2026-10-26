@@ -75,9 +75,6 @@ struct LyricsStyle: Sendable {
     var inactiveScale: CGFloat
     var activeScale: CGFloat
     var scaleAnchor: UnitPoint
-    var inactiveOpacity: Double
-    var inactiveTextOpacity: Double
-    var hoverTextOpacity: Double
     var horizontalInset: CGFloat
     var linePadding: EdgeInsets
     var lineSpacing: CGFloat
@@ -91,7 +88,6 @@ struct LyricsStyle: Sendable {
     static let sidebar = LyricsStyle(
         fontSize: 18, translationFontSize: 15, weight: .semibold, alignment: .center,
         inactiveScale: 0.9, activeScale: 1, scaleAnchor: .top,
-        inactiveOpacity: 0.42, inactiveTextOpacity: 0.62, hoverTextOpacity: 1,
         horizontalInset: 4, linePadding: EdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 14), lineSpacing: 3,
         gap: LyricsLayout.interBlockGap,
         edgeFadeStops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.08),
@@ -102,7 +98,6 @@ struct LyricsStyle: Sendable {
     static let fullscreen = LyricsStyle(
         fontSize: 35.2, translationFontSize: 24.64, weight: .bold, alignment: .leading,
         inactiveScale: 1, activeScale: 1.091, scaleAnchor: .leading,
-        inactiveOpacity: 1, inactiveTextOpacity: 0.45, hoverTextOpacity: 0.72,
         horizontalInset: 0, linePadding: EdgeInsets(), lineSpacing: 9,
         gap: LyricsLayout.interBlockGap,
         // `.fs-lyrics-container` mask: transparent 0, black 8%, black 70%, transparent 100%.
@@ -149,7 +144,7 @@ struct SyncedLyricsView: View {
     private func lineView(_ line: TranslatedTimedLine, index: Int, width: CGFloat) -> some View {
         let isActive = index == state.activeIndex
         let isHovered = hoveredIndex == index
-        let textColour: Color = isActive ? .white : .white.opacity(isHovered ? style.hoverTextOpacity : style.inactiveTextOpacity)
+        let textColour: Color = isActive || isHovered ? Theme.textPrimary : Theme.textSecondary
         let textAlignment: TextAlignment = style.alignment == .leading ? .leading : .center
         return VStack(alignment: style.alignment, spacing: 4) {
             Text(LyricsDisplay.text(for: line.text))
@@ -157,7 +152,7 @@ struct SyncedLyricsView: View {
             if let translation = line.translation {
                 Text(translation)
                     .font(.system(size: style.translationFontSize, weight: .regular))
-                    .foregroundStyle(.white.opacity(isActive ? 0.78 : 0.58))
+                    .foregroundStyle(Theme.textSecondary)
             }
         }
         .foregroundStyle(textColour)
@@ -171,7 +166,6 @@ struct SyncedLyricsView: View {
         }
         .shadow(color: isActive ? .black.opacity(0.42) : .clear, radius: 4, y: 2)
         .scaleEffect(isActive ? style.activeScale : style.inactiveScale, anchor: style.scaleAnchor)
-        .opacity(isActive ? 1 : style.inactiveOpacity)
         .contentShape(Rectangle())
         .onTapGesture { seek(to: line, index: index) }
         .onHover { hovering in
@@ -223,7 +217,7 @@ struct PlainLyricsView: View {
                     VStack(spacing: 3) {
                         Text(line.text).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.textSecondary)
                         if let translation = line.translation {
-                            Text(translation).font(.system(size: 13)).foregroundStyle(.white.opacity(0.52))
+                            Text(translation).font(.system(size: 13)).foregroundStyle(Theme.textSecondary)
                         }
                     }
                     .multilineTextAlignment(.center)

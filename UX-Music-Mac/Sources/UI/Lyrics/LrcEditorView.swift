@@ -58,7 +58,7 @@ private struct EditorButtonStyle: ButtonStyle {
 
         @ViewBuilder private var background: some View {
             switch kind {
-            case .plain: Capsule().fill(Color.clear).liquidGlass(in: Capsule(), fallback: Color(hex: isHovered ? 0x444444 : 0x333333))
+            case .plain: Capsule().fill(Color.clear).readableGlass(in: Capsule(), fallback: Color(hex: isHovered ? 0x444444 : 0x333333))
             case .primary: Capsule().fill(Theme.accentGradient).opacity(isHovered ? 0.92 : 1)
             case .blue: Capsule().fill(Theme.highlightBlue).opacity(isHovered ? 0.9 : 1)
             }
@@ -604,7 +604,7 @@ private struct EditorHelpPopup: View {
         .foregroundStyle(Theme.textSecondary)
         .padding(20)
         .frame(maxWidth: 500)
-        .liquidGlass(in: RoundedRectangle(cornerRadius: 8), fallback: Theme.bgMedium)
+        .readableGlass(in: RoundedRectangle(cornerRadius: 8), fallback: Theme.bgMedium)
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.bgLight, lineWidth: 1))
         .shadow(color: .black.opacity(0.5), radius: 15, y: 5)
         .padding(24)

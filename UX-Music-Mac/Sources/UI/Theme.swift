@@ -3,15 +3,17 @@ import SwiftUI
 /// Colour and metric tokens mirrored from the web UI (`src/renderer/styles/base.css`, `layout.css`,
 /// `components.css`, `views.css`). The app is dark-only, like the web UI.
 enum Theme {
-    // base.css palette
+    // Dark surfaces follow base.css; text is brighter to retain contrast on raised surfaces.
     static let textPrimary = Color(hex: 0xFFFFFF)
-    static let textSecondary = Color(hex: 0xA1A1AA)
-    static let textMuted = Color(hex: 0x71717A)
+    static let textSecondary = Color(hex: 0xE0E0E6)
+    static let textMuted = Color(hex: 0xC0C0C8)
     static let bgDarkest = Color(hex: 0x161618)
     static let bgDark = Color(hex: 0x1C1C1E)
     static let bgMedium = Color(hex: 0x2C2C2E)
     static let bgLight = Color(hex: 0x3A3A3C)
     static let bgHover = Color(hex: 0x444446)
+    /// A dark veil between glass and text; even a white backdrop stays below the raised surfaces.
+    static let glassTextBacking = bgDark.opacity(0.8)
     static let highlightPink = Color(hex: 0xFF5D77)
     static let highlightBlue = Color(hex: 0x3B82F6)
     static let accent = Color(hex: 0x0A84FF)
@@ -53,6 +55,17 @@ enum Theme {
 }
 
 extension View {
+    /// Preserve the system glass rim while bounding the backdrop brightness underneath text.
+    @ViewBuilder
+    func readableGlass<S: Shape, F: ShapeStyle>(in shape: S, interactive: Bool = false, fallback: F) -> some View {
+        if #available(macOS 26.0, *) {
+            background(shape.fill(Theme.glassTextBacking))
+                .liquidGlass(in: shape, interactive: interactive, fallback: fallback)
+        } else {
+            liquidGlass(in: shape, interactive: interactive, fallback: fallback)
+        }
+    }
+
     /// Keeps the scroll indicators above the floating playback bar. The content itself still scrolls
     /// underneath it (the Liquid Glass bar needs something to refract); only the indicator's track and thumb stop
     /// at the bar's top edge. Applied once to each region the bar overlaps, and read by every scroll view inside.

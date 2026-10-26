@@ -17,7 +17,7 @@ struct MTPPillButton: View {
                 .lineLimit(1)
                 .fixedSize()
                 .padding(.horizontal, 16).padding(.vertical, 8)
-                .liquidGlass(in: Capsule(), interactive: true,
+                .readableGlass(in: Capsule(), interactive: true,
                              fallback: isPrimary ? Color(hex: 0x7289DA, opacity: isHovered ? 1 : 0.85) : Color(hex: isHovered ? 0x444444 : 0x333333))
                 .overlay { if isPrimary { Capsule().fill(Color(hex: 0x7289DA, opacity: 0.35)) } }
                 .opacity(isEnabled ? 1 : 0.4)

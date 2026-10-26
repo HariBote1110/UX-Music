@@ -171,7 +171,7 @@ private struct EqualiserCurve: View {
     private func draw(_ context: inout GraphicsContext, size: CGSize, bands: [Double], dragging: Int?) {
         let width = Double(size.width), height = Double(size.height)
         let gridColour = Color.white.opacity(0.12)
-        let labelColour = Color(hex: 0x888888)
+        let labelColour = Theme.textMuted
         var db = EqualiserMaths.minDB
         while db <= EqualiserMaths.maxDB {
             let y = EqualiserMaths.dbToY(db, height: height)

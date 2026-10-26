@@ -51,7 +51,7 @@ private struct MTPDevicePopup: View {
         }
         .padding(8)
         .frame(width: 250)
-        .liquidGlass(in: RoundedRectangle(cornerRadius: 12), fallback: Theme.bgLight)
+        .readableGlass(in: RoundedRectangle(cornerRadius: 12), fallback: Theme.bgLight)
         .shadow(color: .black.opacity(0.5), radius: 6, y: 4)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("MTPデバイス")

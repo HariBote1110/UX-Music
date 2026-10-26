@@ -53,7 +53,7 @@ struct InputModalHost: View {
             }
             .padding(25)
             .frame(maxWidth: 500)
-            .liquidGlass(in: RoundedRectangle(cornerRadius: 8), fallback: Theme.bgLight)
+            .readableGlass(in: RoundedRectangle(cornerRadius: 8), fallback: Theme.bgLight)
             .shadow(color: .black.opacity(0.5), radius: 15, y: 5)
             .padding(24)
             .accessibilityElement(children: .contain)
@@ -287,7 +287,7 @@ struct TranslationPasteHost: View {
             }
             .padding(25)
             .frame(maxWidth: 560)
-            .liquidGlass(in: RoundedRectangle(cornerRadius: 8), fallback: Theme.bgLight)
+            .readableGlass(in: RoundedRectangle(cornerRadius: 8), fallback: Theme.bgLight)
             .shadow(color: .black.opacity(0.5), radius: 15, y: 5)
             .padding(24)
             .accessibilityElement(children: .contain)
