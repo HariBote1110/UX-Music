@@ -4,6 +4,13 @@ import MediaPlayer
 import Observation
 import UIKit
 
+enum LoudnessNormalisation {
+    static func linearGain(songID: String?, map: [String: Double], target: Double, enabled: Bool) -> Double {
+        guard enabled, let songID, let lufs = map[songID], lufs.isFinite, target.isFinite else { return 1 }
+        return min(max(pow(10, (target - lufs) / 20), 0), 4)
+    }
+}
+
 /// Local playback with optional loudness normalisation and a 10-band graphic equaliser (`AVAudioEngine` + `AVAudioUnitEQ`).
 @MainActor
 @Observable
@@ -11,6 +18,8 @@ final class MusicPlayerService {
     private let engine = AVAudioEngine()
     private let playerNode = AVAudioPlayerNode()
     private let equaliserUnit = AVAudioUnitEQ(numberOfBands: GraphicEqualiserConfiguration.bandCount)
+    /// A separate gain stage keeps normalisation active when the graphic equaliser is bypassed.
+    private let normalisationUnit = AVAudioUnitEQ(numberOfBands: 0)
 
     private var queue: [Song] = []
     private var currentIndex: Int = -1
@@ -141,15 +150,35 @@ final class MusicPlayerService {
     private var interruptionObserver: NSObjectProtocol?
     private var routeChangeObserver: NSObjectProtocol?
 
-    private(set) var currentSong: Song?
-    private(set) var isPlaying = false
+    private(set) var currentSong: Song? {
+        didSet { applyLoudnessGain() }
+    }
+    private(set) var isPlaying = false {
+        didSet {
+            guard isPlaying != oldValue else { return }
+            if isPlaying {
+                startPositionTimer()
+            } else {
+                stopPositionTimer()
+                settlePositionAfterPause()
+            }
+        }
+    }
     private(set) var positionSeconds: Double = 0
     private(set) var durationSeconds: Double = 0
 
-    var loudnessMap: [String: Double] = [:]
-    var targetLoudness: Double = AppConstants.defaultTargetLoudness
-    var normaliseEnabled = true
-    var masterVolume: Float = 1
+    var loudnessMap: [String: Double] = [:] {
+        didSet { applyLoudnessGain() }
+    }
+    var targetLoudness: Double = AppConstants.defaultTargetLoudness {
+        didSet { applyLoudnessGain() }
+    }
+    var normaliseEnabled = true {
+        didSet { applyLoudnessGain() }
+    }
+    var masterVolume: Float = 1 {
+        didSet { applyLoudnessGain() }
+    }
 
     /// Optional hook for platforms that keep audio files in a local cache rather than always
     /// having `song.path` point at something readable (tvOS: only the initially tapped song's
@@ -388,6 +417,15 @@ final class MusicPlayerService {
     /// (precedent: `TVRelayStreamPlayer.isRenderActiveForTesting`), used to assert the "externally
     /// driven ⟹ local engine silent" invariant from outside the type.
     var hasActiveLocalAudioFileForTesting: Bool { currentAudioFile != nil }
+    var isPositionTimerRunningForTesting: Bool { positionTimer != nil }
+    var lastNowPlayingPublicationIsPlayingForTesting: Bool? { lastNowPlayingPublication?.isPlaying }
+    var normalisationGainDecibelsForTesting: Float { normalisationUnit.globalGain }
+    var masterOutputVolumeForTesting: Float { engine.mainMixerNode.outputVolume }
+    var normalisationIsInSignalPathForTesting: Bool {
+        engine.outputConnectionPoints(for: equaliserUnit, outputBus: 0).contains { $0.node === normalisationUnit }
+            && engine.outputConnectionPoints(for: normalisationUnit, outputBus: 0).contains { $0.node === engine.mainMixerNode }
+            && !normalisationUnit.bypass
+    }
 
     private var currentAudioFile: AVAudioFile?
     private var scheduledSegmentStartFrame: AVAudioFramePosition = 0
@@ -414,7 +452,6 @@ final class MusicPlayerService {
         pushEqualiserToAudioUnit()
         loadEqualiserStateFromUserDefaults()
         loadPlaybackModesFromUserDefaults()
-        startPositionTimer()
         addAudioInterruptionObserver()
         addAudioRouteChangeObserver()
         installRemoteCommandHandlers()
@@ -701,6 +738,10 @@ final class MusicPlayerService {
         return false
     }
 
+    /// The 4 Hz position timer exists only while `isPlaying` is true (driven by its `didSet`):
+    /// running it for the whole process lifetime kept the CPU and the media-server IPC busy while
+    /// paused, stopped or empty. External (tvOS stream) playback also sets `isPlaying`, so it
+    /// keeps ticking too.
     private func startPositionTimer() {
         positionTimer?.invalidate()
         let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
@@ -712,6 +753,26 @@ final class MusicPlayerService {
         positionTimer = timer
     }
 
+    private func stopPositionTimer() {
+        positionTimer?.invalidate()
+        positionTimer = nil
+    }
+
+    /// With the timer stopped on pause, `positionSeconds` could lag the real (frozen) position by up
+    /// to one tick. Refresh it once after the pause state has settled and republish.
+    private func settlePositionAfterPause() {
+        Task { @MainActor [weak self] in
+            guard let self, !self.isPlaying, self.currentSong != nil else { return }
+            // Externally driven playback owns `positionSeconds`; only local playback recomputes it.
+            if !self.isExternallyDriven, self.currentAudioFile != nil {
+                let pos = self.currentTimelineSeconds()
+                self.positionSeconds = self.durationSeconds > 0
+                    ? min(max(0, pos), self.durationSeconds) : max(0, pos)
+            }
+            self.updateNowPlayingCentre()
+        }
+    }
+
     private func tickPlaybackPosition() {
         guard currentSong != nil else { return }
         // While externally driven, `updateExternalPlaybackProgress(seconds:)` is the single writer
@@ -719,7 +780,7 @@ final class MusicPlayerService {
         // local timeline is stale/irrelevant here, so this must not recompute/overwrite it. Still
         // refresh Now Playing metadata (title/artwork) so the lock screen keeps updating.
         guard !isExternallyDriven else {
-            updateNowPlayingCentre()
+            updateNowPlayingCentre(force: false)
             return
         }
         if let file = currentAudioFile {
@@ -736,7 +797,7 @@ final class MusicPlayerService {
         }
         // Do NOT call syncIsPlayingFromNode() here: the timer must not override the
         // intentional isPlaying state set by explicit play/pause actions.
-        updateNowPlayingCentre()
+        updateNowPlayingCentre(force: false)
     }
 
     private func currentTimelineSeconds() -> Double {
@@ -1302,7 +1363,7 @@ final class MusicPlayerService {
         case .time(let current, let duration):
             positionSeconds = current
             if duration > 0 { durationSeconds = duration }
-            updateNowPlayingCentre()
+            updateNowPlayingCentre(force: false)
         case .error(let code):
             isPlaying = false
             youtubePlaybackErrorMessage = YouTubeEmbedPlayer.errorMessage(code: code)
@@ -1463,6 +1524,7 @@ final class MusicPlayerService {
         if !nodesAttached {
             engine.attach(playerNode)
             engine.attach(equaliserUnit)
+            engine.attach(normalisationUnit)
             nodesAttached = true
         }
 
@@ -1477,12 +1539,15 @@ final class MusicPlayerService {
         if lastWireFormat != nil {
             engine.disconnectNodeOutput(playerNode)
             engine.disconnectNodeOutput(equaliserUnit)
+            engine.disconnectNodeOutput(normalisationUnit)
         }
 
         engine.connect(playerNode, to: equaliserUnit, format: fmt)
-        engine.connect(equaliserUnit, to: engine.mainMixerNode, format: fmt)
+        engine.connect(equaliserUnit, to: normalisationUnit, format: fmt)
+        engine.connect(normalisationUnit, to: engine.mainMixerNode, format: fmt)
         lastWireFormat = fmt
         engine.prepare()
+        applyLoudnessGain()
     }
 
     private func ensureEngineRunning() {
@@ -1497,6 +1562,7 @@ final class MusicPlayerService {
 
     private func ensureEngineRunningThrowing() throws {
         if !engine.isRunning {
+            applyLoudnessGain()
             try engine.start()
         }
     }
@@ -1663,17 +1729,13 @@ final class MusicPlayerService {
     }
 
     private func applyLoudnessGain() {
-        let linear: Float
-        if !normaliseEnabled || currentSong == nil {
-            linear = 1
-        } else if let id = currentSong?.id, let lufs = loudnessMap[id] {
-            let gainDb = targetLoudness - lufs
-            let lin = pow(10, gainDb / 20)
-            linear = min(max(Float(lin), 0), 4)
-        } else {
-            linear = 1
-        }
-        engine.mainMixerNode.outputVolume = masterVolume * linear
+        let linear = LoudnessNormalisation.linearGain(
+            songID: currentSong?.id, map: loudnessMap, target: targetLoudness, enabled: normaliseEnabled
+        )
+        // Mixer outputVolume only accepts 0...1; apply boosts in a dB-capable audio unit.
+        normalisationUnit.bypass = false
+        normalisationUnit.globalGain = max(-96, Float(20 * log10(linear)))
+        engine.mainMixerNode.outputVolume = min(max(masterVolume, 0), 1)
     }
 
     func refreshVolumeForCurrentSong() {
@@ -1799,7 +1861,19 @@ final class MusicPlayerService {
         }
     }
 
-    private func updateNowPlayingCentre() {
+    /// The last payload pushed to the Now Playing centre (`nil` when nothing is published).
+    private var lastNowPlayingPublication: NowPlayingPublication?
+
+    /// - Parameter force: explicit state changes (play/pause/seek/song change/artwork) always
+    ///   publish. The periodic callers (position timer, YouTube `.time`) pass `false` and only
+    ///   publish when `NowPlayingPublication.shouldPublish` says something actually changed.
+    private func updateNowPlayingCentre(force: Bool = true) {
+        if !force, let song = currentSong {
+            let candidate = makeNowPlayingPublication(for: song)
+            guard NowPlayingPublication.shouldPublish(
+                previous: lastNowPlayingPublication, next: candidate, now: candidate.publishedAt
+            ) else { return }
+        }
         // Do NOT call syncIsPlayingFromNode() here: callers are responsible for setting
         // isPlaying correctly before invoking this function. Re-reading playerNode.isPlaying
         // at this point risks overwriting the intended state with a transiently stale value
@@ -1824,6 +1898,7 @@ final class MusicPlayerService {
             nowPlayingArtworkImage = nil
             nowPlaying.playbackState = .stopped
             nowPlaying.nowPlayingInfo = nil
+            lastNowPlayingPublication = nil
             return
         }
 
@@ -1861,12 +1936,29 @@ final class MusicPlayerService {
 
         nowPlaying.nowPlayingInfo = info
         nowPlaying.playbackState = isPlaying ? .playing : .paused
+        lastNowPlayingPublication = makeNowPlayingPublication(for: song)
 
         if loadArtworkImage != nil,
            artworkLoadedForSongId != song.id,
            artworkInFlightForSongId != song.id {
             ensureArtworkLoaded(for: song)
         }
+    }
+
+    private func makeNowPlayingPublication(for song: Song) -> NowPlayingPublication {
+        let fromMetadata = song.duration > 0 ? song.duration : 0
+        return NowPlayingPublication(
+            songId: song.id,
+            title: song.displayTitle,
+            artist: song.displayArtist,
+            album: song.displayAlbum,
+            duration: max(max(durationSeconds, fromMetadata), 0.001),
+            isPlaying: isPlaying,
+            hasArtwork: nowPlayingArtworkImage != nil && artworkLoadedForSongId == song.id,
+            skipEnabled: queue.count > 1,
+            elapsed: max(0, positionSeconds),
+            publishedAt: Date()
+        )
     }
 
     private func ensureArtworkLoaded(for song: Song) {

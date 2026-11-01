@@ -15,6 +15,31 @@ final class MusicPlayerServiceQueueTests: XCTestCase {
         ids.map(song)
     }
 
+    // MARK: - Position timer
+
+    func testFreshServiceHasNoRunningPositionTimer() {
+        XCTAssertFalse(MusicPlayerService().isPositionTimerRunningForTesting)
+    }
+
+    func testPositionTimerRunsOnlyWhilePlaying() {
+        let player = MusicPlayerService()
+        player.beginExternalPlayback(song: song("a"), durationSeconds: 100)
+        XCTAssertTrue(player.isPositionTimerRunningForTesting)
+        player.setExternalPlaybackIsPlaying(false)
+        XCTAssertFalse(player.isPositionTimerRunningForTesting)
+        player.setExternalPlaybackIsPlaying(true)
+        XCTAssertTrue(player.isPositionTimerRunningForTesting)
+    }
+
+    func testExternalPausePublishesNowPlayingAsPaused() async throws {
+        let player = MusicPlayerService()
+        player.beginExternalPlayback(song: song("a"), durationSeconds: 100)
+        player.setExternalPlaybackIsPlaying(false)
+        try await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertFalse(player.isPositionTimerRunningForTesting)
+        XCTAssertEqual(player.lastNowPlayingPublicationIsPlayingForTesting, false)
+    }
+
     // MARK: - Repeat mode
 
     func testRepeatModeDefaultsToOff() {
