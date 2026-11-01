@@ -192,6 +192,7 @@ func registerRemoteRoutes(mux *http.ServeMux, ls *LANServer) {
 	mux.HandleFunc("/v1/remote/artwork/", remoteArtworkHandler)
 	mux.HandleFunc("/v1/remote/loudness", ls.remoteLoudnessHandler)
 	mux.HandleFunc("/v1/remote/state", ls.remoteStateHandler)
+	mux.HandleFunc("/v1/remote/queue", ls.remoteQueueHandler)
 	mux.HandleFunc("/v1/remote/relay", remoteRelayHandler)
 	mux.HandleFunc("/v1/remote/command", ls.remoteCommandHandler)
 	mux.HandleFunc("/v1/remote/play-event", ls.app.remotePlayEventHandler)
@@ -456,6 +457,7 @@ func (ls *LANServer) remoteLoudnessHandler(w http.ResponseWriter, r *http.Reques
 // remoteStateHandler returns the current desktop playback state.
 func (ls *LANServer) remoteStateHandler(w http.ResponseWriter, r *http.Request) {
 	status := ls.app.AudioGetStatus()
+	status["queue"] = remoteQueueSummary(ls.app.ensureQueue().Snapshot())
 
 	// Include current track metadata from OS media state
 	ls.app.mediaStateMu.Lock()
@@ -516,7 +518,8 @@ func embedSessionActive() bool {
 }
 
 // remoteCommandHandler accepts remote playback commands from mobile clients.
-// Supported actions: toggle, play, pause, stop, next, prev, seek, play-song.
+// Supported actions: toggle, play, pause, stop, next, prev, seek, play-song,
+// set-shuffle, set-loop, queue-jump.
 func (ls *LANServer) remoteCommandHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		writeAPIError(w, "POST required", http.StatusMethodNotAllowed)
@@ -534,6 +537,7 @@ func (ls *LANServer) remoteCommandHandler(w http.ResponseWriter, r *http.Request
 		Action string  `json:"action"`
 		Value  float64 `json:"value,omitempty"`
 		SongID string  `json:"songId,omitempty"`
+		Mode   string  `json:"mode,omitempty"`
 	}
 	if err := json.Unmarshal(body, &cmd); err != nil {
 		writeAPIError(w, "invalid JSON", http.StatusBadRequest)
@@ -598,6 +602,12 @@ func (ls *LANServer) remoteCommandHandler(w http.ResponseWriter, r *http.Request
 			}
 		} else {
 			ls.app.emit("remote-command", cmd.Action)
+		}
+	case "set-shuffle", "set-loop", "queue-jump":
+		var accepted bool
+		cmdErr, accepted = ls.remoteQueueCommand(w, cmd.Action, cmd.Value, cmd.Mode, cmd.SongID)
+		if !accepted {
+			return
 		}
 	case "play-song":
 		// Playback needs the renderer (local files play via <audio>, YouTube
