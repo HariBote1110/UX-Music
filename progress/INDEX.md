@@ -1,6 +1,7 @@
 # Progress Index
 
 
+- [remote-queue-control.md](remote-queue-control.md) — LAN リモートにキュー一覧・ジャンプ・シャッフル／ループ切替を追加（ネイティブ版のみ、Wails は 409 queue_unavailable）＋曲一覧の HR 欄の列ずれ（空ビューに frame が効かない）
 - [native-mac-pairing-visualiser-contrast-icon.md](native-mac-pairing-visualiser-contrast-icon.md) — ネイティブ Mac：Tailscale経路の同一性確認、ジャケット色追従、標準密度Picker、コントラスト測定、AppIcon全サイズ
 - [native-mac-ux-fixes-and-memory.md](native-mac-ux-fixes-and-memory.md) — ネイティブ Mac 版: 再生バーのクリック貫通・全画面復帰のスクロール位置・システムデフォルト出力の追従・シャッフル/ループのアニメーション・密度スライダー、常駐メモリ 206〜219MB → 約 100MB（状態復元を止めると窓が開かなくなる退行に注意）
 - [native-mac-library-import.md](native-mac-library-import.md) — ネイティブ Mac 版のライブラリ追加の入口（ネットワークフォルダ、公式 embed 限定の YouTube リンク追加、Go 新設の YouTube プレイリスト取り込み）
