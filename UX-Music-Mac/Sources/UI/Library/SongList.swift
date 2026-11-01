@@ -144,7 +144,10 @@ private struct SongRow: View {
     var body: some View {
         HStack(spacing: SongColumnLayout.gap) {
             ForEach(placed, id: \.column) { item in
-                cell(item.column).frame(width: item.width, height: Theme.Metrics.songRowHeight, alignment: alignment(item.column))
+                // A fixed-size placeholder always takes the column width, even when the cell is empty (e.g. HR on non-hi-res rows).
+                Color.clear
+                    .frame(width: item.width, height: Theme.Metrics.songRowHeight)
+                    .overlay(alignment: alignment(item.column)) { cell(item.column) }
             }
         }
         .padding(.horizontal, SongColumnLayout.horizontalPadding)
