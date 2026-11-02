@@ -12185,6 +12185,15 @@ components:
           $ref: '#/components/schemas/QueueEntryId'
         media:
           $ref: '#/components/schemas/MediaResolution'
+        entryOccurrence:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        gainDb:
+          type: number
+          format: double
+          minimum: -24
+          maximum: 12
       required:
       - kind
       - entryId
@@ -12455,6 +12464,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ObservationReceipt'
+        reportReceipts:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/ReportReceipt'
       required:
       - kind
       - acceptedThrough
@@ -13021,6 +13035,10 @@ components:
           $ref: '#/components/schemas/SessionId'
         entryId:
           $ref: '#/components/schemas/QueueEntryId'
+        entryOccurrence:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
         trackId:
           $ref: '#/components/schemas/TrackId'
         planId:
@@ -24013,6 +24031,8 @@ components:
           - hostRestart
           - targetDetached
           - closed
+        processing:
+          $ref: '#/components/schemas/PlaybackProcessing'
       required:
       - sessionId
       - positionSeconds

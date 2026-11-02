@@ -81,3 +81,13 @@
 
 保存側の EngineAttachmentRecord.state には `x-enum-varnames` で固有の Go 定数名を指定した。値の複製だけでは oapi-codegen の衝突回避によって既存公開定数 AttachedIdle / Claimed / Detached / Releasing まで改名されるためであり、既存公開定数名を維持する回帰テストを追加した。wire の列挙値や公開定義は変更しない。
 - `OfflinePlanRecord.state` は公開の `OfflinePlanState.state`（retiring/retired のみ）を流用せず、C02 の全段階 `preparing/ready/transferring/verified/active/retiring/retired/expired` を持つ x-internal 専用の enum とした（親レビューによる修正。公開型は変更しない）。
+
+## Phase 2 追補（P2-01 の要求）
+
+すべて任意項目の追加で、既存の wire 形は変わらない。
+
+- `PrepareDirectiveAction.entryOccurrence?` と `PlayObservation.entryOccurrence?`（0 以上の整数）。entry が始まるたびに Go が採番し、executor は prepare で受け取った値を observation に返す。repeat one で同じ entry を繰り返すときの履歴の重複防止キーに使う。
+- `PrepareDirectiveAction.gainDb?`（-24〜+12 dB の double）。Go が計算した normalisation gain。省略時は gain なし。
+- `ReportAck.reportReceipts?`（`ReportReceipt` の配列、最大 200 件）。online batch の report ごとに applied/duplicate/rejected を返す。stale な epoch や engine の report は rejected になり、batch 全体は失敗にしない。
+- `PlaybackRuntimeRecord.processing?`（x-internal）。session の現在の processing。
+- pending directive の 201 件目以降は保存しない。§1.1 で directive はホスト再起動をまたがないため、全件は core のメモリに持つ。保存する `PlaybackSession.pendingDirectives` は先頭 200 件のまま。
