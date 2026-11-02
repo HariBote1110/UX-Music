@@ -78,9 +78,6 @@ func New(deps Deps) *Facade {
 	f.routes["getLyrics"] = route{port: deps.Library, handler: bind(f, "getLyrics", func(ctx context.Context, caller Caller, input apitypes.GetLyricsRequest) (apitypes.LyricsDocument, error) {
 		return deps.Library.GetLyrics(ctx, caller, input)
 	})}
-	f.routes["getPlaybackSession"] = route{port: deps.Playback, handler: bind(f, "getPlaybackSession", func(ctx context.Context, caller Caller, input apitypes.GetPlaybackSessionRequest) (apitypes.PlaybackSession, error) {
-		return deps.Playback.GetPlaybackSession(ctx, caller, input)
-	})}
 	f.routes["getPlaylist"] = route{port: deps.Playlist, handler: bind(f, "getPlaylist", func(ctx context.Context, caller Caller, input apitypes.GetPlaylistRequest) (apitypes.Playlist, error) {
 		return deps.Playlist.GetPlaylist(ctx, caller, input)
 	})}
@@ -210,12 +207,10 @@ func New(deps Deps) *Facade {
 	f.routes["updateTrackMetadata"] = route{port: deps.Library, handler: bind(f, "updateTrackMetadata", func(ctx context.Context, caller Caller, input apitypes.UpdateTrackMetadataRequest) (apitypes.Job, error) {
 		return deps.Library.UpdateTrackMetadata(ctx, caller, input)
 	})}
-	f.routes["createOfflinePlaybackPlan"] = route{port: deps.Playback, handler: bind(f, "createOfflinePlaybackPlan", func(ctx context.Context, caller Caller, input apitypes.CreateOfflinePlaybackPlanRequest) (apitypes.Job, error) {
-		return deps.Playback.CreateOfflinePlaybackPlan(ctx, caller, input)
-	})}
 	f.routes["deleteMtpEntry"] = route{port: deps.Platform, handler: bind(f, "deleteMtpEntry", func(ctx context.Context, caller Caller, input apitypes.DeleteMtpEntryRequest) (apitypes.Job, error) {
 		return deps.Platform.DeleteMtpEntry(ctx, caller, input)
 	})}
+	f.registerPlaybackRoutes()
 	return f
 }
 
@@ -244,14 +239,19 @@ func (f *Facade) OperationAvailability(id string) (bool, string) {
 	if f.deps.Repository == nil {
 		return false, "missingRepository"
 	}
+	return serviceAvailability(port, id)
+}
+
+func serviceAvailability(port any, id string) (bool, string) {
+	if port == nil {
+		return false, "missingService"
+	}
 	if availability, ok := port.(Availability); ok {
 		available, reason := availability.OperationAvailability(id)
-		if !available {
-			if reason == "" {
-				reason = "unavailable"
-			}
-			return false, reason
+		if !available && reason == "" {
+			reason = "unavailable"
 		}
+		return available, reason
 	}
 	return true, ""
 }

@@ -96,11 +96,42 @@ type DeviceService interface {
 type MediaService interface {
 	DownloadTracks(context.Context, Caller, apitypes.DownloadTracksRequest) (apitypes.Job, error)
 	EvictCache(context.Context, Caller, apitypes.EvictCacheRequest) (apitypes.Job, error)
+	ResolveMedia(context.Context, Caller, apitypes.ResolveMediaRequest) (apitypes.MediaResolution, error)
+	InspectMedia(context.Context, Caller, apitypes.InspectMediaRequest) (apitypes.MediaHeaders, error)
 }
 
 type PlaybackService interface {
-	CreateOfflinePlaybackPlan(context.Context, Caller, apitypes.CreateOfflinePlaybackPlanRequest) (apitypes.Job, error)
+	CreatePlaybackSession(context.Context, Caller, apitypes.CreatePlaybackSessionRequest) (apitypes.PlaybackSession, error)
+	ListPlaybackSessions(context.Context, Caller, apitypes.ListPlaybackSessionsRequest) (apitypes.PlaybackSessionPage, error)
 	GetPlaybackSession(context.Context, Caller, apitypes.GetPlaybackSessionRequest) (apitypes.PlaybackSession, error)
+	ClosePlaybackSession(context.Context, Caller, apitypes.ClosePlaybackSessionRequest) (apitypes.PlaybackSession, error)
+	CommandPlayback(context.Context, Caller, apitypes.CommandPlaybackRequest) (apitypes.CommandReceipt, error)
+	ReplaceQueue(context.Context, Caller, apitypes.ReplaceQueueRequest) (apitypes.QueueSnapshot, error)
+	EditQueue(context.Context, Caller, apitypes.EditQueueRequest) (apitypes.QueueSnapshot, error)
+	GetQueue(context.Context, Caller, apitypes.GetQueueRequest) (apitypes.QueueEntryPage, error)
+	SetQueuePolicy(context.Context, Caller, apitypes.SetQueuePolicyRequest) (apitypes.QueueSnapshot, error)
+	SetPlaybackProcessing(context.Context, Caller, apitypes.SetPlaybackProcessingRequest) (apitypes.PlaybackProcessing, error)
+	SetPlaybackOutput(context.Context, Caller, apitypes.SetPlaybackOutputRequest) (apitypes.PlaybackSession, error)
+	ClaimPlaybackTarget(context.Context, Caller, apitypes.ClaimPlaybackTargetRequest) (apitypes.PlaybackSession, error)
+	AttachPlaybackEngine(context.Context, Caller, apitypes.AttachPlaybackEngineRequest) (apitypes.EngineAttachment, error)
+	DetachPlaybackEngine(context.Context, Caller, apitypes.DetachPlaybackEngineRequest) (apitypes.MutationReceipt, error)
+	ReportPlaybackEngine(context.Context, Caller, apitypes.ReportPlaybackEngineRequest) (apitypes.EngineReportResult, error)
+	ListPlaybackDirectives(context.Context, Caller, apitypes.ListPlaybackDirectivesRequest) (apitypes.PlaybackDirectivePage, error)
+	AppendPlayObservations(context.Context, Caller, apitypes.AppendPlayObservationsRequest) (apitypes.ObservationAck, error)
+	ListPlayHistory(context.Context, Caller, apitypes.ListPlayHistoryRequest) (apitypes.PlayHistoryPage, error)
+	ListOutputs(context.Context, Caller, apitypes.ListOutputsRequest) (apitypes.OutputPage, error)
+}
+
+// OfflineService owns offline plans and reconciliation of offline and forwarded reports.
+type OfflineService interface {
+	CreateOfflinePlaybackPlan(context.Context, Caller, apitypes.CreateOfflinePlaybackPlanRequest) (apitypes.Job, error)
+	GetOfflinePlaybackPlan(context.Context, Caller, apitypes.GetOfflinePlaybackPlanRequest) (apitypes.OfflinePlaybackPlan, error)
+	ListOfflinePlanEntries(context.Context, Caller, apitypes.ListOfflinePlanEntriesRequest) (apitypes.OfflineManifestPage, error)
+	ListOfflinePlanTransitions(context.Context, Caller, apitypes.ListOfflinePlanTransitionsRequest) (apitypes.OfflineTransitionPage, error)
+	AckOfflinePlaybackPlan(context.Context, Caller, apitypes.AckOfflinePlaybackPlanRequest) (apitypes.OfflinePlanTransferState, error)
+	ActivateOfflinePlaybackPlan(context.Context, Caller, apitypes.ActivateOfflinePlaybackPlanRequest) (apitypes.CommandReceipt, error)
+	RetireOfflinePlaybackPlan(context.Context, Caller, apitypes.RetireOfflinePlaybackPlanRequest) (apitypes.OfflinePlanState, error)
+	ReconcileReport(context.Context, Caller, apitypes.ReportPlaybackEngineRequest) (apitypes.EngineReportResult, error)
 }
 
 type SettingsService interface {
@@ -135,6 +166,7 @@ type Deps struct {
 	Library    LibraryService
 	Playlist   PlaylistService
 	Playback   PlaybackService
+	Offline    OfflineService
 	Settings   SettingsService
 	Device     DeviceService
 	Pairing    PairingService
