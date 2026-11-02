@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	api "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/api/generated/registry"
 	"ux-music-sidecar/internal/apihttp"
 	"ux-music-sidecar/server"
@@ -18,6 +19,19 @@ func TestExposureParity(t *testing.T) {
 		t.Run(string(tr), func(t *testing.T) {
 			f := newFixture(t, server.APIRuntimeOptions{Headless: true})
 			e := newEndpoint(t, f, tr)
+			caps := invoke[api.Capabilities](t, e, "getCapabilities", map[string]any{})
+			exposed := map[string]bool{}
+			for _, op := range caps.Operations {
+				exposed[string(op.OperationId)] = op.Available
+			}
+			for _, id := range []string{"createPlaybackSession", "commandPlayback", "reportPlaybackEngine", "resolveMedia", "inspectMedia", "readMedia", "createOfflinePlaybackPlan", "getOfflinePlaybackPlan", "listOfflinePlanEntries", "listOfflinePlanTransitions", "ackOfflinePlaybackPlan", "activateOfflinePlaybackPlan", "retireOfflinePlaybackPlan"} {
+				if allows(t, tr, id) && !exposed[id] {
+					t.Errorf("wired operation unavailable: %s", id)
+				}
+			}
+			if caps.Limits.MaxOfflineBytes != "10737418240" {
+				t.Fatalf("offline limit=%s", caps.Limits.MaxOfflineBytes)
+			}
 			want, got := []string{}, []string{}
 			routeSet := map[string]bool{}
 			if tr == lan {

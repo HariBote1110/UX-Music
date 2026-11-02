@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"sync"
 	"testing"
 	"time"
@@ -19,6 +20,7 @@ import (
 
 type interruptedRepository struct {
 	repository.Repository
+	armed    bool
 	after    bool
 	once     sync.Once
 	captured repository.CommitRequest
@@ -26,6 +28,9 @@ type interruptedRepository struct {
 }
 
 func (r *interruptedRepository) Commit(ctx context.Context, q repository.CommitRequest) (out repository.CommitResult, err error) {
+	if !r.armed {
+		return r.Repository.Commit(ctx, q)
+	}
 	interrupt := false
 	r.once.Do(func() { interrupt = true; r.hit = true; r.captured = q })
 	if !interrupt {
@@ -57,7 +62,21 @@ func TestCrashCommitParity(t *testing.T) {
 					decorated = &interruptedRepository{Repository: repo, after: after}
 					return decorated
 				}})
+				decorated.armed = true
 				before := snapshot(t, f.repo)
+				baselineSnapshot, err := f.repo.Snapshot(context.Background())
+				if err != nil {
+					t.Fatal(err)
+				}
+				baselineLog, _ := baselineSnapshot.ChangeLog("0", 100)
+				logBaseline := "0"
+				if len(baselineLog) > 0 {
+					logBaseline = baselineLog[len(baselineLog)-1].Sequence
+				}
+				if err := baselineSnapshot.Err(); err != nil {
+					t.Fatal(err)
+				}
+				baselineSnapshot.Close()
 				e := newEndpoint(t, f, tr)
 				input := settingsInput("0")
 				key := "crash-" + string(tr) + "-" + name
@@ -87,7 +106,7 @@ func TestCrashCommitParity(t *testing.T) {
 				}
 				receipt, hasReceipt := snap.Receipt(decorated.captured.Receipts[0].Key)
 				entity, hasEntity := snap.Get(storage.Settings, storage.SingletonID)
-				log, _ := snap.ChangeLog("0", 100)
+				log, _ := snap.ChangeLog(logBaseline, 100)
 				readErr := snap.Err()
 				snap.Close()
 				if readErr != nil {
@@ -128,7 +147,7 @@ func TestCrashCommitParity(t *testing.T) {
 					t.Fatal(err)
 				}
 				finalReceipt, exists := committed.Receipt(decorated.captured.Receipts[0].Key)
-				finalLog, _ := committed.ChangeLog("0", 100)
+				finalLog, _ := committed.ChangeLog(logBaseline, 100)
 				readErr = committed.Err()
 				committed.Close()
 				if readErr != nil {
@@ -146,7 +165,7 @@ func TestCrashCommitParity(t *testing.T) {
 				requireNoEffect(t, final, snapshot(t, reopened.repo))
 				// Alter current state so a replay must return the historical receipt,
 				// rather than merely reading settings and pretending to deduplicate.
-				newer := next.call(t, "updateSettings", "newer-"+key, []byte(`{"body":{"expectedRevision":"1","playback":{"defaultShuffle":{"kind":"set","value":false}}}}`))
+				newer := next.call(t, "updateSettings", "newer-"+key, []byte(fmt.Sprintf(`{"body":{"expectedRevision":%q,"playback":{"defaultShuffle":{"kind":"set","value":false}}}}`, fmt.Sprint(final.revision))))
 				requireCode(t, newer, "")
 				newerState := snapshot(t, reopened.repo)
 				historical := next.call(t, "updateSettings", key, input)

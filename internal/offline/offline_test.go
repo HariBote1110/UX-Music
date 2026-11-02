@@ -235,7 +235,9 @@ func TestOfflinePlanOnly(t *testing.T) {
 								wantEffect = "stop"
 							}
 						case "previous":
-							wantI = (i + 4) % 5
+							if i > 0 || repeat != "off" {
+								wantI = (i + len(orders[shuffle]) - 1) % len(orders[shuffle])
+							}
 							wantEffect = "play"
 						case "toggleShuffle":
 							wantS = !wantS

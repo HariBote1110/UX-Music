@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 	"ux-music-sidecar/internal/application"
+	"ux-music-sidecar/internal/playback"
 	"ux-music-sidecar/internal/repository"
 	"ux-music-sidecar/internal/storage"
 
@@ -24,7 +25,7 @@ import (
 	"ux-music-sidecar/internal/events"
 )
 
-var runtimePlaybackOperations = []string{"createPlaybackSession", "listPlaybackSessions", "getPlaybackSession", "closePlaybackSession", "commandPlayback", "replaceQueue", "editQueue", "getQueue", "setQueuePolicy", "setPlaybackProcessing", "setPlaybackOutput", "claimPlaybackTarget", "attachPlaybackEngine", "detachPlaybackEngine", "reportPlaybackEngine", "listPlaybackDirectives", "appendPlayObservations", "listPlayHistory", "listOutputs", "resolveMedia", "inspectMedia", "readMedia"}
+var runtimePlaybackOperations = []string{"createPlaybackSession", "listPlaybackSessions", "getPlaybackSession", "closePlaybackSession", "commandPlayback", "replaceQueue", "editQueue", "getQueue", "setQueuePolicy", "setPlaybackProcessing", "setPlaybackOutput", "claimPlaybackTarget", "attachPlaybackEngine", "detachPlaybackEngine", "reportPlaybackEngine", "listPlaybackDirectives", "appendPlayObservations", "listPlayHistory", "listOutputs", "resolveMedia", "inspectMedia", "readMedia", "createOfflinePlaybackPlan", "getOfflinePlaybackPlan", "listOfflinePlanEntries", "listOfflinePlanTransitions", "ackOfflinePlaybackPlan", "activateOfflinePlaybackPlan", "retireOfflinePlaybackPlan"}
 
 func lanPlaybackCall(t *testing.T, r *APIRuntime, op string, body any, id string) json.RawMessage {
 	t.Helper()
@@ -68,7 +69,7 @@ func TestRuntimePlaybackWiring(t *testing.T) {
 			t.Errorf("%s unavailable", op)
 		}
 	}
-	for _, op := range []string{"createOfflinePlaybackPlan", "getOfflinePlaybackPlan", "downloadTracks", "evictCache"} {
+	for _, op := range []string{"downloadTracks", "evictCache"} {
 		if available[op] {
 			t.Errorf("%s unexpectedly available", op)
 		}
@@ -179,6 +180,10 @@ func TestRuntimePlaybackWiringTargetLease(t *testing.T) {
 		t.Fatal(err)
 	}
 	ready, _ := resolution.AsMediaReady()
+	entry, available, err := (runtimeOfflineAssets{resolver: resolver}).ResolveSnapshotAsset(context.Background(), application.Caller{Principal: apicore.LocalPrincipal()}, "a", api.EngineProfile{Kind: "iPhone", AcceptedProfiles: []string{"original"}}, playback.OfflineSnapshot{Session: api.PlaybackSession{TargetDeviceId: record.DeviceId}, Queue: api.PlaybackQueueRecord{Policy: api.QueuePolicy{Analysed: true}}, Runtime: api.PlaybackRuntimeRecord{Processing: &api.PlaybackProcessing{Normalisation: true, TargetLufs: -14}}})
+	if err != nil || !available || entry.GainDb == nil || *entry.GainDb != 6 || entry.AssetId != ready.AssetId {
+		t.Fatalf("target asset=%+v %v %v", entry, available, err)
+	}
 	if ready.Lease.SubjectDeviceId != record.DeviceId || ready.Lease.CredentialGeneration != "7" {
 		t.Fatalf("lease %+v", ready.Lease)
 	}

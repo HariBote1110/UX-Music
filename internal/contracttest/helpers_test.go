@@ -94,7 +94,9 @@ func newFixture(t *testing.T, o server.APIRuntimeOptions) *fixture {
 		o.DataDir = t.TempDir()
 	}
 	o.Clock = func() time.Time { return fixedTime }
-	o.Verifier = credentialVerifier{}
+	if o.Verifier == nil {
+		o.Verifier = credentialVerifier{}
+	}
 	f := &fixture{}
 	var once sync.Once
 	f.close = func() {
@@ -172,15 +174,18 @@ func decodeResponse(t *testing.T, raw []byte, status int, completion bool) respo
 }
 
 type endpoint struct {
-	tr          transport
-	f           *fixture
-	client      *http.Client
-	base        string
-	core        *nativebridge.Core
-	facade      *wailsapi.Facade
-	completions chan []byte
-	frames      chan []byte
-	next        uint64
+	engineInstance   string
+	token            string
+	tr               transport
+	f                *fixture
+	client           *http.Client
+	base             string
+	core             *nativebridge.Core
+	facade           *wailsapi.Facade
+	completions      chan []byte
+	frames           chan []byte
+	next             uint64
+	settingsRevision string
 }
 type recordingEmitter struct{ frames chan []byte }
 
@@ -289,7 +294,11 @@ func (e *endpoint) call(t *testing.T, id, key string, input []byte) response {
 		if err != nil {
 			t.Fatal(err)
 		}
-		req.Header.Set("Authorization", "Bearer contract")
+		token := e.token
+		if token == "" {
+			token = "contract"
+		}
+		req.Header.Set("Authorization", "Bearer "+token)
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("X-Request-Id", key)
 		res, err := e.client.Do(req)
@@ -313,7 +322,7 @@ func (e *endpoint) call(t *testing.T, id, key string, input []byte) response {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return decodeResponse(t, []byte(out), 0, true)
+		return validateCompletion(t, id, []byte(out))
 	}
 	e.next++
 	if status := e.core.Invoke(raw, e.next); status != nativebridge.OK {
@@ -321,7 +330,7 @@ func (e *endpoint) call(t *testing.T, id, key string, input []byte) response {
 	}
 	select {
 	case out := <-e.completions:
-		return decodeResponse(t, out, 0, true)
+		return validateCompletion(t, id, out)
 	case <-ctx.Done():
 		t.Fatal("completion timed out")
 	}
@@ -490,9 +499,13 @@ func requireNoEffect(t *testing.T, before, after state) {
 }
 
 // Each subscription is opened through the transport under test before invoking.
-func (e *endpoint) subscribe(t *testing.T, topics []string) {
+func (e *endpoint) subscribe(t *testing.T, topics []string) func() {
 	t.Helper()
+	e.settingsRevision = fmt.Sprint(snapshot(t, e.f.repo).revision + 1)
 	query := map[string]any{"topics": topics}
+	if e.engineInstance != "" {
+		query["engineInstanceId"] = e.engineInstance
+	}
 	if e.client != nil {
 		ctx, cancel := context.WithCancel(context.Background())
 		t.Cleanup(cancel)
@@ -501,7 +514,11 @@ func (e *endpoint) subscribe(t *testing.T, topics []string) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		req.Header.Set("Authorization", "Bearer contract")
+		token := e.token
+		if token == "" {
+			token = "contract"
+		}
+		req.Header.Set("Authorization", "Bearer "+token)
 		// Bound establishment without placing a deadline on the long-lived stream.
 		timer := time.AfterFunc(waitLimit, cancel)
 		res, err := e.client.Do(req)
@@ -521,7 +538,7 @@ func (e *endpoint) subscribe(t *testing.T, topics []string) {
 		}
 		httpResponseSchema(t, "subscribeEvents", 200, "text/event-stream")
 		done := make(chan struct{})
-		t.Cleanup(func() {
+		closeStream := func() {
 			cancel()
 			res.Body.Close()
 			select {
@@ -529,7 +546,8 @@ func (e *endpoint) subscribe(t *testing.T, topics []string) {
 			case <-time.After(waitLimit):
 				t.Error("SSE reader did not stop")
 			}
-		})
+		}
+		t.Cleanup(closeStream)
 		go func() {
 			defer close(done)
 			scanner := bufio.NewScanner(res.Body)
@@ -544,7 +562,7 @@ func (e *endpoint) subscribe(t *testing.T, topics []string) {
 				}
 			}
 		}()
-		return
+		return closeStream
 	}
 	if e.tr == wails {
 		ctx, cancel := context.WithCancel(context.Background())
@@ -553,13 +571,19 @@ func (e *endpoint) subscribe(t *testing.T, topics []string) {
 			cancel()
 			t.Fatal(err)
 		}
-		t.Cleanup(func() { cancel(); _ = e.facade.Unsubscribe(id) })
-		return
+		if handle, err := strconv.ParseUint(id, 10, 64); err != nil || handle == 0 {
+			t.Fatalf("invalid Wails subscription handle: %q", id)
+		}
+		closeStream := func() { cancel(); _ = e.facade.Unsubscribe(id) }
+		t.Cleanup(closeStream)
+		return closeStream
 	}
-	result := e.call(t, "subscribeEvents", "subscription", jsonBytes(t, map[string]any{"query": query}))
+	result := e.call(t, "subscribeEvents", fmt.Sprintf("subscription_%d", phase2Requests.Add(1)), jsonBytes(t, map[string]any{"query": query}))
 	requireCode(t, result, "")
 	handle := e.next
-	t.Cleanup(func() { e.core.Cancel(handle) })
+	closeStream := func() { e.core.Cancel(handle) }
+	t.Cleanup(closeStream)
+	return closeStream
 }
 func (e *endpoint) events(t *testing.T, count int) []json.RawMessage {
 	t.Helper()
@@ -568,9 +592,7 @@ func (e *endpoint) events(t *testing.T, count int) []json.RawMessage {
 		for range count {
 			select {
 			case raw := <-e.frames:
-				if e.client != nil {
-					validateHTTPResponse(t, "subscribeEvents", 200, raw)
-				}
+				validateHTTPResponse(t, "subscribeEvents", 200, raw)
 				var envelope apitypes.EventEnvelope
 				if err := json.Unmarshal(raw, &envelope); err != nil {
 					t.Fatal(err)
@@ -591,7 +613,7 @@ func (e *endpoint) events(t *testing.T, count int) []json.RawMessage {
 					if err := json.Unmarshal(wire.Payload, &payload); err != nil {
 						t.Fatal(err)
 					}
-					if envelope.Revision == nil || *envelope.Revision != "1" || payload.SettingsRevision != "1" {
+					if envelope.Revision == nil || *envelope.Revision != e.settingsRevision || payload.SettingsRevision != e.settingsRevision {
 						t.Errorf("invalid settings event revision: %s", raw)
 					}
 				}
@@ -712,4 +734,41 @@ func resultDTO(t *testing.T, raw []byte) json.RawMessage {
 		t.Fatalf("missing result envelope: %s (%v)", raw, err)
 	}
 	return envelope.Result
+}
+
+// Native completion errors carry ApiError directly; successes carry the same
+// operation response envelope as HTTP. Validate both without changing the wire.
+func validateCompletion(t *testing.T, id string, raw []byte) response {
+	t.Helper()
+	r := decodeResponse(t, raw, 0, true)
+	if r.Error != nil {
+		doc, err := responseSpec()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := doc.Components.Schemas["ApiError"].Value.VisitJSON(r.Error); err != nil {
+			t.Fatalf("%s error violates contract: %v; %s", id, err, raw)
+		}
+	} else if id == "subscribeEvents" {
+		// Native stream establishment returns a transport handle, not an HTTP
+		// stream body. The contract schema applies to every subsequent frame.
+		var ack struct {
+			SubscriptionID string `json:"subscriptionId"`
+		}
+		if err := json.Unmarshal(r.Result, &ack); err != nil {
+			t.Fatal(err)
+		}
+		if handle, err := strconv.ParseUint(ack.SubscriptionID, 10, 64); err != nil || handle == 0 {
+			t.Fatalf("invalid bridge subscription handle: %s", r.Result)
+		}
+	} else {
+		var completion struct {
+			Status int `json:"status"`
+		}
+		if err := json.Unmarshal(raw, &completion); err != nil {
+			t.Fatal(err)
+		}
+		validateHTTPResponse(t, id, completion.Status, r.Result)
+	}
+	return r
 }

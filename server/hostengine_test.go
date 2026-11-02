@@ -329,3 +329,42 @@ func TestHostEngineDirectivesAcrossInstances(t *testing.T) {
 		t.Fatalf("cross-instance history %+v", history)
 	}
 }
+
+func TestHostEngineDirectivesProcessingGainAuthority(t *testing.T) {
+	p := &testHostPlayer{}
+	h := &hostEngine{player: p, current: hostPrepared{entry: "entry", gain: 6}}
+	for _, gain := range []*float64{hostGainPointer(-3), nil} {
+		var action api.DirectiveAction
+		_ = action.FromSetProcessingDirectiveAction(api.SetProcessingDirectiveAction{Kind: "setProcessing", GainDb: gain, Processing: api.PlaybackProcessing{Normalisation: true, TargetLufs: -14}})
+		if err := h.execute(api.PlaybackDirective{Action: action}); err != nil {
+			t.Fatal(err)
+		}
+		desired := 0.0
+		if gain != nil {
+			desired = *gain
+		}
+		if math.Abs(p.normalisation-math.Pow(10, (desired-6)/20)) > 1e-12 {
+			t.Fatalf("gain=%v", p.normalisation)
+		}
+	}
+}
+func hostGainPointer(v float64) *float64 { return &v }
+
+func TestHostEngineDirectivesHandoverKeepsAttachment(t *testing.T) {
+	r := runtimeFor(t, APIRuntimeOptions{DataDir: runtimeData(t)})
+	seedHostTracks(t, r)
+	id := hostSession(t, r, r.hostDeviceID)
+	actions := []string{"prepare", "play", "stop"}
+	attachment := playbackCall(t, r, "attachPlaybackEngine", api.AttachPlaybackEngineRequest{Body: api.EngineAttach{TargetDeviceId: r.hostDeviceID, EngineInstanceId: "eng_handover", BootEpoch: r.bootEpoch, Profile: api.EngineProfile{Kind: "host", AcceptedProfiles: []string{"original"}, SupportedActions: actions}, SupportedActions: actions}}).(api.EngineAttachment)
+	p := &testHostPlayer{}
+	h := &hostEngine{runtime: r, player: p, ctx: context.Background(), instance: "eng_handover", attachment: attachment.AttachmentId}
+	h.fence(id)
+	if h.fenced {
+		t.Fatal("live attachment permanently fenced")
+	}
+	playbackCall(t, r, "detachPlaybackEngine", api.DetachPlaybackEngineRequest{Path: api.DetachPlaybackEnginePath{Id: attachment.AttachmentId}, Body: api.EngineDetach{AttachmentId: attachment.AttachmentId, LastReportSequence: "0", Reason: "disconnected"}})
+	h.fence(id)
+	if !h.fenced {
+		t.Fatal("detached attachment remained executable")
+	}
+}

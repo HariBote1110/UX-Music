@@ -25,8 +25,12 @@ func TestTransportParity(t *testing.T) {
 		{name: "getSettings", id: "getSettings", input: `{}`},
 		{name: "updateSettings", id: "updateSettings", input: string(settingsInput("0")), delta: 1, collections: []string{storage.Settings}, eventCount: 1},
 		{name: "staleSettings", id: "updateSettings", input: string(settingsInput("0")), stale: true, code: "revision_conflict"},
-		{name: "getIdentity", id: "getIdentity", input: `{}`, delta: 1, collections: []string{storage.LocalIdentity}},
+		{name: "getIdentity", id: "getIdentity", input: `{}`},
 		{name: "listJobs", id: "listJobs", input: `{}`},
+		{name: "emptySessions", id: "listPlaybackSessions", input: `{}`},
+		{name: "emptyHistory", id: "listPlayHistory", input: `{}`},
+		{name: "unknownSession", id: "getPlaybackSession", input: `{"path":{"id":"session_unknown"}}`, code: "not_found"},
+		{name: "unknownPlan", id: "getOfflinePlaybackPlan", input: `{"path":{"id":"plan_unknown"}}`, code: "capability_unavailable", reason: "offline_plan_unknown"},
 		{name: "unknownJob", id: "getJob", input: `{"path":{"id":"job_unknown"}}`, code: "not_found"},
 		{name: "nilPort", id: "listTracks", input: `{}`, code: "capability_unavailable", reason: "missingService"},
 		{name: "invalidBody", id: "updateSettings", input: `{"body":{"expectedRevision":false}}`, code: "invalid_request"},
@@ -66,7 +70,7 @@ func TestTransportParity(t *testing.T) {
 							t.Errorf("capability details: %s", jsonBytes(t, r))
 						}
 					}
-					if tc.stale && r.Error["currentRevision"] != "1" {
+					if tc.stale && r.Error["currentRevision"] != fmt.Sprint(before.revision) {
 						t.Errorf("missing currentRevision: %s", jsonBytes(t, r))
 					}
 					if tc.code == "invalid_request" {
@@ -89,7 +93,7 @@ func TestTransportParity(t *testing.T) {
 						}
 						wantRevision, wantVolume, wantShuffle := "0", float64(1), false
 						if tc.name == "updateSettings" {
-							wantRevision, wantVolume, wantShuffle = "1", 0.25, true
+							wantRevision, wantVolume, wantShuffle = fmt.Sprint(before.revision+1), 0.25, true
 						}
 						if body.Revision != wantRevision || body.Playback.DefaultVolume != wantVolume || body.Playback.DefaultShuffle != wantShuffle {
 							t.Errorf("settings result: %s", r.Result)
