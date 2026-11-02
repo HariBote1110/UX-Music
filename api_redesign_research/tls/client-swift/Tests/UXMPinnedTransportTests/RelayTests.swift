@@ -1,4 +1,5 @@
 import Foundation
+import Security
 import Testing
 @testable import UXMPinnedTransport
 
@@ -85,6 +86,27 @@ struct RelayTests {
         #expect((after as! HTTPURLResponse).statusCode == 200)
     }
 
+    @Test("UNSUPPORTED: a delegate with only the session-level challenge method works for data(for:) but not for bytes(for:) on a fresh connection")
+    func unsupportedSessionLevelOnlyDelegateFailsForBytes() async throws {
+        let delegate = SessionLevelOnlyDelegate(expectedPin: Env.config.pin)
+        let session = URLSession(configuration: .ephemeral, delegate: delegate, delegateQueue: nil)
+        // bytes(for:) first, on a fresh connection.
+        do {
+            let (b, _) = try await session.bytes(for: request("/v1/relay/stream"))
+            b.task.cancel()
+            Issue.record("expected failure")
+        } catch let error as URLError {
+            evidence("bytes(for:) with a session-level-only delegate on a fresh session -> URLError.\(error.code.rawValue); session-level challenges=\(delegate.count)")
+            #expect(error.code == .serverCertificateUntrusted)
+        }
+        // The same delegate pins correctly for data(for:) on a fresh session.
+        let other = SessionLevelOnlyDelegate(expectedPin: Env.config.pin)
+        let session2 = URLSession(configuration: .ephemeral, delegate: other, delegateQueue: nil)
+        let (_, response) = try await session2.data(for: request("/v1/identity"))
+        #expect((response as! HTTPURLResponse).statusCode == 200)
+        #expect(other.count == 1)
+    }
+
     @Test("Range on the relay is rejected with 400 range_not_supported")
     func relayRangeRejected() async throws {
         let (session, _) = makeSession()
@@ -92,5 +114,26 @@ struct RelayTests {
         #expect((response as! HTTPURLResponse).statusCode == 400)
         let object = try JSONSerialization.jsonObject(with: data) as! [String: String]
         #expect(object["code"] == "range_not_supported")
+    }
+}
+
+/// Pre-fix shape of the pin delegate: only `urlSession(_:didReceive:completionHandler:)`.
+final class SessionLevelOnlyDelegate: NSObject, URLSessionDelegate, @unchecked Sendable {
+    let expectedPin: String
+    private let lock = NSLock()
+    private var _count = 0
+    var count: Int { lock.withLock { _count } }
+    init(expectedPin: String) { self.expectedPin = expectedPin }
+
+    func urlSession(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge,
+                    completionHandler: @escaping @Sendable (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+        lock.withLock { _count += 1 }
+        guard let trust = challenge.protectionSpace.serverTrust,
+              let leaf = (SecTrustCopyCertificateChain(trust) as? [SecCertificate])?.first,
+              SPKIPin.fingerprint(of: leaf) == expectedPin else {
+            completionHandler(.cancelAuthenticationChallenge, nil)
+            return
+        }
+        completionHandler(.useCredential, URLCredential(trust: trust))
     }
 }
