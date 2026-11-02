@@ -1,0 +1,69 @@
+// Package storage fixes the repository layout shared by every Go unit:
+// which collection holds which entity, keyed by what, and encoded as which
+// contract schema. Values are the JSON encoding of the named schema in
+// api/openapi.yaml (public DTO or x-internal storage DTO), produced with the
+// generated types in ux-music-sidecar/api/generated/go.
+//
+// Only the repository is the source of truth. Projections returned to
+// transports are built from these values by internal/application.
+package storage
+
+// Singleton entities use this ID.
+const SingletonID = "local"
+
+// Collection names. The key column states the entity ID used with
+// repository.EntityChange.ID.
+const (
+	Tracks            = "tracks"             // TrackId → Track
+	Albums            = "albums"             // AlbumId → Album
+	Artists           = "artists"            // ArtistId → Artist
+	Playlists         = "playlists"          // PlaylistId → Playlist
+	Lyrics            = "lyrics"             // TrackId → LyricsDocument
+	TrackStatistics   = "trackStatistics"    // TrackId → TrackStatistics
+	FileLocators      = "fileLocators"       // TrackId → FileLocator (x-internal)
+	FileProvenance    = "fileProvenance"     // TrackId → FileProvenance (x-internal)
+	ReplicaProvenance = "replicaProvenance"  // TrackId → ReplicaProvenance (x-internal)
+	Devices           = "devices"            // DeviceId → Device
+	Credentials       = "credentials"        // DeviceId → CredentialRecord (x-internal; secrets via SecretRef only)
+	PairingInvites    = "pairingInvitations" // InvitationId → PairingInvitation
+	PlaybackSessions  = "playbackSessions"   // SessionId → PlaybackSession (queue entries included)
+	OfflinePlans      = "offlinePlans"       // PlanId → OfflinePlaybackPlan
+	Settings          = "settings"           // SingletonID → Settings
+	UiPreferences     = "uiPreferences"      // SingletonID → UiPreferences (x-internal)
+	LocalIdentity     = "localIdentity"      // SingletonID → LocalIdentity (x-internal)
+	Migrations        = "migrations"         // migrationId → MigrationCommit (x-internal)
+	UnresolvedHistory = "unresolvedHistory"  // record ID → UnresolvedHistoryRecord (x-internal)
+	LegacyCountBases  = "legacyCountBases"   // TrackId → LegacyCountBase (x-internal)
+	Legacy            = "legacy"             // legacy store name → raw JSON (internal/store adapter only)
+)
+
+// Append-only streams (repository.AppendRecord.Stream).
+const (
+	HistoryStream = "history" // PlayHistoryEntry, in acceptance order
+)
+
+// Schemas maps each collection to the contract schema its values encode.
+// Tests use it to validate stored values against api/openapi.yaml.
+var Schemas = map[string]string{
+	Tracks:            "Track",
+	Albums:            "Album",
+	Artists:           "Artist",
+	Playlists:         "Playlist",
+	Lyrics:            "LyricsDocument",
+	TrackStatistics:   "TrackStatistics",
+	FileLocators:      "FileLocator",
+	FileProvenance:    "FileProvenance",
+	ReplicaProvenance: "ReplicaProvenance",
+	Devices:           "Device",
+	Credentials:       "CredentialRecord",
+	PairingInvites:    "PairingInvitation",
+	PlaybackSessions:  "PlaybackSession",
+	OfflinePlans:      "OfflinePlaybackPlan",
+	Settings:          "Settings",
+	UiPreferences:     "UiPreferences",
+	LocalIdentity:     "LocalIdentity",
+	Migrations:        "MigrationCommit",
+	UnresolvedHistory: "UnresolvedHistoryRecord",
+	LegacyCountBases:  "LegacyCountBase",
+	HistoryStream:     "PlayHistoryEntry",
+}
