@@ -31,6 +31,11 @@ type JobAcceptor interface {
 type AssetResolver interface {
 	ResolveAsset(context.Context, application.Caller, api.TrackId, api.EngineProfile) (api.OfflineManifestEntry, bool, error)
 }
+
+// SnapshotAssetResolver resolves against the immutable session used to build a plan.
+type SnapshotAssetResolver interface {
+	ResolveSnapshotAsset(context.Context, application.Caller, api.TrackId, api.EngineProfile, playback.OfflineSnapshot) (api.OfflineManifestEntry, bool, error)
+}
 type Options struct {
 	Repository       repository.Repository
 	Playback         *playback.Core

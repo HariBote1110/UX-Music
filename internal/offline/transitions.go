@@ -84,7 +84,9 @@ func makeTransitions(id string, entries []api.OfflineManifestEntry, current *str
 							effect = "stop"
 						}
 					case "previous":
-						ni = (i + len(order) - 1) % len(order)
+						if i > 0 || repeat != "off" {
+							ni = (i + len(order) - 1) % len(order)
+						}
 						effect = "play"
 					case "toggleShuffle":
 						ns = !shuffle

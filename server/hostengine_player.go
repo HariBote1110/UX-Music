@@ -136,29 +136,11 @@ func (h *hostEngine) execute(d api.PlaybackDirective) error {
 		if err != nil {
 			return err
 		}
-		gain := 1.0
-		if h.current.entry != "" {
-			desiredDb := 0.0
-			snap, err := h.runtime.repo.Snapshot(h.ctx)
-			if err != nil {
-				return err
-			}
-			queue, err := runtimeRead[api.PlaybackQueueRecord](snap, storage.PlaybackQueues, d.SessionId)
-			_ = snap.Close()
-			if err != nil {
-				return err
-			}
-			if a.Processing.Normalisation && queue.Policy.Analysed {
-				measured, ok, err := (runtimeLoudness{repo: h.runtime.repo}).IntegratedLoudness(h.ctx, h.current.track)
-				if err != nil {
-					return err
-				}
-				if ok && !math.IsNaN(measured) && !math.IsInf(measured, 0) {
-					desiredDb = math.Max(-24, math.Min(12, a.Processing.TargetLufs-measured))
-				}
-			}
-			gain = math.Pow(10, (desiredDb-h.current.gain)/20)
+		desiredDb := 0.0
+		if a.GainDb != nil {
+			desiredDb = *a.GainDb
 		}
+		gain := math.Pow(10, (desiredDb-h.current.gain)/20)
 		h.player.SetNormalisationGain(gain)
 		return nil
 	default:

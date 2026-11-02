@@ -202,7 +202,17 @@ func (h *hostEngine) discover() {
 	}
 }
 func (h *hostEngine) fence(session string) {
+	// A target handover leaves a live attachment idle. Only replacement or
+	// detachment fences the instance permanently; it may be claimed again.
 	h.fenced = true
+	if snap, err := h.runtime.repo.Snapshot(h.ctx); err == nil {
+		attachment, readErr := runtimeRead[api.EngineAttachmentRecord](snap, storage.EngineAttachments, h.attachment)
+		if readErr == nil && attachment.EngineInstanceId == h.instance && attachment.State != "detached" {
+			h.fenced = false
+		}
+		_ = snap.Close()
+	}
+	h.current = hostPrepared{}
 	_ = h.player.Stop()
 	_, _ = h.invoke(h.ctx, "getPlaybackSession", api.GetPlaybackSessionRequest{Path: api.GetPlaybackSessionPath{Id: session}})
 }
@@ -217,6 +227,9 @@ func (h *hostEngine) directive(d api.PlaybackDirective) {
 	}
 	session := value.(api.PlaybackSession)
 	if session.EngineInstanceId == nil || *session.EngineInstanceId != h.instance || session.AuthorityEpoch != d.AuthorityEpoch {
+		if session.EngineInstanceId != nil && *session.EngineInstanceId == h.instance && session.AuthorityEpoch == h.epoch {
+			return
+		}
 		h.fence(d.SessionId)
 		return
 	}

@@ -14,6 +14,7 @@ import (
 	"ux-music-sidecar/internal/application"
 	"ux-music-sidecar/internal/events"
 	"ux-music-sidecar/internal/media"
+	"ux-music-sidecar/internal/offline"
 	"ux-music-sidecar/internal/playback"
 	"ux-music-sidecar/internal/repository"
 	"ux-music-sidecar/internal/storage"
@@ -234,5 +235,52 @@ func (r *APIRuntime) wirePlayback(lifetime context.Context, o APIRuntimeOptions)
 	r.bootEpoch = "boot_" + uuid.NewString()
 	r.Media = &runtimeMedia{Service: media.New(media.Options{Repository: r.repo, Clock: o.Clock}), subjects: map[string]bool{}, host: r.hostDeviceID}
 	r.Playback = playback.New(playback.Options{Repository: r.repo, Clock: o.Clock, HostDeviceID: r.hostDeviceID, BootEpoch: r.bootEpoch, Media: runtimeMediaResolver{repo: r.repo, media: r.Media, host: r.hostDeviceID, clock: o.Clock}, Directives: runtimeDirectives{repo: r.repo, broker: r.Broker}, Events: runtimePlaybackEvents{broker: r.Broker}, Loudness: runtimeLoudness{repo: r.repo}, HostOutputAvailable: func() bool { return !o.Headless && o.HostPlayer != nil }})
+	r.Offline = offline.New(offline.Options{Repository: r.repo, Playback: r.Playback, Jobs: r.Jobs, Assets: runtimeOfflineAssets{resolver: runtimeMediaResolver{repo: r.repo, media: r.Media, host: r.hostDeviceID, clock: o.Clock}}, MaxOfflineBytes: offline.DefaultMaxOfflineBytes, Clock: o.Clock, CredentialExpiry: func(device api.DeviceId) (time.Time, bool) {
+		snap, err := r.repo.Snapshot(lifetime)
+		if err != nil {
+			return time.Time{}, false
+		}
+		defer snap.Close()
+		record, err := runtimeRead[api.CredentialRecord](snap, storage.Credentials, device)
+		return record.ExpiresAt, err == nil
+	}})
 	return r.Playback.Recover(lifetime)
+}
+
+// Plan metadata uses short-lived leases. Downloads resolve their own lease;
+// these leases expire after the media service's five-minute TTL (or shutdown).
+type runtimeOfflineAssets struct{ resolver runtimeMediaResolver }
+
+func (s runtimeOfflineAssets) ResolveAsset(ctx context.Context, c application.Caller, track api.TrackId, profile api.EngineProfile) (api.OfflineManifestEntry, bool, error) {
+	return s.ResolveSnapshotAsset(ctx, c, track, profile, playback.OfflineSnapshot{Session: api.PlaybackSession{TargetDeviceId: c.Principal.DeviceID}})
+}
+func (s runtimeOfflineAssets) ResolveSnapshotAsset(ctx context.Context, c application.Caller, track api.TrackId, profile api.EngineProfile, snapshot playback.OfflineSnapshot) (api.OfflineManifestEntry, bool, error) {
+	resolution, err := s.resolver.Resolve(ctx, c, track, snapshot.Session.TargetDeviceId, profile)
+	if err != nil {
+		return api.OfflineManifestEntry{}, false, err
+	}
+	kind, err := resolution.Discriminator()
+	if err != nil {
+		return api.OfflineManifestEntry{}, false, err
+	}
+	if kind != "ready" {
+		return api.OfflineManifestEntry{}, false, nil
+	}
+	ready, err := resolution.AsMediaReady()
+	if err != nil {
+		return api.OfflineManifestEntry{}, false, err
+	}
+	processing := api.PlaybackProcessing{Equaliser: api.Equaliser{Bands: []api.EqualiserBand{}}}
+	if snapshot.Runtime.Processing != nil {
+		processing = *snapshot.Runtime.Processing
+	}
+	entry := api.OfflineManifestEntry{AssetId: ready.AssetId, RenditionId: ready.RenditionId, ByteSize: ready.ByteSize, Sha256: ready.Sha256, Processing: processing, DownloadRequirement: "required"}
+	if snapshot.Queue.Policy.Analysed {
+		measured, ok, err := (runtimeLoudness{repo: s.resolver.repo}).IntegratedLoudness(ctx, track)
+		if err != nil {
+			return entry, false, err
+		}
+		entry.GainDb = playback.NormalisationGainDb(&processing, measured, ok)
+	}
+	return entry, true, nil
 }

@@ -114,7 +114,14 @@ func (s *Service) build(ctx context.Context, c application.Caller, r api.Offline
 		if e = ctx.Err(); e != nil {
 			return zero, items, e
 		}
-		entry, available, err := s.options.Assets.ResolveAsset(ctx, c, q.TrackId, r.EngineProfile)
+		var entry api.OfflineManifestEntry
+		var available bool
+		var err error
+		if resolver, ok := s.options.Assets.(SnapshotAssetResolver); ok {
+			entry, available, err = resolver.ResolveSnapshotAsset(ctx, c, q.TrackId, r.EngineProfile, snapshot)
+		} else {
+			entry, available, err = s.options.Assets.ResolveAsset(ctx, c, q.TrackId, r.EngineProfile)
+		}
 		if err != nil {
 			return zero, items, err
 		}

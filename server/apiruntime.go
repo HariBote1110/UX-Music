@@ -18,6 +18,7 @@ import (
 	"ux-music-sidecar/internal/jobs"
 	"ux-music-sidecar/internal/localipc"
 	"ux-music-sidecar/internal/nativebridge"
+	"ux-music-sidecar/internal/offline"
 	"ux-music-sidecar/internal/playback"
 	"ux-music-sidecar/internal/repository"
 	"ux-music-sidecar/internal/store"
@@ -42,6 +43,7 @@ type APIRuntimeOptions struct {
 type APIRuntime struct {
 	repo         repository.Repository
 	Playback     *playback.Core
+	Offline      *offline.Service
 	Media        *runtimeMedia
 	host         *hostEngine
 	hostDeviceID string
@@ -149,8 +151,17 @@ func NewAPIRuntime(ctx context.Context, o APIRuntimeOptions) (_ *APIRuntime, err
 		return nil, err
 	}
 	deps := o.Ports
+	if deps.Offline == nil {
+		deps.Offline = r.Offline
+	}
+	limits := application.New(application.Deps{}).Limits()
+	if deps.Limits != nil {
+		limits = *deps.Limits
+	}
+	limits.MaxOfflineBytes = "10737418240"
+	deps.Limits = &limits
 	if deps.Playback == nil {
-		deps.Playback = r.Playback
+		deps.Playback = runtimePlaybackView{r.Playback}
 	}
 	if deps.Media == nil {
 		deps.Media = r.Media

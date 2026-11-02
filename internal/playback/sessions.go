@@ -76,7 +76,17 @@ func (c *Core) SetPlaybackProcessing(ctx context.Context, caller application.Cal
 	return mutate(ctx, c, caller, "setPlaybackProcessing", "", r.Path.Id, r.Body.ExpectedRevision, false, func(t *transaction) (api.PlaybackProcessing, error) {
 		t.runtime.Processing = &r.Body.Processing
 		var a api.DirectiveAction
-		_ = a.FromSetProcessingDirectiveAction(api.SetProcessingDirectiveAction{Kind: "setProcessing", Processing: r.Body.Processing})
+		directive := api.SetProcessingDirectiveAction{Kind: "setProcessing", Processing: r.Body.Processing}
+		if t.queue.Policy.Analysed && r.Body.Processing.Normalisation && t.runtime.CurrentEntryId != nil && t.c.options.Loudness != nil {
+			if i := t.index(*t.runtime.CurrentEntryId); i >= 0 {
+				measured, ok, err := t.c.options.Loudness.IntegratedLoudness(ctx, t.queue.Entries[i].TrackId)
+				if err != nil {
+					return api.PlaybackProcessing{}, err
+				}
+				directive.GainDb = NormalisationGainDb(t.runtime.Processing, measured, ok)
+			}
+		}
+		_ = a.FromSetProcessingDirectiveAction(directive)
 		t.emit(a, nil)
 		t.topics["playback"] = true
 		return r.Body.Processing, nil

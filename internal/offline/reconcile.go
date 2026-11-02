@@ -260,6 +260,9 @@ func (s *Service) validateBatch(snap repository.Snapshot, p api.OfflinePlaybackP
 	return first, last, start, nil
 }
 func phaseFor(b api.OfflineReconcileBatch) api.PlaybackSessionPhase {
+	if b.FinalState != nil && b.FinalState.Phase != nil {
+		return api.PlaybackSessionPhase(*b.FinalState.Phase)
+	}
 	phase := api.PlaybackSessionPhase("stopped")
 	latest := uint64(0)
 	for _, r := range b.Reports {
@@ -501,7 +504,13 @@ func (s *Service) complete(ctx context.Context, c application.Caller, p api.Offl
 	}
 	c.RequestID = "offline/complete/" + p.PlanId + "/" + p.ExecutionEpoch
 	var completed api.ReconcileResult
-	_, e := s.options.Playback.CompleteOfflineReconcile(ctx, c, p.SessionId, p.ExecutionEpoch, playback.OfflineFinalState{State: *rec.FinalState, Phase: checkpoint.Phase, TargetDeviceID: p.TargetDeviceId, AuthorityEpoch: p.AuthorityEpoch}, true, func(snap repository.Snapshot, session api.PlaybackSession, _ api.ObservationAck) (repository.CommitRequest, error) {
+	// Terminal offline phases map to the session's stopped phase. They must
+	// never be inferred as playing from an earlier report.
+	phase := checkpoint.Phase
+	if phase == "ended" || phase == "failed" {
+		phase = "stopped"
+	}
+	_, e := s.options.Playback.CompleteOfflineReconcile(ctx, c, p.SessionId, p.ExecutionEpoch, playback.OfflineFinalState{State: *rec.FinalState, Phase: phase, TargetDeviceID: p.TargetDeviceId, AuthorityEpoch: p.AuthorityEpoch}, true, func(snap repository.Snapshot, session api.PlaybackSession, _ api.ObservationAck) (repository.CommitRequest, error) {
 		q := repository.CommitRequest{}
 		if _, e := s.authorise(snap, c, p, nil); e != nil {
 			return q, e

@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"hash/fnv"
-	"math"
 	"math/rand"
 	"slices"
 	"sort"
@@ -415,9 +414,7 @@ func (t *transaction) prepare(entry api.QueueEntry, media api.MediaResolution, o
 		if err != nil {
 			return err
 		}
-		if ok && !math.IsNaN(measured) && !math.IsInf(measured, 0) {
-			a.GainDb = ptr(math.Max(-24, math.Min(12, t.runtime.Processing.TargetLufs-measured)))
-		}
+		a.GainDb = NormalisationGainDb(t.runtime.Processing, measured, ok)
 	}
 	var action api.DirectiveAction
 	_ = action.FromPrepareDirectiveAction(a)
