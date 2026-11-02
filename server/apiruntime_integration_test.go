@@ -35,7 +35,7 @@ func TestRuntimeEventsAndLifecycle(t *testing.T) {
 	first := invokeRuntime(t, r, "readEventBatch", "event-start", apitypes.ReadEventBatchRequest{Query: apitypes.ReadEventBatchQuery{Topics: []string{"local.settings"}}}).Body.(apicore.ResponseEnvelope).Result.(apitypes.EventBatch)
 	invokeRuntime(t, r, "updateSettings", "event-write", settingsRequest(t, "0", `"playback":{"defaultVolume":{"kind":"set","value":0.5}}`))
 	page := invokeRuntime(t, r, "readEventBatch", "event-read", apitypes.ReadEventBatchRequest{Query: apitypes.ReadEventBatchQuery{Topics: []string{"local.settings"}, Cursor: first.NextCursor}}).Body.(apicore.ResponseEnvelope).Result.(apitypes.EventBatch)
-	if len(page.Items) != 1 || page.Items[0].Kind != "local.settings.changed" || !page.Items[0].OccurredAt.Equal(clock) || page.Items[0].Revision == nil || *page.Items[0].Revision != "1" {
+	if len(page.Items) != 1 || page.Items[0].Kind != "local.settings.changed" || !page.Items[0].OccurredAt.Equal(clock) || page.Items[0].Revision == nil || *page.Items[0].Revision != "2" {
 		t.Fatalf("event: %+v", page)
 	}
 	wrong := apicore.DevicePrincipal("dev_other", apicore.ScopeSet{"library.read": {}})

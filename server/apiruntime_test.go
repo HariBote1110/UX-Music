@@ -157,6 +157,7 @@ func TestFacadeWiring(t *testing.T) {
 		}
 	}
 	expected := []string{"cancelJob", "getCapabilities", "getIdentity", "getJob", "getSettings", "listJobItems", "listJobs", "readEventBatch", "subscribeEvents", "updateSettings"}
+	expected = append(expected, runtimePlaybackOperations...)
 	slices.Sort(available)
 	slices.Sort(expected)
 	if !slices.Equal(available, expected) {
@@ -241,6 +242,15 @@ func TestNoLegacyWritesOutsideCommit(t *testing.T) {
 		counter = &countingRepository{Repository: repo}
 		return counter
 	}})
+	counter.mu.Lock()
+	counter.commits = nil
+	counter.mu.Unlock()
+	snap, err := r.repo.Snapshot(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	baselineRevision := snap.Revision()
+	snap.Close()
 	before := dataFiles(t, dir)
 	request := settingsRequest(t, "0", `"playback":{"defaultVolume":{"kind":"set","value":0.25},"normalisation":{"kind":"set","value":false}}`)
 	result := invokeRuntime(t, r, "updateSettings", "dedup-settings", request)
@@ -254,14 +264,14 @@ func TestNoLegacyWritesOutsideCommit(t *testing.T) {
 		t.Fatalf("got %d commits; want 1", len(counter.commits))
 	}
 	q := counter.commits[0]
-	if len(q.Entities) != 1 || q.Entities[0].Collection != storage.Settings || len(q.ChangeLog) != 1 || len(q.Receipts) != 1 || q.ExpectedRevision != "0" {
+	if len(q.Entities) != 1 || q.Entities[0].Collection != storage.Settings || len(q.ChangeLog) != 1 || len(q.Receipts) != 1 || q.ExpectedRevision != baselineRevision {
 		t.Fatalf("non-atomic settings: %+v", q)
 	}
 	if after := dataFiles(t, dir); !reflect.DeepEqual(before, after) {
 		t.Fatalf("non-SQLite writes: before=%v after=%v", before, after)
 	}
 	// Inspect calls rather than relying solely on the absence of a legacy mirror.
-	err := filepath.WalkDir(".", func(path string, d fs.DirEntry, err error) error {
+	err = filepath.WalkDir(".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
