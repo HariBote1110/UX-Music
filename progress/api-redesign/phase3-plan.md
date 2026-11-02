@@ -51,3 +51,11 @@ Codex の使用上限を考え、同時に走らせるのは 4 本までとす�
 - **既存テスト**
   - `go test ./server` の TestMetadataLibrarySaveFailureRestoresFiles は Round A より前から赤い。旧 store では、この test が想定する保存失敗が起きなくなった。同じ保証は P3-03 が新しい保存層で持つので、旧 test は旧 App の撤去とあわせて削除する。
   - `go test ./server` を実行すると、package 直下に `server/repository.sqlite` が残る。相対パスの DataDir を使う test があるので、t.TempDir() に直す。
+- **Round B で出た契約・基盤への依頼**（Round C の契約追補単位 P3-C2 でまとめて扱う）
+  - internal/jobs: `Accept` が独立した commit で、Receipt と期待 revision を一緒に確定できない。受付・冪等 Receipt・revision 検査を一つの commit にする API を足す（P3-02・P3-04）。
+  - JobItemResult に scan・import・delete 用の結果型がない（P3-02）。artwork import の結果型もない（P3-03）。`MetadataUpdateItemResult` には libraryOnly の理由を載せる欄がない（P3-03）。
+  - `ArtworkAssignment.artworkId` が必須なので keep を表せない。clear 後の結果も表せないので、`ArtworkAssignmentResult.artworkId` を任意にする（P3-03）。
+  - `fileMetadata`（TrackMetadata）に title と album がない。ファイル側の値を比較表示できない（P3-03）。
+  - Sync の tombstone を保存する collection がない。今は ChangeLog の Delete だけで表している。P3-18 で保持場所を決める（P3-02）。
+  - `PairingInvitation` の説明には「host 全体で 60 回/分」とある。実装は送信元ごとに 10 回/分だけなので、どちらに揃えるか決める（P3-07）。
+  - `PairingSecrets` の ChangeLog には非公開の hash が入る。生の JSON を公開イベントへ流さないこと（P3-07 → P3-16）。
