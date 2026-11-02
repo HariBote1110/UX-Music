@@ -1,0 +1,16 @@
+{
+  "kind": "forwarded",
+  "originDeviceId": "dev_fixture",
+  "relayDeviceId": "dev_fixture",
+  "reportBatch": {
+    "kind": "offline",
+    "reconcileId": "x",
+    "planId": "x",
+    "executionEpoch": "9007199254740993",
+    "firstSequence": "9007199254740993",
+    "lastSequence": "9007199254740993",
+    "reports": [],
+    "observations": [],
+    "isFinal": false
+  }
+}

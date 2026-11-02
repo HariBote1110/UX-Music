@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "cursor_expired",
+    "message": "Fixture failure",
+    "retryable": false
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "defaultShuffle": false,
+  "defaultRepeat": "off",
+  "defaultVolume": 0,
+  "normalisation": false,
+  "liveCorrection": false,
+  "targetLufs": 0,
+  "equaliser": {
+    "enabled": false,
+    "bands": []
+  },
+  "selectionPolicy": "normal"
+}

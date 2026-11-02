@@ -1,0 +1,10 @@
+{
+  "kind": "loudnessAnalysisItemResult",
+  "measurement": {
+    "trackId": "x",
+    "metric": "integratedLufs",
+    "value": 0,
+    "algorithmVersion": "x",
+    "assetHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+}

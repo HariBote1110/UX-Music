@@ -1,0 +1,12 @@
+{
+  "kind": "setProcessing",
+  "processing": {
+    "equaliser": {
+      "enabled": false,
+      "bands": []
+    },
+    "normalisation": false,
+    "liveCorrection": false,
+    "targetLufs": 0
+  }
+}

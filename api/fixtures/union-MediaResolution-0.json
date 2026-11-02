@@ -1,0 +1,23 @@
+{
+  "kind": "ready",
+  "assetId": "x",
+  "renditionId": "x",
+  "contentType": "x",
+  "byteSize": "9007199254740993",
+  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "lease": {
+    "leaseId": "x",
+    "expiresAt": "2026-11-02T00:00:00Z",
+    "ttlSeconds": 300,
+    "url": "/v1/assets/fixture",
+    "renewable": true,
+    "assetId": "x",
+    "renditionId": "x",
+    "subjectDeviceId": "dev_fixture",
+    "credentialGeneration": "9007199254740993",
+    "etag": "x"
+  },
+  "etag": "x",
+  "profile": "x",
+  "seekable": false
+}

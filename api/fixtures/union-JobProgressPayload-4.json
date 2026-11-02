@@ -1,0 +1,9 @@
+{
+  "kind": "syncTransferProgress",
+  "jobId": "x",
+  "stage": "preparing",
+  "itemsDone": 0,
+  "peerId": "dev_fixture",
+  "transferId": "x",
+  "renditionId": "x"
+}

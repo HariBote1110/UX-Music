@@ -1,0 +1,7 @@
+{
+  "kind": "mtpTransferProgress",
+  "jobId": "x",
+  "stage": "preparing",
+  "itemsDone": 0,
+  "direction": "upload"
+}

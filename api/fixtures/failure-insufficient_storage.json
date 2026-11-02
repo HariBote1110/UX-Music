@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "insufficient_storage",
+    "message": "Fixture failure",
+    "retryable": false
+  }
+}

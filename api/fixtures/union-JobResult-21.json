@@ -1,0 +1,10 @@
+{
+  "kind": "discMetadataSearchResult",
+  "releasesPageRef": {
+    "cursor": "x",
+    "resource": "x",
+    "snapshotRevision": "9007199254740993"
+  },
+  "providers": [],
+  "errors": []
+}

@@ -1,0 +1,14 @@
+{
+  "kind": "playlist",
+  "value": {
+    "id": "x",
+    "revision": "9007199254740993",
+    "title": "x",
+    "entryCount": 0,
+    "entriesPageRef": {
+      "cursor": "x",
+      "resource": "x",
+      "snapshotRevision": "9007199254740993"
+    }
+  }
+}

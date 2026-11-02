@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "invalid_request",
+    "message": "Fixture failure",
+    "retryable": false
+  }
+}

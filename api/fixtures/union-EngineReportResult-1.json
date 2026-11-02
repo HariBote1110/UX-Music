@@ -1,0 +1,18 @@
+{
+  "kind": "reconcile",
+  "reconcileId": "x",
+  "phase": "collecting",
+  "reportReceipts": [],
+  "observationReceipts": [],
+  "durableThroughSequence": "9007199254740993",
+  "missingRanges": [],
+  "positionDisposition": "pending",
+  "authorityEpoch": "9007199254740993",
+  "sessionRevision": "9007199254740993",
+  "directiveWatermark": "9007199254740993",
+  "snapshotRef": {
+    "cursor": "x",
+    "resource": "x",
+    "snapshotRevision": "9007199254740993"
+  }
+}

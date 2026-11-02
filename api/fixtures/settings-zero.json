@@ -1,0 +1,19 @@
+{
+  "expectedRevision": "9007199254740993",
+  "playback": {
+    "defaultShuffle": {
+      "kind": "set",
+      "value": false
+    },
+    "defaultVolume": {
+      "kind": "set",
+      "value": 0
+    }
+  },
+  "platform": {
+    "hiddenOutputIds": {
+      "kind": "set",
+      "value": []
+    }
+  }
+}

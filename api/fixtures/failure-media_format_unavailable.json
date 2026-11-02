@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "media_format_unavailable",
+    "message": "Fixture failure",
+    "retryable": false
+  }
+}

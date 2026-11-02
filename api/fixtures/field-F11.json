@@ -1,0 +1,13 @@
+{
+  "artistText": "x",
+  "albumArtistText": "x",
+  "genreText": "x",
+  "composerText": "x",
+  "genres": [],
+  "composers": [],
+  "originalTechnicalMetadata": {
+    "format": "flac",
+    "formatLabel": "x"
+  },
+  "discNumber": 0
+}

@@ -1,0 +1,9 @@
+{
+  "kind": "discRipProgress",
+  "jobId": "x",
+  "stage": "preparing",
+  "itemsDone": 0,
+  "trackNumber": 0,
+  "sectorsDone": "9007199254740993",
+  "sectorsTotal": "9007199254740993"
+}

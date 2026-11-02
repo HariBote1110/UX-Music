@@ -1,0 +1,7 @@
+{
+  "kind": "jobs.completed",
+  "jobId": "x",
+  "jobRevision": "9007199254740993",
+  "status": "succeeded",
+  "resultKind": "x"
+}

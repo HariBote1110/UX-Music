@@ -1,0 +1,10 @@
+{
+  "kind": "youTubePlaylistImportResult",
+  "importedCount": 0,
+  "skippedCount": 0,
+  "itemsPageRef": {
+    "cursor": "x",
+    "resource": "x",
+    "snapshotRevision": "9007199254740993"
+  }
+}

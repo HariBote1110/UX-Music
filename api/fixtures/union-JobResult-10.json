@@ -1,0 +1,14 @@
+{
+  "kind": "mtpPlanningResult",
+  "plan": {
+    "planId": "x",
+    "direction": "upload",
+    "itemCount": 0,
+    "totalBytes": "9007199254740993",
+    "itemsPageRef": {
+      "cursor": "x",
+      "resource": "x",
+      "snapshotRevision": "9007199254740993"
+    }
+  }
+}

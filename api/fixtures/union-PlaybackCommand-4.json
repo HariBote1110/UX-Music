@@ -1,0 +1,6 @@
+{
+  "kind": "seek",
+  "expectedRevision": "9007199254740993",
+  "idempotencyKey": "x",
+  "positionSeconds": 0
+}

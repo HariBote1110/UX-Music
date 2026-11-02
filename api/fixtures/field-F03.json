@@ -1,0 +1,31 @@
+{
+  "id": "x",
+  "revision": "9007199254740993",
+  "title": "x",
+  "artists": [],
+  "metadata": {
+    "artistText": "x",
+    "albumArtistText": "x",
+    "genreText": "x",
+    "composerText": "x",
+    "genres": [],
+    "composers": [],
+    "originalTechnicalMetadata": {
+      "format": "flac",
+      "formatLabel": "x"
+    }
+  },
+  "source": {
+    "kind": "file"
+  },
+  "availability": {
+    "state": "local",
+    "localAudio": false,
+    "remoteDeviceIds": [],
+    "playable": false,
+    "revision": "9007199254740993"
+  },
+  "statistics": {
+    "playCount": "9007199254740993"
+  }
+}

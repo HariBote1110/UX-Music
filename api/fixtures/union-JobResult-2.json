@@ -1,0 +1,14 @@
+{
+  "kind": "metadataUpdateResult",
+  "updatedTracksRef": {
+    "cursor": "x",
+    "resource": "x",
+    "snapshotRevision": "9007199254740993"
+  },
+  "libraryOnly": false,
+  "failedItemsRef": {
+    "cursor": "x",
+    "resource": "x",
+    "snapshotRevision": "9007199254740993"
+  }
+}

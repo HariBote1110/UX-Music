@@ -1,0 +1,12 @@
+{
+  "eventId": "x",
+  "sequence": "9007199254740993",
+  "lane": "invalidation",
+  "kind": "x",
+  "occurredAt": "2026-11-02T00:00:00Z",
+  "payload": {
+    "kind": "library.albumChanged",
+    "albumId": "x",
+    "albumRevision": "9007199254740993"
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "kind": "pause",
+  "expectedRevision": "9007199254740993",
+  "idempotencyKey": "x"
+}

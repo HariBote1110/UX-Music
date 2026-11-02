@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "cancelled",
+    "message": "Fixture failure",
+    "retryable": false
+  }
+}

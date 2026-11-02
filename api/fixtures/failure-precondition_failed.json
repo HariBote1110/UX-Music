@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "precondition_failed",
+    "message": "Fixture failure",
+    "retryable": false
+  }
+}

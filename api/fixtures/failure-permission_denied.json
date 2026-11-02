@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "permission_denied",
+    "message": "Fixture failure",
+    "retryable": false
+  }
+}

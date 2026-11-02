@@ -1,0 +1,9 @@
+{
+  "kind": "syncRunResult",
+  "resumable": false,
+  "transfersRef": {
+    "cursor": "x",
+    "resource": "x",
+    "snapshotRevision": "9007199254740993"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "unauthenticated",
+    "message": "Fixture failure",
+    "retryable": false
+  }
+}

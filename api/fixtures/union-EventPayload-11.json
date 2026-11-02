@@ -1,0 +1,11 @@
+{
+  "kind": "queue.changed",
+  "sessionId": "x",
+  "queueRevision": "9007199254740993",
+  "totalEntries": 0,
+  "pageRef": {
+    "cursor": "x",
+    "resource": "x",
+    "snapshotRevision": "9007199254740993"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "kind": "youtube",
+  "videoId": "x",
+  "canonicalUrl": "https://example.invalid/fixture",
+  "presentationHint": "video",
+  "playback": "officialEmbed"
+}

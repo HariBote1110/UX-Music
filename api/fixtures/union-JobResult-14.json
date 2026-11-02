@@ -1,0 +1,13 @@
+{
+  "kind": "deletionResult",
+  "deletedTrackIdsRef": {
+    "cursor": "x",
+    "resource": "x",
+    "snapshotRevision": "9007199254740993"
+  },
+  "failedItemsRef": {
+    "cursor": "x",
+    "resource": "x",
+    "snapshotRevision": "9007199254740993"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "revision_conflict",
+    "message": "Fixture failure",
+    "retryable": false
+  }
+}

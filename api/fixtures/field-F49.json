@@ -1,0 +1,9 @@
+{
+  "observationId": "x",
+  "originDeviceId": "dev_fixture",
+  "deviceSequence": "9007199254740993",
+  "trackId": "x",
+  "occurredAt": "2026-11-02T00:00:00Z",
+  "elapsedMilliseconds": 0,
+  "finishReason": "ended"
+}

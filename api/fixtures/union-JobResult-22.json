@@ -1,0 +1,8 @@
+{
+  "kind": "mtpDeletionResult",
+  "deletedEntryIdsRef": {
+    "cursor": "x",
+    "resource": "x",
+    "snapshotRevision": "9007199254740993"
+  }
+}

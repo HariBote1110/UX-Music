@@ -1,0 +1,1223 @@
+[
+  {
+    "file": "patch-omitted.json",
+    "schema": "TrackMetadataPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "patch-set.json",
+    "schema": "TrackMetadataPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "patch-clear.json",
+    "schema": "TrackMetadataPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "settings-zero.json",
+    "schema": "SettingsPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-TrackSource-0.json",
+    "schema": "TrackSource",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-TrackSource-1.json",
+    "schema": "TrackSource",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-StringPatch-0.json",
+    "schema": "StringPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-StringPatch-1.json",
+    "schema": "StringPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-NumberPatch-0.json",
+    "schema": "NumberPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-NumberPatch-1.json",
+    "schema": "NumberPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-IntegerPatch-0.json",
+    "schema": "IntegerPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-IntegerPatch-1.json",
+    "schema": "IntegerPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-BooleanPatch-0.json",
+    "schema": "BooleanPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-BooleanPatch-1.json",
+    "schema": "BooleanPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-IdPatch-0.json",
+    "schema": "IdPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-IdPatch-1.json",
+    "schema": "IdPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-StringListPatch-0.json",
+    "schema": "StringListPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-StringListPatch-1.json",
+    "schema": "StringListPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-TrackIdListPatch-0.json",
+    "schema": "TrackIdListPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-TrackIdListPatch-1.json",
+    "schema": "TrackIdListPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-PartialDatePatch-0.json",
+    "schema": "PartialDatePatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-PartialDatePatch-1.json",
+    "schema": "PartialDatePatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-CreditListPatch-0.json",
+    "schema": "CreditListPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-CreditListPatch-1.json",
+    "schema": "CreditListPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-ByteSizePatch-0.json",
+    "schema": "ByteSizePatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-ByteSizePatch-1.json",
+    "schema": "ByteSizePatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-PlaybackSettingsEqualiserPatch-0.json",
+    "schema": "PlaybackSettingsEqualiserPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-PlaybackSettingsEqualiserPatch-1.json",
+    "schema": "PlaybackSettingsEqualiserPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-ImportSettingsDiscEncodingPatch-0.json",
+    "schema": "ImportSettingsDiscEncodingPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-ImportSettingsDiscEncodingPatch-1.json",
+    "schema": "ImportSettingsDiscEncodingPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-QueueSource-0.json",
+    "schema": "QueueSource",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-QueueSource-1.json",
+    "schema": "QueueSource",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-PlaybackCommand-0.json",
+    "schema": "PlaybackCommand",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-PlaybackCommand-1.json",
+    "schema": "PlaybackCommand",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-PlaybackCommand-2.json",
+    "schema": "PlaybackCommand",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-PlaybackCommand-3.json",
+    "schema": "PlaybackCommand",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-PlaybackCommand-4.json",
+    "schema": "PlaybackCommand",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-PlaybackCommand-5.json",
+    "schema": "PlaybackCommand",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-PlaybackCommand-6.json",
+    "schema": "PlaybackCommand",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-PlaybackCommand-7.json",
+    "schema": "PlaybackCommand",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-PlaybackCommand-8.json",
+    "schema": "PlaybackCommand",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-DirectiveAction-0.json",
+    "schema": "DirectiveAction",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-DirectiveAction-1.json",
+    "schema": "DirectiveAction",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-DirectiveAction-2.json",
+    "schema": "DirectiveAction",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-DirectiveAction-3.json",
+    "schema": "DirectiveAction",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-DirectiveAction-4.json",
+    "schema": "DirectiveAction",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-DirectiveAction-5.json",
+    "schema": "DirectiveAction",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-DirectiveAction-6.json",
+    "schema": "DirectiveAction",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-DirectiveAction-7.json",
+    "schema": "DirectiveAction",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-DirectiveAction-8.json",
+    "schema": "DirectiveAction",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-EngineReportBatch-0.json",
+    "schema": "EngineReportBatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-EngineReportBatch-1.json",
+    "schema": "EngineReportBatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-EngineReportBatch-2.json",
+    "schema": "EngineReportBatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-EngineReportResult-0.json",
+    "schema": "EngineReportResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-EngineReportResult-1.json",
+    "schema": "EngineReportResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-SyncEntityPayload-0.json",
+    "schema": "SyncEntityPayload",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-SyncEntityPayload-1.json",
+    "schema": "SyncEntityPayload",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-SyncEntityPayload-2.json",
+    "schema": "SyncEntityPayload",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-SyncEntityPayload-3.json",
+    "schema": "SyncEntityPayload",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-MediaResource-0.json",
+    "schema": "MediaResource",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-MediaResource-1.json",
+    "schema": "MediaResource",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-MediaResource-2.json",
+    "schema": "MediaResource",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-MediaResolution-0.json",
+    "schema": "MediaResolution",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-MediaResolution-1.json",
+    "schema": "MediaResolution",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-MediaResolution-2.json",
+    "schema": "MediaResolution",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobResult-0.json",
+    "schema": "JobResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobResult-1.json",
+    "schema": "JobResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobResult-2.json",
+    "schema": "JobResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobResult-3.json",
+    "schema": "JobResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobResult-4.json",
+    "schema": "JobResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobResult-5.json",
+    "schema": "JobResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobResult-6.json",
+    "schema": "JobResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobResult-7.json",
+    "schema": "JobResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobResult-8.json",
+    "schema": "JobResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobResult-9.json",
+    "schema": "JobResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobResult-10.json",
+    "schema": "JobResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobResult-11.json",
+    "schema": "JobResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobResult-12.json",
+    "schema": "JobResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobResult-13.json",
+    "schema": "JobResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobResult-14.json",
+    "schema": "JobResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobResult-15.json",
+    "schema": "JobResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobResult-16.json",
+    "schema": "JobResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobResult-17.json",
+    "schema": "JobResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobResult-18.json",
+    "schema": "JobResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobResult-19.json",
+    "schema": "JobResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobResult-20.json",
+    "schema": "JobResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobResult-21.json",
+    "schema": "JobResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobResult-22.json",
+    "schema": "JobResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobItemResult-0.json",
+    "schema": "JobItemResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobItemResult-1.json",
+    "schema": "JobItemResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobItemResult-2.json",
+    "schema": "JobItemResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobItemResult-3.json",
+    "schema": "JobItemResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobItemResult-4.json",
+    "schema": "JobItemResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-ErrorDetails-0.json",
+    "schema": "ErrorDetails",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-ErrorDetails-1.json",
+    "schema": "ErrorDetails",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-ErrorDetails-2.json",
+    "schema": "ErrorDetails",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-ErrorDetails-3.json",
+    "schema": "ErrorDetails",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-ErrorDetails-4.json",
+    "schema": "ErrorDetails",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobProgressPayload-0.json",
+    "schema": "JobProgressPayload",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobProgressPayload-1.json",
+    "schema": "JobProgressPayload",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobProgressPayload-2.json",
+    "schema": "JobProgressPayload",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobProgressPayload-3.json",
+    "schema": "JobProgressPayload",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobProgressPayload-4.json",
+    "schema": "JobProgressPayload",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobProgressPayload-5.json",
+    "schema": "JobProgressPayload",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-EventPayload-0.json",
+    "schema": "EventPayload",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-EventPayload-1.json",
+    "schema": "EventPayload",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-EventPayload-2.json",
+    "schema": "EventPayload",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-EventPayload-3.json",
+    "schema": "EventPayload",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-EventPayload-4.json",
+    "schema": "EventPayload",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-EventPayload-5.json",
+    "schema": "EventPayload",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-EventPayload-6.json",
+    "schema": "EventPayload",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-EventPayload-7.json",
+    "schema": "EventPayload",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-EventPayload-8.json",
+    "schema": "EventPayload",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-EventPayload-9.json",
+    "schema": "EventPayload",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-EventPayload-10.json",
+    "schema": "EventPayload",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-EventPayload-11.json",
+    "schema": "EventPayload",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-EventPayload-12.json",
+    "schema": "EventPayload",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-EventPayload-13.json",
+    "schema": "EventPayload",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-EventPayload-14.json",
+    "schema": "EventPayload",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-EventPayload-15.json",
+    "schema": "EventPayload",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-EventPayload-16.json",
+    "schema": "EventPayload",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-PlaybackSettingsDefaultRepeatPatch-0.json",
+    "schema": "PlaybackSettingsDefaultRepeatPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-PlaybackSettingsDefaultRepeatPatch-1.json",
+    "schema": "PlaybackSettingsDefaultRepeatPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-PlaybackSettingsSelectionPolicyPatch-0.json",
+    "schema": "PlaybackSettingsSelectionPolicyPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-PlaybackSettingsSelectionPolicyPatch-1.json",
+    "schema": "PlaybackSettingsSelectionPolicyPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-LibrarySettingsScanPolicyPatch-0.json",
+    "schema": "LibrarySettingsScanPolicyPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-LibrarySettingsScanPolicyPatch-1.json",
+    "schema": "LibrarySettingsScanPolicyPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-LibrarySettingsImportPolicyPatch-0.json",
+    "schema": "LibrarySettingsImportPolicyPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-LibrarySettingsImportPolicyPatch-1.json",
+    "schema": "LibrarySettingsImportPolicyPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-ImportSettingsCdRipModePatch-0.json",
+    "schema": "ImportSettingsCdRipModePatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-ImportSettingsCdRipModePatch-1.json",
+    "schema": "ImportSettingsCdRipModePatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-CachePolicyEvictionPolicyPatch-0.json",
+    "schema": "CachePolicyEvictionPolicyPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-CachePolicyEvictionPolicyPatch-1.json",
+    "schema": "CachePolicyEvictionPolicyPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "failure-capability_unavailable.json",
+    "schema": "FailureResponse",
+    "expectation": "accept"
+  },
+  {
+    "file": "failure-credential_expired.json",
+    "schema": "FailureResponse",
+    "expectation": "accept"
+  },
+  {
+    "file": "failure-cursor_expired.json",
+    "schema": "FailureResponse",
+    "expectation": "accept"
+  },
+  {
+    "file": "failure-deadline_exceeded.json",
+    "schema": "FailureResponse",
+    "expectation": "accept"
+  },
+  {
+    "file": "failure-dependency_unavailable.json",
+    "schema": "FailureResponse",
+    "expectation": "accept"
+  },
+  {
+    "file": "failure-insufficient_storage.json",
+    "schema": "FailureResponse",
+    "expectation": "accept"
+  },
+  {
+    "file": "failure-internal_error.json",
+    "schema": "FailureResponse",
+    "expectation": "accept"
+  },
+  {
+    "file": "failure-invalid_request.json",
+    "schema": "FailureResponse",
+    "expectation": "accept"
+  },
+  {
+    "file": "failure-media_format_unavailable.json",
+    "schema": "FailureResponse",
+    "expectation": "accept"
+  },
+  {
+    "file": "failure-method_not_allowed.json",
+    "schema": "FailureResponse",
+    "expectation": "accept"
+  },
+  {
+    "file": "failure-not_found.json",
+    "schema": "FailureResponse",
+    "expectation": "accept"
+  },
+  {
+    "file": "failure-not_started.json",
+    "schema": "FailureResponse",
+    "expectation": "accept"
+  },
+  {
+    "file": "failure-payload_too_large.json",
+    "schema": "FailureResponse",
+    "expectation": "accept"
+  },
+  {
+    "file": "failure-permission_denied.json",
+    "schema": "FailureResponse",
+    "expectation": "accept"
+  },
+  {
+    "file": "failure-precondition_failed.json",
+    "schema": "FailureResponse",
+    "expectation": "accept"
+  },
+  {
+    "file": "failure-range_not_supported.json",
+    "schema": "FailureResponse",
+    "expectation": "accept"
+  },
+  {
+    "file": "failure-range_unsatisfiable.json",
+    "schema": "FailureResponse",
+    "expectation": "accept"
+  },
+  {
+    "file": "failure-rate_limited.json",
+    "schema": "FailureResponse",
+    "expectation": "accept"
+  },
+  {
+    "file": "failure-resource_busy.json",
+    "schema": "FailureResponse",
+    "expectation": "accept"
+  },
+  {
+    "file": "failure-resync_required.json",
+    "schema": "FailureResponse",
+    "expectation": "accept"
+  },
+  {
+    "file": "failure-revision_conflict.json",
+    "schema": "FailureResponse",
+    "expectation": "accept"
+  },
+  {
+    "file": "event-known.json",
+    "schema": "EventEnvelope",
+    "expectation": "accept"
+  },
+  {
+    "file": "event-unknown.json",
+    "schema": "EventEnvelope",
+    "expectation": "unknownKind"
+  },
+  {
+    "file": "track-extra.json",
+    "schema": "Track",
+    "expectation": "accept",
+    "unknownFields": [
+      "futureField"
+    ]
+  },
+  {
+    "file": "field-F01.json",
+    "schema": "Track",
+    "expectation": "accept",
+    "field": "F01",
+    "pointer": "#/components/schemas/Track/properties/id"
+  },
+  {
+    "file": "field-F02.json",
+    "schema": "FileLocator",
+    "expectation": "accept",
+    "field": "F02",
+    "pointer": "#/components/schemas/FileLocator/properties/path"
+  },
+  {
+    "file": "field-F03.json",
+    "schema": "Track",
+    "expectation": "accept",
+    "field": "F03",
+    "pointer": "#/components/schemas/Track/properties/title"
+  },
+  {
+    "file": "field-F04.json",
+    "schema": "TrackMetadata",
+    "expectation": "accept",
+    "field": "F04",
+    "pointer": "#/components/schemas/TrackMetadata/properties/artistText"
+  },
+  {
+    "file": "field-F05.json",
+    "schema": "Album",
+    "expectation": "accept",
+    "field": "F05",
+    "pointer": "#/components/schemas/Album/properties/title"
+  },
+  {
+    "file": "field-F06.json",
+    "schema": "TrackMetadata",
+    "expectation": "accept",
+    "field": "F06",
+    "pointer": "#/components/schemas/TrackMetadata/properties/albumArtistText"
+  },
+  {
+    "file": "field-F07.json",
+    "schema": "TrackMetadata",
+    "expectation": "accept",
+    "field": "F07",
+    "pointer": "#/components/schemas/TrackMetadata/properties/releaseDate"
+  },
+  {
+    "file": "field-F08.json",
+    "schema": "TrackMetadata",
+    "expectation": "accept",
+    "field": "F08",
+    "pointer": "#/components/schemas/TrackMetadata/properties/trackTotal"
+  },
+  {
+    "file": "field-F09.json",
+    "schema": "TrackMetadata",
+    "expectation": "accept",
+    "field": "F09",
+    "pointer": "#/components/schemas/TrackMetadata/properties/discTotal"
+  },
+  {
+    "file": "field-F10.json",
+    "schema": "TrackMetadata",
+    "expectation": "accept",
+    "field": "F10",
+    "pointer": "#/components/schemas/TrackMetadata/properties/trackNumber"
+  },
+  {
+    "file": "field-F11.json",
+    "schema": "TrackMetadata",
+    "expectation": "accept",
+    "field": "F11",
+    "pointer": "#/components/schemas/TrackMetadata/properties/discNumber"
+  },
+  {
+    "file": "field-F12.json",
+    "schema": "Track",
+    "expectation": "accept",
+    "field": "F12",
+    "pointer": "#/components/schemas/Track/properties/durationSeconds"
+  },
+  {
+    "file": "field-F13.json",
+    "schema": "TrackMetadata",
+    "expectation": "accept",
+    "field": "F13",
+    "pointer": "#/components/schemas/TrackMetadata/properties/genres"
+  },
+  {
+    "file": "field-F14.json",
+    "schema": "TrackMetadata",
+    "expectation": "accept",
+    "field": "F14",
+    "pointer": "#/components/schemas/TrackMetadata/properties/composers"
+  },
+  {
+    "file": "field-F15.json",
+    "schema": "OriginalTechnicalMetadata",
+    "expectation": "accept",
+    "field": "F15",
+    "pointer": "#/components/schemas/OriginalTechnicalMetadata/properties/format"
+  },
+  {
+    "file": "field-F16.json",
+    "schema": "OriginalTechnicalMetadata",
+    "expectation": "accept",
+    "field": "F16",
+    "pointer": "#/components/schemas/OriginalTechnicalMetadata/properties/byteSize"
+  },
+  {
+    "file": "field-F17.json",
+    "schema": "OriginalTechnicalMetadata",
+    "expectation": "accept",
+    "field": "F17",
+    "pointer": "#/components/schemas/OriginalTechnicalMetadata/properties/sampleRateHz"
+  },
+  {
+    "file": "field-F18.json",
+    "schema": "OriginalTechnicalMetadata",
+    "expectation": "accept",
+    "field": "F18",
+    "pointer": "#/components/schemas/OriginalTechnicalMetadata/properties/bitDepth"
+  },
+  {
+    "file": "field-F19.json",
+    "schema": "ArtworkAssociation",
+    "expectation": "accept",
+    "field": "F19",
+    "pointer": "#/components/schemas/ArtworkAssociation/properties/artworkId"
+  },
+  {
+    "file": "field-F20.json",
+    "schema": "Track",
+    "expectation": "accept",
+    "field": "F20",
+    "pointer": "#/components/schemas/Track/properties/artworkId"
+  },
+  {
+    "file": "field-F21.json",
+    "schema": "TrackAvailability",
+    "expectation": "accept",
+    "field": "F21",
+    "pointer": "#/components/schemas/TrackAvailability/properties/localAudio"
+  },
+  {
+    "file": "field-F22.json",
+    "schema": "FileTrackSource",
+    "expectation": "accept",
+    "field": "F22",
+    "pointer": "#/components/schemas/FileTrackSource/properties/kind"
+  },
+  {
+    "file": "field-F23.json",
+    "schema": "YouTubeTrackSource",
+    "expectation": "accept",
+    "field": "F23",
+    "pointer": "#/components/schemas/YouTubeTrackSource/properties/canonicalUrl"
+  },
+  {
+    "file": "field-F24.json",
+    "schema": "YouTubeTrackSource",
+    "expectation": "accept",
+    "field": "F24",
+    "pointer": "#/components/schemas/YouTubeTrackSource/properties/presentationHint"
+  },
+  {
+    "file": "field-F25.json",
+    "schema": "MigrationIssue",
+    "expectation": "accept",
+    "field": "F25",
+    "pointer": "#/components/schemas/MigrationIssue/properties/resolution"
+  },
+  {
+    "file": "field-F26.json",
+    "schema": "Album",
+    "expectation": "accept",
+    "field": "F26",
+    "pointer": "#/components/schemas/Album/properties/trackOrder"
+  },
+  {
+    "file": "field-F27.json",
+    "schema": "TrackAvailability",
+    "expectation": "accept",
+    "field": "F27",
+    "pointer": "#/components/schemas/TrackAvailability/properties/state"
+  },
+  {
+    "file": "field-F28.json",
+    "schema": "ReplicaProvenance",
+    "expectation": "accept",
+    "field": "F28",
+    "pointer": "#/components/schemas/ReplicaProvenance/properties/originDeviceId"
+  },
+  {
+    "file": "field-F29.json",
+    "schema": "ReplicaProvenance",
+    "expectation": "accept",
+    "field": "F29",
+    "pointer": "#/components/schemas/ReplicaProvenance/properties/lastKnownDisplayName"
+  },
+  {
+    "file": "field-F30.json",
+    "schema": "ReplicaProvenance",
+    "expectation": "accept",
+    "field": "F30",
+    "pointer": "#/components/schemas/ReplicaProvenance/properties/originTrackId"
+  },
+  {
+    "file": "field-F31.json",
+    "schema": "ArtworkDescriptor",
+    "expectation": "accept",
+    "field": "F31",
+    "pointer": "#/components/schemas/ArtworkDescriptor/properties/artworkId"
+  },
+  {
+    "file": "field-F32.json",
+    "schema": "TrackStatistics",
+    "expectation": "accept",
+    "field": "F32",
+    "pointer": "#/components/schemas/TrackStatistics/properties/playCount"
+  },
+  {
+    "file": "field-F33.json",
+    "schema": "ImportSettings",
+    "expectation": "accept",
+    "field": "F33",
+    "pointer": "#/components/schemas/ImportSettings/properties/cdRipMode"
+  },
+  {
+    "file": "field-F34.json",
+    "schema": "PlaybackSettings",
+    "expectation": "accept",
+    "field": "F34",
+    "pointer": "#/components/schemas/PlaybackSettings/properties/defaultShuffle"
+  },
+  {
+    "file": "field-F35.json",
+    "schema": "MigrationIssue",
+    "expectation": "accept",
+    "field": "F35",
+    "pointer": "#/components/schemas/MigrationIssue/properties/resolution"
+  },
+  {
+    "file": "field-F36.json",
+    "schema": "CredentialStore",
+    "expectation": "accept",
+    "field": "F36",
+    "pointer": "#/components/schemas/CredentialStore/properties/deviceAuthTokens"
+  },
+  {
+    "file": "field-F37.json",
+    "schema": "LocalIdentity",
+    "expectation": "accept",
+    "field": "F37",
+    "pointer": "#/components/schemas/LocalIdentity/properties/deviceId"
+  },
+  {
+    "file": "field-F38.json",
+    "schema": "SelectionStatistic",
+    "expectation": "accept",
+    "field": "F38",
+    "pointer": "#/components/schemas/SelectionStatistic/properties/score"
+  },
+  {
+    "file": "field-F39.json",
+    "schema": "SelectionStatistic",
+    "expectation": "accept",
+    "field": "F39",
+    "pointer": "#/components/schemas/SelectionStatistic/properties/lastSkippedAt"
+  },
+  {
+    "file": "field-F40.json",
+    "schema": "LegacyCountBase",
+    "expectation": "accept",
+    "field": "F40",
+    "pointer": "#/components/schemas/LegacyCountBase/properties/count"
+  },
+  {
+    "file": "field-F41.json",
+    "schema": "LegacyHistoryEntry",
+    "expectation": "accept",
+    "field": "F41",
+    "pointer": "#/components/schemas/LegacyHistoryEntry/properties/occurredAt"
+  },
+  {
+    "file": "field-F42.json",
+    "schema": "ArtworkRendition",
+    "expectation": "accept",
+    "field": "F42",
+    "pointer": "#/components/schemas/ArtworkRendition/properties/assetId"
+  },
+  {
+    "file": "field-F43.json",
+    "schema": "ArtworkRendition",
+    "expectation": "accept",
+    "field": "F43",
+    "pointer": "#/components/schemas/ArtworkRendition/properties/renditionId"
+  },
+  {
+    "file": "field-F44.json",
+    "schema": "PlayObservation",
+    "expectation": "accept",
+    "field": "F44",
+    "pointer": "#/components/schemas/PlayObservation/properties/observationId"
+  },
+  {
+    "file": "field-F45.json",
+    "schema": "PlayObservation",
+    "expectation": "accept",
+    "field": "F45",
+    "pointer": "#/components/schemas/PlayObservation/properties/trackId"
+  },
+  {
+    "file": "field-F46.json",
+    "schema": "LegacyHistoryReference",
+    "expectation": "accept",
+    "field": "F46",
+    "pointer": "#/components/schemas/LegacyHistoryReference/properties/matchKey"
+  },
+  {
+    "file": "field-F47.json",
+    "schema": "PlayObservation",
+    "expectation": "accept",
+    "field": "F47",
+    "pointer": "#/components/schemas/PlayObservation/properties/originDeviceId"
+  },
+  {
+    "file": "field-F48.json",
+    "schema": "PlayObservation",
+    "expectation": "accept",
+    "field": "F48",
+    "pointer": "#/components/schemas/PlayObservation/properties/playbackSessionId"
+  },
+  {
+    "file": "field-F49.json",
+    "schema": "PlayObservation",
+    "expectation": "accept",
+    "field": "F49",
+    "pointer": "#/components/schemas/PlayObservation/properties/deviceSequence"
+  },
+  {
+    "file": "field-F50.json",
+    "schema": "PlayObservation",
+    "expectation": "accept",
+    "field": "F50",
+    "pointer": "#/components/schemas/PlayObservation/properties/occurredAt"
+  },
+  {
+    "file": "field-F51.json",
+    "schema": "ObservationReceipt",
+    "expectation": "accept",
+    "field": "F51",
+    "pointer": "#/components/schemas/ObservationReceipt/properties/legacyCountedAt"
+  },
+  {
+    "file": "field-F52.json",
+    "schema": "PlayObservation",
+    "expectation": "accept",
+    "field": "F52",
+    "pointer": "#/components/schemas/PlayObservation/properties/elapsedMilliseconds"
+  },
+  {
+    "file": "field-F53.json",
+    "schema": "PlayObservation",
+    "expectation": "accept",
+    "field": "F53",
+    "pointer": "#/components/schemas/PlayObservation/properties/finishReason"
+  },
+  {
+    "file": "field-F54.json",
+    "schema": "ArtworkAvailability",
+    "expectation": "accept",
+    "field": "F54",
+    "pointer": "#/components/schemas/ArtworkAvailability/properties/state"
+  },
+  {
+    "file": "field-F55.json",
+    "schema": "MigrationIssue",
+    "expectation": "accept",
+    "field": "F55",
+    "pointer": "#/components/schemas/MigrationIssue/properties/resolution"
+  },
+  {
+    "file": "field-F56.json",
+    "schema": "ArtworkRendition",
+    "expectation": "accept",
+    "field": "F56",
+    "pointer": "#/components/schemas/ArtworkRendition/properties/assetId"
+  },
+  {
+    "file": "field-F57.json",
+    "schema": "ArtworkRendition",
+    "expectation": "accept",
+    "field": "F57",
+    "pointer": "#/components/schemas/ArtworkRendition/properties/renditionId"
+  },
+  {
+    "file": "field-F58.json",
+    "schema": "LegacyOriginCountBase",
+    "expectation": "accept",
+    "field": "F58",
+    "pointer": "#/components/schemas/LegacyOriginCountBase/properties/count"
+  },
+  {
+    "file": "field-F59.json",
+    "schema": "LegacyOriginHistoryEntry",
+    "expectation": "accept",
+    "field": "F59",
+    "pointer": "#/components/schemas/LegacyOriginHistoryEntry/properties/occurredAt"
+  },
+  {
+    "file": "union-FeatureScopeListPatch-0.json",
+    "schema": "FeatureScopeListPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-FeatureScopeListPatch-1.json",
+    "schema": "FeatureScopeListPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "failure-cancelled.json",
+    "schema": "FailureResponse",
+    "expectation": "accept"
+  },
+  {
+    "file": "failure-unauthenticated.json",
+    "schema": "FailureResponse",
+    "expectation": "accept"
+  }
+]

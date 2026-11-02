@@ -1,0 +1,6 @@
+{
+  "kind": "jobs.itemChanged",
+  "jobId": "x",
+  "itemId": "x",
+  "resultKind": "x"
+}

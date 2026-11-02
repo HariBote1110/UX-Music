@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "resync_required",
+    "message": "Fixture failure",
+    "retryable": false
+  }
+}

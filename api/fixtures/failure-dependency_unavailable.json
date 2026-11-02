@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "dependency_unavailable",
+    "message": "Fixture failure",
+    "retryable": false
+  }
+}

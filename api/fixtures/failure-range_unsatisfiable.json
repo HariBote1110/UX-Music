@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "range_unsatisfiable",
+    "message": "Fixture failure",
+    "retryable": false
+  }
+}

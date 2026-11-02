@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "resource_busy",
+    "message": "Fixture failure",
+    "retryable": false
+  }
+}
