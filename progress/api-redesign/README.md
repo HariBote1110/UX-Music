@@ -26,6 +26,19 @@
 
 暫定（ユーザー未確認、原案の推奨に従う）: relay は 1 台を主な受信先とする同伴再生で、部屋間の厳密同期は約束しない。
 
+### 1.1 契約確定案の簡素化（2026-11-02 ユーザー決定）
+
+[contract-decisions.md](contract-decisions.md)（Astra による確定案）は網羅的だが、個人の LAN 内アプリには重い仕組みを含んでいた。次の 4 点を採用し、同文書の該当箇所を**この節で上書き**する。いずれも後から任意項目として足せ、公開契約を壊さない。
+
+| 簡素化 | 上書きされる箇所 | 内容 |
+|---|---|---|
+| 署名をやめる | C02 の plan `signature`、C05 の `Provenance` と Ed25519、C01 の `ForwardedEngineReportBatch.originSignature` | ペア済み端末は TLS pin＋端末トークンで信頼する。`ownerDeviceId` / `originDeviceId` / `ownerRevision` / `originSequence` は記録し、owner だけが entity を書けるという権限検査は送信端末の identity で行う。中継は sync peer 同士で可とし、provenance は署名なしで記録する。plan の完全性は `manifestHash` と asset の sha256 で確かめる |
+| TV はホスト経由のみ | C01 の `ReceiverControlGrant` / `createReceiverControlGrant`、TV の offlineExecuting 状態、TV 向け OfflinePlaybackPlan | TV は executor 専用。ほかの端末は常にホストの session を操作し、ホストが TV へ directive を送る。TV 本体の入力はホストへ転送する。ホスト不在時の TV は「接続なし」を表示し、キャッシュ済みの再生中の曲を最後まで鳴らすだけにする（TV はもともと現在の曲＋2 曲の先読みしか持たない: `UX-Music-TV/TVPrefetchPlanner.swift:3-11`）。オフライン plan と reconcile は iPhone と Watch だけが対象 |
+| ペアリングを単純に | C04 の `awaitingApproval` / `pollToken` / `PairingRedemption.pendingApproval` / candidate の公開鍵による所持証明 / `approvePairingInvitation` / `rejectPairingInvitation` | ホスト（GUI か CLI）が作った invitation の QR かコードを端末が入力した時点で完了する。表示したことが承認であり、コードは公開 start の応答に含めない（現行の穴: `server/app_pairing.go:126`）。一回限り、QR は 5 分・コードは 2 分の期限、invitation あたり 5 回までの試行、送信元 IP ごとの rate limit、`replacementToken` を端末側で先に生成すること、secret の消費と登録を一括 commit すること、は残す。invitation の取消（local）は残す |
+| キュー作成を単純に | C08 の `Selection` / `SelectionPageWrite` / `commitSelection`、replaceQueue の Job 化、C03 の directive の永続 outbox | `QueueReplace.source` は `CollectionRef{kind: album/playlist/recommendation/libraryQuery}` か、曲 ID の直接指定（最大 5000 件、`limits.maxInlineTrackIds` で広告）。replaceQueue は同期の command（5 秒）に戻す。並べ替え系（`setAlbumTrackOrder` など）も ID 配列を直接受ける。未 ack の directive は接続中の再送と session snapshot からの回復だけを保証し、ホスト再起動をまたがない（再起動後の session は interrupted で、明示的に再開する） |
+
+この 4 点以外の contract-decisions.md の決定（イベント・保存項目の台帳、iPhone/Watch の offline plan と reconcile、Sync の owner 単一書込みと連続範囲 ack、MediaLease、Job、call class、session と engine の lifecycle、Settings の配置、cursor の検証）はそのまま採用する。
+
 ## 2. 採用する技術方針
 
 原案（astra-proposal）を基本とし、レビュー（sol-review）の修正を取り込む。
