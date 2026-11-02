@@ -1,0 +1,272 @@
+//go:build uxm_abi_v2
+
+package main
+
+/*
+#include <stdlib.h>
+#include <uxcore_v2.h>
+typedef const uint8_t uxm_input_byte;
+static inline void complete_v2(uxm_completion_fn h, void *ctx, uint64_t handle, int32_t status, const uint8_t *json, uint64_t n) {
+ uxm_completion_t v = {UXM_ABI_VERSION, sizeof(uxm_completion_t), handle, status, 0, json, n}; h(&v, ctx);
+}
+static inline void event_v2(uxm_event_fn h, void *ctx, uint64_t handle, uint32_t action, const uint8_t *json, uint64_t n) {
+ uxm_event_t v = {UXM_ABI_VERSION, sizeof(uxm_event_t), handle, action, 0, json, n}; h(&v, ctx);
+}
+static inline void dialog_v2(uxm_dialog_fn h, void *ctx, uint64_t handle, uint32_t action, const uint8_t *json, uint64_t n) {
+ uxm_dialog_t v = {UXM_ABI_VERSION, sizeof(uxm_dialog_t), handle, action, 0, json, n}; h(&v, ctx);
+}
+*/
+import "C"
+
+import (
+	"context"
+	"encoding/json"
+	"sync"
+	"time"
+	"unsafe"
+
+	"ux-music-sidecar/api/generated/registry"
+	"ux-music-sidecar/internal/apicore"
+	"ux-music-sidecar/internal/events"
+	"ux-music-sidecar/internal/nativebridge"
+)
+
+var v2 struct {
+	sync.Mutex
+	core       *nativebridge.Core
+	broker     *events.Broker
+	dispatcher *apicore.Dispatcher
+}
+var v2Clock nativebridge.Clock
+var v2FFT nativebridge.FFT
+
+func main()                         {}
+func v2Current() *nativebridge.Core { v2.Lock(); defer v2.Unlock(); return v2.core }
+func v2Bytes(p *C.uxm_input_byte, n C.uint64_t) ([]byte, bool) {
+	if n > nativebridge.MaxRequestBytes || (p == nil && n != 0) {
+		return nil, false
+	}
+	if n == 0 {
+		return nil, true
+	}
+	return C.GoBytes(unsafe.Pointer(p), C.int(n)), true
+}
+func v2Start(p *C.uxm_input_byte, n C.uint64_t, headless bool) C.int32_t {
+	b, ok := v2Bytes(p, n)
+	if !ok {
+		return C.UXM_INVALID
+	}
+	if len(b) > 0 {
+		var config map[string]json.RawMessage
+		if json.Unmarshal(b, &config) != nil || config == nil {
+			return C.UXM_INVALID
+		}
+	}
+	v2.Lock()
+	defer v2.Unlock()
+	if v2.core != nil {
+		return C.UXM_INVALID
+	}
+	d, e := apicore.NewDispatcher(apicore.Options{Headless: headless})
+	if e != nil {
+		return C.UXM_FAILED
+	}
+	broker, e := events.NewBroker(events.Options{})
+	if e != nil {
+		return C.UXM_FAILED
+	}
+	core := nativebridge.NewCore(d, nativebridge.BrokerSource{Broker: broker}, nativebridge.Options{})
+	if e = d.Register("selectLocalFiles", func(ctx context.Context, r *apicore.Request) (apicore.Result, error) {
+		b, e := core.RequestDialog(ctx, r.RequestID, r.Input)
+		return apicore.Result{Status: 200, Body: b}, e
+	}); e != nil {
+		core.Shutdown(time.Second)
+		broker.Close()
+		return C.UXM_FAILED
+	}
+	if e = d.Register("subscribeEvents", core.OpenSubscription); e != nil {
+		core.Shutdown(time.Second)
+		broker.Close()
+		return C.UXM_FAILED
+	}
+	v2.core = core
+	v2.broker = broker
+	v2.dispatcher = d
+	return C.UXM_OK
+}
+
+//export uxm_abi_version
+func uxm_abi_version() C.uint32_t { return C.UXM_ABI_VERSION }
+
+//export uxm_start_gui
+func uxm_start_gui(p *C.uxm_input_byte, n C.uint64_t) C.int32_t { return v2Start(p, n, false) }
+
+//export uxm_run_headless
+func uxm_run_headless(p *C.uxm_input_byte, n C.uint64_t) C.int32_t { return v2Start(p, n, true) }
+
+//export uxm_set_completion_handler
+func uxm_set_completion_handler(h C.uxm_completion_fn, ctx unsafe.Pointer) C.int32_t {
+	c := v2Current()
+	if c == nil {
+		return C.UXM_NOT_STARTED
+	}
+	var cb func(uint64, int32, []byte)
+	if h != nil {
+		cb = func(handle uint64, status int32, b []byte) {
+			p := C.CBytes(b)
+			defer C.free(p)
+			C.complete_v2(h, ctx, C.uint64_t(handle), C.int32_t(status), (*C.uint8_t)(p), C.uint64_t(len(b)))
+		}
+	}
+	return C.int32_t(c.SetCompletionHandler(cb))
+}
+
+//export uxm_set_event_handler
+func uxm_set_event_handler(h C.uxm_event_fn, ctx unsafe.Pointer) C.int32_t {
+	c := v2Current()
+	if c == nil {
+		return C.UXM_NOT_STARTED
+	}
+	var cb func(uint64, uint32, []byte)
+	if h != nil {
+		cb = func(handle uint64, action uint32, b []byte) {
+			p := C.CBytes(b)
+			defer C.free(p)
+			C.event_v2(h, ctx, C.uint64_t(handle), C.uint32_t(action), (*C.uint8_t)(p), C.uint64_t(len(b)))
+		}
+	}
+	return C.int32_t(c.SetEventHandler(cb))
+}
+
+//export uxm_set_dialog_handler
+func uxm_set_dialog_handler(h C.uxm_dialog_fn, ctx unsafe.Pointer) C.int32_t {
+	c := v2Current()
+	if c == nil {
+		return C.UXM_NOT_STARTED
+	}
+	var cb func(uint64, uint32, []byte)
+	if h != nil {
+		cb = func(handle uint64, action uint32, b []byte) {
+			p := C.CBytes(b)
+			defer C.free(p)
+			C.dialog_v2(h, ctx, C.uint64_t(handle), C.uint32_t(action), (*C.uint8_t)(p), C.uint64_t(len(b)))
+		}
+	}
+	return C.int32_t(c.SetDialogHandler(cb))
+}
+
+//export uxm_invoke
+func uxm_invoke(p *C.uxm_input_byte, n C.uint64_t, handle C.uint64_t) C.int32_t {
+	b, ok := v2Bytes(p, n)
+	if !ok {
+		return C.UXM_INVALID
+	}
+	c := v2Current()
+	if c == nil {
+		return C.UXM_NOT_STARTED
+	}
+	return C.int32_t(c.Invoke(b, uint64(handle)))
+}
+
+//export uxm_cancel
+func uxm_cancel(handle C.uint64_t) C.int32_t {
+	c := v2Current()
+	if c == nil {
+		return C.UXM_OK
+	}
+	return C.int32_t(c.Cancel(uint64(handle)))
+}
+
+//export uxm_dialog_result
+func uxm_dialog_result(handle C.uint64_t, p *C.uxm_input_byte, n C.uint64_t) C.int32_t {
+	b, ok := v2Bytes(p, n)
+	if !ok {
+		return C.UXM_INVALID
+	}
+	c := v2Current()
+	if c == nil {
+		return C.UXM_NOT_STARTED
+	}
+	return C.int32_t(c.DialogResult(uint64(handle), b))
+}
+
+//export uxm_shutdown
+func uxm_shutdown(ms C.uint32_t) C.int32_t {
+	// Lifecycle calls have a single owner. Keep the current core visible during drain.
+	v2.Lock()
+	c := v2.core
+	broker := v2.broker
+	v2.Unlock()
+	if c == nil {
+		return C.UXM_OK
+	}
+	rc := c.Shutdown(time.Duration(ms) * time.Millisecond)
+	v2.Lock()
+	if v2.core == c {
+		broker.Close()
+		v2.core = nil
+		v2.broker = nil
+		v2.dispatcher = nil
+	}
+	v2.Unlock()
+	return C.int32_t(rc)
+}
+func v2Buffer(out *C.uxm_buffer_t, b []byte) C.int32_t {
+	if out == nil || out.abiVersion != C.UXM_ABI_VERSION || out.structSize != C.sizeof_uxm_buffer_t {
+		return C.UXM_INVALID
+	}
+	out.length = C.uint64_t(len(b))
+	if out.capacity < C.uint64_t(len(b)) {
+		return C.UXM_BUFFER_TOO_SMALL
+	}
+	if len(b) > 0 {
+		if out.data == nil {
+			return C.UXM_INVALID
+		}
+		copy(unsafe.Slice((*byte)(unsafe.Pointer(out.data)), len(b)), b)
+	}
+	return C.UXM_OK
+}
+
+//export uxm_instance_lock_holder
+func uxm_instance_lock_holder(out *C.uxm_buffer_t) C.int32_t { return v2Buffer(out, []byte("null")) }
+
+//export uxm_catalogue
+func uxm_catalogue(out *C.uxm_buffer_t) C.int32_t {
+	if v2Current() == nil {
+		return C.UXM_NOT_STARTED
+	}
+	b, _ := json.Marshal(registry.Operations)
+	return v2Buffer(out, b)
+}
+
+//export uxm_read_clock
+func uxm_read_clock(out *C.uxm_clock_t) C.int32_t {
+	if out == nil || out.abiVersion != C.UXM_ABI_VERSION || out.structSize != C.sizeof_uxm_clock_t {
+		return C.UXM_INVALID
+	}
+	v := v2Clock.Read()
+	out.generation = C.uint64_t(v.Generation)
+	out.sequence = C.uint64_t(v.Sequence)
+	out.positionSeconds = C.double(v.Position)
+	out.durationSeconds = C.double(v.Duration)
+	out.rate = C.double(v.Rate)
+	out.observedAtUnixNanos = C.int64_t(v.Observed)
+	return C.UXM_OK
+}
+
+//export uxm_read_fft
+func uxm_read_fft(out *C.uxm_fft_t) C.int32_t {
+	if out == nil || out.abiVersion != C.UXM_ABI_VERSION || out.structSize != C.sizeof_uxm_fft_t || out.capacity > nativebridge.MaxRequestBytes || (out.capacity > 0 && out.values == nil) {
+		return C.UXM_INVALID
+	}
+	values := unsafe.Slice((*float32)(unsafe.Pointer(out.values)), int(out.capacity))
+	g, n, r, rc := v2FFT.Read(values)
+	out.generation = C.uint64_t(g)
+	out.length = C.uint64_t(n)
+	out.rms = C.double(r)
+	return C.int32_t(rc)
+}
+
+//export uxm_free
+func uxm_free(p unsafe.Pointer) { /* Current ABI calls transfer no buffers. */ }

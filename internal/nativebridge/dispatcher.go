@@ -12,6 +12,8 @@ type methodEntry struct {
 	method reflect.Value
 	typ    reflect.Type
 }
+
+// Deprecated: removed in Phase 5 cutover
 type Dispatcher struct {
 	methods   map[string]methodEntry
 	catalogue []byte
@@ -24,6 +26,7 @@ type catalogueEntry struct {
 
 var errorType = reflect.TypeOf((*error)(nil)).Elem()
 
+// Deprecated: removed in Phase 5 cutover
 func NewDispatcher(receiver any, excluded ...string) *Dispatcher {
 	d := &Dispatcher{methods: make(map[string]methodEntry)}
 	if receiver == nil {
@@ -50,7 +53,11 @@ func NewDispatcher(receiver any, excluded ...string) *Dispatcher {
 	d.catalogue = Success(entries)
 	return d
 }
+
+// Deprecated: removed in Phase 5 cutover
 func (d *Dispatcher) Catalogue() []byte { return d.catalogue }
+
+// Deprecated: removed in Phase 5 cutover
 func (d *Dispatcher) Call(method string, argsJSON []byte) (response []byte) {
 	defer func() {
 		if v := recover(); v != nil {

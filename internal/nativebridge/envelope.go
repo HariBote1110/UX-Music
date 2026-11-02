@@ -2,6 +2,7 @@ package nativebridge
 
 import "encoding/json"
 
+// Deprecated: removed in Phase 5 cutover
 const APIVersion = 1
 const (
 	CodeUnknownMethod = "unknown_method"
@@ -21,6 +22,7 @@ type bridgeError struct {
 	Message string `json:"message"`
 }
 
+// Deprecated: removed in Phase 5 cutover
 func Success(value any) []byte {
 	result, err := json.Marshal(struct {
 		APIVersion int `json:"apiVersion"`
@@ -31,6 +33,8 @@ func Success(value any) []byte {
 	}
 	return result
 }
+
+// Deprecated: removed in Phase 5 cutover
 func Failure(code, message string) []byte {
 	result, _ := json.Marshal(envelope{APIVersion: APIVersion, Error: &bridgeError{code, message}})
 	return result
