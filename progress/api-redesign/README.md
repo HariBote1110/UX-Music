@@ -72,6 +72,7 @@
 - C ABI は非同期 invoke＋cancel＋soft timeout の shutdown barrier、時計は seqlock。
 - 保存方式は **SQLite（modernc.org/sqlite、cgo 不要）** に決めた（Phase 1 P1-03 の測定）。JSON commit document は 10 万曲の commit p95 が 994 ms・追加 heap が 2.2 GiB で閾値を外れたため不採用。計測と引継ぎは [p1-03/](p1-03/BENCHMARK.md)。collection の配置は `internal/storage` で固定した。
 - **Phase 1 完了（2026-11-03）**。成功応答は全 transport で `<OperationId>Response` envelope（`apiMajor`・`requestId`・`operation`・`result`・`snapshotCursor`・`eventWatermark`）に統一した。bridge/Wails の completion の `result` も同じ envelope である。envelope は apicore の一箇所で組み、watermark は handler の前、snapshotCursor は後に読む。組み込みと残りは [p1-10/INTEGRATION.md](p1-10/INTEGRATION.md)。
+- **Phase 2 完了（2026-11-03）**。権威は `internal/playback` の一つの core に置き、next・shuffle・repeat・gain（`playback.NormalisationGainDb`）は Go が決める。媒体は `internal/media`（content-addressed asset、5 分の lease、Range）、offline は `internal/offline`（iPhone/Watch のみ、manifestHash と遷移表、三段階の reconcile）で扱う。完了条件のシナリオ（二重 next・古い report・target の切断・ホスト再起動・offline → online）は contracttest が LAN・IPC・bridge・Wails と Go の fake engine で検証する。ホストの音声 executor は製品では無効（HostPlayer=nil）で、旧 renderer から SetOnFinished を移す Phase 4/5 で有効にする。引継ぎは [p2-05/INTEGRATION.md](p2-05/INTEGRATION.md)。
 
 ### 2.3 後回しにしてよいもの（同じ契約のまま）
 `server/` の分割・全廃、SQLite への内部移行、rendition の事前生成、Sync scheduler と compaction の高度化、再開可能な Job の拡大、AVPlayer の custom loader、multiroom。
