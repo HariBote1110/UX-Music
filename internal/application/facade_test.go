@@ -732,7 +732,7 @@ func setup(t *testing.T) (*Facade, *apicore.Dispatcher, *fakePorts) {
 		t.Fatal(err)
 	}
 	p := &fakePorts{repo: repo}
-	f := New(Deps{Repository: repo, Library: p, Playlist: p, Settings: p, Jobs: p, Device: p, Pairing: p, Media: p, Sync: p, Platform: p, Playback: p, Events: p})
+	f := New(Deps{Repository: repo, Library: p, Playlist: p, Settings: p, Jobs: p, Device: p, Pairing: p, Media: p, Sync: p, Platform: p, Playback: p, Offline: p, Events: p})
 	d, err := apicore.NewDispatcher(apicore.Options{ValidateResponses: true, Capabilities: f})
 	if err != nil {
 		t.Fatal(err)
@@ -794,7 +794,7 @@ func TestRequestEffects(t *testing.T) {
 }
 func TestCapabilityUnavailable(t *testing.T) {
 	_, d, p := setup(t)
-	for _, tc := range []struct{ id, reason string }{{"getQueue", "notImplemented"}, {"getTrack", "missingPlatform"}} {
+	for _, tc := range []struct{ id, reason string }{{"listRelays", "notImplemented"}, {"getTrack", "missingPlatform"}} {
 		p.reason = ""
 		if tc.id == "getTrack" {
 			p.reason = tc.reason

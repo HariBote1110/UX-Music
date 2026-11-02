@@ -74,7 +74,7 @@ func TestCapabilityAdvertisement(t *testing.T) {
 	found := map[string]bool{}
 	for _, op := range r.Body.(apitypes.Capabilities).Operations {
 		id := string(op.OperationId)
-		if id != "getTrack" && id != "getQueue" {
+		if id != "getTrack" && id != "listRelays" {
 			continue
 		}
 		found[id] = true
@@ -83,7 +83,7 @@ func TestCapabilityAdvertisement(t *testing.T) {
 		}
 		raw, _ := json.Marshal(op.UnavailableReason.Details)
 		want := "missingPlatform"
-		if id == "getQueue" {
+		if id == "listRelays" {
 			want = "notImplemented"
 		}
 		if !strings.Contains(string(raw), want) {
