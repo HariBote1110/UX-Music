@@ -70,6 +70,7 @@
 - 生成型は入力を検証しないため、Go の HTTP と registry の入口に OpenAPI による検証層を必ず置く。クライアントは tolerant reader とする（未知 field は無視、未知の kind や enum は検出して再取得）。
 - TLS は ECDSA P-256 の自己署名、pin は SPKI SHA-256 の padding なし base64url。TLS 1.3＋h2/http1.1。Apple では pin した URLSession でダウンロードしてから再生する。AVPlayer への直接指定は不可と確認した。
 - C ABI は非同期 invoke＋cancel＋soft timeout の shutdown barrier、時計は seqlock。
+- 保存方式は **SQLite（modernc.org/sqlite、cgo 不要）** に決めた（Phase 1 P1-03 の測定）。JSON commit document は 10 万曲の commit p95 が 994 ms・追加 heap が 2.2 GiB で閾値を外れたため不採用。計測と引継ぎは [p1-03/](p1-03/BENCHMARK.md)。collection の配置は `internal/storage` で固定した。
 
 ### 2.3 後回しにしてよいもの（同じ契約のまま）
 `server/` の分割・全廃、SQLite への内部移行、rendition の事前生成、Sync scheduler と compaction の高度化、再開可能な Job の拡大、AVPlayer の custom loader、multiroom。
