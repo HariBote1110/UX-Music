@@ -93,11 +93,11 @@ map_methods('AudioGetCurrentDevice AudioIsLocalMuted AudioGetPosition AudioGetDu
 map_methods('AudioPlay', 'createPlaybackSession|replaceQueue|commandPlayback')
 map_methods('AudioPause AudioResume AudioStop AudioSeek AudioSetVolume QueueNext QueuePrev QueueJump', 'commandPlayback')
 map_methods('AudioDebugOutputRMS', 'getDiagnostics')
-map_methods('GetPerformanceSnapshot', 'getDiagnostics|GAP:getPerformanceDiagnostics')
-methods['GetPerformanceSnapshot'] = ('operation', 'getDiagnostics|GAP:getPerformanceDiagnostics', 'P3-11', 'CPU/RSS 以外の Go heap・goroutine・取得成否の型付き欄がない')
+map_methods('GetPerformanceSnapshot', 'getDiagnostics')
+methods['GetPerformanceSnapshot'] = ('operation', 'getDiagnostics', 'P3-11', 'P3-C：DiagnosticSnapshot.runtime / unavailableSources に runtime 診断を保持')
 map_methods('AudioSetEqualizer AudioStartLiveLoudnessCorrection AudioStopLiveLoudnessCorrection', 'setPlaybackProcessing')
-map_methods('AudioLiveLoudnessCorrectionGain', 'GAP:getPlaybackGainDiagnostics')
-methods['AudioLiveLoudnessCorrectionGain'] = ('operation', 'GAP:getPlaybackGainDiagnostics', 'P3-04', '現在の契約に適用中の補正 gain の読取欄がない')
+map_methods('AudioLiveLoudnessCorrectionGain', 'getDiagnostics')
+methods['AudioLiveLoudnessCorrectionGain'] = ('operation', 'getDiagnostics', 'P3-04', 'P3-C：DiagnosticSnapshot.playback に適用中の gain を保持')
 map_methods('AudioGetFrequencyData', 'getVisualisation')
 internal_methods('Startup Shutdown BeforeClose', 'P3-11', 'README §2.1・contract-decisions §3.2：起動・drain・window の lifecycle は bootstrap adapter が所有')
 internal_methods('MarkNextPlaybackRemoteInitiated AudioSetNormalisationGain AudioSetNowPlayingMetadata', 'done', 'README §2.2：origin・gain・OS metadata の決定は Go の再生 core 内部へ移設')
@@ -121,7 +121,7 @@ map_methods('SaveLrcFile', 'putLyrics')
 map_methods('HandleLyricsDrop', 'importLyrics')
 map_methods('MTPInitialize', 'openMtpSession')
 map_methods('GetMTPDevices', 'listMtpDevices')
-methods['MTPFetchDeviceInfo'] = ('operation', 'listMtpDevices|GAP:getMtpDeviceInformation', 'P3-09', 'manufacturer/model/version/serialNumber の型付き読取先がない')
+methods['MTPFetchDeviceInfo'] = ('operation', 'listMtpDevices', 'P3-09', 'P3-C：MtpDevice に機器詳細を保持（local 専用）')
 map_methods('MTPFetchStorages', 'listMtpStorages')
 map_methods('MTPWalk', 'listMtpEntries')
 map_methods('MTPUploadFiles MTPDownloadFiles MTPUploadFilesWithStructure', 'planMtpTransfer|transferMtpFiles')
@@ -164,7 +164,7 @@ delete_methods('GetArtworksDir GetArtworkAsDataURL GetArtworkFilePath', 'README 
 map_methods('ListPairedRemoteDevices ListSyncDevices', 'listDevices')
 map_methods('SetSidecarTargetDevice', 'setSidecarAssignment')
 map_methods('GetSidecarTargetDevice', 'getSidecarAssignment')
-methods['GetSongMetadata'] = ('operation', 'getTrackMetadata|GAP:inspectTrackTagComparison', 'P3-03', 'library metadata と file tags の差分・書込不可理由の型付き読取先がない')
+methods['GetSongMetadata'] = ('operation', 'getTrackMetadata', 'P3-03', 'P3-C：TrackMetadataItem に fileMetadata / mismatchedFields / 書込可否と技術情報を保持')
 map_methods('UpdateSongMetadata', 'updateTrackMetadata')
 map_methods('ReloadSongTagsFromFile', 'reloadTrackTags')
 map_methods('DiscoverSyncDevices', 'discoverDevices')
@@ -173,10 +173,10 @@ map_methods('ConfirmSyncPairing', 'confirmPairingSession')
 map_methods('PullSyncLibraryAssets PushSyncLibraryAssets PushSyncLibraryAssetsWithOptions AutoSyncPairedDevices RefreshSyncRemoteCatalog', 'runSync')
 map_methods('DownloadSyncTrack', 'downloadTracks')
 map_methods('PrefetchSyncTracks', 'planPrefetch')
-methods['GetYouTubeInfo'] = ('operation', 'resolveYouTube|GAP:resolveYouTubeMetadata', 'P3-12', '公式 metadata の author/duration/thumbnail 等の解決結果が未定義')
+methods['GetYouTubeInfo'] = ('operation', 'resolveYouTube', 'P3-12', 'P3-C：YouTubeResolutionResult に公式 metadata と unavailableFields を保持')
 map_methods('AddYouTubeLink', 'registerYouTube')
 delete_methods('ResolveYouTubeStreamURL', 'README §1：YouTube は公式再生のみ。非公式 direct stream URL の抽出を廃止')
-methods['GetYouTubeEmbedLoudness'] = ('operation', 'GAP:getYouTubeLoudnessDiagnostics', 'P3-12', '公式経路の unavailable を表現する loudness diagnostics が現行契約にない')
+methods['GetYouTubeEmbedLoudness'] = ('operation', 'resolveYouTube', 'P3-12', 'P3-C：YouTubeResolutionResult.contentLoudness に available/unavailable を保持')
 internal_methods('EmbedDebugLog GetE2EEmbedVideoID', 'P3-12', 'contract-decisions §3.2・astra-proposal §4.5：production API から除去し adapter logger と試験 fixture injection に限定')
 map_methods('ImportYouTubePlaylist', 'importYouTubePlaylist')
 map_methods('GetLibraryCollections', 'listAlbums|listArtists')
@@ -194,7 +194,7 @@ lan = {
  '/v1/remote/loudness':'listLoudness', '/v1/remote/state':'getPlaybackSession|getSidecarAssignment', '/v1/remote/queue':'getQueue',
  '/v1/remote/command':'commandPlayback|replaceQueue|setQueuePolicy', '/v1/remote/play-event':'appendPlayObservations',
  '/v1/remote/file':'resolveMedia|readMedia|inspectMedia', '/v1/remote/file/':'resolveMedia|readMedia|inspectMedia', '/v1/remote/artwork/':'resolveMedia|readMedia',
- '/v1/remote/relay':'readRelay', '/v1/remote/youtube/resolve':'resolveYouTube|GAP:resolveYouTubeMetadata', '/v1/remote/youtube/add':'registerYouTube',
+ '/v1/remote/relay':'readRelay', '/v1/remote/youtube/resolve':'resolveYouTube', '/v1/remote/youtube/add':'registerYouTube',
  '/v1/sync/library/snapshot':'createSyncSnapshot|readSyncSnapshot', '/v1/sync/library/import':'createUpload|writeUpload|commitUpload|importSyncChanges',
  '/v1/sync/library/events':'appendPlayObservations|importSyncChanges|ackSyncChanges',
  '/v1/sync/assets/':'resolveMedia|readMedia', '/v1/sync/discover':'discoverDevices',
@@ -207,7 +207,8 @@ for line in section('### 1.1', '### 1.8').splitlines():
     ref = re.findall(r'`([^`]+:\d+)`', cells[3])[0]
     if name in lan:
         target = lan.pop(name)
-        add('lanRoute', name, ref, 'operation', target, op_unit(target))
+        reason = 'P3-C：YouTubeResolutionResult の任意項目に公式 metadata と unavailableFields を保持' if name == '/v1/remote/youtube/resolve' else ''
+        add('lanRoute', name, ref, 'operation', target, op_unit(target), reason)
     else: raise ValueError(name)
 assert not lan, lan
 add('lanRoute', '/embed', 'server/embed_host.go:129', 'deleted', '-', '-', 'contract-decisions §3.1 A01：旧 loopback HTML 入口を削除し beginEmbedSession の localDocumentHandle へ統一')
@@ -314,15 +315,15 @@ for name,cells,line in entries('### 6.1','### 6.2'):
         dto_map.pop(name)
         add('dto',name,ref,'transportInternal','-','done','README §2.2a：transport completion は共通 OperationResponse/FailureResponse を運び、旧汎用 envelope は内部変換のみ')
     elif name == 'server.YouTubeEmbedLoudness':
-        add('dto',name,ref,'operation','GAP:getYouTubeLoudnessDiagnostics','P3-12','適用可能性と unavailable を含む型付き diagnostics が必要')
+        add('dto',name,ref,'operation','resolveYouTube','P3-12','P3-C：YouTubeResolutionResult.contentLoudness に available/unavailable を保持')
     elif name == 'youtube.CaptionTrackInfo':
-        add('dto',name,ref,'operation','GAP:listYouTubeCaptionTracks','P3-12','公式 caption metadata の型付き列挙先が現行契約にない')
+        add('dto',name,ref,'operation','resolveYouTube','P3-12','P3-C：YouTubeResolutionResult.captionTracks に型付き字幕情報を保持')
     else:
         target=dto_map.pop(name)
-        gap_types = {'server.PerformanceSnapshot':('getDiagnostics|GAP:getPerformanceDiagnostics','P3-11'), 'server.SongMetadataSongSnapshot':('getTrackMetadata|GAP:inspectTrackTagComparison','P3-03'), 'server.SongMetadataSnapshot':('getTrackMetadata|GAP:inspectTrackTagComparison','P3-03'), 'server.SongMetadataFileInfo':('getTrackMetadata|GAP:inspectTrackTagComparison','P3-03'), 'youtube.YouTubeVideoInfo':('resolveYouTube|GAP:resolveYouTubeMetadata','P3-12')}
-        if name in gap_types:
-            target, unit = gap_types[name]
-            add('dto',name,ref,'operation',target,unit,'旧 DTO の情報を表せない契約の不足を GAP として保持')
+        extended_types = {'server.PerformanceSnapshot':('getDiagnostics','P3-11'), 'server.SongMetadataSongSnapshot':('getTrackMetadata','P3-03'), 'server.SongMetadataSnapshot':('getTrackMetadata','P3-03'), 'server.SongMetadataFileInfo':('getTrackMetadata','P3-03'), 'youtube.YouTubeVideoInfo':('resolveYouTube','P3-12')}
+        if name in extended_types:
+            target, unit = extended_types[name]
+            add('dto',name,ref,'operation',target,unit,'P3-C：既存結果スキーマの任意項目で旧 DTO の情報を保持')
             continue
         if name.startswith('mtp.'): unit='P3-09'
         elif name.startswith('cdrip.'): unit='P3-10'
@@ -357,7 +358,7 @@ for name,cells,line in entries('### 3.2','### 3.3'):
         linked=[app_rows[x] for x in calls]
         if all(x[3]=='operation' for x in linked):
             target='|'.join(dict.fromkeys(op for row in linked for op in row[4].split('|')))
-            values=('operation',target,linked[0][5] if len(linked)==1 else op_unit(target),'')
+            values=('operation',target,linked[0][5] if len(linked)==1 else op_unit(target),linked[0][6] if name == 'getPerformanceSnapshot' else '')
         else:
             assert len(linked)==1
             values=tuple(linked[0][3:])
@@ -369,12 +370,12 @@ invalid={x for r in rows if r[3]=='schema' for x in r[4].split('|') if x not in 
 if invalid: raise ValueError(f'未照合の schema 名: {sorted(invalid)}')
 for r in rows:
     if r[3]=='operation':
-        assert all(op in operations or op.startswith('GAP:') for op in r[4].split('|')), r
+        assert all(op in operations for op in r[4].split('|')), r
 rows.sort(key=lambda r:(list(expected).index(r[0]),r[1]))
 with (OUT/'ledger.tsv').open('w',newline='') as f:
     writer=csv.writer(f,delimiter='\t',lineterminator='\n')
     writer.writerow(['source','legacyName','legacyRef','disposition','target','phase3Unit','reason'])
     writer.writerows(rows)
-covered={op for r in rows if r[3]=='operation' for op in r[4].split('|') if not op.startswith('GAP:')}
+covered={op for r in rows if r[3]=='operation' for op in r[4].split('|')}
 print('件数:',dict(collections.Counter(r[0] for r in rows)))
 print('新規候補:', ' '.join(sorted(operations-covered)))

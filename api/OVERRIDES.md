@@ -97,3 +97,36 @@
 - `OfflineAction` の `setShuffle` / `setRepeat` を `ended` / `toggleShuffle` / `setRepeatOff` / `setRepeatAll` / `setRepeatOne` に置き換えた（C02 の遷移表は引数なしの action で表すため。旧 API 互換は保たない方針）。
 - `OfflineState.phase?`（playing / paused / stopped / ended / failed）。reconcile の finalState で端末が最終状態を明示する。省略時は P2-03 の暫定規則（最終 batch の report から推定）。
 - `OfflineManifestEntry.gainDb?` と `SetProcessingDirectiveAction.gainDb?`（-24〜+12 dB の double）。Go が計算した normalisation gain を offline 端末と setProcessing でも運ぶ。prepare の gainDb と同じ意味。
+
+## Phase 3 追補（P3-C）
+
+P3-00 の7種類・15行の GAP を、既存の4結果スキーマへの任意項目だけで閉じる。公開 operation の追加・削除・権限変更は行わない。README §1 / §1.1 の署名なし・TV はホスト経由・単純な pairing と queue 作成を維持する。
+
+| 既存スキーマ / operation | 任意の追補 |
+|---|---|
+| `DiagnosticSnapshot` / `getDiagnostics` | `runtime`（goHeapAllocBytes / goSysBytes / rssBytes は ByteSize、goroutineCount / libraryTrackCount は非負整数、sampledAt は日時）、`playback`（sessionId / normalisationGainDb は −24〜12 の double / liveCorrectionGainLinear は非負 double）、`unavailableSources`（文字列配列）。runtime / playback の子項目もすべて任意とし、取得に失敗した値は省略して unavailableSources に取得元を記録する。既存の必須 cpuPercent / memoryBytes / rms は変更しない。 |
+| `TrackMetadataItem` / `getTrackMetadata` | fileMetadata（既存 TrackMetadata）、mismatchedFields、tagWritable、unwritableReason、fileHasArtwork、bitrateBitsPerSecond、durationSeconds。既存 mixedFields / writableFields に名前付きの項目名 enum がないため、mismatchedFields も文字列配列とした。bitrate は非負整数、duration は非負 double。 |
+| `YouTubeResolutionResult` / `resolveYouTube` | author / durationSeconds / description / artwork（既存 ArtworkDescriptor）、captionTracks（新設 YouTubeCaptionTrack の配列）、contentLoudness（必須 status は available/unavailable、lufs / unavailableReason は任意）、unavailableFields（文字列配列）。captionId は opaque、languageCode / label / kind（manual/automatic）は必須。既存 captions の文字列配列と必須性は維持。公式経路で取得できない情報は unavailable とし、非公式抽出を要求しない。 |
+| `MtpDevice` / `listMtpDevices` | manufacturer / model / deviceVersion / serialNumber / product（文字列）。既存 x-transports は bridge / wails、scope は local であり、機器識別情報を LAN に公開しない。 |
+
+以下の9スキーマを `x-internal: true` とし、`internal/storage/layout.go` のコレクション定数と `Schemas` に登録する。公開操作からの推移的な非参照とコレクション対応を既存 apigen テストで検証する。
+
+| スキーマ / collection | キー | 内容・判断 |
+|---|---|---|
+| `TlsIdentityRecord` / `tlsIdentity` | SingletonID | certificatePem / spkiFingerprint（既存 SPKIFingerprint：SPKI の SHA-256、padding なし base64url）/ notBefore / notAfter / generation（Sequence）/ privateKeyRef。秘密鍵本体は保存値に含めず、データディレクトリ直下のファイル名のみを参照する。P3-07 が別ファイルへ権限0600で保存する。 |
+| `PairingSecretRecord` / `pairingSecrets` | InvitationId | invitationId / secretHash（既存 Sha256）/ attemptsRemaining（0〜5）/ expiresAt、任意の consumedAt。既存 PairingInvites は公開 PairingInvitation を保存し、secretHash・残試行数・消費日時を持たないため別記録とした。公開招待の secret / code をハッシュ保存の代用にしない。消費と端末登録は P3-07 で同一 commit にする。 |
+| `PeerAuthorisationRecord` / `peerAuthorisations` | DeviceId | deviceId / roles（文字列配列）/ relayAllowed / updatedAt / reachability（必須 addresses、任意 lastSeenAt / spkiFingerprint）。既存 C05 の owner/origin allowlist と revision を失わないよう、既存 PeerAuthorisation を保持する任意の authorisation も追加。P3-08 は deviceId と peerDeviceId、relayAllowed と mayRelay の一致を検証する。roles は権限として扱わない。 |
+| `SyncPolicyRecord` / `syncPolicy` | SingletonID | mode（auto/catalogOnly/pull/push）/ encoding（既存 DiscEncoding）/ limits（既存 Limits）。Settings に sync 節がないため追加。公開 SyncPolicy の enabled / peerIds / direction / catalogueOnly / revision を保持できるよう、任意の policy を既存型への参照として追加。P3-08 は mode / encoding との整合を検証する。limits は独自の自由形式 map を作らず既存の上限構造を利用する。 |
+| `SyncCheckpointRecord` / `syncCheckpoints` | peer DeviceId/checkpointId | checkpointId（opaque な文字列）/ peerDeviceId / revision（Revision）/ createdAt / expiresAt / pageCount（非負整数）。固定 snapshot の本文・ページはこの記録自体には含めない。 |
+| `SyncAckRecord` / `syncAcks` | peer DeviceId | peerDeviceId / ackedThroughSequence（Sequence）/ receivedRanges（既存 SequenceRange 配列）/ updatedAt。C05 の durable な連続範囲だけを ack とし、最大受信値や deferred 項目で前進しない。範囲整合と未配布 ack の拒否は P3-18 が実装する。 |
+| `CacheEntryRecord` / `cacheEntries` | AssetId | assetId / byteSize（ByteSize）/ pinned / lastAccessedAt / state（downloading/ready/evicting）、任意の sourceDeviceId。 |
+| `UploadRecord` / `uploads` | UploadId | uploadId / ownerDeviceId / expectedByteSize（ByteSize）/ expectedSha256（既存 Sha256）/ receivedBytes（ByteSize）/ state（open/committed/cancelled/expired）/ expiresAt / stagingRef。stagingRef は内部参照であり公開パスにしない。 |
+| `SidecarAssignmentRecord` / `sidecarAssignment` | SingletonID | 既存 SidecarAssignment と同じ必須 revision（Revision）、任意 primaryReceiverDeviceId。未割当て状態を保持する。 |
+
+日時は date-time、通常件数は0〜9007199254740991、Sequence / Revision / ByteSize は既存の十進文字列型を参照する。内部 enum には既存公開 Go 定数を改名しないため必要に応じて固有名を付ける。
+
+`relay.receiverLagged` は追加しない。contract-decisions §1 の E01–E50 に対応するイベントも、それを示唆する E 番号もない。phase3-plan の保存不足一覧には relay の遅延通知があるが、今回の条件付き決定に従い、P3-14 が必要とする場合は P1-01 へ契約変更を依頼する。
+
+`p3-00/build_ledger.py` と生成された `ledger.tsv` の GAP 参照を getDiagnostics / getTrackMetadata / resolveYouTube / listMtpDevices に置き換え、理由欄も実際の追補へ更新した。旧項目の件数・実装担当は維持する。契約操作数は実際の143のままとし、P3-00 の報告・units の旧 GAP 記述は今回の編集範囲外なので変更しない。台帳の閉鎖は各サービスの実装完了を意味しない。
+
+生成物は `tools/apigen` で再生成する。module・依存バージョン・生成器本体は変更しない。Swift の生成入力は更新するが、Swift ビルドと実機での秘密鍵保存・TLS/pairing・Sync の意味検証はホストと後続 unit が行う。

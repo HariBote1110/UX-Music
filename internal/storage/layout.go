@@ -14,6 +14,15 @@ const SingletonID = "local"
 // Collection names. The key column states the entity ID used with
 // repository.EntityChange.ID.
 const (
+	TlsIdentity               = "tlsIdentity"               // SingletonID → TlsIdentityRecord (x-internal)
+	PairingSecrets            = "pairingSecrets"            // InvitationId → PairingSecretRecord (x-internal)
+	PeerAuthorisations        = "peerAuthorisations"        // DeviceId → PeerAuthorisationRecord (x-internal)
+	SyncPolicy                = "syncPolicy"                // SingletonID → SyncPolicyRecord (x-internal)
+	SyncCheckpoints           = "syncCheckpoints"           // peer DeviceId/checkpointId → SyncCheckpointRecord (x-internal)
+	SyncAcks                  = "syncAcks"                  // peer DeviceId → SyncAckRecord (x-internal)
+	CacheEntries              = "cacheEntries"              // AssetId → CacheEntryRecord (x-internal)
+	Uploads                   = "uploads"                   // UploadId → UploadRecord (x-internal)
+	SidecarAssignment         = "sidecarAssignment"         // SingletonID → SidecarAssignmentRecord (x-internal)
 	Tracks                    = "tracks"                    // TrackId → Track
 	Albums                    = "albums"                    // AlbumId → Album
 	Artists                   = "artists"                   // ArtistId → Artist
@@ -72,6 +81,16 @@ const (
 // Schemas maps each collection to the contract schema its values encode.
 // Tests use it to validate stored values against api/openapi.yaml.
 var Schemas = map[string]string{
+	TlsIdentity:        "TlsIdentityRecord",
+	PairingSecrets:     "PairingSecretRecord",
+	PeerAuthorisations: "PeerAuthorisationRecord",
+	SyncPolicy:         "SyncPolicyRecord",
+	SyncCheckpoints:    "SyncCheckpointRecord",
+	SyncAcks:           "SyncAckRecord",
+	CacheEntries:       "CacheEntryRecord",
+	Uploads:            "UploadRecord",
+	SidecarAssignment:  "SidecarAssignmentRecord",
+
 	Tracks:                    "Track",
 	Albums:                    "Album",
 	Artists:                   "Artist",

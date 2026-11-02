@@ -19,7 +19,7 @@ lanRoute	/v1/remote/situation-playlists	server/app_remote_lyrics_playlists.go:99
 lanRoute	/v1/remote/songs	server/app_remote.go:247	operation	listTracks	P3-01	
 lanRoute	/v1/remote/state	server/app_remote.go:458	operation	getPlaybackSession|getSidecarAssignment	P3-17	
 lanRoute	/v1/remote/youtube/add	server/app_remote_youtube.go:46	operation	registerYouTube	P3-12	
-lanRoute	/v1/remote/youtube/resolve	server/app_remote_youtube.go:17	operation	resolveYouTube|GAP:resolveYouTubeMetadata	P3-12	
+lanRoute	/v1/remote/youtube/resolve	server/app_remote_youtube.go:17	operation	resolveYouTube	P3-12	P3-C：YouTubeResolutionResult の任意項目に公式 metadata と unavailableFields を保持
 lanRoute	/v1/sync/assets/	server/app_sync_assets.go:171	operation	resolveMedia|readMedia	done	
 lanRoute	/v1/sync/discover	server/app_sync.go:96	operation	discoverDevices	P3-17	
 lanRoute	/v1/sync/library/events	server/app_sync.go:494	operation	appendPlayObservations|importSyncChanges|ackSyncChanges	P3-18	
@@ -41,7 +41,7 @@ appMethod	AudioIsLocalMuted	server/app_audio.go:82	operation	getPlaybackSession	
 appMethod	AudioIsPaused	server/app_audio.go:322	operation	getPlaybackSession	done	
 appMethod	AudioIsPlaying	server/app_audio.go:311	operation	getPlaybackSession	done	
 appMethod	AudioListDevices	server/app_audio.go:37	operation	listOutputs	done	
-appMethod	AudioLiveLoudnessCorrectionGain	server/app_live_loudness.go:50	operation	GAP:getPlaybackGainDiagnostics	P3-04	現在の契約に適用中の補正 gain の読取欄がない
+appMethod	AudioLiveLoudnessCorrectionGain	server/app_live_loudness.go:50	operation	getDiagnostics	P3-04	P3-C：DiagnosticSnapshot.playback に適用中の gain を保持
 appMethod	AudioPause	server/app_audio.go:109	operation	commandPlayback	done	
 appMethod	AudioPlay	server/app_audio.go:90	operation	createPlaybackSession|replaceQueue|commandPlayback	done	
 appMethod	AudioResume	server/app_audio.go:125	operation	commandPlayback	done	
@@ -98,18 +98,18 @@ appMethod	GetLyrics	server/app_lyrics.go:8	operation	getLyrics	P3-05
 appMethod	GetMTPDevices	server/app_mtp.go:368	operation	listMtpDevices	P3-09	
 appMethod	GetPairingQRDataURL	server/app_remote.go:1058	operation	createPairingInvitation	P3-07	
 appMethod	GetPairingURL	server/app_remote.go:1053	operation	createPairingInvitation	P3-07	
-appMethod	GetPerformanceSnapshot	server/app_perf.go:24	operation	getDiagnostics|GAP:getPerformanceDiagnostics	P3-11	CPU/RSS 以外の Go heap・goroutine・取得成否の型付き欄がない
+appMethod	GetPerformanceSnapshot	server/app_perf.go:24	operation	getDiagnostics	P3-11	P3-C：DiagnosticSnapshot.runtime / unavailableSources に runtime 診断を保持
 appMethod	GetPlaylistDetails	server/app_playlist.go:266	operation	getPlaylist|listPlaylistEntries	P3-06	
 appMethod	GetPlaylistSummaries	server/native_ui_api.go:36	operation	listPlaylists	P3-06	
 appMethod	GetSettings	server/app_settings.go:14	operation	getSettings	done	
 appMethod	GetSidecarTargetDevice	server/app_sidecar.go:186	operation	getSidecarAssignment	P3-17	
 appMethod	GetSituationPlaylists	server/app_playlist.go:292	operation	listPlaylistRecommendations	P3-06	
 appMethod	GetSongLyrics	server/song_lyrics.go:55	operation	getLyrics	P3-05	
-appMethod	GetSongMetadata	server/app_song_metadata.go:189	operation	getTrackMetadata|GAP:inspectTrackTagComparison	P3-03	library metadata と file tags の差分・書込不可理由の型付き読取先がない
+appMethod	GetSongMetadata	server/app_song_metadata.go:189	operation	getTrackMetadata	P3-03	P3-C：TrackMetadataItem に fileMetadata / mismatchedFields / 書込可否と技術情報を保持
 appMethod	GetUnifiedLibrary	server/app_playlist.go:33	operation	listTracks	P3-01	
-appMethod	GetYouTubeEmbedLoudness	server/app_youtube.go:313	operation	GAP:getYouTubeLoudnessDiagnostics	P3-12	公式経路の unavailable を表現する loudness diagnostics が現行契約にない
+appMethod	GetYouTubeEmbedLoudness	server/app_youtube.go:313	operation	resolveYouTube	P3-12	P3-C：YouTubeResolutionResult.contentLoudness に available/unavailable を保持
 appMethod	GetYouTubeEmbedURL	server/embed_host.go:172	operation	beginEmbedSession	P3-12	
-appMethod	GetYouTubeInfo	server/app_youtube.go:23	operation	resolveYouTube|GAP:resolveYouTubeMetadata	P3-12	公式 metadata の author/duration/thumbnail 等の解決結果が未定義
+appMethod	GetYouTubeInfo	server/app_youtube.go:23	operation	resolveYouTube	P3-12	P3-C：YouTubeResolutionResult に公式 metadata と unavailableFields を保持
 appMethod	HandleLyricsDrop	server/app_lyrics.go:18	operation	importLyrics	P3-05	
 appMethod	ImportYouTubePlaylist	server/app_youtube_playlist.go:99	operation	importYouTubePlaylist	P3-12	
 appMethod	IncrementPlayCount	server/app_playlist.go:83	operation	appendPlayObservations	done	
@@ -121,7 +121,7 @@ appMethod	MTPDeleteFile	server/app_mtp.go:215	operation	deleteMtpEntry	P3-09
 appMethod	MTPDispose	server/app_mtp.go:235	operation	closeMtpSession	P3-09	
 appMethod	MTPDownloadFiles	server/app_mtp.go:70	operation	planMtpTransfer|transferMtpFiles	P3-09	
 appMethod	MTPEject	server/app_mtp.go:239	operation	ejectMtpDevice	P3-09	
-appMethod	MTPFetchDeviceInfo	server/app_mtp.go:23	operation	listMtpDevices|GAP:getMtpDeviceInformation	P3-09	manufacturer/model/version/serialNumber の型付き読取先がない
+appMethod	MTPFetchDeviceInfo	server/app_mtp.go:23	operation	listMtpDevices	P3-09	P3-C：MtpDevice に機器詳細を保持（local 専用）
 appMethod	MTPFetchStorages	server/app_mtp.go:27	operation	listMtpStorages	P3-09	
 appMethod	MTPGetUntransferredSongs	server/app_mtp.go:265	operation	planMtpTransfer	P3-09	
 appMethod	MTPInitialize	server/app_mtp.go:19	operation	openMtpSession	P3-09	
@@ -282,14 +282,14 @@ dto	server.LibraryAlbum	server/library_collections.go:10	schema	Album	P3-01
 dto	server.LibraryArtist	server/library_collections.go:18	schema	Artist	P3-01	
 dto	server.LibraryCollections	server/library_collections.go:25	schema	AlbumPage|ArtistPage	P3-01	
 dto	server.PairedRemoteDevice	server/app_sidecar.go:131	schema	Device	P3-17	
-dto	server.PerformanceSnapshot	server/app_perf.go:13	operation	getDiagnostics|GAP:getPerformanceDiagnostics	P3-11	旧 DTO の情報を表せない契約の不足を GAP として保持
+dto	server.PerformanceSnapshot	server/app_perf.go:13	operation	getDiagnostics	P3-11	P3-C：既存結果スキーマの任意項目で旧 DTO の情報を保持
 dto	server.SongLyrics	server/song_lyrics.go:45	schema	LyricsDocument	P3-05	
 dto	server.SongMetadataFailure	server/app_song_metadata.go:37	schema	JobItem|ApiError	P3-03	
-dto	server.SongMetadataFileInfo	server/app_song_metadata.go:51	operation	getTrackMetadata|GAP:inspectTrackTagComparison	P3-03	旧 DTO の情報を表せない契約の不足を GAP として保持
+dto	server.SongMetadataFileInfo	server/app_song_metadata.go:51	operation	getTrackMetadata	P3-03	P3-C：既存結果スキーマの任意項目で旧 DTO の情報を保持
 dto	server.SongMetadataMergedField	server/app_song_metadata.go:47	schema	TrackMetadataItem	P3-03	
 dto	server.SongMetadataResult	server/app_song_metadata.go:42	schema	MetadataUpdateResult	P3-03	
-dto	server.SongMetadataSnapshot	server/app_song_metadata.go:71	operation	getTrackMetadata|GAP:inspectTrackTagComparison	P3-03	旧 DTO の情報を表せない契約の不足を GAP として保持
-dto	server.SongMetadataSongSnapshot	server/app_song_metadata.go:60	operation	getTrackMetadata|GAP:inspectTrackTagComparison	P3-03	旧 DTO の情報を表せない契約の不足を GAP として保持
+dto	server.SongMetadataSnapshot	server/app_song_metadata.go:71	operation	getTrackMetadata	P3-03	P3-C：既存結果スキーマの任意項目で旧 DTO の情報を保持
+dto	server.SongMetadataSongSnapshot	server/app_song_metadata.go:60	operation	getTrackMetadata	P3-03	P3-C：既存結果スキーマの任意項目で旧 DTO の情報を保持
 dto	server.SongMetadataUpdate	server/app_song_metadata.go:28	schema	TrackMetadataUpdate	P3-03	
 dto	server.SyncAutoResult	server/app_sync_auto.go:22	schema	SyncRunResult	P3-08	
 dto	server.SyncDeviceRecord	server/app_sync.go:71	schema	Device	P3-17	
@@ -300,7 +300,7 @@ dto	server.SyncPushResult	server/app_sync_assets.go:64	schema	SyncRunResult	P3-0
 dto	server.SyncTrackRef	server/app_sync_unified.go:78	schema	DownloadCreate|ReplicaProvenance	P3-08	
 dto	server.SyncTransferOptions	server/app_sync_assets.go:75	schema	SyncRunCreate	P3-08	
 dto	server.SyncTransferProgress	server/app_sync_assets.go:79	schema	SyncTransferProgress	P3-08	
-dto	server.YouTubeEmbedLoudness	server/app_youtube.go:305	operation	GAP:getYouTubeLoudnessDiagnostics	P3-12	適用可能性と unavailable を含む型付き diagnostics が必要
+dto	server.YouTubeEmbedLoudness	server/app_youtube.go:305	operation	resolveYouTube	P3-12	P3-C：YouTubeResolutionResult.contentLoudness に available/unavailable を保持
 dto	server.YouTubePlaylistImportResult	server/app_youtube_playlist.go:18	schema	YouTubePlaylistImportResult	P3-12	
 dto	server.YouTubePlaylistImportSkip	server/app_youtube_playlist.go:26	schema	YouTubeImportItemResult	P3-12	
 dto	server.apiErrorBody	server/app_apierror.go:42	schema	FailureResponse	done	
@@ -326,9 +326,9 @@ dto	uxsync.EventAck	internal/uxsync/events.go:30	schema	ObservationAck	done
 dto	uxsync.MDNSPeer	internal/uxsync/mdns.go:46	schema	Device	P3-17	
 dto	uxsync.PlayCount	internal/uxsync/events.go:25	schema	TrackStatistics	done	
 dto	uxsync.PlayEvent	internal/uxsync/events.go:12	schema	PlayObservation	done	
-dto	youtube.CaptionTrackInfo	internal/youtube/youtube.go:59	operation	GAP:listYouTubeCaptionTracks	P3-12	公式 caption metadata の型付き列挙先が現行契約にない
+dto	youtube.CaptionTrackInfo	internal/youtube/youtube.go:59	operation	resolveYouTube	P3-12	P3-C：YouTubeResolutionResult.captionTracks に型付き字幕情報を保持
 dto	youtube.Format	internal/youtube/youtube.go:35	deleted	-	-	README §1：YouTube は公式再生のみ。抽出用 itag/音声動画 format DTO を廃止
-dto	youtube.YouTubeVideoInfo	internal/youtube/youtube.go:22	operation	resolveYouTube|GAP:resolveYouTubeMetadata	P3-12	旧 DTO の情報を表せない契約の不足を GAP として保持
+dto	youtube.YouTubeVideoInfo	internal/youtube/youtube.go:22	operation	resolveYouTube	P3-12	P3-C：既存結果スキーマの任意項目で旧 DTO の情報を保持
 musicApi	addSongsToPlaylist	src/renderer/js/core/bridge.ts:131	operation	addPlaylistEntries	P3-06	
 musicApi	appReady	src/renderer/js/core/bridge.ts:56	transportInternal	-	P3-11	inventory §3.2：Go 呼出しのない renderer 準備 shim。README §2.1 の四つの Wails facade 以外を公開しない
 musicApi	confirmSyncPairing	src/renderer/js/core/bridge.ts:244	operation	confirmPairingSession	P3-07	
@@ -338,7 +338,7 @@ musicApi	discoverSyncDevices	src/renderer/js/core/bridge.ts:202	operation	discov
 musicApi	downloadSyncTrack	src/renderer/js/core/bridge.ts:258	operation	downloadTracks	P3-13	
 musicApi	getArtworksDir	src/renderer/js/core/bridge.ts:138	deleted	-	-	README §2.1・contract-decisions §3.1 A01・§3.2・astra-proposal §4.5：artwork の directory/path/base64 公開を廃止し Asset/Rendition と lease の byte adapter へ統一
 musicApi	getLyrics	src/renderer/js/core/bridge.ts:152	operation	getLyrics	P3-05	
-musicApi	getPerformanceSnapshot	src/renderer/js/core/bridge.ts:166	operation	getDiagnostics|GAP:getPerformanceDiagnostics	P3-11	
+musicApi	getPerformanceSnapshot	src/renderer/js/core/bridge.ts:166	operation	getDiagnostics	P3-11	P3-C：DiagnosticSnapshot.runtime / unavailableSources に runtime 診断を保持
 musicApi	getPlaylistDetails	src/renderer/js/core/bridge.ts:145	operation	getPlaylist|listPlaylistEntries	P3-06	
 musicApi	getSettings	src/renderer/js/core/bridge.ts:117	operation	getSettings	done	
 musicApi	getSidecarTargetDevice	src/renderer/js/core/bridge.ts:230	operation	getSidecarAssignment	P3-17	

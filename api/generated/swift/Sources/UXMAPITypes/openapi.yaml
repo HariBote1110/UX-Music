@@ -14035,6 +14035,26 @@ components:
           type: array
           items:
             type: string
+        fileMetadata:
+          $ref: '#/components/schemas/TrackMetadata'
+        mismatchedFields:
+          type: array
+          items:
+            type: string
+        tagWritable:
+          type: boolean
+        unwritableReason:
+          type: string
+        fileHasArtwork:
+          type: boolean
+        bitrateBitsPerSecond:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        durationSeconds:
+          type: number
+          format: double
+          minimum: 0
       required:
       - trackId
       - metadata
@@ -14458,6 +14478,16 @@ components:
           type: string
         connected:
           type: boolean
+        manufacturer:
+          type: string
+        model:
+          type: string
+        deviceVersion:
+          type: string
+        serialNumber:
+          type: string
+        product:
+          type: string
       required:
       - deviceId
       - displayName
@@ -14872,6 +14902,46 @@ components:
           minimum: 0
         migration:
           $ref: '#/components/schemas/MigrationResult'
+        runtime:
+          type: object
+          properties:
+            goHeapAllocBytes:
+              $ref: '#/components/schemas/ByteSize'
+            goSysBytes:
+              $ref: '#/components/schemas/ByteSize'
+            rssBytes:
+              $ref: '#/components/schemas/ByteSize'
+            goroutineCount:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            libraryTrackCount:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            sampledAt:
+              type: string
+              format: date-time
+          required: []
+        playback:
+          type: object
+          properties:
+            sessionId:
+              $ref: '#/components/schemas/SessionId'
+            normalisationGainDb:
+              type: number
+              format: double
+              minimum: -24
+              maximum: 12
+            liveCorrectionGainLinear:
+              type: number
+              format: double
+              minimum: 0
+          required: []
+        unavailableSources:
+          type: array
+          items:
+            type: string
       required:
       - cpuPercent
       - memoryBytes
@@ -15033,6 +15103,39 @@ components:
           type: string
           format: uri
         captions:
+          type: array
+          items:
+            type: string
+        author:
+          type: string
+        durationSeconds:
+          type: number
+          format: double
+          minimum: 0
+        description:
+          type: string
+        artwork:
+          $ref: '#/components/schemas/ArtworkDescriptor'
+        captionTracks:
+          type: array
+          items:
+            $ref: '#/components/schemas/YouTubeCaptionTrack'
+        contentLoudness:
+          type: object
+          properties:
+            status:
+              type: string
+              enum:
+              - available
+              - unavailable
+            lufs:
+              type: number
+              format: double
+            unavailableReason:
+              type: string
+          required:
+          - status
+        unavailableFields:
           type: array
           items:
             type: string
@@ -24263,3 +24366,252 @@ components:
       - state
       - manifestPages
       - transitionPages
+    YouTubeCaptionTrack:
+      type: object
+      properties:
+        captionId:
+          type: string
+          description: Opaque caption identifier; clients must not interpret its contents.
+        languageCode:
+          type: string
+        label:
+          type: string
+        kind:
+          type: string
+          enum:
+          - manual
+          - automatic
+      required:
+      - captionId
+      - languageCode
+      - label
+      - kind
+    TlsIdentityRecord:
+      type: object
+      properties:
+        certificatePem:
+          type: string
+        spkiFingerprint:
+          $ref: '#/components/schemas/SPKIFingerprint'
+        notBefore:
+          type: string
+          format: date-time
+        notAfter:
+          type: string
+          format: date-time
+        generation:
+          $ref: '#/components/schemas/Sequence'
+        privateKeyRef:
+          type: string
+          pattern: ^[^/\\]+$
+          description: File name under the data directory; private key bytes are stored separately with mode 0600.
+      required:
+      - certificatePem
+      - spkiFingerprint
+      - notBefore
+      - notAfter
+      - generation
+      - privateKeyRef
+      x-internal: true
+    PairingSecretRecord:
+      type: object
+      properties:
+        invitationId:
+          $ref: '#/components/schemas/InvitationId'
+        secretHash:
+          $ref: '#/components/schemas/Sha256'
+        attemptsRemaining:
+          type: integer
+          minimum: 0
+          maximum: 5
+        expiresAt:
+          type: string
+          format: date-time
+        consumedAt:
+          type: string
+          format: date-time
+      required:
+      - invitationId
+      - secretHash
+      - attemptsRemaining
+      - expiresAt
+      x-internal: true
+    PeerAuthorisationRecord:
+      type: object
+      properties:
+        deviceId:
+          $ref: '#/components/schemas/DeviceId'
+        roles:
+          type: array
+          items:
+            type: string
+        relayAllowed:
+          type: boolean
+        updatedAt:
+          type: string
+          format: date-time
+        reachability:
+          type: object
+          properties:
+            addresses:
+              type: array
+              items:
+                type: string
+            lastSeenAt:
+              type: string
+              format: date-time
+            spkiFingerprint:
+              $ref: '#/components/schemas/SPKIFingerprint'
+          required:
+          - addresses
+        authorisation:
+          $ref: '#/components/schemas/PeerAuthorisation'
+      required:
+      - deviceId
+      - roles
+      - relayAllowed
+      - updatedAt
+      - reachability
+      x-internal: true
+    SyncPolicyRecord:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum:
+          - auto
+          - catalogOnly
+          - pull
+          - push
+        encoding:
+          $ref: '#/components/schemas/DiscEncoding'
+        limits:
+          $ref: '#/components/schemas/Limits'
+        policy:
+          $ref: '#/components/schemas/SyncPolicy'
+      required:
+      - mode
+      - encoding
+      - limits
+      x-internal: true
+    SyncCheckpointRecord:
+      type: object
+      properties:
+        checkpointId:
+          type: string
+        peerDeviceId:
+          $ref: '#/components/schemas/DeviceId'
+        revision:
+          $ref: '#/components/schemas/Revision'
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        pageCount:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+      - checkpointId
+      - peerDeviceId
+      - revision
+      - createdAt
+      - expiresAt
+      - pageCount
+      x-internal: true
+    SyncAckRecord:
+      type: object
+      properties:
+        peerDeviceId:
+          $ref: '#/components/schemas/DeviceId'
+        ackedThroughSequence:
+          $ref: '#/components/schemas/Sequence'
+        receivedRanges:
+          type: array
+          items:
+            $ref: '#/components/schemas/SequenceRange'
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - peerDeviceId
+      - ackedThroughSequence
+      - receivedRanges
+      - updatedAt
+      x-internal: true
+      description: ackedThroughSequence advances only through a contiguous durably recorded range, never to the maximum
+        received sequence. Deferred entries do not advance it.
+    CacheEntryRecord:
+      type: object
+      properties:
+        assetId:
+          $ref: '#/components/schemas/AssetId'
+        byteSize:
+          $ref: '#/components/schemas/ByteSize'
+        pinned:
+          type: boolean
+        lastAccessedAt:
+          type: string
+          format: date-time
+        sourceDeviceId:
+          $ref: '#/components/schemas/DeviceId'
+        state:
+          type: string
+          enum:
+          - downloading
+          - ready
+          - evicting
+      required:
+      - assetId
+      - byteSize
+      - pinned
+      - lastAccessedAt
+      - state
+      x-internal: true
+    UploadRecord:
+      type: object
+      properties:
+        uploadId:
+          $ref: '#/components/schemas/UploadId'
+        ownerDeviceId:
+          $ref: '#/components/schemas/DeviceId'
+        expectedByteSize:
+          $ref: '#/components/schemas/ByteSize'
+        expectedSha256:
+          $ref: '#/components/schemas/Sha256'
+        receivedBytes:
+          $ref: '#/components/schemas/ByteSize'
+        state:
+          type: string
+          enum:
+          - open
+          - committed
+          - cancelled
+          - expired
+        expiresAt:
+          type: string
+          format: date-time
+        stagingRef:
+          type: string
+      required:
+      - uploadId
+      - ownerDeviceId
+      - expectedByteSize
+      - expectedSha256
+      - receivedBytes
+      - state
+      - expiresAt
+      - stagingRef
+      x-internal: true
+    SidecarAssignmentRecord:
+      type: object
+      properties:
+        revision:
+          $ref: '#/components/schemas/Revision'
+        primaryReceiverDeviceId:
+          $ref: '#/components/schemas/DeviceId'
+      required:
+      - revision
+      x-internal: true
