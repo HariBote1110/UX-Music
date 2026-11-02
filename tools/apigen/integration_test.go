@@ -124,7 +124,7 @@ func TestP1StorageValues(t *testing.T) {
 
 func TestP1InternalExposure(t *testing.T) {
 	d := document(t)
-	for _, name := range append([]string{"JobDefinition", "LegacyDeviceRecord", "MigrationIdMapping"}, phase2StorageSchemas...) {
+	for _, name := range append([]string{"JobDefinition", "LegacyDeviceRecord", "MigrationIdMapping", "TlsIdentityRecord", "PairingSecretRecord", "PeerAuthorisationRecord", "SyncPolicyRecord", "SyncCheckpointRecord", "SyncAckRecord", "CacheEntryRecord", "UploadRecord", "SidecarAssignmentRecord"}, phase2StorageSchemas...) {
 		r := d.Components.Schemas[name]
 		if r == nil || r.Value.Extensions["x-internal"] != true {
 			t.Errorf("%s must exist and be x-internal", name)
@@ -285,6 +285,15 @@ func TestStorageCollectionSchemas(t *testing.T) {
 		}
 	}
 	for constant, want := range map[string][2]string{
+		"TlsIdentity":            {"tlsIdentity", "TlsIdentityRecord"},
+		"PairingSecrets":         {"pairingSecrets", "PairingSecretRecord"},
+		"PeerAuthorisations":     {"peerAuthorisations", "PeerAuthorisationRecord"},
+		"SyncPolicy":             {"syncPolicy", "SyncPolicyRecord"},
+		"SyncCheckpoints":        {"syncCheckpoints", "SyncCheckpointRecord"},
+		"SyncAcks":               {"syncAcks", "SyncAckRecord"},
+		"CacheEntries":           {"cacheEntries", "CacheEntryRecord"},
+		"Uploads":                {"uploads", "UploadRecord"},
+		"SidecarAssignment":      {"sidecarAssignment", "SidecarAssignmentRecord"},
 		"PlaybackQueues":         {"playbackQueues", "PlaybackQueueRecord"},
 		"PlaybackRuntime":        {"playbackRuntime", "PlaybackRuntimeRecord"},
 		"EngineAttachments":      {"engineAttachments", "EngineAttachmentRecord"},
