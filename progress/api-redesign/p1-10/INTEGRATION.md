@@ -28,7 +28,7 @@ LAN handler は組み立てるだけで、旧 8765 や別の製品ポートに�
 
 `subscribeEvents` と `getCapabilities` は runtime が登録する。CapabilityProvider は facade を包み、runtime の登録分を available として、それ以外は facade に委譲する。transport・scope・headless の判定は共通 registry/dispatcher に従う。
 
-application.RegisterAll が固定の capability handler を登録するため、通常の facade 操作は非公開の response 検証付き dispatcher に登録し、共用 dispatcher から委譲する。共用側の capability 応答は runtime が生成 DTO と契約 schema で検証する。購読の開通応答は EventEnvelope ではないため共用側の一律 response 検証は使わず、実際のイベント本文は broker が schema 検証する。通常操作の response 検証は維持しており、不正 Settings DTO を拒否するテストも追加した。internal/application は変更していない。
+application.RegisterAll が固定の capability handler を登録するため、通常の facade 操作は非公開の response 検証付き dispatcher に登録し、共用 dispatcher から委譲する。共用側には EnvelopeSource と response 検証を設定し、通常操作の成功エンベロープ全体を検証する。非公開側は従来どおり内側 DTO を検証し、エンベロープを生成しない。購読の開通応答は EventEnvelope ではないためエンベロープ検証の対象外とし、実際のイベント本文は broker が schema 検証する。不正 Settings DTO の拒否も維持する。internal/application は変更していない。
 
 bridge は nativebridge.Core.OpenSubscription を利用する。Wails は既存 Subscribe 経路を使い、Invoke の購読も同じ経路へ接続する。LAN は apihttp の SSE と Events source をそのまま使う。IPC の bridge HTTP も SSE へ引き渡し、プロセス内 Core.Invoke と区別する。開通した購読は invoke の終了で閉じず、取消し・Unsubscribe・runtime 終了まで継続する。bridge/Wails/LAN/IPC で更新後の invalidation 配送を検証した。
 
@@ -57,3 +57,16 @@ Phase 2 は playback/queue/directive/engine/report/media の縦切りと再起�
 ## 既知の負債（親レビュー）
 
 - `server/apiruntime_dispatcher.go` は facade 用の非公開 dispatcher を外側の dispatcher で包む二段構成になっている。原因は、`RegisterAll` が getCapabilities を固定で持ち、runtime が自分で登録した操作（subscribeEvents）を利用可と報告できないこと。入力検証と deadline が二重にかかる。Phase 2 で `internal/application` に runtime 登録操作の可用性を渡す口を設け、一段に戻す。
+
+## P1-11 成功応答エンベロープの修正
+
+- `apicore` が `registry.Spec` の各成功 status の JSON schema を調べ、操作名に対応する `Response` schema に `result` がある場合だけ、6フィールドの成功エンベロープを生成する。`ValidateResponses` はこの schema で内側 DTO を含む全体を検証する。EnvelopeSource が nil の dispatcher は従来の DTO 応答と検証を維持する。
+- runtime は外側 dispatcher だけに EnvelopeSource を設定する。handler の呼出し前に broker の最終採番済み sequence を十進文字列として取得し、成功後に新しい repository Snapshot の revision を取得する。未発行の watermark は `"0"`。履歴の間引きや購読ごとの配送件数には依存しない。
+- snapshotCursor は `"r1:" + revision` をパディングなし base64url で符号化する。クライアントには**不透明な値**であり、解析してはならない。イベント購読の認証済み cursor やページ cursor と互換ではなく、固定されたページ Snapshot の再開にも使わない。これは handler 後の新しい Snapshot の revision であり、handler が読んだ view 自体を固定する値ではない。読み取り中の変更を扱うため、eventWatermark は必ず handler 前の値にする。
+- requestId 未指定時は、dispatcher が既存の実行中要求の追跡用に生成する ID を、エンベロープ対象の Request にも渡す。匿名要求を外部から取り消せない既存動作と、EnvelopeSource が nil の動作は維持する。
+- LAN/IPC は共通 Result.Body をそのまま出力する。native bridge と Wails は既存 completion JSON の result にその同じエンベロープを格納する。失敗形式は維持する。
+- `writeUpload` の成功 JSON にも契約上エンベロープがあるため、UploadSink は裸の UploadOffset DTO を返す。router は `InvokeWithCompletion` で登録済み handler の成功後に sink を呼び、同じ期限・取消し・watermark/cursor の境界内でアップロード完了を検証する。media/relay のバイト転送と SSE 開通応答にはエンベロープを付けない。
+- contracttest は LAN/IPC の status 別 schema で JSON 応答を検証し、SSE は開通時の Content-Type、成功 schema の文字列型、各イベントの EventEnvelope schema を検証する。HEAD は HTTP 上本文を受信できないため、宣言済み status と本文が空であることを検査する。OpenAPI に操作のない OPTIONS の失敗は共通 FailureResponse を検証する。
+- parity は requestId・snapshotCursor・eventWatermark の存在と非空を検査してから正規化し、内側の既存可変フィールドの正規化を維持して4 transport のバイト一致を検証する。冪等 receipt は内側 DTO を保存し、再送時のエンベロープ metadata はその呼出しで取得する。command の commit 後に cursor 取得が失敗しても commit は取り消さないため、再送には同じ requestId を使う。
+
+契約・module・生成クライアントは変更していない。ホストでは生成 Swift/TypeScript クライアントから identity を decode できることと、既存 C ABI・GUI/headless の呼出しを確認する。数値 eventWatermark からの replay 接続と broker 再起動時の境界は既存 broker/購読仕様に従う必要があり、本修正では event cursor の形式を変えない。

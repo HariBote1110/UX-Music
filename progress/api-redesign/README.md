@@ -71,6 +71,7 @@
 - TLS は ECDSA P-256 の自己署名、pin は SPKI SHA-256 の padding なし base64url。TLS 1.3＋h2/http1.1。Apple では pin した URLSession でダウンロードしてから再生する。AVPlayer への直接指定は不可と確認した。
 - C ABI は非同期 invoke＋cancel＋soft timeout の shutdown barrier、時計は seqlock。
 - 保存方式は **SQLite（modernc.org/sqlite、cgo 不要）** に決めた（Phase 1 P1-03 の測定）。JSON commit document は 10 万曲の commit p95 が 994 ms・追加 heap が 2.2 GiB で閾値を外れたため不採用。計測と引継ぎは [p1-03/](p1-03/BENCHMARK.md)。collection の配置は `internal/storage` で固定した。
+- **Phase 1 完了（2026-11-03）**。成功応答は全 transport で `<OperationId>Response` envelope（`apiMajor`・`requestId`・`operation`・`result`・`snapshotCursor`・`eventWatermark`）に統一した。bridge/Wails の completion の `result` も同じ envelope である。envelope は apicore の一箇所で組み、watermark は handler の前、snapshotCursor は後に読む。組み込みと残りは [p1-10/INTEGRATION.md](p1-10/INTEGRATION.md)。
 
 ### 2.3 後回しにしてよいもの（同じ契約のまま）
 `server/` の分割・全廃、SQLite への内部移行、rendition の事前生成、Sync scheduler と compaction の高度化、再開可能な Job の拡大、AVPlayer の custom loader、multiroom。
@@ -90,4 +91,4 @@
 作業の割り振り（既定）: 契約・Go の実装は Codex（GPT-6.1 Sol）、Swift・TS の UI 側は Claude サブエージェント、設計判断とレビューは親が担う。並列化はファイル所有で分け、生成物は契約担当だけが変更する。
 
 ## 4. 既知の別件
-- `TestLicenceListContainsAllLinkedModules` が失敗する（go-taglib・wazero が `src/renderer/index.html` のライセンス一覧にない）。統合前の native ブランチから存在する問題で、Phase 1 までに直す。
+- ~~`TestLicenceListContainsAllLinkedModules` の失敗~~ → P1-10 で解消済み。

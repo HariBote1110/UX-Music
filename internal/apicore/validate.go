@@ -19,6 +19,7 @@ import (
 type operation struct {
 	registry.Operation
 	input, output *openapi3.Schema
+	envelopes     map[string]*openapi3.Schema
 	deadline      time.Duration
 	anyScope      bool
 }
@@ -88,7 +89,18 @@ func parseContract() (*contract, error) {
 				return nil, err
 			}
 		}
-		c.operations[op.ID] = operation{Operation: op, input: input.Value, output: output.Value, deadline: time.Duration(milliseconds) * time.Millisecond, anyScope: mode == "any"}
+		envelopes := map[string]*openapi3.Schema{}
+		responseName := strings.ToUpper(op.ID[:1]) + op.ID[1:] + "Response"
+		for status, response := range source.Responses.Map() {
+			if len(status) != 3 || status[0] != '2' {
+				continue
+			}
+			media := response.Value.Content.Get("application/json")
+			if media != nil && media.Schema != nil && media.Schema.Ref == "#/components/schemas/"+responseName && media.Schema.Value.Properties["result"] != nil {
+				envelopes[status] = media.Schema.Value
+			}
+		}
+		c.operations[op.ID] = operation{envelopes: envelopes, Operation: op, input: input.Value, output: output.Value, deadline: time.Duration(milliseconds) * time.Millisecond, anyScope: mode == "any"}
 	}
 	return c, nil
 }

@@ -103,6 +103,13 @@ func (b *Broker) Close() {
 		detach()
 	}
 }
+
+// Watermark returns the last assigned sequence, including events pruned from replay.
+func (b *Broker) Watermark() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return format(b.sequence)
+}
 func (b *Broker) Publish(ctx context.Context, e Envelope) error {
 	if err := ctx.Err(); err != nil {
 		return err

@@ -35,7 +35,7 @@ type RelaySource interface {
 }
 
 // Write receives canonical offset/size metadata in Request.Input. It must check
-// ownership and offset atomically, and return the WriteUploadResponse envelope.
+// ownership and offset atomically, and return the UploadOffset result DTO.
 type UploadSink interface {
 	Write(context.Context, *apicore.Request, io.Reader) (apicore.Result, error)
 }

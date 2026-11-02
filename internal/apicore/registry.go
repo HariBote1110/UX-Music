@@ -9,12 +9,14 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"strconv"
 	"sync"
 	"time"
 )
 
 type Options struct {
 	Capabilities      CapabilityProvider
+	Envelope          EnvelopeSource
 	Clock             func() time.Time
 	ValidateResponses bool
 	Headless          bool
@@ -57,6 +59,16 @@ func (d *Dispatcher) Register(opID string, h Handler) error {
 }
 
 func (d *Dispatcher) Invoke(ctx context.Context, r Request) (Result, *APIError) {
+	return d.invoke(ctx, r, nil)
+}
+
+// InvokeWithCompletion runs a transport hand-off after the registered handler
+// succeeds, within the same deadline and response metadata boundary.
+func (d *Dispatcher) InvokeWithCompletion(ctx context.Context, r Request, complete Handler) (Result, *APIError) {
+	return d.invoke(ctx, r, complete)
+}
+
+func (d *Dispatcher) invoke(ctx context.Context, r Request, complete Handler) (Result, *APIError) {
 	op, ok := d.operations[r.OperationID]
 	if !ok {
 		return Result{}, NotFound()
@@ -76,6 +88,15 @@ func (d *Dispatcher) Invoke(ctx context.Context, r Request) (Result, *APIError) 
 	value, err := validateInput(op, r.Input)
 	if err != nil {
 		return Result{}, err
+	}
+	if complete != nil {
+		registered := h
+		h = func(ctx context.Context, request *Request) (Result, error) {
+			if result, err := registered(ctx, request); err != nil {
+				return result, err
+			}
+			return complete(ctx, request)
+		}
 	}
 	duration := d.callDuration(op, value)
 	if d.deadlineOverride != nil && duration > 0 {
@@ -104,6 +125,11 @@ func (d *Dispatcher) Invoke(ctx context.Context, r Request) (Result, *APIError) 
 		}
 		d.inFlight[key] = &flight{cancel: cancel, cancellable: r.RequestID != ""}
 		d.mu.Unlock()
+	}
+	// Preserve anonymous cancellation semantics while giving enveloped requests
+	// the generated identifier already used for in-flight tracking.
+	if d.options.Envelope != nil && len(op.envelopes) > 0 {
+		r.RequestID = requestID
 	}
 	type completion struct {
 		result Result
@@ -141,6 +167,14 @@ func (d *Dispatcher) execute(ctx context.Context, h Handler, r *Request, op oper
 			apiError = InternalError()
 		}
 	}()
+	var watermark string
+	if d.options.Envelope != nil && len(op.envelopes) > 0 {
+		var err error
+		watermark, err = d.options.Envelope.Watermark(ctx)
+		if err != nil {
+			return Result{}, InternalError()
+		}
+	}
 	result, err := h(ctx, r)
 	if err != nil {
 		var typed *APIError
@@ -149,13 +183,31 @@ func (d *Dispatcher) execute(ctx context.Context, h Handler, r *Request, op oper
 		}
 		return Result{}, InternalError()
 	}
-	if d.options.ValidateResponses {
+	output := op.output
+	validate := d.options.ValidateResponses
+	if d.options.Envelope != nil {
+		status := result.Status
+		if status == 0 {
+			status = op.SuccessStatus
+		}
+		output = op.envelopes[strconv.Itoa(status)]
+		// Stream and byte-transfer hand-offs have no JSON success envelope.
+		validate = validate && output != nil
+		if output != nil {
+			cursor, err := d.options.Envelope.SnapshotCursor(ctx)
+			if err != nil {
+				return Result{}, InternalError()
+			}
+			result.Body = ResponseEnvelope{APIMajor: 1, RequestID: r.RequestID, Operation: op.ID, Result: result.Body, SnapshotCursor: cursor, EventWatermark: watermark}
+		}
+	}
+	if validate {
 		raw, err := json.Marshal(result.Body)
 		if err == nil {
 			var value any
 			value, err = decodeJSON(raw)
 			if err == nil {
-				err = op.output.VisitJSON(value)
+				err = output.VisitJSON(value)
 			}
 		}
 		if err != nil {

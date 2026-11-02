@@ -2,7 +2,9 @@ package server
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"net/http"
 
 	"github.com/getkin/kin-openapi/openapi3"
@@ -65,9 +67,9 @@ func (r *APIRuntime) newDispatcher(o APIRuntimeOptions) (*apicore.Dispatcher, er
 		}
 		return apicore.Result{Status: 200, Body: capabilities}, nil
 	}
-	// Stream acknowledgements are not EventEnvelope bodies. Actual frames are
-	// validated by the broker; ordinary responses are validated above/delegated.
-	dispatcher, err := apicore.NewDispatcher(apicore.Options{Capabilities: provider, ValidateResponses: false, Headless: o.Headless, Clock: o.Clock})
+	// The outer dispatcher alone wraps and validates JSON success envelopes.
+	// Stream acknowledgements bypass this validation; the broker validates frames.
+	dispatcher, err := apicore.NewDispatcher(apicore.Options{Capabilities: provider, Envelope: runtimeEnvelopeSource{r}, ValidateResponses: true, Headless: o.Headless, Clock: o.Clock})
 	if err != nil {
 		return nil, err
 	}
@@ -138,4 +140,21 @@ func (r *APIRuntime) openSubscription(ctx context.Context, request *apicore.Requ
 	default:
 		return apicore.Result{}, apicore.NotFound()
 	}
+}
+
+type runtimeEnvelopeSource struct{ runtime *APIRuntime }
+
+func (s runtimeEnvelopeSource) Watermark(context.Context) (string, error) {
+	return s.runtime.Broker.Watermark(), nil
+}
+func (s runtimeEnvelopeSource) SnapshotCursor(ctx context.Context) (string, error) {
+	snap, err := s.runtime.repo.Snapshot(ctx)
+	if err != nil {
+		return "", err
+	}
+	revision := snap.Revision()
+	if err = errors.Join(snap.Err(), snap.Close()); err != nil {
+		return "", err
+	}
+	return base64.RawURLEncoding.EncodeToString([]byte("r1:" + revision)), nil
 }

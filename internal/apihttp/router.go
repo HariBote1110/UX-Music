@@ -187,7 +187,16 @@ func (h *Router) invoke(w http.ResponseWriter, r *http.Request, op route) {
 		}
 		_ = http.NewResponseController(w).SetWriteDeadline(time.Now())
 	}()
-	result, a := h.options.Dispatcher.Invoke(ctx, req)
+	var complete apicore.Handler
+	if op.ID == "writeUpload" {
+		complete = func(ctx context.Context, request *apicore.Request) (apicore.Result, error) {
+			if h.options.Uploads == nil {
+				return apicore.Result{}, apicore.DependencyUnavailable()
+			}
+			return h.options.Uploads.Write(ctx, request, r.Body)
+		}
+	}
+	result, a := h.options.Dispatcher.InvokeWithCompletion(ctx, req, complete)
 	if a != nil {
 		writeFailure(w, r, a)
 		return
@@ -199,17 +208,6 @@ func (h *Router) invoke(w http.ResponseWriter, r *http.Request, op route) {
 		h.serveMedia(w, r, &req, result)
 	case op.ID == "readRelay":
 		h.serveRelay(w, r, &req)
-	case op.ID == "writeUpload":
-		if h.options.Uploads == nil {
-			writeFailure(w, r, apicore.DependencyUnavailable())
-			return
-		}
-		out, err := h.options.Uploads.Write(ctx, &req, r.Body)
-		if err != nil {
-			writeFailure(w, r, apiError(err))
-			return
-		}
-		writeJSON(w, out.Status, out.Body)
 	default:
 		status := result.Status
 		if status == 0 {
