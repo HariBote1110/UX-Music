@@ -1,0 +1,84 @@
+=== RUN   TestMeasurements
+=== RUN   TestMeasurements/sqlite/tracks10k
+    benchmark_test.go:38: {"Engine":"sqlite","Fixture":"tracks10k","Run":0,"Samples":20,"CommitP95MS":4.909125,"CommitP99MS":8.282542,"GetP95MS":0.179167,"ListP95MS":0.570583,"RecoveryMS":0.65925,"PeakHeapMiB":3.8203125,"PeakRSSGrowthMiB":12.671875}
+    benchmark_test.go:38: {"Engine":"sqlite","Fixture":"tracks10k","Run":1,"Samples":20,"CommitP95MS":5.536,"CommitP99MS":9.22325,"GetP95MS":0.239625,"ListP95MS":0.430292,"RecoveryMS":2.215417,"PeakHeapMiB":3.8203125,"PeakRSSGrowthMiB":12.671875}
+    benchmark_test.go:38: {"Engine":"sqlite","Fixture":"tracks10k","Run":2,"Samples":20,"CommitP95MS":7.721042,"CommitP99MS":10.271708,"GetP95MS":0.495667,"ListP95MS":1.133625,"RecoveryMS":1.042292,"PeakHeapMiB":3.8203125,"PeakRSSGrowthMiB":12.671875}
+    benchmark_test.go:38: {"Engine":"sqlite","Fixture":"tracks10k","Run":3,"Samples":20,"CommitP95MS":7.773458,"CommitP99MS":10.219083,"GetP95MS":0.366666,"ListP95MS":0.690084,"RecoveryMS":0.755166,"PeakHeapMiB":3.8203125,"PeakRSSGrowthMiB":12.671875}
+    benchmark_test.go:38: {"Engine":"sqlite","Fixture":"tracks10k","Run":4,"Samples":20,"CommitP95MS":5.980375,"CommitP99MS":9.837625,"GetP95MS":0.289958,"ListP95MS":0.593167,"RecoveryMS":0.599167,"PeakHeapMiB":3.8203125,"PeakRSSGrowthMiB":12.671875}
+    benchmark_test.go:38: {"Engine":"sqlite","Fixture":"tracks10k","Run":5,"Samples":20,"CommitP95MS":5.171417,"CommitP99MS":9.546208,"GetP95MS":0.210958,"ListP95MS":0.387708,"RecoveryMS":1.53825,"PeakHeapMiB":3.8203125,"PeakRSSGrowthMiB":12.671875}
+=== RUN   TestMeasurements/sqlite/tracks100k
+    benchmark_test.go:38: {"Engine":"sqlite","Fixture":"tracks100k","Run":0,"Samples":20,"CommitP95MS":5.310375,"CommitP99MS":8.563417,"GetP95MS":0.100792,"ListP95MS":0.444125,"RecoveryMS":0.542709,"PeakHeapMiB":5.1640625,"PeakRSSGrowthMiB":2.4375}
+    benchmark_test.go:38: {"Engine":"sqlite","Fixture":"tracks100k","Run":1,"Samples":20,"CommitP95MS":5.375292,"CommitP99MS":8.400666,"GetP95MS":0.117667,"ListP95MS":0.782958,"RecoveryMS":0.835583,"PeakHeapMiB":5.1640625,"PeakRSSGrowthMiB":2.4375}
+    benchmark_test.go:38: {"Engine":"sqlite","Fixture":"tracks100k","Run":2,"Samples":20,"CommitP95MS":5.715375,"CommitP99MS":7.908042,"GetP95MS":0.082917,"ListP95MS":0.274667,"RecoveryMS":0.534,"PeakHeapMiB":5.1640625,"PeakRSSGrowthMiB":2.4375}
+    benchmark_test.go:38: {"Engine":"sqlite","Fixture":"tracks100k","Run":3,"Samples":20,"CommitP95MS":5.066167,"CommitP99MS":8.08525,"GetP95MS":0.170458,"ListP95MS":0.268292,"RecoveryMS":0.508666,"PeakHeapMiB":5.1640625,"PeakRSSGrowthMiB":2.4375}
+    benchmark_test.go:38: {"Engine":"sqlite","Fixture":"tracks100k","Run":4,"Samples":20,"CommitP95MS":5.09625,"CommitP99MS":8.563792,"GetP95MS":0.163917,"ListP95MS":0.413917,"RecoveryMS":0.541291,"PeakHeapMiB":5.1640625,"PeakRSSGrowthMiB":2.4375}
+    benchmark_test.go:38: {"Engine":"sqlite","Fixture":"tracks100k","Run":5,"Samples":20,"CommitP95MS":4.87,"CommitP99MS":8.021791,"GetP95MS":0.075375,"ListP95MS":0.298083,"RecoveryMS":0.516,"PeakHeapMiB":5.1640625,"PeakRSSGrowthMiB":2.4375}
+=== RUN   TestMeasurements/sqlite/history1m
+    benchmark_test.go:38: {"Engine":"sqlite","Fixture":"history1m","Run":0,"Samples":20,"CommitP95MS":9.44875,"CommitP99MS":14.367,"GetP95MS":0.478459,"ListP95MS":0.173667,"RecoveryMS":0.47175,"PeakHeapMiB":2.0703125,"PeakRSSGrowthMiB":0.703125}
+    benchmark_test.go:38: {"Engine":"sqlite","Fixture":"history1m","Run":1,"Samples":20,"CommitP95MS":9.756083,"CommitP99MS":11.870583,"GetP95MS":0.218,"ListP95MS":0.139625,"RecoveryMS":0.85725,"PeakHeapMiB":2.0703125,"PeakRSSGrowthMiB":0.703125}
+    benchmark_test.go:38: {"Engine":"sqlite","Fixture":"history1m","Run":2,"Samples":20,"CommitP95MS":8.107208,"CommitP99MS":10.830042,"GetP95MS":0.146834,"ListP95MS":0.132167,"RecoveryMS":0.545292,"PeakHeapMiB":2.0703125,"PeakRSSGrowthMiB":0.703125}
+    benchmark_test.go:38: {"Engine":"sqlite","Fixture":"history1m","Run":3,"Samples":20,"CommitP95MS":9.044583,"CommitP99MS":11.732792,"GetP95MS":0.084667,"ListP95MS":0.0635,"RecoveryMS":0.525375,"PeakHeapMiB":2.0703125,"PeakRSSGrowthMiB":0.703125}
+    benchmark_test.go:38: {"Engine":"sqlite","Fixture":"history1m","Run":4,"Samples":20,"CommitP95MS":8.618292,"CommitP99MS":10.203792,"GetP95MS":0.158833,"ListP95MS":0.177417,"RecoveryMS":0.732958,"PeakHeapMiB":2.0703125,"PeakRSSGrowthMiB":0.703125}
+    benchmark_test.go:38: {"Engine":"sqlite","Fixture":"history1m","Run":5,"Samples":20,"CommitP95MS":8.549208,"CommitP99MS":10.254,"GetP95MS":0.199041,"ListP95MS":0.155041,"RecoveryMS":0.495792,"PeakHeapMiB":2.0703125,"PeakRSSGrowthMiB":0.703125}
+=== RUN   TestMeasurements/sqlite/batch200
+    benchmark_test.go:38: {"Engine":"sqlite","Fixture":"batch200","Run":0,"Samples":20,"CommitP95MS":8.757084,"CommitP99MS":11.910208,"GetP95MS":0.129709,"ListP95MS":0.426916,"RecoveryMS":0.462,"PeakHeapMiB":4.8125,"PeakRSSGrowthMiB":0.5}
+    benchmark_test.go:38: {"Engine":"sqlite","Fixture":"batch200","Run":1,"Samples":20,"CommitP95MS":7.948792,"CommitP99MS":12.439958,"GetP95MS":0.057209,"ListP95MS":0.227708,"RecoveryMS":0.517125,"PeakHeapMiB":4.8125,"PeakRSSGrowthMiB":0.5}
+    benchmark_test.go:38: {"Engine":"sqlite","Fixture":"batch200","Run":2,"Samples":20,"CommitP95MS":8.70625,"CommitP99MS":12.174875,"GetP95MS":0.111,"ListP95MS":0.231,"RecoveryMS":0.520208,"PeakHeapMiB":4.8125,"PeakRSSGrowthMiB":0.5}
+    benchmark_test.go:38: {"Engine":"sqlite","Fixture":"batch200","Run":3,"Samples":20,"CommitP95MS":9.4015,"CommitP99MS":12.044458,"GetP95MS":0.100292,"ListP95MS":0.273167,"RecoveryMS":0.628167,"PeakHeapMiB":4.8125,"PeakRSSGrowthMiB":0.5}
+    benchmark_test.go:38: {"Engine":"sqlite","Fixture":"batch200","Run":4,"Samples":20,"CommitP95MS":7.94725,"CommitP99MS":11.99175,"GetP95MS":0.134958,"ListP95MS":0.408375,"RecoveryMS":0.493375,"PeakHeapMiB":4.8125,"PeakRSSGrowthMiB":0.5}
+    benchmark_test.go:38: {"Engine":"sqlite","Fixture":"batch200","Run":5,"Samples":20,"CommitP95MS":7.913542,"CommitP99MS":12.840166,"GetP95MS":0.083666,"ListP95MS":0.311125,"RecoveryMS":0.492542,"PeakHeapMiB":4.8125,"PeakRSSGrowthMiB":0.5}
+=== RUN   TestMeasurements/sqlite/queue100k
+    benchmark_test.go:38: {"Engine":"sqlite","Fixture":"queue100k","Run":0,"Samples":20,"CommitP95MS":5.980625,"CommitP99MS":6.83875,"GetP95MS":0.840041,"ListP95MS":0.598958,"RecoveryMS":0.551584,"PeakHeapMiB":11.25,"PeakRSSGrowthMiB":15.75}
+    benchmark_test.go:38: {"Engine":"sqlite","Fixture":"queue100k","Run":1,"Samples":20,"CommitP95MS":6.408084,"CommitP99MS":11.957083,"GetP95MS":0.884333,"ListP95MS":0.969333,"RecoveryMS":1.088167,"PeakHeapMiB":11.25,"PeakRSSGrowthMiB":15.75}
+    benchmark_test.go:38: {"Engine":"sqlite","Fixture":"queue100k","Run":2,"Samples":20,"CommitP95MS":6.459417,"CommitP99MS":9.76075,"GetP95MS":1.421375,"ListP95MS":1.914459,"RecoveryMS":1.596333,"PeakHeapMiB":11.25,"PeakRSSGrowthMiB":15.75}
+    benchmark_test.go:38: {"Engine":"sqlite","Fixture":"queue100k","Run":3,"Samples":20,"CommitP95MS":6.42125,"CommitP99MS":10.191458,"GetP95MS":1.034,"ListP95MS":1.063167,"RecoveryMS":0.543333,"PeakHeapMiB":11.25,"PeakRSSGrowthMiB":15.75}
+    benchmark_test.go:38: {"Engine":"sqlite","Fixture":"queue100k","Run":4,"Samples":20,"CommitP95MS":6.265416,"CommitP99MS":10.083,"GetP95MS":1.160209,"ListP95MS":0.87625,"RecoveryMS":0.46425,"PeakHeapMiB":11.25,"PeakRSSGrowthMiB":15.75}
+    benchmark_test.go:38: {"Engine":"sqlite","Fixture":"queue100k","Run":5,"Samples":20,"CommitP95MS":5.886292,"CommitP99MS":9.922542,"GetP95MS":1.271333,"ListP95MS":0.899,"RecoveryMS":0.64175,"PeakHeapMiB":11.25,"PeakRSSGrowthMiB":15.75}
+=== RUN   TestMeasurements/json/tracks10k
+    benchmark_test.go:38: {"Engine":"json","Fixture":"tracks10k","Run":0,"Samples":20,"CommitP95MS":99.724333,"CommitP99MS":107.93275,"GetP95MS":0.009875,"ListP95MS":1.426875,"RecoveryMS":207.467584,"PeakHeapMiB":175.640625,"PeakRSSGrowthMiB":175.75}
+    benchmark_test.go:38: {"Engine":"json","Fixture":"tracks10k","Run":1,"Samples":20,"CommitP95MS":103.630542,"CommitP99MS":104.016208,"GetP95MS":0.009666,"ListP95MS":1.70825,"RecoveryMS":203.379958,"PeakHeapMiB":196.5859375,"PeakRSSGrowthMiB":191.453125}
+    benchmark_test.go:38: {"Engine":"json","Fixture":"tracks10k","Run":2,"Samples":20,"CommitP95MS":103.451375,"CommitP99MS":103.706583,"GetP95MS":0.008083,"ListP95MS":1.161375,"RecoveryMS":208.087625,"PeakHeapMiB":212.515625,"PeakRSSGrowthMiB":221.75}
+    benchmark_test.go:38: {"Engine":"json","Fixture":"tracks10k","Run":3,"Samples":20,"CommitP95MS":127.187375,"CommitP99MS":149.401417,"GetP95MS":0.012042,"ListP95MS":1.868292,"RecoveryMS":204.624042,"PeakHeapMiB":212.515625,"PeakRSSGrowthMiB":221.75}
+    benchmark_test.go:38: {"Engine":"json","Fixture":"tracks10k","Run":4,"Samples":20,"CommitP95MS":100.983833,"CommitP99MS":102.144125,"GetP95MS":0.007541,"ListP95MS":1.128375,"RecoveryMS":201.687833,"PeakHeapMiB":235.75,"PeakRSSGrowthMiB":244.6875}
+    benchmark_test.go:38: {"Engine":"json","Fixture":"tracks10k","Run":5,"Samples":20,"CommitP95MS":104.927083,"CommitP99MS":128.317917,"GetP95MS":0.007459,"ListP95MS":1.028667,"RecoveryMS":201.424042,"PeakHeapMiB":235.75,"PeakRSSGrowthMiB":244.703125}
+=== RUN   TestMeasurements/json/tracks100k
+    benchmark_test.go:38: {"Engine":"json","Fixture":"tracks100k","Run":0,"Samples":20,"CommitP95MS":881.282459,"CommitP99MS":1101.15025,"GetP95MS":0.012166,"ListP95MS":14.477666,"RecoveryMS":2179.2155,"PeakHeapMiB":2176.59375,"PeakRSSGrowthMiB":2293.28125}
+    benchmark_test.go:38: {"Engine":"json","Fixture":"tracks100k","Run":1,"Samples":20,"CommitP95MS":928.190333,"CommitP99MS":962.697584,"GetP95MS":0.016959,"ListP95MS":25.69825,"RecoveryMS":2077.875125,"PeakHeapMiB":2176.59375,"PeakRSSGrowthMiB":2293.28125}
+    benchmark_test.go:38: {"Engine":"json","Fixture":"tracks100k","Run":2,"Samples":20,"CommitP95MS":913.727334,"CommitP99MS":982.406416,"GetP95MS":0.009667,"ListP95MS":11.693417,"RecoveryMS":2073.527042,"PeakHeapMiB":2176.59375,"PeakRSSGrowthMiB":2293.28125}
+    benchmark_test.go:38: {"Engine":"json","Fixture":"tracks100k","Run":3,"Samples":20,"CommitP95MS":994.335958,"CommitP99MS":999.428708,"GetP95MS":0.01375,"ListP95MS":12.286375,"RecoveryMS":2055.312875,"PeakHeapMiB":2176.59375,"PeakRSSGrowthMiB":2293.28125}
+    benchmark_test.go:38: {"Engine":"json","Fixture":"tracks100k","Run":4,"Samples":20,"CommitP95MS":1539.77875,"CommitP99MS":1555.111333,"GetP95MS":0.046166,"ListP95MS":26.883583,"RecoveryMS":2053.782375,"PeakHeapMiB":2215,"PeakRSSGrowthMiB":2293.28125}
+    benchmark_test.go:38: {"Engine":"json","Fixture":"tracks100k","Run":5,"Samples":20,"CommitP95MS":1317.433083,"CommitP99MS":1629.358666,"GetP95MS":0.028084,"ListP95MS":22.248959,"RecoveryMS":2021.491416,"PeakHeapMiB":2215,"PeakRSSGrowthMiB":2293.28125}
+=== RUN   TestMeasurements/json/history1m
+    benchmark_test.go:38: {"Engine":"json","Fixture":"history1m","Run":0,"Samples":20,"CommitP95MS":334.85175,"CommitP99MS":338.497708,"GetP95MS":0.006625,"ListP95MS":0.014708,"RecoveryMS":1033.573,"PeakHeapMiB":966.34375,"PeakRSSGrowthMiB":0}
+    benchmark_test.go:38: {"Engine":"json","Fixture":"history1m","Run":1,"Samples":20,"CommitP95MS":337.378083,"CommitP99MS":354.551542,"GetP95MS":0.008417,"ListP95MS":0.015542,"RecoveryMS":1061.354833,"PeakHeapMiB":966.34375,"PeakRSSGrowthMiB":0}
+    benchmark_test.go:38: {"Engine":"json","Fixture":"history1m","Run":2,"Samples":20,"CommitP95MS":338.551875,"CommitP99MS":343.015292,"GetP95MS":0.006875,"ListP95MS":0.010125,"RecoveryMS":1092.579125,"PeakHeapMiB":1121.890625,"PeakRSSGrowthMiB":0}
+    benchmark_test.go:38: {"Engine":"json","Fixture":"history1m","Run":3,"Samples":20,"CommitP95MS":371.900792,"CommitP99MS":390.862917,"GetP95MS":0.006959,"ListP95MS":0.013083,"RecoveryMS":1099.191375,"PeakHeapMiB":1121.890625,"PeakRSSGrowthMiB":0}
+    benchmark_test.go:38: {"Engine":"json","Fixture":"history1m","Run":4,"Samples":20,"CommitP95MS":365.1885,"CommitP99MS":365.918083,"GetP95MS":0.006792,"ListP95MS":0.010459,"RecoveryMS":1172.47875,"PeakHeapMiB":1121.890625,"PeakRSSGrowthMiB":0}
+    benchmark_test.go:38: {"Engine":"json","Fixture":"history1m","Run":5,"Samples":20,"CommitP95MS":368.474459,"CommitP99MS":382.66725,"GetP95MS":0.00675,"ListP95MS":0.012916,"RecoveryMS":1198.364291,"PeakHeapMiB":1121.890625,"PeakRSSGrowthMiB":0}
+=== RUN   TestMeasurements/json/batch200
+    benchmark_test.go:38: {"Engine":"json","Fixture":"batch200","Run":0,"Samples":20,"CommitP95MS":891.467334,"CommitP99MS":1014.003625,"GetP95MS":0.009375,"ListP95MS":13.017708,"RecoveryMS":2177.601417,"PeakHeapMiB":2183.2578125,"PeakRSSGrowthMiB":0}
+    benchmark_test.go:38: {"Engine":"json","Fixture":"batch200","Run":1,"Samples":20,"CommitP95MS":797.53025,"CommitP99MS":928.465958,"GetP95MS":0.011209,"ListP95MS":11.604208,"RecoveryMS":2023.165708,"PeakHeapMiB":2183.2578125,"PeakRSSGrowthMiB":0}
+    benchmark_test.go:38: {"Engine":"json","Fixture":"batch200","Run":2,"Samples":20,"CommitP95MS":903.35875,"CommitP99MS":940.461375,"GetP95MS":0.015,"ListP95MS":12.068709,"RecoveryMS":2001.668166,"PeakHeapMiB":2183.2578125,"PeakRSSGrowthMiB":0}
+    benchmark_test.go:38: {"Engine":"json","Fixture":"batch200","Run":3,"Samples":20,"CommitP95MS":800.803666,"CommitP99MS":811.379875,"GetP95MS":0.008292,"ListP95MS":11.572458,"RecoveryMS":2012.867375,"PeakHeapMiB":2183.2578125,"PeakRSSGrowthMiB":0}
+    benchmark_test.go:38: {"Engine":"json","Fixture":"batch200","Run":4,"Samples":20,"CommitP95MS":873.087375,"CommitP99MS":914.451583,"GetP95MS":0.009208,"ListP95MS":12.401,"RecoveryMS":2007.15225,"PeakHeapMiB":2183.2578125,"PeakRSSGrowthMiB":0}
+    benchmark_test.go:38: {"Engine":"json","Fixture":"batch200","Run":5,"Samples":20,"CommitP95MS":826.364125,"CommitP99MS":835.413542,"GetP95MS":0.011375,"ListP95MS":12.177125,"RecoveryMS":2006.984959,"PeakHeapMiB":2183.2578125,"PeakRSSGrowthMiB":0}
+=== RUN   TestMeasurements/json/queue100k
+    benchmark_test.go:38: {"Engine":"json","Fixture":"queue100k","Run":0,"Samples":20,"CommitP95MS":31.410917,"CommitP99MS":43.95875,"GetP95MS":0.086875,"ListP95MS":0.381625,"RecoveryMS":23.640042,"PeakHeapMiB":19.6015625,"PeakRSSGrowthMiB":0}
+    benchmark_test.go:38: {"Engine":"json","Fixture":"queue100k","Run":1,"Samples":20,"CommitP95MS":30.010583,"CommitP99MS":31.803834,"GetP95MS":0.119417,"ListP95MS":0.34075,"RecoveryMS":23.170459,"PeakHeapMiB":19.6015625,"PeakRSSGrowthMiB":0}
+    benchmark_test.go:38: {"Engine":"json","Fixture":"queue100k","Run":2,"Samples":20,"CommitP95MS":31.885125,"CommitP99MS":32.329167,"GetP95MS":0.121458,"ListP95MS":0.402417,"RecoveryMS":24.21075,"PeakHeapMiB":20.6640625,"PeakRSSGrowthMiB":0}
+    benchmark_test.go:38: {"Engine":"json","Fixture":"queue100k","Run":3,"Samples":20,"CommitP95MS":38.196167,"CommitP99MS":39.758208,"GetP95MS":0.103959,"ListP95MS":0.240958,"RecoveryMS":23.298708,"PeakHeapMiB":20.6640625,"PeakRSSGrowthMiB":0}
+    benchmark_test.go:38: {"Engine":"json","Fixture":"queue100k","Run":4,"Samples":20,"CommitP95MS":30.864708,"CommitP99MS":30.920875,"GetP95MS":0.122666,"ListP95MS":0.150792,"RecoveryMS":23.387292,"PeakHeapMiB":20.6640625,"PeakRSSGrowthMiB":0}
+    benchmark_test.go:38: {"Engine":"json","Fixture":"queue100k","Run":5,"Samples":20,"CommitP95MS":30.080292,"CommitP99MS":30.760917,"GetP95MS":0.179667,"ListP95MS":0.273459,"RecoveryMS":23.4645,"PeakHeapMiB":20.6640625,"PeakRSSGrowthMiB":0}
+--- PASS: TestMeasurements (567.90s)
+    --- PASS: TestMeasurements/sqlite/tracks10k (1.27s)
+    --- PASS: TestMeasurements/sqlite/tracks100k (4.84s)
+    --- PASS: TestMeasurements/sqlite/history1m (8.00s)
+    --- PASS: TestMeasurements/sqlite/batch200 (5.31s)
+    --- PASS: TestMeasurements/sqlite/queue100k (1.05s)
+    --- PASS: TestMeasurements/json/tracks10k (13.64s)
+    --- PASS: TestMeasurements/json/tracks100k (159.50s)
+    --- PASS: TestMeasurements/json/history1m (225.05s)
+    --- PASS: TestMeasurements/json/batch200 (145.54s)
+    --- PASS: TestMeasurements/json/queue100k (3.70s)
+PASS
+ok  	ux-music-sidecar/internal/repository	568.120s

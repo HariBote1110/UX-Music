@@ -1,0 +1,21 @@
+goos: darwin
+goarch: arm64
+pkg: ux-music-sidecar/internal/repository
+cpu: Apple M4
+BenchmarkCommit/sqlite/tracks10k/durable-10 	     276	   4300236 ns/op	    2079 B/op	      58 allocs/op
+BenchmarkCommit/sqlite/tracks100k/durable-10         	     284	   4432559 ns/op	    2077 B/op	      59 allocs/op
+BenchmarkCommit/sqlite/history1m/durable-10          	     172	   6716848 ns/op	  322228 B/op	   11065 allocs/op
+BenchmarkCommit/sqlite/batch200/durable-10           	     163	   7096467 ns/op	   64164 B/op	    2248 allocs/op
+BenchmarkCommit/sqlite/queue100k/durable-10          	     202	   6133644 ns/op	    2067 B/op	      58 allocs/op
+BenchmarkSnapshot/sqlite/tracks10k/Get-10            	   63597	     19865 ns/op	    4969 B/op	      54 allocs/op
+BenchmarkSnapshot/sqlite/tracks10k/List100-10        	    6502	    173599 ns/op	  237190 B/op	     664 allocs/op
+BenchmarkSnapshot/sqlite/tracks100k/Get-10           	   55034	     22403 ns/op	    4969 B/op	      55 allocs/op
+BenchmarkSnapshot/sqlite/tracks100k/List100-10       	    7018	    174619 ns/op	  237188 B/op	     665 allocs/op
+BenchmarkSnapshot/sqlite/history1m/Get-10            	   72206	     17498 ns/op	    2273 B/op	      62 allocs/op
+BenchmarkSnapshot/sqlite/history1m/List100-10        	   25359	     48585 ns/op	   25281 B/op	     566 allocs/op
+BenchmarkSnapshot/sqlite/batch200/Get-10             	   55088	     22173 ns/op	    4968 B/op	      55 allocs/op
+BenchmarkSnapshot/sqlite/batch200/List100-10         	    7000	    173208 ns/op	  237189 B/op	     665 allocs/op
+BenchmarkSnapshot/sqlite/queue100k/Get-10            	    2084	    589420 ns/op	 3614742 B/op	      55 allocs/op
+BenchmarkSnapshot/sqlite/queue100k/List100-10        	    2203	    577570 ns/op	 2410684 B/op	      57 allocs/op
+PASS
+ok  	ux-music-sidecar/internal/repository	54.296s

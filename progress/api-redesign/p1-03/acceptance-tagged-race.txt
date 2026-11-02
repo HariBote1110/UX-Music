@@ -1,0 +1,2 @@
+ok  	ux-music-sidecar/internal/repository	12.359s
+ok  	ux-music-sidecar/internal/store	7.554s

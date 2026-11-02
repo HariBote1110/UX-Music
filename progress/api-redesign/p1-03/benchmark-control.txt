@@ -1,0 +1,7 @@
+goos: darwin
+goarch: arm64
+pkg: ux-music-sidecar/internal/repository
+cpu: Apple M4
+BenchmarkCommit/json/tracks100k/durable-10 	       5	 798800733 ns/op	451309388 B/op	  200328 allocs/op
+PASS
+ok  	ux-music-sidecar/internal/repository	44.320s
