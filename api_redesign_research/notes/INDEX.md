@@ -2,6 +2,8 @@
 
 Phase 0（契約の穴埋め＋spike）の記録。確定方針は progress/api-redesign/README.md。
 
+- [phase0-verdict.md](phase0-verdict.md) — Phase 0 判定: 単一 OpenAPI 3.0.3 で 3 言語・4 OS 生成可、patch は Set/Clear action 方式、明示検証層が必須、LAN TLS（SPKI pin・download-first）と C ABI（seqlock・shutdown barrier）を採用
+
 - [LAN TLS サーバー spike](tls-server-spike.md) — 自己署名SPKI固定、Range・lease、ADTS relay、Go検証証拠とApple側チェックリスト。
 
 - [codegen-go-ts.md](codegen-go-ts.md): 単一 OpenAPI 3.0.3 の Go／TS 生成、三状態 patch、41 fixture、3.1 probe、Swift への検証引継ぎ。

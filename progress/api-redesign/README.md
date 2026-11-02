@@ -63,6 +63,14 @@
 - **保存**: repository interface と atomic commit の意味（entity・change log・dedup receipt を一括で確定）を先に決める。中身を JSON の commit document にするか限定的な SQLite にするかは、Phase 1 で測定してから選ぶ。現行の `os.WriteFile` を個別に呼ぶ方式は残さない。
 - **認証**: pairing はホストが開始して承認する invitation 方式とし、local の approve/reject と headless の CLI を用意する。トークンは 365 日、期限 30 日前から自動 rotation、失効は即時。
 
+### 2.2a Phase 0 の結果による確定（2026-11-02）
+判定の全体は [api_redesign_research/notes/phase0-verdict.md](../../api_redesign_research/notes/phase0-verdict.md)。
+- 生成器: oapi-codegen v2.8.0、openapi-typescript 7.13.0、swift-openapi-generator 1.14.1（runtime 1.13.1、urlsession 1.3.2）。同じ OpenAPI 3.0.3 文書で、3 言語・4 OS の生成が通る。
+- patch は **Set/Clear action 方式**（値の型ごとの `Set*` ＋共通の `ClearValue`、省略なら変更なし）。nullable 方式は Swift の生成型で null が失われるため採らない。
+- 生成型は入力を検証しないため、Go の HTTP と registry の入口に OpenAPI による検証層を必ず置く。クライアントは tolerant reader とする（未知 field は無視、未知の kind や enum は検出して再取得）。
+- TLS は ECDSA P-256 の自己署名、pin は SPKI SHA-256 の padding なし base64url。TLS 1.3＋h2/http1.1。Apple では pin した URLSession でダウンロードしてから再生する。AVPlayer への直接指定は不可と確認した。
+- C ABI は非同期 invoke＋cancel＋soft timeout の shutdown barrier、時計は seqlock。
+
 ### 2.3 後回しにしてよいもの（同じ契約のまま）
 `server/` の分割・全廃、SQLite への内部移行、rendition の事前生成、Sync scheduler と compaction の高度化、再開可能な Job の拡大、AVPlayer の custom loader、multiroom。
 
