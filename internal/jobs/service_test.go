@@ -14,6 +14,7 @@ import (
 	"ux-music-sidecar/api/generated/registry"
 	"ux-music-sidecar/internal/apicore"
 	"ux-music-sidecar/internal/repository"
+	"ux-music-sidecar/internal/storage"
 )
 
 type runnerFunc func(context.Context, JobHandle) error
@@ -433,7 +434,7 @@ func TestJobLifecyclePages(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer snap.Close()
-	pages, _ := snap.List(JobItemsCollection, repository.ListOptions{Limit: 200})
+	pages, _ := snap.List(storage.JobItems, repository.ListOptions{Limit: 200})
 	if len(pages) != 2 {
 		t.Fatal(len(pages))
 	}
@@ -501,4 +502,68 @@ func TestJobLifecycleConcurrentAcceptance(t *testing.T) {
 	if !errors.Is(err, context.Canceled) {
 		t.Fatal(err)
 	}
+}
+
+func TestGeneratedJobDefinitionRoundTrip(t *testing.T) {
+	s, repo, owner := fixture(t)
+	job := accept(t, s, owner, "")
+	snap, err := repo.Snapshot(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer snap.Close()
+	raw, ok := snap.Get(storage.JobDefinitions, job.JobId)
+	if !ok {
+		t.Fatal("missing definition")
+	}
+	var d apitypes.JobDefinition
+	if err := json.Unmarshal(raw, &d); err != nil {
+		t.Fatal(err)
+	}
+	contract(t, "JobDefinition", d)
+	if d.JobId != job.JobId || d.OperationId != string(job.OperationId) || d.OwnerDeviceId == nil || *d.OwnerDeviceId != owner.DeviceID || string(d.OwnerKind) != string(owner.Kind) {
+		t.Fatalf("incomplete definition: %+v", d)
+	}
+	encoded, err := json.Marshal(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var value any
+	if err := json.Unmarshal(encoded, &value); err != nil {
+		t.Fatal(err)
+	}
+	if value.(map[string]any)["input"].(map[string]any)["writeTags"] != true {
+		t.Fatal("input lost")
+	}
+}
+
+func TestGeneratedDefinitionPreservesInputNumbers(t *testing.T) {
+	s, repo, owner := fixture(t)
+	input := json.RawMessage(`{"sequence":9007199254740993}`)
+	job, err := s.Accept(context.Background(), AcceptRequest{OperationID: "updateTrackMetadata", Owner: owner, Input: input})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Cancellation rewrites the generated definition after reading it from storage.
+	if _, err := s.Cancel(context.Background(), owner, job.JobId); err != nil {
+		t.Fatal(err)
+	}
+	h := JobHandle{service: s, id: job.JobId}
+	got, err := h.Input(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != string(input) {
+		t.Fatalf("input rounded: %s", got)
+	}
+	snap, err := repo.Snapshot(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer snap.Close()
+	_, d, err := load(snap, job.JobId)
+	if err != nil {
+		t.Fatal(err)
+	}
+	contract(t, "JobDefinition", d)
 }

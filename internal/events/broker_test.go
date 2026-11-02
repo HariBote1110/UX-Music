@@ -607,3 +607,75 @@ func TestDirectiveReplayOrder(t *testing.T) {
 		}
 	}
 }
+
+func TestRequiredResourceID(t *testing.T) {
+	for _, e := range []Envelope{library(), progress(1), directive("required-id")} {
+		b := broker(t, Options{})
+		e.ResourceID = ""
+		if err := b.Publish(background, e); err == nil {
+			t.Errorf("accepted empty resourceId for %s", e.Kind)
+		}
+	}
+	b := broker(t, Options{})
+	s := subscribe(t, b, request())
+	publish(t, b, library())
+	if got := next(t, s).Envelope.ResourceId; got != "library" {
+		t.Fatalf("wire resourceId=%q", got)
+	}
+}
+
+func TestSubscriptionLaneFilter(t *testing.T) {
+	b := broker(t, Options{})
+	r := request()
+	r.Lanes = []Lane{Progress}
+	s := subscribe(t, b, r)
+	publish(t, b, library())
+	publish(t, b, directive("filtered"))
+	publish(t, b, progress(1))
+	if f := next(t, s); f.Envelope.Lane != Progress {
+		t.Fatal("lane filter ignored")
+	}
+	ctx, cancel := context.WithCancel(background)
+	cancel()
+	if _, err := s.Next(ctx); !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
+	}
+	b.mu.Lock()
+	buffered := len(s.invalidations) + len(s.directives) + len(s.progress)
+	b.mu.Unlock()
+	if buffered != 0 {
+		t.Fatal("filtered lanes buffered")
+	}
+	r.After = s.Cursor()
+	r.Lanes = []Lane{Invalidation}
+	if _, err := b.Subscribe(background, r); err == nil {
+		t.Fatal("cursor accepted different lanes")
+	}
+	r.Lanes = []Lane{Progress, Progress}
+	resumed, err := b.Subscribe(background, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resumed.Close()
+	all := request()
+	original := subscribe(t, b, all)
+	all.After = original.Cursor()
+	all.Lanes = []Lane{Directive, Progress, Invalidation}
+	explicit, err := b.Subscribe(background, all)
+	if err != nil {
+		t.Fatal(err)
+	}
+	explicit.Close()
+}
+
+func TestGeneratedResourceID(t *testing.T) {
+	b := broker(t, Options{})
+	s := subscribe(t, b, request())
+	e := library()
+	e.ResourceID = ""
+	e.ResourceId = "generated-library"
+	publish(t, b, e)
+	if got := next(t, s).Envelope.ResourceId; got != "generated-library" {
+		t.Fatal(got)
+	}
+}

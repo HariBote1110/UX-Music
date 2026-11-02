@@ -304,7 +304,7 @@ func TestMigrationWebPArtwork(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(entitiesIn(r, ArtworkAssociations)) != 1 {
+	if len(entitiesIn(r, storage.ArtworkAssociations)) != 1 {
 		t.Fatal("scanner WebP artwork rejected")
 	}
 }
@@ -430,12 +430,12 @@ func TestMigrationPlaylistRenameReferences(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer snapshot.Close()
-	for _, entry := range entitiesIn(first, PlaylistEntries) {
+	for _, entry := range entitiesIn(first, storage.PlaylistEntries) {
 		if parent := first.IDMappings["playlistEntryParent:"+entry.ID]; parent != playlist.ID {
 			t.Fatal("entry keyed by mutable playlist title")
 		}
 	}
-	pref, ok := snapshot.Get(CollectionPreferences, playlist.ID)
+	pref, ok := snapshot.Get(storage.CollectionPreferences, playlist.ID)
 	if !ok || object(t, pref)["collectionId"] != playlist.ID {
 		t.Fatal("shuffle preference lost on rename")
 	}
@@ -455,7 +455,7 @@ func TestMigrationPreservesOriginalNumbersAndUnknownValues(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if entity(t, r, storage.Tracks)["durationSeconds"] != 123.123456789 || entity(t, r, SelectionStatistics)["score"] != 1.123456789 {
+	if entity(t, r, storage.Tracks)["durationSeconds"] != 123.123456789 || entity(t, r, storage.SelectionStatistics)["score"] != 1.123456789 {
 		t.Fatal("legacy numbers rounded to float32")
 	}
 	found := false
@@ -476,7 +476,7 @@ func TestDevicePreferenceExistingGoDefaults(t *testing.T) {
 	}
 	defer repo.Close()
 	existing := apitypes.LegacyDevicePreferenceImport{MigrationId: "go", TargetDeviceId: "dev_phone", DefaultRepeat: "all"}
-	if _, err = repo.Commit(ctx, repository.CommitRequest{ExpectedRevision: "0", Entities: []repository.EntityChange{{Collection: DevicePlaybackDefaults, ID: "dev_phone", Value: encode(existing)}}}); err != nil {
+	if _, err = repo.Commit(ctx, repository.CommitRequest{ExpectedRevision: "0", Entities: []repository.EntityChange{{Collection: storage.DevicePlaybackDefaults, ID: "dev_phone", Value: encode(existing)}}}); err != nil {
 		t.Fatal(err)
 	}
 	input := apitypes.LegacyDevicePreferenceImport{MigrationId: "native-v1", TargetDeviceId: "dev_phone", DefaultRepeat: "one", DefaultShuffle: true}
@@ -521,8 +521,8 @@ func TestMigrationNoOpAfterLaterChanges(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(first.Entities, again.Entities) || again.Revision != first.Revision {
-		t.Fatal("no-op did not return original migration result")
+	if !reflect.DeepEqual(first.Migration.Summary, again.Migration.Summary) || !reflect.DeepEqual(first.IDMappings, again.IDMappings) || len(again.Entities) != 0 || again.Revision != first.Revision {
+		t.Fatal("no-op did not return original migration summary")
 	}
 	snapshot, err := repo.Snapshot(ctx)
 	if err != nil {
@@ -531,6 +531,9 @@ func TestMigrationNoOpAfterLaterChanges(t *testing.T) {
 	defer snapshot.Close()
 	if _, ok := snapshot.Get(storage.Tracks, "track-local"); ok {
 		t.Fatal("no-op resurrected deleted track")
+	}
+	if snapshot.Revision() != "2" {
+		t.Fatal("no-op advanced repository revision")
 	}
 }
 
@@ -578,10 +581,10 @@ func TestMigrationRepairsMissingTrackReferences(t *testing.T) {
 		t.Fatal(err)
 	}
 	repaired := result.IDMappings["track:library:0"]
-	if repaired == "" || len(entitiesIn(result, Observations)) != 1 {
+	if repaired == "" || len(entitiesIn(result, storage.Observations)) != 1 {
 		t.Fatal("missing track ID reference not repaired")
 	}
-	if entity(t, result, Observations)["trackId"] != repaired {
+	if entity(t, result, storage.Observations)["trackId"] != repaired {
 		t.Fatal("observation linked to wrong track")
 	}
 }

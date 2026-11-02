@@ -237,10 +237,10 @@ func TestCodeOnlySettingsMigration(t *testing.T) {
 	if entity(t, r, storage.UiPreferences)["visualiserMode"] != "static" {
 		t.Fatal("UI preference lost")
 	}
-	if cache["evictionPolicy"] != "lru" || entity(t, r, LibraryRoots)["available"] != false {
+	if cache["evictionPolicy"] != "lru" || entity(t, r, storage.LibraryRoots)["available"] != false {
 		t.Fatal("cache policy or missing library root lost")
 	}
-	if len(entitiesIn(r, CollectionPreferences)) != 2 || len(entitiesIn(r, PlaylistEntries)) != 2 {
+	if len(entitiesIn(r, storage.CollectionPreferences)) != 2 || len(entitiesIn(r, storage.PlaylistEntries)) != 2 {
 		t.Fatal("collection roots or duplicate playlist occurrences lost")
 	}
 	mapped, err := (Migrator{OutputIDs: map[string]string{"output-1": "native-output-1"}}).Plan(ctx, dir)
@@ -332,8 +332,11 @@ func TestMigrationIdempotency(t *testing.T) {
 	if commits != 1 || first.Revision != second.Revision || !second.AlreadyApplied {
 		t.Fatalf("commits=%d, first=%+v, second=%+v", commits, first, second)
 	}
-	if !reflect.DeepEqual(first.Entities, second.Entities) {
-		t.Fatal("re-run changed entities")
+	if len(second.Entities) != 0 || len(second.Appends) != 0 || len(second.Receipts) != 0 {
+		t.Fatal("re-run replayed entity or history copies")
+	}
+	if !reflect.DeepEqual(first.Migration.Summary, second.Migration.Summary) || !reflect.DeepEqual(first.IDMappings, second.IDMappings) {
+		t.Fatal("re-run lost summary or mappings")
 	}
 	stat := entity(t, first, storage.TrackStatistics)
 	if stat["playCount"] != "5" {
@@ -386,6 +389,14 @@ func TestMigrationRootsAtomicity(t *testing.T) {
 			}
 			markers, _ := snap.List(storage.Migrations, repository.ListOptions{})
 			tracks, _ := snap.List(storage.Tracks, repository.ListOptions{})
+			mappings, _ := snap.List(storage.MigrationIDMappings, repository.ListOptions{Limit: 10000})
+			if point == repository.AfterCommit {
+				if len(mappings) != len(expected.IDMappings) {
+					t.Fatal("mapping rows partially committed")
+				}
+			} else if len(mappings) != 0 {
+				t.Fatal("mapping rows survived failed transaction")
+			}
 			history, _ := snap.ScanStream(storage.HistoryStream, "", 100)
 			_, receipt := snap.Receipt("migration:observation:event-1")
 			rev := snap.Revision()
@@ -442,5 +453,96 @@ func TestMigrationRootsAtomicity(t *testing.T) {
 				t.Fatal("corrupt root ignored")
 			}
 		})
+	}
+}
+
+func TestMigrationAmendedStorage(t *testing.T) {
+	repo, err := repository.Open(t.TempDir(), repository.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer repo.Close()
+	r, err := Apply(ctx, repo, fixture(t), t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	snap, err := repo.Snapshot(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer snap.Close()
+	raw, ok := snap.Get(storage.Migrations, r.Migration.MigrationId)
+	if !ok {
+		t.Fatal("missing marker")
+	}
+	marker := object(t, raw)
+	if _, ok := marker["entities"]; ok {
+		t.Error("marker contains entity copies")
+	}
+	var stored apitypes.MigrationCommit
+	if err := json.Unmarshal(raw, &stored); err != nil {
+		t.Fatal(err)
+	}
+	if len(stored.Summary.EntityCounts) == 0 || stored.Summary.HistoryAppends != len(r.Appends) || stored.Summary.Issues != len(r.Issues) || stored.AppliedRevision != r.Revision || stored.BackupRef != r.BackupRef {
+		t.Errorf("incomplete summary: %+v", stored)
+	}
+	counts := map[string]int{}
+	for _, e := range r.Entities {
+		counts[e.Collection]++
+		saved, ok := snap.Get(e.Collection, e.ID)
+		if !ok || string(saved) != string(e.Value) {
+			t.Fatalf("entity missing from commit: %s/%s", e.Collection, e.ID)
+		}
+	}
+	if !reflect.DeepEqual(counts, stored.Summary.EntityCounts) {
+		t.Errorf("counts: %v != %v", counts, stored.Summary.EntityCounts)
+	}
+	rows, next := snap.List(storage.MigrationIDMappings, repository.ListOptions{Limit: 10000})
+	if next != "" || len(rows) != len(r.IDMappings) {
+		t.Fatalf("mapping rows=%d want=%d", len(rows), len(r.IDMappings))
+	}
+	for _, row := range rows {
+		var mapping apitypes.MigrationIdMapping
+		if err := json.Unmarshal(row.Value, &mapping); err != nil {
+			t.Fatal(err)
+		}
+		if mapping.MigrationId != r.Migration.MigrationId || r.IDMappings[mapping.Kind+":"+mapping.LegacyKey] != mapping.NewId {
+			t.Fatal(mapping)
+		}
+	}
+	for _, e := range entitiesIn(r, storage.Devices) {
+		device := object(t, e.Value)
+		if _, ok := device["legacyAddress"]; ok {
+			t.Fatal("public device contains private address")
+		}
+		if _, ok := device["needsPairing"]; ok {
+			t.Fatal("public device contains migration state")
+		}
+		raw, ok := snap.Get(storage.LegacyDevices, e.ID)
+		if !ok || object(t, raw)["needsPairing"] != true {
+			t.Fatal("missing legacy device")
+		}
+	}
+	if entity(t, r, storage.LegacyDevices)["legacyAddress"] == nil {
+		t.Fatal("legacy address lost")
+	}
+	if snap.Err() != nil {
+		t.Fatal(snap.Err())
+	}
+}
+
+func TestSelectionScoreWithoutTimestamp(t *testing.T) {
+	dir := fixture(t)
+	writeJSON(t, dir, "analysed-queue.json", map[string]any{"track-local": map[string]any{"score": 1.25}})
+	r, err := Plan(ctx, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stat := entity(t, r, storage.SelectionStatistics)
+	if stat["score"] != 1.25 {
+		t.Fatal(stat)
+	}
+	if _, ok := stat["lastSkippedAt"]; ok {
+		t.Fatal("timestamp invented")
 	}
 }
