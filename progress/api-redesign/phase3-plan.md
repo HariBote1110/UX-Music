@@ -39,3 +39,15 @@ SSoT は [README.md](README.md)。完了条件（README §3）は「旧機能す
 | F | P3-16 合成・全 fixture の照合・strict 台帳 | すべて |
 
 Codex の使用上限を考え、同時に走らせるのは 4 本までとする。
+
+## 合成単位（P3-16）への引継ぎ
+
+ラウンドごとに見つかった、合成時に片付けるべき事項を書き足す。
+
+- **Round A**
+  - 冪等キーの扱いが揃っていない。librarycatalog は RequestID が空なら invalid_request、lyricsservice は入力 hash で代用する。Round B 以降は前者に揃えたので、lyricsservice も合わせる。
+  - playlist の変更が `library.changed` に変換されている（`server/apiruntime_events.go` の runtimeInvalidation）。`library.playlistChanged` への専用変換が要る（p3-06/INTEGRATION.md）。
+  - librarycatalog に注入する PlaylistTracks は revision を受け取らないため、playlist 参照の revision を照合できない（p3-01/INTEGRATION.md）。
+- **既存テスト**
+  - `go test ./server` の TestMetadataLibrarySaveFailureRestoresFiles は Round A より前から赤い。旧 store では、この test が想定する保存失敗が起きなくなった。同じ保証は P3-03 が新しい保存層で持つので、旧 test は旧 App の撤去とあわせて削除する。
+  - `go test ./server` を実行すると、package 直下に `server/repository.sqlite` が残る。相対パスの DataDir を使う test があるので、t.TempDir() に直す。
