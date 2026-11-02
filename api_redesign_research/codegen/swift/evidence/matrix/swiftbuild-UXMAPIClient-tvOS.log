@@ -1,0 +1,181 @@
+[0/3] Write swift-version--58304C5D6DBC2206.txt
+[1/4] Compiling _NumericsShims _NumericsShims.c
+[2/5] Compiling api.c
+[3/11] Compiling reader.c
+[4/11] Compiling writer.c
+[5/11] Compiling parser.c
+[6/11] Compiling emitter.c
+[7/11] Compiling scanner.c
+[8/11] Write Objects.LinkFileList
+[9/11] Linking swift-openapi-generator-tool
+[10/11] Applying swift-openapi-generator-tool
+[0/1] Planning build
+Building for debugging...
+[0/9] Write sources
+[4/9] Write swift-version--58304C5D6DBC2206.txt
+[5/10] Compiling _NumericsShims _NumericsShims.c
+[7/39] Compiling InternalCollectionsUtilities UnsafeMutablePointer+Extras.swift
+[8/39] Compiling InternalCollectionsUtilities UnsafeMutableRawBufferPointer+Extras.swift
+[9/39] Compiling InternalCollectionsUtilities UnsafePointer+Extras.swift
+[9/42] Compiling api.c
+[11/48] Compiling InternalCollectionsUtilities Iterable+Equality.swift
+[12/48] Compiling InternalCollectionsUtilities LifetimeOverride.swift
+[13/48] Compiling InternalCollectionsUtilities MutableRef.swift
+[13/48] Compiling writer.c
+[15/48] Compiling InternalCollectionsUtilities Span+Extras.swift
+[16/48] Compiling InternalCollectionsUtilities Strideable+LimitHelpers.swift
+[17/48] Compiling InternalCollectionsUtilities String+Padding.swift
+[17/48] Compiling reader.c
+[19/48] Compiling InternalCollectionsUtilities UnsafeRawBufferPointer+Extras.swift
+[20/48] Compiling InternalCollectionsUtilities _SortedCollection.swift
+[21/48] Compiling InternalCollectionsUtilities _UniqueCollection.swift
+[21/48] Compiling parser.c
+[22/48] Compiling emitter.c
+[24/48] Compiling InternalCollectionsUtilities Descriptions.swift
+[25/48] Compiling InternalCollectionsUtilities FixedWidthInteger+roundUpToPowerOfTwo.swift
+[26/48] Compiling InternalCollectionsUtilities Integer rank.swift
+[26/48] Compiling scanner.c
+[28/48] Compiling InternalCollectionsUtilities UInt+first and last set bit.swift
+[29/48] Compiling InternalCollectionsUtilities UInt+reversed.swift
+[30/48] Compiling InternalCollectionsUtilities Iterable+CopyContents.swift
+[31/48] Compiling InternalCollectionsUtilities BorrowingIteratorProtocol+Equality.swift
+[32/48] Compiling InternalCollectionsUtilities BorrowingIteratorProtocol+Extras.swift
+[33/48] Compiling InternalCollectionsUtilities Debugging.swift
+[34/48] Compiling InternalCollectionsUtilities TemporaryAllocation.swift
+[35/48] Compiling InternalCollectionsUtilities _UnsafeBitSet+Index.swift
+[36/48] Compiling InternalCollectionsUtilities _UnsafeBitSet+_Word.swift
+[37/48] Compiling InternalCollectionsUtilities MutableSpan+Extras.swift
+[38/48] Compiling InternalCollectionsUtilities OutputSpan+Extras.swift
+[39/48] Compiling InternalCollectionsUtilities RandomAccessCollection+Offsets.swift
+[40/48] Compiling InternalCollectionsUtilities _UnsafeBitSet.swift
+[41/48] Compiling InternalCollectionsUtilities UnsafeBufferPointer+Extras.swift
+[42/48] Compiling InternalCollectionsUtilities UnsafeMutableBufferPointer+Extras.swift
+[42/48] Write Objects.LinkFileList
+[44/48] Emitting module InternalCollectionsUtilities
+[45/52] Compiling SpanPreview InputSpan.swift
+[46/52] Compiling SpanPreview MutableSpan+InputSpanHelpers.swift
+[47/52] Compiling SpanPreview OutputSpan+InputSpanHelpers.swift
+[48/52] Emitting module SpanPreview
+[49/95] Compiling DequeModule UniqueDeque+Equatable.swift
+[50/95] Compiling DequeModule UniqueDeque+Hashable.swift
+[51/95] Compiling DequeModule UniqueDeque+Initializers.swift
+[52/95] Compiling DequeModule UniqueDeque+Insertions.swift
+[53/99] Compiling DequeModule RigidDeque+Consumption.swift
+[54/99] Compiling DequeModule RigidDeque+ContainerOperations.swift
+[55/99] Compiling DequeModule RigidDeque+Deprecations.swift
+[56/99] Compiling DequeModule RigidDeque+Descriptions.swift
+[57/99] Compiling DequeModule RigidDeque+Equatable.swift
+[58/99] Compiling DequeModule RigidDeque+Hashable.swift
+[59/99] Compiling DequeModule RigidDeque+Initializers.swift
+[60/99] Compiling DequeModule RigidDeque+Insertions.swift
+[61/99] Compiling DequeModule RigidDeque+Iterable.swift
+[62/99] Compiling DequeModule RigidDeque+Prepend.swift
+[63/99] Compiling DequeModule Deque+ExpressibleByArrayLiteral.swift
+[64/99] Compiling DequeModule Deque+Extras.swift
+[65/99] Compiling DequeModule Deque+Hashable.swift
+[66/99] Compiling DequeModule Deque+Testing.swift
+[67/99] Compiling DequeModule Deque._Storage.swift
+[68/99] Compiling DequeModule RigidDeque+Removals.swift
+[69/99] Compiling DequeModule RigidDeque+Replacements.swift
+[70/99] Compiling DequeModule RigidDeque+Testing.swift
+[71/99] Compiling DequeModule RigidDeque.swift
+[72/99] Compiling DequeModule UniqueDeque+Append.swift
+[73/99] Compiling DequeModule Deque._UnsafeHandle.swift
+[74/99] Compiling DequeModule Deque.swift
+[75/99] Compiling DequeModule _DequeBuffer.swift
+[76/99] Compiling DequeModule _DequeBufferHeader.swift
+[77/99] Compiling DequeModule RigidDeque+Append.swift
+[77/99] Linking swift-openapi-generator-tool
+[79/99] Compiling DequeModule Deque+Codable.swift
+[80/99] Compiling DequeModule Deque+Collection.swift
+[81/99] Compiling DequeModule Deque+CustomReflectable.swift
+[82/99] Compiling DequeModule Deque+Descriptions.swift
+[83/99] Compiling DequeModule Deque+Equatable.swift
+[84/99] Compiling DequeModule UniqueDeque+Iterable.swift
+[85/99] Compiling DequeModule UniqueDeque+Prepend.swift
+[86/99] Compiling DequeModule UniqueDeque+Removals.swift
+[87/99] Compiling DequeModule UniqueDeque+Replacements.swift
+[88/99] Emitting module DequeModule
+[89/99] Compiling DequeModule UniqueDeque+Consumption.swift
+[90/99] Compiling DequeModule UniqueDeque+ContainerOperations.swift
+[91/99] Compiling DequeModule UniqueDeque+Deprecations.swift
+[92/99] Compiling DequeModule UniqueDeque+Descriptions.swift
+[93/99] Compiling DequeModule UniqueDeque.swift
+[94/99] Compiling DequeModule _DequeSlot.swift
+[95/99] Compiling DequeModule _UnsafeDequeHandle.swift
+[96/99] Compiling DequeModule _UnsafeDequeSegments.swift
+Swift OpenAPI Generator is running with the following configuration:
+- OpenAPI document path: /Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/Sources/UXMAPIClient/openapi.yaml
+- Configuration path: /Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/Sources/UXMAPIClient/openapi-generator-config.yaml
+- Generator modes: client
+- Access modifier: public
+- Naming strategy: defensive
+- Name overrides: <none>
+- Type overrides: <none>
+- Feature flags: <none>
+- Output file names: Client.swift
+- Output directory: /Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/.build-tvos-tvOS/plugins/outputs/swift/UXMAPIClient/destination/OpenAPIGenerator/GeneratedSources
+- Diagnostics output path: <none - logs to stderr>
+- Current directory: /Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift
+- Plugin source: build
+- Is dry run: false
+- Additional imports: UXMAPITypes
+- Additional file comments: <none>Writing data to file Client.swift...
+Writing data to file Types.swift...
+Writing data to file Types+Components.swift...
+Writing data to file Types+Operations.swift...
+Writing data to file Types+Components+Schemas.swift...
+Writing data to file Types+Components+Parameters.swift...
+Writing data to file Types+Components+RequestBodies.swift...
+Writing data to file Types+Components+Responses.swift...
+Writing data to file Types+Components+Headers.swift...
+Writing data to file Server.swift...
+[96/106] Running swift-openapi-generator
+[97/106] Write sources
+Swift OpenAPI Generator is running with the following configuration:
+- OpenAPI document path: /Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/Sources/UXMAPITypes/openapi.yaml
+- Configuration path: /Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/Sources/UXMAPITypes/openapi-generator-config.yaml
+- Generator modes: types
+- Access modifier: public
+- Naming strategy: defensive
+- Name overrides: <none>
+- Type overrides: <none>
+- Feature flags: <none>
+- Output file names: Types.swift, Types+Components.swift, Types+Operations.swift, Types+Components+Schemas.swift, Types+Components+Parameters.swift, Types+Components+RequestBodies.swift, Types+Components+Responses.swift, Types+Components+Headers.swift
+- Output directory: /Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/.build-tvos-tvOS/plugins/outputs/swift/UXMAPITypes/destination/OpenAPIGenerator/GeneratedSources
+- Diagnostics output path: <none - logs to stderr>
+- Current directory: /Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift
+- Plugin source: build
+- Is dry run: false
+- Additional imports: <none>
+- Additional file comments: <none>File Types.swift already up to date.
+File Types+Components.swift already up to date.
+File Types+Operations.swift already up to date.
+File Types+Components+Schemas.swift already up to date.
+File Types+Components+Parameters.swift already up to date.
+File Types+Components+RequestBodies.swift already up to date.
+File Types+Components+Responses.swift already up to date.
+File Types+Components+Headers.swift already up to date.
+File Client.swift already up to date.
+File Server.swift already up to date.
+[98/106] Running swift-openapi-generator
+[100/106] Compiling OpenAPIURLSession HTTPBodyOutputStreamBridge.swift
+[101/106] Compiling OpenAPIURLSession URLSessionTransport.swift
+[102/106] Compiling OpenAPIURLSession URLSession+Extensions.swift
+[103/106] Compiling OpenAPIURLSession BidirectionalStreamingURLSessionDelegate.swift
+[104/106] Compiling OpenAPIURLSession Lock.swift
+[105/106] Emitting module OpenAPIURLSession
+[106/106] Compiling OpenAPIURLSession BufferedStream.swift
+[107/117] Compiling UXMAPIClient Types+Operations.swift
+[108/117] Compiling UXMAPIClient Types+Components.swift
+[109/117] Compiling UXMAPIClient Server.swift
+[110/118] Compiling UXMAPIClient Types+Components+Schemas.swift
+[111/118] Compiling UXMAPIClient Types+Components+RequestBodies.swift
+[112/118] Compiling UXMAPIClient Types+Components+Responses.swift
+[113/118] Compiling UXMAPIClient Types+Components+Headers.swift
+[114/118] Compiling UXMAPIClient Types+Components+Parameters.swift
+[115/118] Compiling UXMAPIClient Types.swift
+[116/118] Emitting module UXMAPIClient
+[117/118] Compiling UXMAPIClient Transport.swift
+[118/118] Compiling UXMAPIClient Client.swift
+Build of target: 'UXMAPIClient' complete! (4.49s)

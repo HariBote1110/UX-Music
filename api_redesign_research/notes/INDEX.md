@@ -6,3 +6,4 @@ Phase 0（契約の穴埋め＋spike）の記録。確定方針は progress/api-
 
 - [codegen-go-ts.md](codegen-go-ts.md): 単一 OpenAPI 3.0.3 の Go／TS 生成、三状態 patch、41 fixture、3.1 probe、Swift への検証引継ぎ。
 - [cabi-spike.md](cabi-spike.md): 単一invokeの取消・固定worker・shutdown障壁、C ABI layout goldenと時計2方式の実測、Swift側の所有権要件。
+- [codegen-swift.md](codegen-swift.md): 同一 OpenAPI 3.0.3 の Swift 生成（swift-openapi-generator 1.14.1）、三状態 patch と typeOverrides、41 fixture 往復、4 プラットフォームのコンパイル行列。

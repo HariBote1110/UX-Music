@@ -1,0 +1,665 @@
+Fetching https://github.com/apple/swift-argument-parser from cache
+Fetching https://github.com/apple/swift-numerics.git from cache
+Fetching https://github.com/apple/swift-collections from cache
+Fetching https://github.com/mattpolzin/OpenAPIKit from cache
+Fetching https://github.com/apple/swift-http-types from cache
+Fetching https://github.com/apple/swift-openapi-urlsession from cache
+Fetching https://github.com/apple/swift-algorithms from cache
+Fetched https://github.com/mattpolzin/OpenAPIKit from cache (0.46s)
+Fetched https://github.com/apple/swift-http-types from cache (0.46s)
+Fetched https://github.com/apple/swift-openapi-urlsession from cache (0.46s)
+Fetching https://github.com/apple/swift-openapi-runtime from cache
+Fetching https://github.com/apple/swift-openapi-generator from cache
+Fetching https://github.com/jpsim/Yams from cache
+Fetched https://github.com/apple/swift-algorithms from cache (0.50s)
+Fetched https://github.com/apple/swift-argument-parser from cache (0.55s)
+Fetched https://github.com/apple/swift-numerics.git from cache (0.55s)
+Fetched https://github.com/apple/swift-collections from cache (0.56s)
+Fetched https://github.com/apple/swift-openapi-runtime from cache (0.42s)
+Fetched https://github.com/apple/swift-openapi-generator from cache (0.44s)
+Computing version for https://github.com/apple/swift-openapi-urlsession
+Fetched https://github.com/jpsim/Yams from cache (0.44s)
+Computed https://github.com/apple/swift-openapi-urlsession at 1.3.2 (0.96s)
+Computing version for https://github.com/apple/swift-openapi-runtime
+Computed https://github.com/apple/swift-openapi-runtime at 1.13.1 (0.03s)
+Computing version for https://github.com/apple/swift-openapi-generator
+Computed https://github.com/apple/swift-openapi-generator at 1.14.1 (0.03s)
+Computing version for https://github.com/apple/swift-collections
+Computed https://github.com/apple/swift-collections at 1.7.5 (0.04s)
+Computing version for https://github.com/apple/swift-http-types
+Computed https://github.com/apple/swift-http-types at 1.8.0 (0.04s)
+Computing version for https://github.com/apple/swift-argument-parser
+Computed https://github.com/apple/swift-argument-parser at 1.8.2 (0.04s)
+Computing version for https://github.com/jpsim/Yams
+Computed https://github.com/jpsim/Yams at 6.2.2 (0.04s)
+Computing version for https://github.com/mattpolzin/OpenAPIKit
+Computed https://github.com/mattpolzin/OpenAPIKit at 6.4.0 (0.03s)
+Computing version for https://github.com/apple/swift-algorithms
+Computed https://github.com/apple/swift-algorithms at 1.2.1 (0.03s)
+Computing version for https://github.com/apple/swift-numerics.git
+Computed https://github.com/apple/swift-numerics.git at 1.1.1 (0.03s)
+Creating working copy for https://github.com/apple/swift-openapi-runtime
+Working copy of https://github.com/apple/swift-openapi-runtime resolved at 1.13.1
+Creating working copy for https://github.com/apple/swift-openapi-generator
+Working copy of https://github.com/apple/swift-openapi-generator resolved at 1.14.1
+Creating working copy for https://github.com/apple/swift-collections
+Working copy of https://github.com/apple/swift-collections resolved at 1.7.5
+Creating working copy for https://github.com/apple/swift-openapi-urlsession
+Working copy of https://github.com/apple/swift-openapi-urlsession resolved at 1.3.2
+Creating working copy for https://github.com/apple/swift-argument-parser
+Working copy of https://github.com/apple/swift-argument-parser resolved at 1.8.2
+Creating working copy for https://github.com/apple/swift-numerics.git
+Working copy of https://github.com/apple/swift-numerics.git resolved at 1.1.1
+Creating working copy for https://github.com/mattpolzin/OpenAPIKit
+Working copy of https://github.com/mattpolzin/OpenAPIKit resolved at 6.4.0
+Creating working copy for https://github.com/jpsim/Yams
+Working copy of https://github.com/jpsim/Yams resolved at 6.2.2
+Creating working copy for https://github.com/apple/swift-algorithms
+Working copy of https://github.com/apple/swift-algorithms resolved at 1.2.1
+Creating working copy for https://github.com/apple/swift-http-types
+Working copy of https://github.com/apple/swift-http-types resolved at 1.8.0
+[0/23] Write swift-openapi-generator-tool-entitlement.plist
+[1/23] Write sources
+[12/23] Compiling _NumericsShims _NumericsShims.c
+[13/23] Write swift-version--58304C5D6DBC2206.txt
+[14/70] Compiling writer.c
+[15/70] Compiling api.c
+[16/70] Compiling emitter.c
+[17/70] Compiling parser.c
+[18/70] Compiling scanner.c
+[19/70] Compiling reader.c
+[21/90] Compiling RealModule RealFunctions.swift
+[22/91] Compiling RealModule Real.swift
+[23/91] Compiling RealModule ElementaryFunctions.swift
+[24/91] Compiling RealModule AugmentedArithmetic.swift
+[25/91] Compiling RealModule Float+Real.swift
+[26/91] Emitting module RealModule
+[27/91] Compiling RealModule Float16+Real.swift
+[28/91] Compiling RealModule Float80+Real.swift
+[29/91] Compiling Yams AliasDereferencingStrategy.swift
+[30/91] Compiling Yams Anchor.swift
+[31/91] Compiling RealModule Double+Real.swift
+[32/91] Compiling RealModule RelaxedArithmetic.swift
+[33/117] Compiling Algorithms Suffix.swift
+[34/117] Compiling Algorithms Trim.swift
+[35/119] Emitting module ArgumentParserToolInfo
+[36/119] Compiling ArgumentParserToolInfo ToolInfo.swift
+[37/167] Compiling ArgumentParser Flag.swift
+[38/167] Compiling ArgumentParser NameSpecification.swift
+[39/167] Compiling ArgumentParser Name.swift
+[40/167] Compiling ArgumentParser Parsed.swift
+[41/167] Compiling ArgumentParser ParsedValues.swift
+[42/167] Compiling ArgumentParser FishCompletionsGenerator.swift
+[43/167] Compiling ArgumentParser ZshCompletionsGenerator.swift
+[44/167] Compiling ArgumentParser ArgumentVisibility.swift
+[45/167] Compiling ArgumentParser CompletionKind.swift
+[46/167] Compiling ArgumentParser Errors.swift
+[47/167] Compiling ArgumentParser UsageGenerator.swift
+[48/167] Compiling ArgumentParser CollectionExtensions.swift
+[49/167] Compiling ArgumentParser Foundation.swift
+[50/167] Compiling ArgumentParser Mutex.swift
+[51/167] Compiling ArgumentParser Platform.swift
+[52/167] Compiling ArgumentParser InputOrigin.swift
+[53/167] Compiling ArgumentParser DumpHelpGenerator.swift
+[54/167] Compiling ArgumentParser HelpCommand.swift
+[55/167] Compiling ArgumentParser HelpGenerator.swift
+[56/167] Compiling ArgumentParser ParserError.swift
+[57/167] Compiling ArgumentParser BashCompletionsGenerator.swift
+[58/167] Compiling ArgumentParser CompletionsGenerator.swift
+[59/167] Compiling ArgumentParser Argument.swift
+[60/167] Compiling ArgumentParser ArgumentDiscussion.swift
+[61/167] Compiling ArgumentParser SplitArguments.swift
+[62/167] Emitting module Algorithms
+[78/177] Emitting module ArgumentParser
+[79/177] Compiling ArgumentParser SequenceExtensions.swift
+[80/177] Compiling ArgumentParser StringExtensions.swift
+[81/177] Compiling ArgumentParser SwiftExtensions.swift
+[82/177] Compiling ArgumentParser Tree.swift
+[83/177] Compiling ArgumentParser AsyncCompletionsValidator.swift
+[84/177] Compiling ArgumentParser CommandGroup.swift
+[85/177] Compiling OpenAPIKitCore Result+Value.swift
+[86/177] Compiling OpenAPIKitCore URL+Resolution.swift
+[87/177] Compiling OpenAPIKitCore Validatable.swift
+[88/177] Compiling ArgumentParser ParsableCommand.swift
+[89/177] Emitting module OpenAPIKitCore
+[98/177] Compiling Yams YamlError.swift
+[99/177] Compiling Yams YamlTagProviding.swift
+[100/177] Compiling ArgumentParser ArgumentHelp.swift
+[124/177] Compiling ArgumentParser Option.swift
+[125/177] Compiling ArgumentParser OptionGroup.swift
+[126/177] Compiling ArgumentParser ParentCommand.swift
+[127/177] Compiling ArgumentParser AsyncParsableCommand.swift
+[128/177] Compiling ArgumentParser CommandConfiguration.swift
+[129/322] Compiling OpenAPIKit Optional+ExternallyDereferenceable.swift
+[130/322] Compiling OpenAPIKit OrderedDictionary+ExternallyDereferenceable.swift
+[131/322] Compiling OpenAPIKit JSONSchema+Combining.swift
+[132/322] Compiling OpenAPIKit JSONSchema.swift
+[133/322] Compiling OpenAPIKit JSONSchemaContext.swift
+[134/322] Compiling OpenAPIKit Components+Locatable.swift
+[135/322] Compiling OpenAPIKit Components.swift
+[136/322] Compiling OpenAPIKit SchemaProtocols.swift
+[137/322] Compiling OpenAPIKit SwiftPrimitiveTypes+OpenAPI.swift
+[138/322] Compiling OpenAPIKit DereferencedJSONSchema.swift
+[139/322] Compiling OpenAPIKit DereferencedContentEncoding.swift
+[140/322] Compiling OpenAPIKit DereferencedContentPositionalEncoding.swift
+[141/322] Compiling OpenAPIKit Discriminator.swift
+[142/322] Compiling OpenAPIKit DereferencedDocument.swift
+[143/329] Emitting module Yams
+[144/329] Compiling OpenAPIKit Callbacks.swift
+[145/329] Compiling OpenAPIKit CodableVendorExtendable.swift
+[146/329] Compiling OpenAPIKit Components+JSONReference.swift
+[147/329] Compiling OpenAPIKit PathItem.swift
+[148/329] Compiling OpenAPIKit ResolvedRoute.swift
+[149/329] Compiling OpenAPIKit ParameterSchemaContextStyle.swift
+[150/329] Compiling OpenAPIKit DereferencedPathItem.swift
+[151/329] Compiling OpenAPIKit ExternalDocumentation.swift
+[152/329] Compiling OpenAPIKit ExternalLoader.swift
+[153/329] Compiling OpenAPIKit ContentPositionalEncoding.swift
+[154/329] Compiling OpenAPIKit DereferencedContent.swift
+[155/329] Compiling OpenAPIKit Content.swift
+[156/329] Compiling OpenAPIKit ContentEncoding.swift
+[157/329] Compiling OpenAPIKit Parameter.swift
+[158/329] Compiling OpenAPIKit ParameterContext.swift
+[159/329] Compiling OpenAPIKit ParameterContextLocation.swift
+[160/329] Compiling OpenAPIKit ParameterSchemaContext.swift
+[162/329] Compiling OpenAPIKit Example.swift
+[163/329] Compiling OpenAPIKit ExampleValue.swift
+[172/329] Compiling OpenAPIKit Server.swift
+[173/329] Compiling OpenAPIKit Tag.swift
+[174/329] Compiling OpenAPIKit URLTemplate+Validatable.swift
+[175/329] Compiling OpenAPIKit Array+ExternallyDereferenceable.swift
+[176/329] Compiling OpenAPIKit Container+DecodeURLAsString.swift
+[177/329] Compiling OpenAPIKit Dictionary+ExternallyDereferenceable.swift
+[180/337] Compiling OpenAPIKit Either+ExternallyDereferenceable.swift
+[181/337] Compiling OpenAPIKit Either+LocallyDereferenceable.swift
+[182/337] Compiling OpenAPIKit Either+Summarizable.swift
+[183/337] Compiling OpenAPIKit Either+Validatable.swift
+[184/337] Compiling OpenAPIKit DocumentDecodingError.swift
+[185/337] Compiling OpenAPIKit OperationDecodingError.swift
+[186/337] Compiling OpenAPIKit PathDecodingError.swift
+[187/337] Compiling OpenAPIKit ResponseDecodingError.swift
+[193/337] Emitting module OpenAPIKit30
+[207/337] Emitting module OpenAPIKit
+[208/337] Compiling OpenAPIKit30 OrderedDictionry+LocallyDereferenceable.swift
+[209/337] Compiling OpenAPIKit30 Validation+Builtins.swift
+[210/337] Compiling OpenAPIKit30 Validation.swift
+[211/337] Compiling OpenAPIKit30 Validator+Convenience.swift
+[212/337] Compiling OpenAPIKit30 Validator.swift
+[213/337] Compiling OpenAPIKit OrderedDictionry+LocallyDereferenceable.swift
+[214/337] Compiling OpenAPIKit ReferenceValidations.swift
+[229/337] Compiling OpenAPIKit SimplifiedJSONSchema.swift
+[230/337] Compiling OpenAPIKit TypesAndFormats.swift
+[231/337] Compiling OpenAPIKit JSONReference+URIResolution.swift
+[232/337] Compiling OpenAPIKit JSONReference.swift
+[233/337] Compiling OpenAPIKit Link.swift
+[234/337] Compiling OpenAPIKit OpenAPI.swift
+[235/337] Compiling OpenAPIKit OpenAPIConditionalWarnings.swift
+[236/337] Compiling OpenAPIKit DereferencedOperation.swift
+[237/337] Compiling OpenAPIKit Operation.swift
+[238/337] Compiling OpenAPIKit DereferencedSecurityRequirement.swift
+[239/337] Compiling OpenAPIKit OAuthFlows.swift
+[240/337] Compiling OpenAPIKit SecurityScheme.swift
+[241/337] Compiling OpenAPIKit DereferencedRequest.swift
+[242/337] Compiling OpenAPIKit Request.swift
+[243/337] Compiling OpenAPIKit DereferencedResponse.swift
+[244/337] Compiling OpenAPIKit Response.swift
+[245/337] Compiling OpenAPIKit RuntimeExpression.swift
+[258/337] Compiling OpenAPIKit DereferencedHeader.swift
+[259/337] Compiling OpenAPIKit Header.swift
+[270/337] Compiling OpenAPIKit ResolvedEndpoint.swift
+[271/337] Compiling OpenAPIKit DereferencedParameter.swift
+[272/337] Compiling OpenAPIKit DereferencedSchemaContext.swift
+[280/337] Compiling OpenAPIKit Validation+Builtins.swift
+[281/337] Compiling OpenAPIKit Validation.swift
+[282/337] Compiling OpenAPIKit Validator+Convenience.swift
+[283/337] Compiling OpenAPIKit Validator.swift
+[284/337] Compiling OpenAPIKit XML.swift
+[285/337] Compiling OpenAPIKit _CoreReExport.swift
+[335/340] Emitting module OpenAPIKitCompat
+[336/340] Compiling OpenAPIKitCompat Compat30To31.swift
+[337/340] Compiling OpenAPIKitCompat Either+Map.swift
+[338/424] Compiling _OpenAPIGeneratorCore translateRawEnum.swift
+[339/424] Compiling _OpenAPIGeneratorCore translateRawRepresentableEnum.swift
+[340/424] Compiling _OpenAPIGeneratorCore translateSchema.swift
+[341/424] Compiling _OpenAPIGeneratorCore translateStructBlueprint.swift
+[342/424] Compiling _OpenAPIGeneratorCore translateTypealias.swift
+[343/424] Compiling _OpenAPIGeneratorCore Annotations.swift
+[344/424] Compiling _OpenAPIGeneratorCore CommentExtensions.swift
+[345/424] Compiling _OpenAPIGeneratorCore Constants.swift
+[346/424] Compiling _OpenAPIGeneratorCore DiscriminatorExtensions.swift
+[347/433] Compiling _OpenAPIGeneratorCore translateResponseOutcome.swift
+[348/433] Compiling _OpenAPIGeneratorCore ServerTranslator.swift
+[349/433] Compiling _OpenAPIGeneratorCore translateServerMethod.swift
+[350/433] Compiling _OpenAPIGeneratorCore TranslatorProtocol.swift
+[351/433] Compiling _OpenAPIGeneratorCore Builtins.swift
+[352/433] Compiling _OpenAPIGeneratorCore ReferenceStack.swift
+[353/433] Compiling _OpenAPIGeneratorCore SafeNameGenerator.swift
+[354/433] Compiling _OpenAPIGeneratorCore TypeAssigner.swift
+[355/433] Compiling _OpenAPIGeneratorCore TypeLocation.swift
+[356/433] Compiling _OpenAPIGeneratorCore Config.swift
+[357/433] Compiling _OpenAPIGeneratorCore Diagnostics.swift
+[358/433] Compiling _OpenAPIGeneratorCore DiagnosticsCollectorProvider.swift
+[359/433] Compiling _OpenAPIGeneratorCore Errors.swift
+[360/433] Compiling _OpenAPIGeneratorCore Foundation.swift
+[361/433] Compiling _OpenAPIGeneratorCore OpenAPIKit.swift
+[362/433] Compiling _OpenAPIGeneratorCore String.swift
+[363/433] Compiling _OpenAPIGeneratorCore SwiftStandardLibrary.swift
+[364/433] Compiling _OpenAPIGeneratorCore FeatureFlags.swift
+[365/433] Compiling _OpenAPIGeneratorCore GeneratorMode.swift
+[366/433] Compiling _OpenAPIGeneratorCore TypedRequestBody.swift
+[367/433] Compiling _OpenAPIGeneratorCore translateRequestBody.swift
+[368/433] Compiling _OpenAPIGeneratorCore HTTPStatusCodes.swift
+[369/433] Compiling _OpenAPIGeneratorCore ResponseKind.swift
+[370/433] Compiling _OpenAPIGeneratorCore TypedResponse.swift
+[371/433] Compiling _OpenAPIGeneratorCore TypedResponseHeader.swift
+[372/433] Compiling _OpenAPIGeneratorCore acceptHeaderContentTypes.swift
+[373/433] Compiling _OpenAPIGeneratorCore translateResponse.swift
+[374/433] Compiling _OpenAPIGeneratorCore translateResponseHeader.swift
+[375/433] Compiling _OpenAPIGeneratorCore PlatformChecks.swift
+[376/433] Compiling _OpenAPIGeneratorCore RendererProtocol.swift
+[377/433] Compiling _OpenAPIGeneratorCore TextBasedRenderer.swift
+[378/433] Compiling _OpenAPIGeneratorCore ClientTranslator.swift
+[379/433] Compiling _OpenAPIGeneratorCore translateClientMethod.swift
+[380/433] Compiling _OpenAPIGeneratorCore translateAllAnyOneOf.swift
+[381/433] Compiling _OpenAPIGeneratorCore translateArray.swift
+[382/433] Compiling _OpenAPIGeneratorCore translateCodable.swift
+[383/433] Compiling _OpenAPIGeneratorCore translateObjectStruct.swift
+[384/433] Emitting module _OpenAPIGeneratorCore
+[385/433] Compiling _OpenAPIGeneratorCore SchemaOverrides.swift
+[386/433] Compiling _OpenAPIGeneratorCore StructBlueprint.swift
+[387/433] Compiling _OpenAPIGeneratorCore CodingStrategy.swift
+[388/433] Compiling _OpenAPIGeneratorCore ContentInspector.swift
+[389/433] Compiling _OpenAPIGeneratorCore ContentType.swift
+[390/433] Compiling _OpenAPIGeneratorCore SchemaContent.swift
+[391/433] Compiling _OpenAPIGeneratorCore FileTranslator+FeatureFlags.swift
+[392/433] Compiling _OpenAPIGeneratorCore FileTranslator.swift
+[393/433] Compiling _OpenAPIGeneratorCore MultipartAdditionalProperties.swift
+[394/433] Compiling _OpenAPIGeneratorCore translateComponentRequestBodies.swift
+[395/433] Compiling _OpenAPIGeneratorCore translateComponentResponses.swift
+[396/433] Compiling _OpenAPIGeneratorCore translateComponents.swift
+[397/433] Compiling _OpenAPIGeneratorCore translateOperations.swift
+[398/433] Compiling _OpenAPIGeneratorCore translateSchemas.swift
+[399/433] Compiling _OpenAPIGeneratorCore translateServers.swift
+[400/433] Compiling _OpenAPIGeneratorCore translateServersVariables.swift
+[401/433] Compiling _OpenAPIGeneratorCore TypeOverrides.swift
+[402/433] Compiling _OpenAPIGeneratorCore YamlFileDiagnosticsCollector.swift
+[403/433] Compiling _OpenAPIGeneratorCore GeneratorPipeline.swift
+[404/433] Compiling _OpenAPIGeneratorCore GeneratorPipelineStage.swift
+[405/433] Compiling _OpenAPIGeneratorCore DocumentFilter.swift
+[406/433] Compiling _OpenAPIGeneratorCore FilteredDocument.swift
+[407/433] Compiling _OpenAPIGeneratorCore ParsedOpenAPIRepresentation.swift
+[408/433] Compiling _OpenAPIGeneratorCore RenderedSwiftRepresentation.swift
+[409/433] Compiling _OpenAPIGeneratorCore StructuredSwiftRepresentation.swift
+[410/433] Compiling _OpenAPIGeneratorCore ParserProtocol.swift
+[411/433] Compiling _OpenAPIGeneratorCore YamsParser.swift
+[412/433] Compiling _OpenAPIGeneratorCore validateDoc.swift
+[413/433] Compiling _OpenAPIGeneratorCore MultipartContent.swift
+[414/433] Compiling _OpenAPIGeneratorCore MultipartContentInspector.swift
+[415/433] Compiling _OpenAPIGeneratorCore translateMultipart.swift
+[416/433] Compiling _OpenAPIGeneratorCore MultiplexTranslator.swift
+[417/433] Compiling _OpenAPIGeneratorCore OperationDescription.swift
+[418/433] Compiling _OpenAPIGeneratorCore TypedParameter.swift
+[419/433] Compiling _OpenAPIGeneratorCore translateParameter.swift
+[420/433] Compiling _OpenAPIGeneratorCore DeclarationRecursionDetector.swift
+[421/433] Compiling _OpenAPIGeneratorCore RecursionDetector.swift
+[422/433] Compiling _OpenAPIGeneratorCore TypeMatcher.swift
+[423/433] Compiling _OpenAPIGeneratorCore TypeName.swift
+[424/433] Compiling _OpenAPIGeneratorCore TypeUsage.swift
+[425/433] Compiling _OpenAPIGeneratorCore isSchemaSupported.swift
+[426/433] Compiling _OpenAPIGeneratorCore TypesFileTranslator.swift
+[427/433] Compiling _OpenAPIGeneratorCore translateAPIProtocol.swift
+[428/433] Compiling _OpenAPIGeneratorCore translateBoxedTypes.swift
+[429/433] Compiling _OpenAPIGeneratorCore translateComponentHeaders.swift
+[430/433] Compiling _OpenAPIGeneratorCore translateComponentParameters.swift
+[431/443] Compiling swift_openapi_generator PluginSource.swift
+[432/443] Compiling swift_openapi_generator runGenerator.swift
+[433/443] Compiling swift_openapi_generator Tool.swift
+[434/443] Compiling swift_openapi_generator UserConfig.swift
+[435/443] Compiling swift_openapi_generator GenerateCommand.swift
+[436/443] Compiling swift_openapi_generator FilterCommand.swift
+[437/443] Compiling swift_openapi_generator GenerateOptions+runGenerator.swift
+[438/443] Compiling swift_openapi_generator Extensions.swift
+[439/443] Emitting module swift_openapi_generator
+[440/443] Compiling swift_openapi_generator GenerateOptions.swift
+[440/443] Write Objects.LinkFileList
+[441/443] Linking swift-openapi-generator-tool
+[442/443] Applying swift-openapi-generator-tool
+Building for debugging...
+[0/25] Write sources
+[13/25] Compiling _NumericsShims _NumericsShims.c
+[14/25] Compiling writer.c
+[15/25] Compiling reader.c
+[16/25] Compiling parser.c
+[17/25] Compiling emitter.c
+[18/25] Compiling api.c
+[19/25] Write swift-version--58304C5D6DBC2206.txt
+[20/25] Compiling scanner.c
+[21/35] Write Objects.LinkFileList
+[22/35] Linking swift-openapi-generator-tool
+[24/35] Compiling HTTPTypes HTTPRequest.swift
+[25/36] Emitting module HTTPTypes
+[26/36] Compiling HTTPTypes HTTPFieldName.swift
+[27/36] Compiling HTTPTypes HTTPFieldValue.swift
+[28/36] Compiling HTTPTypes HTTPField.swift
+[29/36] Compiling HTTPTypes HTTPResponse.swift
+[30/36] Compiling HTTPTypes HTTP2ErrorCode.swift
+[31/36] Compiling HTTPTypes HTTP3ErrorCode.swift
+[32/36] Compiling HTTPTypes HTTPFields.swift
+[33/36] Compiling HTTPTypes HTTPParsedFields.swift
+[34/36] Compiling HTTPTypes HTTPRequest+URL.swift
+Swift OpenAPI Generator is running with the following configuration:
+- OpenAPI document path: /Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/Sources/UXMAPITypes/openapi.yaml
+- Configuration path: /Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/Sources/UXMAPITypes/openapi-generator-config.yaml
+- Generator modes: types
+- Access modifier: public
+- Naming strategy: defensive
+- Name overrides: <none>
+- Type overrides: <none>
+- Feature flags: <none>
+- Output file names: Types.swift, Types+Components.swift, Types+Operations.swift, Types+Components+Schemas.swift, Types+Components+Parameters.swift, Types+Components+RequestBodies.swift, Types+Components+Responses.swift, Types+Components+Headers.swift
+- Output directory: /Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/.build-tvos-tvOS/plugins/outputs/swift/UXMAPITypes/destination/OpenAPIGenerator/GeneratedSources
+- Diagnostics output path: <none - logs to stderr>
+- Current directory: /Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift
+- Plugin source: build
+- Is dry run: false
+- Additional imports: <none>
+- Additional file comments: <none>Writing data to file Types.swift...
+Writing data to file Types+Components.swift...
+Writing data to file Types+Operations.swift...
+Writing data to file Types+Components+Schemas.swift...
+Writing data to file Types+Components+Parameters.swift...
+Writing data to file Types+Components+RequestBodies.swift...
+Writing data to file Types+Components+Responses.swift...
+Writing data to file Types+Components+Headers.swift...
+Writing data to file Client.swift...
+Writing data to file Server.swift...
+[34/36] Running swift-openapi-generator
+[35/36] Write sources
+[37/101] Compiling OpenAPIRuntime ClientTransport.swift
+[38/101] Compiling OpenAPIRuntime CurrencyTypes.swift
+[39/101] Compiling OpenAPIRuntime ErrorHandlingMiddleware.swift
+[40/101] Compiling OpenAPIRuntime HTTPBody.swift
+[41/101] Compiling OpenAPIRuntime QuerySpaceNormalizingMiddleware.swift
+[42/101] Compiling OpenAPIRuntime SendableMetatype.swift
+[43/101] Compiling OpenAPIRuntime ServerTransport.swift
+[44/108] Compiling OpenAPIRuntime MultipartPublicTypes.swift
+[45/108] Compiling OpenAPIRuntime MultipartPublicTypesExtensions.swift
+[46/108] Compiling OpenAPIRuntime MultipartRawPartsToFramesSequence.swift
+[47/108] Compiling OpenAPIRuntime MultipartValidation.swift
+[48/108] Compiling OpenAPIRuntime OpenAPIMIMEType+Multipart.swift
+[49/108] Compiling OpenAPIRuntime URICodeCodingKey.swift
+[50/108] Compiling OpenAPIRuntime URICoderConfiguration.swift
+[51/108] Compiling OpenAPIRuntime URLExtensions.swift
+[52/108] Compiling OpenAPIRuntime Deprecated.swift
+[53/108] Compiling OpenAPIRuntime ClientError.swift
+[54/108] Compiling OpenAPIRuntime CodingErrors.swift
+[55/108] Compiling OpenAPIRuntime RuntimeError.swift
+[56/108] Compiling OpenAPIRuntime ServerError.swift
+[57/108] Compiling OpenAPIRuntime JSONLinesDecoding.swift
+[58/108] Emitting module OpenAPIRuntime
+[59/108] Compiling OpenAPIRuntime Converter+Server.swift
+[60/108] Compiling OpenAPIRuntime Converter.swift
+[61/108] Compiling OpenAPIRuntime CurrencyExtensions.swift
+[62/108] Compiling OpenAPIRuntime ErrorExtensions.swift
+[63/108] Compiling OpenAPIRuntime FoundationExtensions.swift
+[64/108] Compiling OpenAPIRuntime ParameterStyles.swift
+[65/108] Compiling OpenAPIRuntime ServerVariable.swift
+[66/108] Compiling OpenAPIRuntime PrettyStringConvertible.swift
+[67/108] Compiling OpenAPIRuntime UndocumentedPayload.swift
+[68/108] Compiling OpenAPIRuntime WarningSuppressingAnnotations.swift
+[69/108] Compiling OpenAPIRuntime CodableExtensions.swift
+[70/108] Compiling OpenAPIRuntime Configuration.swift
+[71/108] Compiling OpenAPIRuntime Converter+Client.swift
+[72/108] Compiling OpenAPIRuntime Converter+Common.swift
+[73/108] Compiling OpenAPIRuntime UniversalClient.swift
+[74/108] Compiling OpenAPIRuntime UniversalServer.swift
+[75/108] Compiling OpenAPIRuntime MultipartBoundaryGenerator.swift
+[76/108] Compiling OpenAPIRuntime MultipartBytesToFramesSequence.swift
+[77/108] Compiling OpenAPIRuntime MultipartFramesToBytesSequence.swift
+[78/108] Compiling OpenAPIRuntime MultipartFramesToRawPartsSequence.swift
+[79/108] Compiling OpenAPIRuntime MultipartInternalTypes.swift
+[80/108] Compiling OpenAPIRuntime URIEncodedNode.swift
+[81/108] Compiling OpenAPIRuntime URIParsedTypes.swift
+[82/108] Compiling OpenAPIRuntime URIDecoder.swift
+[83/108] Compiling OpenAPIRuntime URIValueFromNodeDecoder+Keyed.swift
+[84/108] Compiling OpenAPIRuntime URIValueFromNodeDecoder+Single.swift
+[85/108] Compiling OpenAPIRuntime URIValueFromNodeDecoder+Unkeyed.swift
+[86/108] Compiling OpenAPIRuntime URIValueFromNodeDecoder.swift
+[87/108] Compiling OpenAPIRuntime JSONLinesEncoding.swift
+[88/108] Compiling OpenAPIRuntime JSONSequenceDecoding.swift
+[89/108] Compiling OpenAPIRuntime JSONSequenceEncoding.swift
+[90/108] Compiling OpenAPIRuntime ServerSentEvents.swift
+[91/108] Compiling OpenAPIRuntime ServerSentEventsDecoding.swift
+[92/108] Compiling OpenAPIRuntime ServerSentEventsEncoding.swift
+[93/108] Compiling OpenAPIRuntime AsyncSequenceCommon.swift
+[94/108] Compiling OpenAPIRuntime Acceptable.swift
+[95/108] Compiling OpenAPIRuntime Base64EncodedData.swift
+[96/108] Compiling OpenAPIRuntime ByteUtilities.swift
+[97/108] Compiling OpenAPIRuntime ContentDisposition.swift
+[98/108] Compiling OpenAPIRuntime CopyOnWriteBox.swift
+[99/108] Compiling OpenAPIRuntime Lock.swift
+[100/108] Compiling OpenAPIRuntime OpenAPIMIMEType.swift
+[101/108] Compiling OpenAPIRuntime OpenAPIValue.swift
+[102/108] Compiling OpenAPIRuntime URIEncoder.swift
+[103/108] Compiling OpenAPIRuntime URIValueToNodeEncoder+Keyed.swift
+[104/108] Compiling OpenAPIRuntime URIValueToNodeEncoder+Single.swift
+[105/108] Compiling OpenAPIRuntime URIValueToNodeEncoder+Unkeyed.swift
+[106/108] Compiling OpenAPIRuntime URIValueToNodeEncoder.swift
+[107/108] Compiling OpenAPIRuntime URIParser.swift
+[108/108] Compiling OpenAPIRuntime URISerializer.swift
+[109/119] Compiling UXMAPITypes Types+Components+Schemas.swift
+[110/119] Compiling UXMAPITypes Types+Components+RequestBodies.swift
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/.build-tvos-tvOS/plugins/outputs/swift/UXMAPITypes/destination/OpenAPIGenerator/GeneratedSources/Types+Components+RequestBodies.swift:2:25: warning: public import of 'OpenAPIRuntime' was not used in public declarations or inlinable code
+ 1 | // Generated by swift-openapi-generator, do not modify.
+ 2 | @_spi(Generated) public import OpenAPIRuntime
+   |                         `- warning: public import of 'OpenAPIRuntime' was not used in public declarations or inlinable code
+ 3 | public import struct Foundation.URL
+ 4 | public import struct Foundation.Data
+
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/.build-tvos-tvOS/plugins/outputs/swift/UXMAPITypes/destination/OpenAPIGenerator/GeneratedSources/Types+Components+RequestBodies.swift:3:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+ 1 | // Generated by swift-openapi-generator, do not modify.
+ 2 | @_spi(Generated) public import OpenAPIRuntime
+ 3 | public import struct Foundation.URL
+   |        `- warning: public import of 'Foundation' was not used in public declarations or inlinable code
+ 4 | public import struct Foundation.Data
+ 5 | public import struct Foundation.Date
+
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/.build-tvos-tvOS/plugins/outputs/swift/UXMAPITypes/destination/OpenAPIGenerator/GeneratedSources/Types+Components+RequestBodies.swift:4:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+ 2 | @_spi(Generated) public import OpenAPIRuntime
+ 3 | public import struct Foundation.URL
+ 4 | public import struct Foundation.Data
+   |        `- warning: public import of 'Foundation' was not used in public declarations or inlinable code
+ 5 | public import struct Foundation.Date
+ 6 | extension Components {
+
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/.build-tvos-tvOS/plugins/outputs/swift/UXMAPITypes/destination/OpenAPIGenerator/GeneratedSources/Types+Components+RequestBodies.swift:5:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+ 3 | public import struct Foundation.URL
+ 4 | public import struct Foundation.Data
+ 5 | public import struct Foundation.Date
+   |        `- warning: public import of 'Foundation' was not used in public declarations or inlinable code
+ 6 | extension Components {
+ 7 |     /// Types generated from the `#/components/requestBodies` section of the OpenAPI document.
+[111/119] Emitting module UXMAPITypes
+[112/119] Compiling UXMAPITypes Types+Components+Headers.swift
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/.build-tvos-tvOS/plugins/outputs/swift/UXMAPITypes/destination/OpenAPIGenerator/GeneratedSources/Types+Components+Headers.swift:2:25: warning: public import of 'OpenAPIRuntime' was not used in public declarations or inlinable code
+ 1 | // Generated by swift-openapi-generator, do not modify.
+ 2 | @_spi(Generated) public import OpenAPIRuntime
+   |                         `- warning: public import of 'OpenAPIRuntime' was not used in public declarations or inlinable code
+ 3 | public import struct Foundation.URL
+ 4 | public import struct Foundation.Data
+
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/.build-tvos-tvOS/plugins/outputs/swift/UXMAPITypes/destination/OpenAPIGenerator/GeneratedSources/Types+Components+Headers.swift:3:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+ 1 | // Generated by swift-openapi-generator, do not modify.
+ 2 | @_spi(Generated) public import OpenAPIRuntime
+ 3 | public import struct Foundation.URL
+   |        `- warning: public import of 'Foundation' was not used in public declarations or inlinable code
+ 4 | public import struct Foundation.Data
+ 5 | public import struct Foundation.Date
+
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/.build-tvos-tvOS/plugins/outputs/swift/UXMAPITypes/destination/OpenAPIGenerator/GeneratedSources/Types+Components+Headers.swift:4:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+ 2 | @_spi(Generated) public import OpenAPIRuntime
+ 3 | public import struct Foundation.URL
+ 4 | public import struct Foundation.Data
+   |        `- warning: public import of 'Foundation' was not used in public declarations or inlinable code
+ 5 | public import struct Foundation.Date
+ 6 | extension Components {
+
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/.build-tvos-tvOS/plugins/outputs/swift/UXMAPITypes/destination/OpenAPIGenerator/GeneratedSources/Types+Components+Headers.swift:5:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+ 3 | public import struct Foundation.URL
+ 4 | public import struct Foundation.Data
+ 5 | public import struct Foundation.Date
+   |        `- warning: public import of 'Foundation' was not used in public declarations or inlinable code
+ 6 | extension Components {
+ 7 |     /// Types generated from the `#/components/headers` section of the OpenAPI document.
+[113/119] Compiling UXMAPITypes Types+Components+Parameters.swift
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/.build-tvos-tvOS/plugins/outputs/swift/UXMAPITypes/destination/OpenAPIGenerator/GeneratedSources/Types+Components+Parameters.swift:2:25: warning: public import of 'OpenAPIRuntime' was not used in public declarations or inlinable code
+ 1 | // Generated by swift-openapi-generator, do not modify.
+ 2 | @_spi(Generated) public import OpenAPIRuntime
+   |                         `- warning: public import of 'OpenAPIRuntime' was not used in public declarations or inlinable code
+ 3 | public import struct Foundation.URL
+ 4 | public import struct Foundation.Data
+
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/.build-tvos-tvOS/plugins/outputs/swift/UXMAPITypes/destination/OpenAPIGenerator/GeneratedSources/Types+Components+Parameters.swift:3:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+ 1 | // Generated by swift-openapi-generator, do not modify.
+ 2 | @_spi(Generated) public import OpenAPIRuntime
+ 3 | public import struct Foundation.URL
+   |        `- warning: public import of 'Foundation' was not used in public declarations or inlinable code
+ 4 | public import struct Foundation.Data
+ 5 | public import struct Foundation.Date
+
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/.build-tvos-tvOS/plugins/outputs/swift/UXMAPITypes/destination/OpenAPIGenerator/GeneratedSources/Types+Components+Parameters.swift:4:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+ 2 | @_spi(Generated) public import OpenAPIRuntime
+ 3 | public import struct Foundation.URL
+ 4 | public import struct Foundation.Data
+   |        `- warning: public import of 'Foundation' was not used in public declarations or inlinable code
+ 5 | public import struct Foundation.Date
+ 6 | extension Components {
+
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/.build-tvos-tvOS/plugins/outputs/swift/UXMAPITypes/destination/OpenAPIGenerator/GeneratedSources/Types+Components+Parameters.swift:5:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+ 3 | public import struct Foundation.URL
+ 4 | public import struct Foundation.Data
+ 5 | public import struct Foundation.Date
+   |        `- warning: public import of 'Foundation' was not used in public declarations or inlinable code
+ 6 | extension Components {
+ 7 |     /// Types generated from the `#/components/parameters` section of the OpenAPI document.
+[114/119] Compiling UXMAPITypes Placeholder.swift
+[115/119] Compiling UXMAPITypes Client.swift
+[116/119] Compiling UXMAPITypes Server.swift
+[117/119] Compiling UXMAPITypes Types+Components.swift
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/.build-tvos-tvOS/plugins/outputs/swift/UXMAPITypes/destination/OpenAPIGenerator/GeneratedSources/Types+Components.swift:2:25: warning: public import of 'OpenAPIRuntime' was not used in public declarations or inlinable code
+1 | // Generated by swift-openapi-generator, do not modify.
+2 | @_spi(Generated) public import OpenAPIRuntime
+  |                         `- warning: public import of 'OpenAPIRuntime' was not used in public declarations or inlinable code
+3 | public import struct Foundation.URL
+4 | public import struct Foundation.Data
+
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/.build-tvos-tvOS/plugins/outputs/swift/UXMAPITypes/destination/OpenAPIGenerator/GeneratedSources/Types+Components.swift:3:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+1 | // Generated by swift-openapi-generator, do not modify.
+2 | @_spi(Generated) public import OpenAPIRuntime
+3 | public import struct Foundation.URL
+  |        `- warning: public import of 'Foundation' was not used in public declarations or inlinable code
+4 | public import struct Foundation.Data
+5 | public import struct Foundation.Date
+
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/.build-tvos-tvOS/plugins/outputs/swift/UXMAPITypes/destination/OpenAPIGenerator/GeneratedSources/Types+Components.swift:4:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+2 | @_spi(Generated) public import OpenAPIRuntime
+3 | public import struct Foundation.URL
+4 | public import struct Foundation.Data
+  |        `- warning: public import of 'Foundation' was not used in public declarations or inlinable code
+5 | public import struct Foundation.Date
+6 | /// Types generated from the components section of the OpenAPI document.
+
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/.build-tvos-tvOS/plugins/outputs/swift/UXMAPITypes/destination/OpenAPIGenerator/GeneratedSources/Types+Components.swift:5:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+3 | public import struct Foundation.URL
+4 | public import struct Foundation.Data
+5 | public import struct Foundation.Date
+  |        `- warning: public import of 'Foundation' was not used in public declarations or inlinable code
+6 | /// Types generated from the components section of the OpenAPI document.
+7 | public enum Components {}
+[118/119] Compiling UXMAPITypes Types+Operations.swift
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/.build-tvos-tvOS/plugins/outputs/swift/UXMAPITypes/destination/OpenAPIGenerator/GeneratedSources/Types+Operations.swift:3:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+  1 | // Generated by swift-openapi-generator, do not modify.
+  2 | @_spi(Generated) public import OpenAPIRuntime
+  3 | public import struct Foundation.URL
+    |        `- warning: public import of 'Foundation' was not used in public declarations or inlinable code
+  4 | public import struct Foundation.Data
+  5 | public import struct Foundation.Date
+
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/.build-tvos-tvOS/plugins/outputs/swift/UXMAPITypes/destination/OpenAPIGenerator/GeneratedSources/Types+Operations.swift:4:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+  2 | @_spi(Generated) public import OpenAPIRuntime
+  3 | public import struct Foundation.URL
+  4 | public import struct Foundation.Data
+    |        `- warning: public import of 'Foundation' was not used in public declarations or inlinable code
+  5 | public import struct Foundation.Date
+  6 | /// API operations, with input and output types, generated from `#/paths` in the OpenAPI document.
+
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/.build-tvos-tvOS/plugins/outputs/swift/UXMAPITypes/destination/OpenAPIGenerator/GeneratedSources/Types+Operations.swift:5:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+  3 | public import struct Foundation.URL
+  4 | public import struct Foundation.Data
+  5 | public import struct Foundation.Date
+    |        `- warning: public import of 'Foundation' was not used in public declarations or inlinable code
+  6 | /// API operations, with input and output types, generated from `#/paths` in the OpenAPI document.
+  7 | public enum Operations {
+[119/119] Compiling UXMAPITypes Types+Components+Responses.swift
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/.build-tvos-tvOS/plugins/outputs/swift/UXMAPITypes/destination/OpenAPIGenerator/GeneratedSources/Types+Components+Responses.swift:2:25: warning: public import of 'OpenAPIRuntime' was not used in public declarations or inlinable code
+ 1 | // Generated by swift-openapi-generator, do not modify.
+ 2 | @_spi(Generated) public import OpenAPIRuntime
+   |                         `- warning: public import of 'OpenAPIRuntime' was not used in public declarations or inlinable code
+ 3 | public import struct Foundation.URL
+ 4 | public import struct Foundation.Data
+
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/.build-tvos-tvOS/plugins/outputs/swift/UXMAPITypes/destination/OpenAPIGenerator/GeneratedSources/Types+Components+Responses.swift:3:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+ 1 | // Generated by swift-openapi-generator, do not modify.
+ 2 | @_spi(Generated) public import OpenAPIRuntime
+ 3 | public import struct Foundation.URL
+   |        `- warning: public import of 'Foundation' was not used in public declarations or inlinable code
+ 4 | public import struct Foundation.Data
+ 5 | public import struct Foundation.Date
+
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/.build-tvos-tvOS/plugins/outputs/swift/UXMAPITypes/destination/OpenAPIGenerator/GeneratedSources/Types+Components+Responses.swift:4:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+ 2 | @_spi(Generated) public import OpenAPIRuntime
+ 3 | public import struct Foundation.URL
+ 4 | public import struct Foundation.Data
+   |        `- warning: public import of 'Foundation' was not used in public declarations or inlinable code
+ 5 | public import struct Foundation.Date
+ 6 | extension Components {
+
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/.build-tvos-tvOS/plugins/outputs/swift/UXMAPITypes/destination/OpenAPIGenerator/GeneratedSources/Types+Components+Responses.swift:5:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+ 3 | public import struct Foundation.URL
+ 4 | public import struct Foundation.Data
+ 5 | public import struct Foundation.Date
+   |        `- warning: public import of 'Foundation' was not used in public declarations or inlinable code
+ 6 | extension Components {
+ 7 |     /// Types generated from the `#/components/responses` section of the OpenAPI document.
+[120/120] Compiling UXMAPITypes Types.swift
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/.build-tvos-tvOS/plugins/outputs/swift/UXMAPITypes/destination/OpenAPIGenerator/GeneratedSources/Types.swift:2:25: warning: public import of 'OpenAPIRuntime' was not used in public declarations or inlinable code
+ 1 | // Generated by swift-openapi-generator, do not modify.
+ 2 | @_spi(Generated) public import OpenAPIRuntime
+   |                         `- warning: public import of 'OpenAPIRuntime' was not used in public declarations or inlinable code
+ 3 | public import struct Foundation.URL
+ 4 | public import struct Foundation.Data
+
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/.build-tvos-tvOS/plugins/outputs/swift/UXMAPITypes/destination/OpenAPIGenerator/GeneratedSources/Types.swift:3:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+ 1 | // Generated by swift-openapi-generator, do not modify.
+ 2 | @_spi(Generated) public import OpenAPIRuntime
+ 3 | public import struct Foundation.URL
+   |        `- warning: public import of 'Foundation' was not used in public declarations or inlinable code
+ 4 | public import struct Foundation.Data
+ 5 | public import struct Foundation.Date
+
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/.build-tvos-tvOS/plugins/outputs/swift/UXMAPITypes/destination/OpenAPIGenerator/GeneratedSources/Types.swift:4:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+ 2 | @_spi(Generated) public import OpenAPIRuntime
+ 3 | public import struct Foundation.URL
+ 4 | public import struct Foundation.Data
+   |        `- warning: public import of 'Foundation' was not used in public declarations or inlinable code
+ 5 | public import struct Foundation.Date
+ 6 | /// A type that performs HTTP operations defined by the OpenAPI document.
+
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/.build-tvos-tvOS/plugins/outputs/swift/UXMAPITypes/destination/OpenAPIGenerator/GeneratedSources/Types.swift:5:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+ 3 | public import struct Foundation.URL
+ 4 | public import struct Foundation.Data
+ 5 | public import struct Foundation.Date
+   |        `- warning: public import of 'Foundation' was not used in public declarations or inlinable code
+ 6 | /// A type that performs HTTP operations defined by the OpenAPI document.
+ 7 | public protocol APIProtocol: Sendable {
+Build of target: 'UXMAPITypes' complete! (26.28s)

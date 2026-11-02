@@ -1,0 +1,217 @@
+2026-11-02 12:41:42.474 xcodebuild[18828:5304422] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+RequestBodies.swift:2:25: warning: public import of 'OpenAPIRuntime' was not used in public declarations or inlinable code
+@_spi(Generated) public import OpenAPIRuntime
+                 ~~~~~~ ^
+                 internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+RequestBodies.swift:3:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.URL
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+RequestBodies.swift:4:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.Data
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+RequestBodies.swift:5:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.Date
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+Parameters.swift:2:25: warning: public import of 'OpenAPIRuntime' was not used in public declarations or inlinable code
+@_spi(Generated) public import OpenAPIRuntime
+                 ~~~~~~ ^
+                 internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+Parameters.swift:3:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.URL
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+Parameters.swift:4:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.Data
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+Parameters.swift:5:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.Date
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types.swift:2:25: warning: public import of 'OpenAPIRuntime' was not used in public declarations or inlinable code
+@_spi(Generated) public import OpenAPIRuntime
+                 ~~~~~~ ^
+                 internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types.swift:3:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.URL
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types.swift:4:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.Data
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types.swift:5:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.Date
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Operations.swift:3:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.URL
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Operations.swift:4:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.Data
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Operations.swift:5:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.Date
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components.swift:2:25: warning: public import of 'OpenAPIRuntime' was not used in public declarations or inlinable code
+@_spi(Generated) public import OpenAPIRuntime
+                 ~~~~~~ ^
+                 internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components.swift:3:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.URL
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components.swift:4:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.Data
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components.swift:5:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.Date
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+Headers.swift:2:25: warning: public import of 'OpenAPIRuntime' was not used in public declarations or inlinable code
+@_spi(Generated) public import OpenAPIRuntime
+                 ~~~~~~ ^
+                 internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+Headers.swift:3:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.URL
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+Headers.swift:4:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.Data
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+Headers.swift:5:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.Date
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components.swift:2:25: warning: public import of 'OpenAPIRuntime' was not used in public declarations or inlinable code
+@_spi(Generated) public import OpenAPIRuntime
+                 ~~~~~~ ^
+                 internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components.swift:3:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.URL
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components.swift:4:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.Data
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components.swift:5:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.Date
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+RequestBodies.swift:2:25: warning: public import of 'OpenAPIRuntime' was not used in public declarations or inlinable code
+@_spi(Generated) public import OpenAPIRuntime
+                 ~~~~~~ ^
+                 internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+RequestBodies.swift:3:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.URL
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+RequestBodies.swift:4:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.Data
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+RequestBodies.swift:5:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.Date
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+Responses.swift:2:25: warning: public import of 'OpenAPIRuntime' was not used in public declarations or inlinable code
+@_spi(Generated) public import OpenAPIRuntime
+                 ~~~~~~ ^
+                 internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+Responses.swift:3:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.URL
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+Responses.swift:4:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.Data
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+Responses.swift:5:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.Date
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types.swift:2:25: warning: public import of 'OpenAPIRuntime' was not used in public declarations or inlinable code
+@_spi(Generated) public import OpenAPIRuntime
+                 ~~~~~~ ^
+                 internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types.swift:3:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.URL
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types.swift:4:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.Data
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types.swift:5:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.Date
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Operations.swift:3:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.URL
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Operations.swift:4:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.Data
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Operations.swift:5:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.Date
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+Headers.swift:2:25: warning: public import of 'OpenAPIRuntime' was not used in public declarations or inlinable code
+@_spi(Generated) public import OpenAPIRuntime
+                 ~~~~~~ ^
+                 internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+Headers.swift:3:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.URL
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+Headers.swift:4:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.Data
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+Headers.swift:5:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.Date
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+Parameters.swift:2:25: warning: public import of 'OpenAPIRuntime' was not used in public declarations or inlinable code
+@_spi(Generated) public import OpenAPIRuntime
+                 ~~~~~~ ^
+                 internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+Parameters.swift:3:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.URL
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+Parameters.swift:4:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.Data
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+Parameters.swift:5:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.Date
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+Responses.swift:2:25: warning: public import of 'OpenAPIRuntime' was not used in public declarations or inlinable code
+@_spi(Generated) public import OpenAPIRuntime
+                 ~~~~~~ ^
+                 internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+Responses.swift:3:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.URL
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+Responses.swift:4:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.Data
+~~~~~~ ^
+internal
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/codegen/swift/DerivedData/Build/Intermediates.noindex/BuildToolPluginIntermediates/swift.output/UXMAPITypes/OpenAPIGenerator/GeneratedSources/Types+Components+Responses.swift:5:8: warning: public import of 'Foundation' was not used in public declarations or inlinable code
+public import struct Foundation.Date
+~~~~~~ ^
+internal
