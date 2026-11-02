@@ -1,0 +1,53 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -scheme UXMPinnedTransport -destination "platform=tvOS Simulator,id=81050F5C-7ED4-47C7-8BC2-33C924D8331C" -derivedDataPath DerivedData -collect-test-diagnostics never
+
+Resolve Package Graph
+2026-11-02 12:52:37.450 xcodebuild[30822:5352751] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+
+
+Resolved source packages:
+  UXMPinnedTransport: /Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/tls/client-swift
+
+2026-11-02 12:52:37.490 xcodebuild[30822:5352751] Writing error result bundle to /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/ResultBundle_2026-02-11_12-52-0037.xcresult
+xcodebuild: error: Unable to find a destination matching the provided destination specifier:
+		{ platform:tvOS Simulator, id:81050F5C-7ED4-47C7-8BC2-33C924D8331C }
+
+	Available destinations for the "UXMPinnedTransport" scheme:
+		{ platform:macOS, arch:arm64, id:00008132-000648643A0B801C, name:My Mac }
+		{ platform:macOS, arch:x86_64, id:00008132-000648643A0B801C, name:My Mac }
+		{ platform:macOS, arch:arm64, variant:Mac Catalyst, id:00008132-000648643A0B801C, name:My Mac }
+		{ platform:macOS, arch:x86_64, variant:Mac Catalyst, id:00008132-000648643A0B801C, name:My Mac }
+		{ platform:macOS, arch:arm64, variant:DriverKit, id:00008132-000648643A0B801C, name:My Mac }
+		{ platform:macOS, arch:arm64, variant:Designed for [iPad,iPhone], id:00008132-000648643A0B801C, name:My Mac }
+		{ platform:macOS, arch:arm64_32, variant:Designed for [iPad,iPhone], id:00008132-000648643A0B801C, name:My Mac }
+		{ platform:iOS, arch:arm64, id:00008150-001A55A63C07801C, name:YkiPhoneAir }
+		{ platform:watchOS, arch:arm64, id:00008310-0019490A0208A01E, name:Yuki Apple Watch }
+		{ platform:DriverKit, name:Any DriverKit Host }
+		{ platform:iOS, id:dvtdevice-DVTiPhonePlaceholder-iphoneos:placeholder, name:Any iOS Device }
+		{ platform:iOS Simulator, id:dvtdevice-DVTiOSDeviceSimulatorPlaceholder-iphonesimulator:placeholder, name:Any iOS Simulator Device }
+		{ platform:macOS, name:Any Mac }
+		{ platform:macOS, variant:Mac Catalyst, name:Any Mac }
+		{ platform:watchOS, id:dvtdevice-DVTiOSDevicePlaceholder-watchos:placeholder, name:Any watchOS Device }
+		{ platform:watchOS Simulator, id:dvtdevice-DVTiOSDeviceSimulatorPlaceholder-watchsimulator:placeholder, name:Any watchOS Simulator Device }
+		{ platform:watchOS Simulator, arch:arm64, id:E21735FC-769F-41AA-90C6-E69D2240BE1D, OS:27.0, name:Apple Watch SE 3 (40mm) }
+		{ platform:watchOS Simulator, arch:arm64, id:4091F8B7-5047-4EC8-8E89-A2A73DF3B2A7, OS:27.0, name:Apple Watch SE 3 (44mm) }
+		{ platform:watchOS Simulator, arch:arm64, id:70E721E0-E9E9-477E-ACEA-FB8D939B74DC, OS:27.0, name:Apple Watch Series 11 (42mm) }
+		{ platform:watchOS Simulator, arch:arm64, id:A60BE8DB-250C-41E9-A872-CD2129F4BAA4, OS:27.0, name:Apple Watch Series 11 (46mm) }
+		{ platform:watchOS Simulator, arch:arm64, id:E17FBFAE-9629-4E28-914E-A4C61354B390, OS:27.0, name:Apple Watch Ultra 3 (49mm) }
+		{ platform:iOS Simulator, arch:arm64, id:108B083D-A6AB-4765-9449-0C1B1CE9C3B5, OS:27.0, name:UXM-Verify }
+		{ platform:iOS Simulator, arch:arm64, id:91761197-CAF5-4A7F-9105-94942670C193, OS:27.0, name:iPad (A16) }
+		{ platform:iOS Simulator, arch:arm64, id:49E4AC3E-AF20-42C3-A0ED-4DF952D37817, OS:27.0, name:iPad Air 11-inch (M4) }
+		{ platform:iOS Simulator, arch:arm64, id:083C6C43-F1E2-41D0-9EAA-BA5521900030, OS:27.0, name:iPad Air 13-inch (M4) }
+		{ platform:iOS Simulator, arch:arm64, id:7B822505-E65C-4E8C-89CB-DDBB522A8C9D, OS:27.0, name:iPad Pro 11-inch (M5) }
+		{ platform:iOS Simulator, arch:arm64, id:A989D96F-4D85-4224-BDA4-5267FF158111, OS:27.0, name:iPad Pro 13-inch (M5) }
+		{ platform:iOS Simulator, arch:arm64, id:4083FC29-ABA4-49BD-B137-60B28787EEBD, OS:27.0, name:iPad mini (A17 Pro) }
+		{ platform:iOS Simulator, arch:arm64, id:5420F836-E4E0-4D94-A28D-277C46D486BD, OS:27.0, name:iPhone 17 }
+		{ platform:iOS Simulator, arch:arm64, id:BB28E7C9-BD5D-4EF6-B58B-FBFA1A3366F0, OS:27.0, name:iPhone 17 Pro }
+		{ platform:iOS Simulator, arch:arm64, id:57DC8891-63D1-4203-B954-87734FAEF004, OS:27.0, name:iPhone 17 Pro Max }
+		{ platform:iOS Simulator, arch:arm64, id:2EA31A96-651E-4258-8C42-E52D24FDCA4A, OS:27.0, name:iPhone 17e }
+		{ platform:iOS Simulator, arch:arm64, id:E7DC188E-9644-463C-8DE6-BABAAC358C5E, OS:27.0, name:iPhone Air }
+
+	Ineligible destinations for the "UXMPinnedTransport" scheme:
+		{ platform:tvOS, arch:arm64e, id:00008110-001E10620AF0A01E, name:寝室4K, error:tvOS 26.5 is not installed. Please download and install the platform from Xcode > Settings > Components. }
+		{ platform:tvOS, id:dvtdevice-DVTiOSDevicePlaceholder-appletvos:placeholder, name:Any tvOS Device, error:tvOS 26.5 is not installed. Please download and install the platform from Xcode > Settings > Components. }
+		{ platform:visionOS, id:dvtdevice-DVTiOSDevicePlaceholder-xros:placeholder, name:Any visionOS Device, error:visionOS 26.5 is not installed. Please download and install the platform from Xcode > Settings > Components. }

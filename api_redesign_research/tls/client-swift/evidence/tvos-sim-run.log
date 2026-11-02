@@ -1,0 +1,57 @@
+Building for debugging...
+[0/2] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.09s)
+Building for debugging...
+[0/2] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.08s)
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: arm64-apple-tvos13.0-simulator
+◇ Suite "Relay stream" started.
+◇ Suite "Pinned TLS" started.
+◇ Suite "Lease download and Range" started.
+◇ Test "Bearer -> lease -> download to a file; SHA-256 equals ETag and the source file" started.
+◇ Test "bytes(for:) feeds ADTSFrameParser: whole frames only for >= 5 s, no byte dropped, cancellation is prompt" started.
+◇ Test "SPKI of tls/state/cert.pem equals the server's printed fingerprint; raw key hash does not" started.
+✔ Test "SPKI of tls/state/cert.pem equals the server's printed fingerprint; raw key hash does not" passed after 0.002 seconds.
+◇ Test "pinned GET /v1/identity succeeds; observed pin equals identity.fingerprint" started.
+UXM-EVIDENCE [tvOS-simulator] challenge handled at session level: count=1 accepted=1
+✔ Test "pinned GET /v1/identity succeeds; observed pin equals identity.fingerprint" passed after 0.079 seconds.
+◇ Test "wrong pin: connection fails before any request is sent" started.
+UXM-EVIDENCE [tvOS-simulator] wrong pin -> URLError.-999 (Code(rawValue: -999)) cancelled
+✔ Test "wrong pin: connection fails before any request is sent" passed after 0.014 seconds.
+◇ Test "pinned bytes are compared with the Bearer-bearing request never sent: unpinned default session also fails" started.
+UXM-EVIDENCE [tvOS-simulator] relay content-type=audio/aac content-length=absent
+UXM-EVIDENCE [tvOS-simulator] download task: protocol=h2 bytes=193626 lease expiresAt=2026-11-02T12:59:48.938079+09:00
+✔ Test "Bearer -> lease -> download to a file; SHA-256 equals ETag and the source file" passed after 0.102 seconds.
+◇ Test "HEAD, Range, suffix Range, If-Range, 304, 416, multi-range as seen through URLSession" started.
+UXM-EVIDENCE [tvOS-simulator] default session (no delegate) -> URLError.-1202 (Code(rawValue: -1202))
+✔ Test "pinned bytes are compared with the Bearer-bearing request never sent: unpinned default session also fails" passed after 0.015 seconds.
+◇ Test "TLS version and ALPN protocol seen through URLSessionTaskMetrics" started.
+UXM-EVIDENCE [tvOS-simulator] TLS version raw=304 (0x304 = TLS 1.3), ALPN/protocol name=h2, cipher=1301, proxy=false, reused=false
+✔ Test "TLS version and ALPN protocol seen through URLSessionTaskMetrics" passed after 0.017 seconds.
+◇ Test "bogus lease and missing Bearer are refused by the server (401)" started.
+UXM-EVIDENCE [tvOS-simulator] HEAD/Range/suffix/If-Range/304/416/multi-range behaved as specified via URLSession (lease reused for 8 requests)
+✔ Test "HEAD, Range, suffix Range, If-Range, 304, 416, multi-range as seen through URLSession" passed after 0.054 seconds.
+◇ Test "interrupted download resumes with Range + If-Range from the partial file; final SHA-256 equals ETag" started.
+✔ Test "bogus lease and missing Bearer are refused by the server (401)" passed after 0.038 seconds.
+✔ Suite "Pinned TLS" passed after 0.169 seconds.
+UXM-EVIDENCE [tvOS-simulator] resume: partial=61440 bytes, resumed with Range bytes=61440- + If-Range -> 206, final sha256==ETag
+✔ Test "interrupted download resumes with Range + If-Range from the partial file; final SHA-256 equals ETag" passed after 0.035 seconds.
+◇ Test "downloaded file is locally playable (download-first design)" started.
+UXM-EVIDENCE [tvOS-simulator] local file asset: isPlayable=true duration=5.9675283446712015s
+✔ Test "downloaded file is locally playable (download-first design)" passed after 0.052 seconds.
+◇ Test "UNSUPPORTED: AVURLAsset handed the self-signed HTTPS lease URL directly cannot load" started.
+UXM-EVIDENCE [tvOS-simulator] AVPlayer direct self-signed HTTPS: failed domain=NSURLErrorDomain code=-1202 The certificate for this server is invalid. You might be connecting to a server that is pretending to be “localhost” which could put your confidential information at risk. underlying=NSURLErrorDomain/-1202; item.status=0 error=nil
+✔ Test "UNSUPPORTED: AVURLAsset handed the self-signed HTTPS lease URL directly cannot load" passed after 0.042 seconds.
+✔ Suite "Lease download and Range" passed after 0.288 seconds.
+UXM-EVIDENCE [tvOS-simulator] relay: 245 frames / 185323 bytes in 5.66 s, invalid=0, tail=0 B, ended by URLError.-999, stop latency 0.000 s
+UXM-EVIDENCE [tvOS-simulator] relay transport: protocol=h2 tls=304
+✔ Test "bytes(for:) feeds ADTSFrameParser: whole frames only for >= 5 s, no byte dropped, cancellation is prompt" passed after 5.785 seconds.
+◇ Test "UNSUPPORTED: a delegate with only the session-level challenge method works for data(for:) but not for bytes(for:) on a fresh connection" started.
+UXM-EVIDENCE [tvOS-simulator] bytes(for:) with a session-level-only delegate on a fresh session -> URLError.-1202; session-level challenges=0
+✔ Test "UNSUPPORTED: a delegate with only the session-level challenge method works for data(for:) but not for bytes(for:) on a fresh connection" passed after 0.009 seconds.
+◇ Test "Range on the relay is rejected with 400 range_not_supported" started.
+✔ Test "Range on the relay is rejected with 400 range_not_supported" passed after 0.004 seconds.
+✔ Suite "Relay stream" passed after 5.799 seconds.
+✔ Test run with 14 tests in 3 suites passed after 5.799 seconds.

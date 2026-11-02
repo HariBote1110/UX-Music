@@ -1,0 +1,12 @@
+UXM-EVIDENCE [watchOS-simulator] challenge handled at session level: count=1 accepted=1
+UXM-EVIDENCE [watchOS-simulator] relay content-type=audio/aac content-length=absent
+UXM-EVIDENCE [watchOS-simulator] download task: protocol=h2 bytes=193626 lease expiresAt=2026-11-02T13:00:12.218303+09:00
+UXM-EVIDENCE [watchOS-simulator] wrong pin -> URLError.-999 (Code(rawValue: -999)) キャンセルしました
+UXM-EVIDENCE [watchOS-simulator] default session (no delegate) -> URLError.-1202 (Code(rawValue: -1202))
+UXM-EVIDENCE [watchOS-simulator] TLS version raw=304 (0x304 = TLS 1.3), ALPN/protocol name=h2, cipher=1301, proxy=false, reused=false
+UXM-EVIDENCE [watchOS-simulator] HEAD/Range/suffix/If-Range/304/416/multi-range behaved as specified via URLSession (lease reused for 8 requests)
+UXM-EVIDENCE [watchOS-simulator] resume: partial=61440 bytes, resumed with Range bytes=61440- + If-Range -> 206, final sha256==ETag
+UXM-EVIDENCE [watchOS-simulator] local file asset: isPlayable=true duration=5.9675283446712015s
+UXM-EVIDENCE [watchOS-simulator] relay: 239 frames / 180899 bytes in 5.52 s, invalid=0, tail=0 B, ended by URLError.-999, stop latency 0.000 s
+UXM-EVIDENCE [watchOS-simulator] relay transport: protocol=nil tls=nil
+UXM-EVIDENCE [watchOS-simulator] bytes(for:) with a session-level-only delegate on a fresh session -> URLError.-1202; session-level challenges=0

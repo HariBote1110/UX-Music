@@ -1,0 +1,13 @@
+UXM-EVIDENCE [iOS-simulator] challenge handled at session level: count=1 accepted=1
+UXM-EVIDENCE [iOS-simulator] relay content-type=audio/aac content-length=absent
+UXM-EVIDENCE [iOS-simulator] wrong pin -> URLError.-999 (Code(rawValue: -999)) キャンセルしました
+UXM-EVIDENCE [iOS-simulator] download task: protocol=h2 bytes=193626 lease expiresAt=2026-11-02T12:57:18.88855+09:00
+UXM-EVIDENCE [iOS-simulator] default session (no delegate) -> URLError.-1202 (Code(rawValue: -1202))
+UXM-EVIDENCE [iOS-simulator] TLS version raw=304 (0x304 = TLS 1.3), ALPN/protocol name=h2, cipher=1301, proxy=false, reused=false
+UXM-EVIDENCE [iOS-simulator] HEAD/Range/suffix/If-Range/304/416/multi-range behaved as specified via URLSession (lease reused for 8 requests)
+UXM-EVIDENCE [iOS-simulator] resume: partial=61440 bytes, resumed with Range bytes=61440- + If-Range -> 206, final sha256==ETag
+UXM-EVIDENCE [iOS-simulator] local file asset: isPlayable=true duration=5.9675283446712015s
+UXM-EVIDENCE [iOS-simulator] AVPlayer direct self-signed HTTPS: failed domain=NSURLErrorDomain code=-1202 このサーバの証明書は無効です。“localhost”に偽装したサーバに接続している可能性があり、機密情報が漏えいするおそれがあります。 underlying=NSURLErrorDomain/-1202; item.status=0 error=nil
+UXM-EVIDENCE [iOS-simulator] relay: 238 frames / 180148 bytes in 5.52 s, invalid=0, tail=0 B, ended by URLError.-999, stop latency 0.192 s
+UXM-EVIDENCE [iOS-simulator] relay transport: protocol=h2 tls=304
+UXM-EVIDENCE [iOS-simulator] bytes(for:) with a session-level-only delegate on a fresh session -> URLError.-1202; session-level challenges=0
