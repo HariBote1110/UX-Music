@@ -1,0 +1,8 @@
+{
+  "id": "job",
+  "state": "succeeded",
+  "result": {
+    "kind": "scan",
+    "tracksAdded": 3
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "track_opaque",
+  "revision": "9007199254740993",
+  "title": "音楽 café",
+  "artists": [
+    "演奏者"
+  ],
+  "source": {
+    "kind": "youtube",
+    "videoId": "video",
+    "canonicalUrl": "https://youtube.com/watch?v=video"
+  },
+  "availability": "officialPlayerRequired",
+  "albumId": "album",
+  "artworkId": "art",
+  "durationSeconds": 123.5
+}

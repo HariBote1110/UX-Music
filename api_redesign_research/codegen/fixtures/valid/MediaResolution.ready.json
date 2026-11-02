@@ -1,0 +1,8 @@
+{
+  "kind": "ready",
+  "assetId": "asset",
+  "renditionId": "original",
+  "contentType": "audio/flac",
+  "byteSize": "9007199254740995",
+  "url": "https://example.test/media"
+}

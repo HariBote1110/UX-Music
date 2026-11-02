@@ -1,0 +1,16 @@
+{
+  "apiMajor": 1,
+  "eventId": "event",
+  "topic": "jobs",
+  "cursor": "opaque:cursor/==",
+  "occurredAt": "2026-11-02T01:02:03Z",
+  "payload": {
+    "kind": "job.progressed",
+    "jobId": "job",
+    "progress": {
+      "stage": "scan",
+      "itemsDone": 2,
+      "itemsTotal": 8
+    }
+  }
+}

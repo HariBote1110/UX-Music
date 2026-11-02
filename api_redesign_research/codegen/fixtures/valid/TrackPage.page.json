@@ -1,0 +1,18 @@
+{
+  "items": [
+    {
+      "id": "track_opaque",
+      "revision": "9007199254740993",
+      "title": "音楽 café",
+      "artists": [
+        "演奏者"
+      ],
+      "source": {
+        "kind": "file",
+        "fileExtension": "flac"
+      },
+      "availability": "local"
+    }
+  ],
+  "nextCursor": "next:opaque"
+}

@@ -1,0 +1,10 @@
+{
+  "code": "capability_unavailable",
+  "message": "入力エラー",
+  "retryable": false,
+  "details": {
+    "kind": "capability",
+    "capability": "discRip",
+    "reason": "deviceAbsent"
+  }
+}

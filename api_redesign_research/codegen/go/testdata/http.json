@@ -1,0 +1,11 @@
+{
+  "media": "0123456789",
+  "cases": [
+    {"name":"list","method":"GET","path":"/v1/tracks?limit=1","status":200},
+    {"name":"precondition","method":"PATCH","path":"/v1/tracks/track_opaque/metadata","header":"If-Match","value":"\"stale\"","body":"{}","status":412,"code":"precondition_failed"},
+    {"name":"update","method":"PATCH","path":"/v1/tracks/track_opaque/metadata","header":"If-Match","value":"\"9007199254740993\"","body":"{}","status":200},
+    {"name":"whole","method":"GET","path":"/v1/assets/a/renditions/r","status":200,"mediaBody":"0123456789","contentType":"audio/flac","acceptRanges":"bytes","etag":"\"fixture-rendition\""},
+    {"name":"partial","method":"GET","path":"/v1/assets/a/renditions/r","header":"Range","value":"bytes=0-3","status":206,"mediaBody":"0123","contentRange":"bytes 0-3/10","contentType":"audio/flac","acceptRanges":"bytes","etag":"\"fixture-rendition\""},
+    {"name":"invalid","method":"GET","path":"/v1/assets/a/renditions/r","header":"Range","value":"bytes=99-100","status":416,"code":"range_unsatisfiable"}
+  ]
+}

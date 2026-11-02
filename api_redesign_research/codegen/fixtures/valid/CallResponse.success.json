@@ -1,0 +1,23 @@
+{
+  "apiMajor": 1,
+  "requestId": "12345678-1234-4234-8234-123456789abc",
+  "kind": "success",
+  "operation": "listTracks",
+  "result": {
+    "items": [
+      {
+        "id": "track_opaque",
+        "revision": "9007199254740993",
+        "title": "音楽 café",
+        "artists": [
+          "演奏者"
+        ],
+        "source": {
+          "kind": "file",
+          "fileExtension": "flac"
+        },
+        "availability": "local"
+      }
+    ]
+  }
+}

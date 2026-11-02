@@ -1,0 +1,9 @@
+{
+  "id": "job",
+  "state": "partiallySucceeded",
+  "result": {
+    "kind": "discRip",
+    "tracksRipped": 2,
+    "artworkWarning": "未取得"
+  }
+}

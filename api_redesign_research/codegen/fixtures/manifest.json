@@ -1,0 +1,207 @@
+[
+  {
+    "file": "valid/Track.local.json",
+    "schema": "Track",
+    "expectation": "accept"
+  },
+  {
+    "file": "valid/Track.youtube.json",
+    "schema": "Track",
+    "expectation": "accept"
+  },
+  {
+    "file": "valid/Track.precision.json",
+    "schema": "Track",
+    "expectation": "accept"
+  },
+  {
+    "file": "valid/Track.extra.json",
+    "schema": "Track",
+    "expectation": "accept"
+  },
+  {
+    "file": "valid/TrackMetadataPatchNullable.omitted.json",
+    "schema": "TrackMetadataPatchNullable",
+    "expectation": "accept"
+  },
+  {
+    "file": "valid/TrackMetadataPatchNullable.title-null.json",
+    "schema": "TrackMetadataPatchNullable",
+    "expectation": "accept"
+  },
+  {
+    "file": "valid/TrackMetadataPatchNullable.title-value.json",
+    "schema": "TrackMetadataPatchNullable",
+    "expectation": "accept"
+  },
+  {
+    "file": "valid/TrackMetadataPatchNullable.albumId-null.json",
+    "schema": "TrackMetadataPatchNullable",
+    "expectation": "accept"
+  },
+  {
+    "file": "valid/TrackMetadataPatchNullable.albumId-value.json",
+    "schema": "TrackMetadataPatchNullable",
+    "expectation": "accept"
+  },
+  {
+    "file": "valid/TrackMetadataPatchNullable.durationSeconds-null.json",
+    "schema": "TrackMetadataPatchNullable",
+    "expectation": "accept"
+  },
+  {
+    "file": "valid/TrackMetadataPatchNullable.durationSeconds-value.json",
+    "schema": "TrackMetadataPatchNullable",
+    "expectation": "accept"
+  },
+  {
+    "file": "valid/TrackMetadataPatchActions.omitted.json",
+    "schema": "TrackMetadataPatchActions",
+    "expectation": "accept"
+  },
+  {
+    "file": "valid/TrackMetadataPatchActions.title-null.json",
+    "schema": "TrackMetadataPatchActions",
+    "expectation": "accept"
+  },
+  {
+    "file": "valid/TrackMetadataPatchActions.title-value.json",
+    "schema": "TrackMetadataPatchActions",
+    "expectation": "accept"
+  },
+  {
+    "file": "valid/TrackMetadataPatchActions.albumId-null.json",
+    "schema": "TrackMetadataPatchActions",
+    "expectation": "accept"
+  },
+  {
+    "file": "valid/TrackMetadataPatchActions.albumId-value.json",
+    "schema": "TrackMetadataPatchActions",
+    "expectation": "accept"
+  },
+  {
+    "file": "valid/TrackMetadataPatchActions.durationSeconds-null.json",
+    "schema": "TrackMetadataPatchActions",
+    "expectation": "accept"
+  },
+  {
+    "file": "valid/TrackMetadataPatchActions.durationSeconds-value.json",
+    "schema": "TrackMetadataPatchActions",
+    "expectation": "accept"
+  },
+  {
+    "file": "valid/ApiError.validation.json",
+    "schema": "ApiError",
+    "expectation": "accept"
+  },
+  {
+    "file": "valid/ApiError.capability.json",
+    "schema": "ApiError",
+    "expectation": "accept"
+  },
+  {
+    "file": "valid/CallRequest.invoke.json",
+    "schema": "CallRequest",
+    "expectation": "accept"
+  },
+  {
+    "file": "valid/CallResponse.success.json",
+    "schema": "CallResponse",
+    "expectation": "accept"
+  },
+  {
+    "file": "valid/CallResponse.failure.json",
+    "schema": "CallResponse",
+    "expectation": "accept"
+  },
+  {
+    "file": "valid/EventEnvelope.queue.json",
+    "schema": "EventEnvelope",
+    "expectation": "accept"
+  },
+  {
+    "file": "valid/EventEnvelope.job.json",
+    "schema": "EventEnvelope",
+    "expectation": "accept"
+  },
+  {
+    "file": "valid/EventEnvelope.unknown.json",
+    "schema": "EventEnvelope",
+    "expectation": "acceptUnknown"
+  },
+  {
+    "file": "valid/Job.scan.json",
+    "schema": "Job",
+    "expectation": "accept"
+  },
+  {
+    "file": "valid/Job.discRip.json",
+    "schema": "Job",
+    "expectation": "accept"
+  },
+  {
+    "file": "valid/MediaResolution.ready.json",
+    "schema": "MediaResolution",
+    "expectation": "accept"
+  },
+  {
+    "file": "valid/MediaResolution.preparing.json",
+    "schema": "MediaResolution",
+    "expectation": "accept"
+  },
+  {
+    "file": "valid/MediaResolution.unavailable.json",
+    "schema": "MediaResolution",
+    "expectation": "accept"
+  },
+  {
+    "file": "valid/TrackPage.page.json",
+    "schema": "TrackPage",
+    "expectation": "accept"
+  },
+  {
+    "file": "invalid/Track.missing-discriminator.json",
+    "schema": "Track",
+    "expectation": "reject"
+  },
+  {
+    "file": "invalid/Track.missing-required.json",
+    "schema": "Track",
+    "expectation": "reject"
+  },
+  {
+    "file": "invalid/Track.source-missing-required.json",
+    "schema": "Track",
+    "expectation": "reject"
+  },
+  {
+    "file": "invalid/CallRequest.missing-required.json",
+    "schema": "CallRequest",
+    "expectation": "reject"
+  },
+  {
+    "file": "invalid/Track.revision-nondigit.json",
+    "schema": "Track",
+    "expectation": "reject"
+  },
+  {
+    "file": "invalid/Track.nan-string.json",
+    "schema": "Track",
+    "expectation": "reject"
+  },
+  {
+    "file": "invalid/Track.invalid-enum.json",
+    "schema": "Track",
+    "expectation": "reject"
+  },
+  {
+    "file": "invalid/TrackMetadataPatchActions.missing-value.json",
+    "schema": "TrackMetadataPatchActions",
+    "expectation": "reject"
+  },
+  {
+    "file": "invalid/TrackMetadataPatchActions.literal-null.json",
+    "schema": "TrackMetadataPatchActions",
+    "expectation": "reject"
+  }
+]

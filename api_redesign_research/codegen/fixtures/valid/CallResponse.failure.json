@@ -1,0 +1,19 @@
+{
+  "apiMajor": 1,
+  "requestId": "12345678-1234-4234-8234-123456789abc",
+  "kind": "failure",
+  "error": {
+    "code": "invalid_request",
+    "message": "入力エラー",
+    "retryable": false,
+    "details": {
+      "kind": "validation",
+      "fields": [
+        {
+          "path": "title",
+          "reason": "required"
+        }
+      ]
+    }
+  }
+}

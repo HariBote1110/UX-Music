@@ -1,0 +1,11 @@
+{
+  "apiMajor": 1,
+  "eventId": "event",
+  "topic": "queue",
+  "cursor": "opaque:cursor/==",
+  "occurredAt": "2026-11-02T01:02:03Z",
+  "payload": {
+    "kind": "queue.changed",
+    "queueRevision": "27"
+  }
+}
