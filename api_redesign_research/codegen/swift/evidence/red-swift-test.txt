@@ -1,0 +1,19 @@
+[0/3] Write swift-version--58304C5D6DBC2206.txt
+[1/4] Compiling _NumericsShims _NumericsShims.c
+[2/5] Compiling api.c
+[3/11] Compiling writer.c
+[4/11] Compiling reader.c
+[5/11] Compiling parser.c
+[6/11] Compiling emitter.c
+[7/11] Compiling scanner.c
+[8/11] Write Objects.LinkFileList
+[9/11] Linking swift-openapi-generator-tool
+[10/11] Applying swift-openapi-generator-tool
+error: Issues with required files:
+- No config file found in the target named 'UXMAPIClient'. Add a file called 'openapi-generator-config.yaml' or 'openapi-generator-config.yml' to the target's source directory. See documentation for details..
+error: build planning stopped due to build-tool plugin failures
+[0/1] Planning build
+[0/3] Write swift-version--58304C5D6DBC2206.txt
+error: Issues with required files:
+- No config file found in the target named 'UXMAPIClient'. Add a file called 'openapi-generator-config.yaml' or 'openapi-generator-config.yml' to the target's source directory. See documentation for details..
+error: build planning stopped due to build-tool plugin failures
