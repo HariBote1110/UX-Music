@@ -1,0 +1,1 @@
+{"dev_peer":{"displayName":"Known peer","baseUrl":"http://peer.invalid:1234","tracks":[{"id":"remote-track","title":"Remote track","artist":"Remote artist","album":"Remote album","type":"file","fileType":"mp3","syncArtwork":{"available":true,"full":"remote.png","thumbnail":"remote-thumb.png"},"syncPlayCount":{"count":8,"history":["2024-01-01T00:00:00Z"]}}]}}
