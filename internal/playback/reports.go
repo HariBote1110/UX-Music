@@ -252,7 +252,7 @@ func (c *Core) ReportPlaybackEngine(ctx context.Context, caller application.Call
 				observations = append(observations, *report.Observation)
 			}
 			receipt := api.ReportReceipt{Sequence: report.DeviceSequence, Status: "applied"}
-			stale := t.session.ExecutionMode == "offline" && report.Kind != "directiveAck" || t.session.State == "closed" || attachment.State == "detached" || t.session.EngineInstanceId == nil || report.EngineInstanceId != *t.session.EngineInstanceId || report.AuthorityEpoch != t.session.AuthorityEpoch
+			stale := t.session.ExecutionMode == "offlineExecuting" && report.Kind != "directiveAck" || t.session.State == "closed" || attachment.State == "detached" || t.session.EngineInstanceId == nil || report.EngineInstanceId != *t.session.EngineInstanceId || report.AuthorityEpoch != t.session.AuthorityEpoch
 			if stale {
 				receipt.Status = "rejected"
 				reason := "stale_authority"

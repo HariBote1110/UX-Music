@@ -161,7 +161,7 @@ func NewAPIRuntime(ctx context.Context, o APIRuntimeOptions) (_ *APIRuntime, err
 	limits.MaxOfflineBytes = "10737418240"
 	deps.Limits = &limits
 	if deps.Playback == nil {
-		deps.Playback = runtimePlaybackView{r.Playback}
+		deps.Playback = r.Playback
 	}
 	if deps.Media == nil {
 		deps.Media = r.Media

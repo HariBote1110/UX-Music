@@ -103,7 +103,7 @@ func (c *Core) ActivateOffline(ctx context.Context, caller application.Caller, i
 			return api.PlaybackSession{}, err
 		}
 		t.fence()
-		t.session.ExecutionMode = "offline"
+		t.session.ExecutionMode = "offlineExecuting"
 		t.session.OfflineExecution = &api.OfflineExecution{PlanId: plan.PlanId, ExecutionEpoch: plan.ExecutionEpoch, StartingDeviceSequence: start, State: "activated", TargetKind: plan.TargetKind}
 		var action api.DirectiveAction
 		_ = action.FromActivateOfflinePlanDirectiveAction(api.ActivateOfflinePlanDirectiveAction{Kind: "activateOfflinePlan", PlanId: plan.PlanId, ExecutionEpoch: plan.ExecutionEpoch})

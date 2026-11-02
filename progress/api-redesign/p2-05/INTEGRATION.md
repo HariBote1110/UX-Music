@@ -40,7 +40,7 @@ listTracks の製品用 runtime adapter はまだないため、テストでは 
 
 - 起動時 LocalIdentity commit は維持した。contracttest は構築後の revision と changelog の sequence を別々に baseline とし、fault injection は構築後に arm する。settings の1 commit・atomic entity/log/receipt・historical replay の assertion は維持する。
 - target 往復で旧 epoch の report / directive がホスト実行器を永久 fencing する不具合を検出した。live attachment は停止して idle に戻し、置換・detach 済み instance は永久 fencing する。古い epoch の指示で既に動いている新 epoch を停止しない。
-- **P2-01 への依頼**: core が保存する executionMode の literal `offline` は公開 PlaybackSession schema の `offlineExecuting` と不一致。許可された core の変更が gain に限られるため、server の runtimePlaybackView が公開 session 応答を変換する。公開 schema 検証を無効化していないが、保存値自体の enum 統一は未解消である。新たな API 変更を依頼する前に、core 所有者が既存契約値へ統一すること。
+- executionMode の不一致は修正済み。core の保存値・戻り値・stale 判定を契約値 `offlineExecuting` に統一し、server の変換 adapter を削除した。
 - PlaybackSession の metadata は現 core では playback.read を持つ全 device が読める。target 固有の隔離対象は pending directives と engine lane。session metadata 自体を所有者限定へ変える判断は行っていない。
 - Job / host executor と競合する expectedRevision は、テスト client が revision_mismatch の場合だけ最新 snapshot から再試行する。他の失敗は即座に assertion failure とする。
 - receipt の恒久保持・大量 session の走査・native byte transfer のキャンセル保証は既存の継続課題。テストの runtime reopen は OS kill / fsync の実プロセス障害の代替ではない。
