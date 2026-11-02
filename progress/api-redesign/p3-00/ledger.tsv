@@ -1,0 +1,370 @@
+source	legacyName	legacyRef	disposition	target	phase3Unit	reason
+lanRoute	/embed	server/embed_host.go:129	deleted	-	-	contract-decisions §3.1 A01：旧 loopback HTML 入口を削除し beginEmbedSession の localDocumentHandle へ統一
+lanRoute	/v1/identity	server/app_identity.go:25	operation	getIdentity	done	
+lanRoute	/v1/local/shutdown	server/app_local.go:42	operation	shutdownLocalInstance	P3-11	
+lanRoute	/v1/pairing/confirm	server/app_pairing.go:134	operation	confirmPairingSession	P3-07	
+lanRoute	/v1/pairing/redeem	server/app_pairing.go:195	operation	redeemPairingInvitation	P3-07	
+lanRoute	/v1/pairing/start	server/app_pairing.go:92	operation	startPairingSession	P3-07	
+lanRoute	/v1/remote/artwork/	server/app_remote.go:394	operation	resolveMedia|readMedia	done	
+lanRoute	/v1/remote/command	server/app_remote.go:523	operation	commandPlayback|replaceQueue|setQueuePolicy	done	
+lanRoute	/v1/remote/file	server/app_remote.go:309	operation	resolveMedia|readMedia|inspectMedia	done	
+lanRoute	/v1/remote/file/	server/app_remote.go:309	operation	resolveMedia|readMedia|inspectMedia	done	
+lanRoute	/v1/remote/loudness	server/app_remote.go:436	operation	listLoudness	P3-01	
+lanRoute	/v1/remote/lyrics	server/app_remote_lyrics_playlists.go:15	operation	getLyrics	P3-05	
+lanRoute	/v1/remote/play-event	server/app_remote_play_event.go:38	operation	appendPlayObservations	done	
+lanRoute	/v1/remote/playlists	server/app_remote_lyrics_playlists.go:48	operation	listPlaylists	P3-06	
+lanRoute	/v1/remote/queue	server/app_remote_queue.go:24	operation	getQueue	done	
+lanRoute	/v1/remote/relay	server/app_remote_relay.go:322	operation	readRelay	P3-14	
+lanRoute	/v1/remote/situation-playlists	server/app_remote_lyrics_playlists.go:99	operation	listPlaylistRecommendations	P3-06	
+lanRoute	/v1/remote/songs	server/app_remote.go:247	operation	listTracks	P3-01	
+lanRoute	/v1/remote/state	server/app_remote.go:458	operation	getPlaybackSession|getSidecarAssignment	P3-17	
+lanRoute	/v1/remote/youtube/add	server/app_remote_youtube.go:46	operation	registerYouTube	P3-12	
+lanRoute	/v1/remote/youtube/resolve	server/app_remote_youtube.go:17	operation	resolveYouTube|GAP:resolveYouTubeMetadata	P3-12	
+lanRoute	/v1/sync/assets/	server/app_sync_assets.go:171	operation	resolveMedia|readMedia	done	
+lanRoute	/v1/sync/discover	server/app_sync.go:96	operation	discoverDevices	P3-17	
+lanRoute	/v1/sync/library/events	server/app_sync.go:494	operation	appendPlayObservations|importSyncChanges|ackSyncChanges	P3-18	
+lanRoute	/v1/sync/library/import	server/app_sync_assets.go:247	operation	createUpload|writeUpload|commitUpload|importSyncChanges	P3-18	
+lanRoute	/v1/sync/library/snapshot	server/app_sync_assets.go:113	operation	createSyncSnapshot|readSyncSnapshot	P3-18	
+tvosRoute	/v1/identity	UX-Music-Mobile/UX-Music-TV/TVRemoteControlServer.swift:102	deleted	-	-	README §1.1：TV は executor 専用で制御は常にホスト経由。独立 receiver HTTP と control token を廃止
+tvosRoute	/v1/remote/command	UX-Music-Mobile/UX-Music-TV/TVRemoteControlServer.swift:134	deleted	-	-	README §1.1：TV は executor 専用で制御は常にホスト経由。独立 receiver HTTP と control token を廃止
+tvosRoute	/v1/remote/state	UX-Music-Mobile/UX-Music-TV/TVRemoteControlServer.swift:107	deleted	-	-	README §1.1：TV は executor 専用で制御は常にホスト経由。独立 receiver HTTP と control token を廃止
+appMethod	AddAlbumToPlaylist	server/app_playlist.go:374	operation	addPlaylistEntries	P3-06	
+appMethod	AddSongsToPlaylist	server/app_playlist.go:353	operation	addPlaylistEntries	P3-06	
+appMethod	AddYouTubeLink	server/app_youtube.go:94	operation	registerYouTube	P3-12	
+appMethod	AudioDebugOutputRMS	server/app_audio.go:265	operation	getDiagnostics	P3-11	
+appMethod	AudioGetCurrentDevice	server/app_audio.go:53	operation	getPlaybackSession	done	
+appMethod	AudioGetDuration	server/app_audio.go:300	operation	getPlaybackSession	done	
+appMethod	AudioGetFrequencyData	server/app_audio.go:333	operation	getVisualisation	P3-11	
+appMethod	AudioGetPosition	server/app_audio.go:289	operation	getPlaybackSession	done	
+appMethod	AudioGetStatus	server/app_audio.go:342	operation	getPlaybackSession	done	
+appMethod	AudioIsLocalMuted	server/app_audio.go:82	operation	getPlaybackSession	done	
+appMethod	AudioIsPaused	server/app_audio.go:322	operation	getPlaybackSession	done	
+appMethod	AudioIsPlaying	server/app_audio.go:311	operation	getPlaybackSession	done	
+appMethod	AudioListDevices	server/app_audio.go:37	operation	listOutputs	done	
+appMethod	AudioLiveLoudnessCorrectionGain	server/app_live_loudness.go:50	operation	GAP:getPlaybackGainDiagnostics	P3-04	現在の契約に適用中の補正 gain の読取欄がない
+appMethod	AudioPause	server/app_audio.go:109	operation	commandPlayback	done	
+appMethod	AudioPlay	server/app_audio.go:90	operation	createPlaybackSession|replaceQueue|commandPlayback	done	
+appMethod	AudioResume	server/app_audio.go:125	operation	commandPlayback	done	
+appMethod	AudioSeek	server/app_audio.go:208	operation	commandPlayback	done	
+appMethod	AudioSetDevice	server/app_audio.go:45	operation	setPlaybackOutput	done	
+appMethod	AudioSetEqualizer	server/app_audio.go:281	operation	setPlaybackProcessing	done	
+appMethod	AudioSetNormalisationGain	server/app_audio.go:273	transportInternal	-	done	README §2.2：origin・gain・OS metadata の決定は Go の再生 core 内部へ移設
+appMethod	AudioSetNowPlayingMetadata	server/app_audio.go:365	transportInternal	-	done	README §2.2：origin・gain・OS metadata の決定は Go の再生 core 内部へ移設
+appMethod	AudioSetVolume	server/app_audio.go:219	operation	commandPlayback	done	
+appMethod	AudioStartLiveLoudnessCorrection	server/app_live_loudness.go:33	operation	setPlaybackProcessing	done	
+appMethod	AudioStartWebViewTap	server/app_audio.go:169	transportInternal	-	P3-14	contract-decisions §3.2・astra-proposal §4.5：公式 embed の tap は relay source adapter の内部 lifecycle
+appMethod	AudioStop	server/app_audio.go:141	operation	commandPlayback	done	
+appMethod	AudioStopLiveLoudnessCorrection	server/app_live_loudness.go:41	operation	setPlaybackProcessing	done	
+appMethod	AudioStopWebViewTap	server/app_audio.go:200	transportInternal	-	P3-14	contract-decisions §3.2・astra-proposal §4.5：公式 embed の tap は relay source adapter の内部 lifecycle
+appMethod	AutoSyncPairedDevices	server/app_sync_auto.go:37	operation	runSync	P3-08	
+appMethod	BeforeClose	server/app_window_close.go:20	transportInternal	-	P3-11	README §2.1・contract-decisions §3.2：起動・drain・window の lifecycle は bootstrap adapter が所有
+appMethod	CDApplyMetadata	server/app_cdrip.go:25	operation	selectDiscMetadata	P3-10	
+appMethod	CDApplyVocaDBMetadata	server/app_cdrip.go:40	operation	selectDiscMetadata	P3-10	
+appMethod	CDCancelRip	server/app_cdrip.go:197	operation	cancelJob	done	
+appMethod	CDEject	server/app_cdrip.go:200	operation	ejectDisc	P3-10	
+appMethod	CDScan	server/app_cdrip.go:13	operation	listDiscs	P3-10	
+appMethod	CDSearchTOC	server/app_cdrip.go:17	operation	searchDiscMetadata	P3-10	
+appMethod	CDSearchText	server/app_cdrip.go:21	operation	searchDiscMetadata	P3-10	
+appMethod	CDSearchVocaDB	server/app_cdrip.go:36	operation	searchDiscMetadata	P3-10	
+appMethod	CDStartRip	server/app_cdrip.go:51	operation	ripDisc	P3-10	
+appMethod	ConfirmSyncPairing	server/app_sync.go:159	operation	confirmPairingSession	P3-07	
+appMethod	ConsumeParkedUIState	server/app_park.go:119	transportInternal	-	P3-11	contract-decisions §3.2・astra-proposal §4.5：scroll/view は UI 保存、window は platform adapter 内部
+appMethod	ConsumePendingIntent	server/app_park.go:259	deleted	-	-	README §2.2・contract-decisions §3.2・astra-proposal §4.5：park の文字列 intent replay を廃止し Go session snapshot から復帰
+appMethod	CreatePlaylist	server/app_playlist.go:313	operation	createPlaylist	P3-06	
+appMethod	DeletePlaylist	server/app_playlist.go:327	operation	deletePlaylist	P3-06	
+appMethod	DeleteSongs	server/app_library.go:13	operation	deleteTracks	P3-02	
+appMethod	DiscoverSyncDevices	server/app_sync.go:111	operation	discoverDevices	P3-17	
+appMethod	DownloadSyncTrack	server/app_sync_unified.go:26	operation	downloadTracks	P3-13	
+appMethod	EmbedDebugLog	server/app_youtube_embed.go:16	transportInternal	-	P3-12	contract-decisions §3.2・astra-proposal §4.5：production API から除去し adapter logger と試験 fixture injection に限定
+appMethod	EmbedReportEnded	server/app_embed_native.go:409	operation	reportEmbedEngine	P3-12	
+appMethod	EmbedReportError	server/app_embed_native.go:430	operation	reportEmbedEngine	P3-12	
+appMethod	EmbedSessionBegin	server/app_embed_native.go:164	operation	beginEmbedSession	P3-12	
+appMethod	EmbedSessionEnd	server/app_embed_native.go:399	operation	endEmbedSession	P3-12	
+appMethod	EmbedStartAudioTap	server/app_embed_native.go:226	transportInternal	-	P3-14	contract-decisions §3.2・astra-proposal §4.5：公式 embed の tap は relay source adapter の内部 lifecycle
+appMethod	GetAllLoudnessData	server/app_normalize.go:322	operation	listLoudness	P3-01	
+appMethod	GetAllPlaylists	server/app_playlist.go:322	operation	listPlaylists	P3-06	
+appMethod	GetArtworkAsDataURL	server/app_settings.go:55	deleted	-	-	README §2.1・contract-decisions §3.1 A01・§3.2・astra-proposal §4.5：artwork の directory/path/base64 公開を廃止し Asset/Rendition と lease の byte adapter へ統一
+appMethod	GetArtworkFilePath	server/native_ui_api.go:40	deleted	-	-	README §2.1・contract-decisions §3.1 A01・§3.2・astra-proposal §4.5：artwork の directory/path/base64 公開を廃止し Asset/Rendition と lease の byte adapter へ統一
+appMethod	GetArtworksDir	server/app_settings.go:49	deleted	-	-	README §2.1・contract-decisions §3.1 A01・§3.2・astra-proposal §4.5：artwork の directory/path/base64 公開を廃止し Asset/Rendition と lease の byte adapter へ統一
+appMethod	GetCollectionShufflePreferences	server/app_collection_shuffle.go:31	operation	getCollectionPreferences	P3-01	
+appMethod	GetE2EEmbedVideoID	server/app_youtube_embed.go:23	transportInternal	-	P3-12	contract-decisions §3.2・astra-proposal §4.5：production API から除去し adapter logger と試験 fixture injection に限定
+appMethod	GetLANAddress	server/app_remote.go:1043	operation	getNetworkStatus	P3-17	
+appMethod	GetLANServerStatus	server/app_remote.go:1048	operation	getNetworkStatus	P3-17	
+appMethod	GetLibraryCollections	server/library_collections.go:30	operation	listAlbums|listArtists	P3-01	
+appMethod	GetLibraryForNormalize	server/app_normalize.go:326	operation	listTracks	P3-01	
+appMethod	GetLibrarySongs	server/native_ui_api.go:11	operation	listTracks	P3-01	
+appMethod	GetLoudnessValue	server/app_normalize.go:306	operation	listLoudness	P3-01	
+appMethod	GetLyrics	server/app_lyrics.go:8	operation	getLyrics	P3-05	
+appMethod	GetMTPDevices	server/app_mtp.go:368	operation	listMtpDevices	P3-09	
+appMethod	GetPairingQRDataURL	server/app_remote.go:1058	operation	createPairingInvitation	P3-07	
+appMethod	GetPairingURL	server/app_remote.go:1053	operation	createPairingInvitation	P3-07	
+appMethod	GetPerformanceSnapshot	server/app_perf.go:24	operation	getDiagnostics|GAP:getPerformanceDiagnostics	P3-11	CPU/RSS 以外の Go heap・goroutine・取得成否の型付き欄がない
+appMethod	GetPlaylistDetails	server/app_playlist.go:266	operation	getPlaylist|listPlaylistEntries	P3-06	
+appMethod	GetPlaylistSummaries	server/native_ui_api.go:36	operation	listPlaylists	P3-06	
+appMethod	GetSettings	server/app_settings.go:14	operation	getSettings	done	
+appMethod	GetSidecarTargetDevice	server/app_sidecar.go:186	operation	getSidecarAssignment	P3-17	
+appMethod	GetSituationPlaylists	server/app_playlist.go:292	operation	listPlaylistRecommendations	P3-06	
+appMethod	GetSongLyrics	server/song_lyrics.go:55	operation	getLyrics	P3-05	
+appMethod	GetSongMetadata	server/app_song_metadata.go:189	operation	getTrackMetadata|GAP:inspectTrackTagComparison	P3-03	library metadata と file tags の差分・書込不可理由の型付き読取先がない
+appMethod	GetUnifiedLibrary	server/app_playlist.go:33	operation	listTracks	P3-01	
+appMethod	GetYouTubeEmbedLoudness	server/app_youtube.go:313	operation	GAP:getYouTubeLoudnessDiagnostics	P3-12	公式経路の unavailable を表現する loudness diagnostics が現行契約にない
+appMethod	GetYouTubeEmbedURL	server/embed_host.go:172	operation	beginEmbedSession	P3-12	
+appMethod	GetYouTubeInfo	server/app_youtube.go:23	operation	resolveYouTube|GAP:resolveYouTubeMetadata	P3-12	公式 metadata の author/duration/thumbnail 等の解決結果が未定義
+appMethod	HandleLyricsDrop	server/app_lyrics.go:18	operation	importLyrics	P3-05	
+appMethod	ImportYouTubePlaylist	server/app_youtube_playlist.go:99	operation	importYouTubePlaylist	P3-12	
+appMethod	IncrementPlayCount	server/app_playlist.go:83	operation	appendPlayObservations	done	
+appMethod	ListPairedRemoteDevices	server/app_sidecar.go:142	operation	listDevices	P3-17	
+appMethod	ListSyncDevices	server/app_sync.go:206	operation	listDevices	P3-17	
+appMethod	LoadLibrary	server/app_playlist.go:21	deleted	-	-	contract-decisions §1 E11・§3.2：全件 emit 専用 API を廃止し listTracks と snapshotCursor で初期読込
+appMethod	LoadPlayCounts	server/app_playlist.go:76	operation	listPlayHistory|listTracks	P3-01	
+appMethod	MTPDeleteFile	server/app_mtp.go:215	operation	deleteMtpEntry	P3-09	
+appMethod	MTPDispose	server/app_mtp.go:235	operation	closeMtpSession	P3-09	
+appMethod	MTPDownloadFiles	server/app_mtp.go:70	operation	planMtpTransfer|transferMtpFiles	P3-09	
+appMethod	MTPEject	server/app_mtp.go:239	operation	ejectMtpDevice	P3-09	
+appMethod	MTPFetchDeviceInfo	server/app_mtp.go:23	operation	listMtpDevices|GAP:getMtpDeviceInformation	P3-09	manufacturer/model/version/serialNumber の型付き読取先がない
+appMethod	MTPFetchStorages	server/app_mtp.go:27	operation	listMtpStorages	P3-09	
+appMethod	MTPGetUntransferredSongs	server/app_mtp.go:265	operation	planMtpTransfer	P3-09	
+appMethod	MTPInitialize	server/app_mtp.go:19	operation	openMtpSession	P3-09	
+appMethod	MTPMakeDirectory	server/app_mtp.go:225	operation	createMtpDirectory	P3-09	
+appMethod	MTPSelectDownloadFolder	server/app_mtp.go:229	operation	selectLocalFiles	P3-11	
+appMethod	MTPUploadFiles	server/app_mtp.go:55	operation	planMtpTransfer|transferMtpFiles	P3-09	
+appMethod	MTPUploadFilesWithStructure	server/app_mtp.go:128	operation	planMtpTransfer|transferMtpFiles	P3-09	
+appMethod	MTPWalk	server/app_mtp.go:31	operation	listMtpEntries	P3-09	
+appMethod	MarkNextPlaybackRemoteInitiated	server/app_audio.go:67	transportInternal	-	done	README §2.2：origin・gain・OS metadata の決定は Go の再生 core 内部へ移設
+appMethod	NormalizeAnalyze	server/app_normalize.go:18	operation	analyseLoudness	P3-04	
+appMethod	NormalizeApply	server/app_normalize.go:26	operation	normaliseAudio	P3-04	
+appMethod	NormalizeCancelJob	server/app_normalize.go:143	operation	cancelJob	done	
+appMethod	NormalizeGetFFmpegStatus	server/app_normalize.go:137	operation	getDependencies	P3-11	
+appMethod	NormalizeStartJob	server/app_normalize.go:149	operation	analyseLoudness|normaliseAudio	P3-04	
+appMethod	NotifyYouTubePlaybackState	server/app_remote_relay_notify.go:43	operation	reportEmbedEngine	P3-12	
+appMethod	Ping	server/app.go:197	operation	getIdentity	done	
+appMethod	PrefetchSyncTracks	server/app_sync_unified.go:83	operation	planPrefetch	P3-13	
+appMethod	PullSyncLibraryAssets	server/app_sync_assets.go:301	operation	runSync	P3-08	
+appMethod	PushSyncLibraryAssets	server/app_sync_assets.go:372	operation	runSync	P3-08	
+appMethod	PushSyncLibraryAssetsWithOptions	server/app_sync_assets.go:376	operation	runSync	P3-08	
+appMethod	QueueAdvanceFinished	server/app_queue.go:503	operation	reportPlaybackEngine	done	
+appMethod	QueueGetState	server/app_queue.go:490	operation	getQueue	done	
+appMethod	QueueJump	server/app_queue.go:454	operation	commandPlayback	done	
+appMethod	QueueNext	server/app_queue.go:417	operation	commandPlayback	done	
+appMethod	QueuePlaySongIDs	server/native_ui_api.go:86	operation	replaceQueue	done	
+appMethod	QueuePrev	server/app_queue.go:436	operation	commandPlayback	done	
+appMethod	QueueSet	server/app_queue.go:363	operation	replaceQueue	done	
+appMethod	QueueSetLoopMode	server/app_queue.go:480	operation	setQueuePolicy	done	
+appMethod	QueueSetShuffle	server/app_queue.go:471	operation	setQueuePolicy	done	
+appMethod	QueueSetWithShuffle	server/app_queue.go:378	operation	replaceQueue	done	
+appMethod	QueueStartCollection	server/app_queue.go:392	operation	replaceQueue	done	
+appMethod	RecordParkUIState	server/app_park.go:108	transportInternal	-	P3-11	contract-decisions §3.2・astra-proposal §4.5：scroll/view は UI 保存、window は platform adapter 内部
+appMethod	RefreshSyncRemoteCatalog	server/app_sync_unified.go:15	operation	runSync	P3-08	
+appMethod	ReloadSongTagsFromFile	server/app_song_metadata.go:280	operation	reloadTrackTags	P3-03	
+appMethod	RenamePlaylist	server/app_playlist.go:339	operation	updatePlaylist	P3-06	
+appMethod	ReportEmbedPlaybackState	server/app_remote_embed_state.go:65	operation	reportEmbedEngine	P3-12	
+appMethod	RequestInitialLibrary	server/app_playlist.go:71	deleted	-	-	contract-decisions §1 E11・§3.2：全件 emit 専用 API を廃止し listTracks と snapshotCursor で初期読込
+appMethod	RequestPlaylistsWithArtwork	server/app_playlist.go:225	operation	listPlaylists	P3-06	
+appMethod	ResolveYouTubeStreamURL	server/app_youtube.go:290	deleted	-	-	README §1：YouTube は公式再生のみ。非公式 direct stream URL の抽出を廃止
+appMethod	SaveAlbumSongOrder	server/app_library.go:87	operation	setAlbumTrackOrder	P3-01	
+appMethod	SaveLrcFile	server/app_lyrics.go:13	operation	putLyrics	P3-05	
+appMethod	SaveSettings	server/app_settings.go:19	operation	updateSettings	done	
+appMethod	ScanLibrary	server/app_scanner.go:19	operation	scanLibrary	P3-02	
+appMethod	SelectAndChangeAlbumArtwork	server/app_artwork.go:17	operation	selectLocalFiles|importLocalFiles|setAlbumArtwork	P3-03	
+appMethod	SelectFilesForNormalize	server/app_normalize.go:331	operation	selectLocalFiles	P3-11	
+appMethod	SelectFolderForNormalize	server/app_normalize.go:354	operation	selectLocalFiles	P3-11	
+appMethod	SelectMTPDownloadFolder	server/app_mtp.go:219	operation	selectLocalFiles	P3-11	
+appMethod	SelectNormalizeOutputFolder	server/app_normalize.go:344	operation	selectLocalFiles	P3-11	
+appMethod	SetCollectionShufflePreference	server/app_collection_shuffle.go:48	operation	setCollectionPreferences	P3-01	
+appMethod	SetLibraryPath	server/app_scanner.go:108	operation	selectLocalFiles|setLibraryRoots	P3-01	
+appMethod	SetSidecarTargetDevice	server/app_sidecar.go:167	operation	setSidecarAssignment	P3-17	
+appMethod	Shutdown	server/app_shutdown.go:12	transportInternal	-	P3-11	README §2.1・contract-decisions §3.2：起動・drain・window の lifecycle は bootstrap adapter が所有
+appMethod	SongFinished	server/app_playlist.go:163	operation	reportPlaybackEngine	done	
+appMethod	SongSkipped	server/app_playlist.go:185	operation	reportPlaybackEngine	done	
+appMethod	StartDeviceWatcher	server/app_audio.go:416	transportInternal	-	P3-11	contract-decisions §3.2・astra-proposal §4.5：watcher は bootstrap 所有で公開の開閉操作を除去
+appMethod	StartSyncPairing	server/app_sync.go:123	operation	pairPeer|startPairingSession	P3-17	
+appMethod	Startup	server/app.go:129	transportInternal	-	P3-11	README §2.1・contract-decisions §3.2：起動・drain・window の lifecycle は bootstrap adapter が所有
+appMethod	StopDeviceWatcher	server/app_audio.go:484	transportInternal	-	P3-11	contract-decisions §3.2・astra-proposal §4.5：watcher は bootstrap 所有で公開の開閉操作を除去
+appMethod	UpdatePlaylistSongOrder	server/app_playlist.go:405	operation	setPlaylistEntryOrder	P3-06	
+appMethod	UpdateSongMetadata	server/app_song_metadata.go:277	operation	updateTrackMetadata	P3-03	
+appMethod	WindowSetParked	server/app_park.go:137	transportInternal	-	P3-11	contract-decisions §3.2・astra-proposal §4.5：scroll/view は UI 保存、window は platform adapter 内部
+cAbi	uxm_audio_fft	cmd/uxcore/uxcore.h:21	transportInternal	-	done	contract-decisions §3.2：bootstrap・completion/event/dialog callback・snapshot/FFT・buffer 所有権は version 付き ABI の内部境界として維持（製品接続は Phase 4/5）
+cAbi	uxm_audio_snapshot	cmd/uxcore/uxcore.h:20	transportInternal	-	done	contract-decisions §3.2：bootstrap・completion/event/dialog callback・snapshot/FFT・buffer 所有権は version 付き ABI の内部境界として維持（製品接続は Phase 4/5）
+cAbi	uxm_call	cmd/uxcore/uxcore.h:14	deleted	-	-	README §2.1・contract-decisions §3.2：reflection method 名呼出し／catalogue を廃止し明示 registry の非同期 invoke・capabilities へ統合
+cAbi	uxm_call_async	cmd/uxcore/uxcore.h:15	deleted	-	-	README §2.1・contract-decisions §3.2：reflection method 名呼出し／catalogue を廃止し明示 registry の非同期 invoke・capabilities へ統合
+cAbi	uxm_catalogue	cmd/uxcore/uxcore.h:22	deleted	-	-	README §2.1・contract-decisions §3.2：reflection method 名呼出し／catalogue を廃止し明示 registry の非同期 invoke・capabilities へ統合
+cAbi	uxm_dialog_result	cmd/uxcore/uxcore.h:19	transportInternal	-	done	contract-decisions §3.2：bootstrap・completion/event/dialog callback・snapshot/FFT・buffer 所有権は version 付き ABI の内部境界として維持（製品接続は Phase 4/5）
+cAbi	uxm_free	cmd/uxcore/uxcore.h:23	transportInternal	-	done	contract-decisions §3.2：bootstrap・completion/event/dialog callback・snapshot/FFT・buffer 所有権は version 付き ABI の内部境界として維持（製品接続は Phase 4/5）
+cAbi	uxm_instance_lock_holder	cmd/uxcore/uxcore.h:12	transportInternal	-	done	contract-decisions §3.2：bootstrap・completion/event/dialog callback・snapshot/FFT・buffer 所有権は version 付き ABI の内部境界として維持（製品接続は Phase 4/5）
+cAbi	uxm_run_headless	cmd/uxcore/uxcore.h:10	transportInternal	-	done	contract-decisions §3.2：bootstrap・completion/event/dialog callback・snapshot/FFT・buffer 所有権は version 付き ABI の内部境界として維持（製品接続は Phase 4/5）
+cAbi	uxm_set_async_handler	cmd/uxcore/uxcore.h:16	transportInternal	-	done	contract-decisions §3.2：bootstrap・completion/event/dialog callback・snapshot/FFT・buffer 所有権は version 付き ABI の内部境界として維持（製品接続は Phase 4/5）
+cAbi	uxm_set_dialog_handler	cmd/uxcore/uxcore.h:18	transportInternal	-	done	contract-decisions §3.2：bootstrap・completion/event/dialog callback・snapshot/FFT・buffer 所有権は version 付き ABI の内部境界として維持（製品接続は Phase 4/5）
+cAbi	uxm_set_event_handler	cmd/uxcore/uxcore.h:17	transportInternal	-	done	contract-decisions §3.2：bootstrap・completion/event/dialog callback・snapshot/FFT・buffer 所有権は version 付き ABI の内部境界として維持（製品接続は Phase 4/5）
+cAbi	uxm_shutdown	cmd/uxcore/uxcore.h:13	transportInternal	-	done	contract-decisions §3.2：bootstrap・completion/event/dialog callback・snapshot/FFT・buffer 所有権は version 付き ABI の内部境界として維持（製品接続は Phase 4/5）
+cAbi	uxm_start_gui	cmd/uxcore/uxcore.h:9	transportInternal	-	done	contract-decisions §3.2：bootstrap・completion/event/dialog callback・snapshot/FFT・buffer 所有権は version 付き ABI の内部境界として維持（製品接続は Phase 4/5）
+event	album-order-saved	server/app_library.go:123	event	library.albumChanged	P3-01	
+event	app-visibility-changed	server/app_media.go:47	transportInternal	-	P3-11	contract-decisions §1 E02：platform window adapter の VisibilityChanged
+event	artwork-changed	server/app_artwork.go:92	event	library.albumChanged	P3-03	
+event	audio-default-device-changed	server/app_audio.go:480	event	outputs.changed	done	
+event	audio-devices-changed	server/app_audio.go:458	event	outputs.changed	done	
+event	audio-playback-finished	server/app_queue.go:533	transportInternal	-	done	contract-decisions §1 E06：audio adapter から EngineReport.ended を Go へ送信し内部で遷移
+event	cd-rip-complete	server/app_cdrip.go:167	event	library.changed	P3-10	
+event	cd-rip-finished	server/app_cdrip.go:181	event	jobs.completed	P3-10	
+event	embed-command	server/app_embed_native.go:111	event	engine.directive	done	
+event	lan-server-status	server/app.go:148	event	local.network.changed	P3-17	
+event	load-library	server/app_playlist.go:30	deleted	-	-	contract-decisions §1 E11：初期読込は listTracks と snapshotCursor、二重の全件 payload を廃止
+event	loudness-analysis-result	server/app_normalize.go:488	event	jobs.itemChanged	P3-04	
+event	lyrics-added-notification	server/app_lyrics.go:21	operation	importLyrics	P3-05	contract-decisions §1 E13：importLyrics の typed Job 結果から UI が通知を生成
+event	mtp-device-connected	server/app_mtp.go:490	event	local.mtp.changed	P3-09	
+event	mtp-device-disconnected	server/app_mtp.go:496	event	local.mtp.changed	P3-09	
+event	mtp-download-preprocess	server/app_mtp.go:78	event	jobs.progress	P3-09	
+event	mtp-download-progress	server/app_mtp.go:80	event	jobs.progress	P3-09	
+event	mtp-upload-preprocess	server/app_mtp.go:63	event	jobs.progress	P3-09	
+event	mtp-upload-progress	server/app_mtp.go:65	event	jobs.progress	P3-09	
+event	native-tray-quit	server/app_native_adapter.go:29	transportInternal	-	P3-11	contract-decisions §1 E20：tray から local shutdown と drain
+event	native-tray-show	server/app_native_adapter.go:24	transportInternal	-	P3-11	contract-decisions §1 E21：window adapter の showWindow
+event	normalize-job-finished	server/app_normalize.go:157	event	jobs.completed	P3-04	
+event	normalize-worker-result	server/app_normalize.go:182	event	jobs.itemChanged	P3-04	
+event	os-media-command	server/app_media.go:80	transportInternal	-	done	contract-decisions §1 E24：OS/tray adapter が Go commandPlayback を呼ぶ
+event	play-counts-updated	server/app_playlist.go:79	event	library.statisticsChanged	done	
+event	playlists-updated	server/app_playlist.go:228	event	library.playlistChanged	P3-06	
+event	queue-advanced	server/app_queue.go:197	event	playback.transitioned	done	
+event	queue-play-embed	server/app_queue.go:313	event	engine.directive	done	
+event	queue-state-changed	server/app_queue.go:177	event	queue.changed	done	
+event	remote-command	server/app_remote.go:604	deleted	-	-	contract-decisions §1 E30：commandPlayback が Go で裁定し UI 委譲を廃止
+event	remote-embed-command	server/app_remote.go:566	event	engine.directive	done	
+event	remote-play-song	server/app_remote.go:639	deleted	-	-	contract-decisions §1 E32：replaceQueue と commandPlayback の typed command へ移設
+event	rip-progress	server/app_cdrip.go:103	event	jobs.progress	P3-10	
+event	scan-complete	server/app_scanner.go:26	event	jobs.completed|library.changed	P3-02	
+event	settings-loaded	server/app_scanner.go:104	event	local.settings.changed	done	
+event	show-notification	server/app_cdrip.go:163	deleted	-	-	contract-decisions §1 E36：ApiError・typed Job result・CommandReceipt から UI が通知文を生成
+event	song-metadata-changed	server/app_song_metadata.go:444	event	library.tracksChanged	P3-03	
+event	song-metadata-progress	server/app_song_metadata.go:357	event	jobs.progress	P3-03	
+event	songs-deleted	server/app_library.go:78	event	library.tracksDeleted	P3-02	
+event	sync-track-download	server/app_queue_sync.go:78	event	jobs.progress|jobs.completed|availability.changed	P3-13	
+event	ux-sync-auto-result	server/app_sync_auto.go:282	event	jobs.completed	P3-08	
+event	ux-sync-transfer-progress	server/app_sync_assets.go:994	event	jobs.progress	P3-08	
+event	youtube-link-processed	server/app_youtube.go:169	deleted	-	-	contract-decisions §1 E43：registerYouTube の Track 結果と library.tracksChanged に統合
+event	youtube-playlist-import-progress	server/app_youtube_playlist.go:142	event	jobs.progress	P3-12	
+rendererListener	app-info-response	src/renderer/js/core/bridge.ts:287	deleted	-	-	contract-decisions §1 E45：Go emit のない旧 listener を削除し getIdentity/getDependencies へ置換
+rendererListener	force-reload-playlist	src/renderer/js/core/bridge.ts:293	deleted	-	-	contract-decisions §1 E46：旧 listener を削除し library.playlistChanged で失効
+rendererListener	navigate-back	src/renderer/js/core/bridge.ts:297	transportInternal	-	P3-11	contract-decisions §1 E47：renderer navigation store 内部の画面遷移
+rendererListener	request-mtp-transfer	src/renderer/js/core/ipc.ts:123	transportInternal	-	P3-09	contract-decisions §1 E48：renderer modal から planMtpTransfer/transferMtpFiles を呼ぶ
+rendererListener	request-new-playlist-with-songs	src/renderer/js/core/ipc.ts:80	transportInternal	-	P3-06	contract-decisions §1 E49：renderer modal の初期選択から createPlaylist/addPlaylistEntries を呼ぶ
+rendererListener	show-edit-metadata-modal	src/renderer/js/core/ipc.ts:92	transportInternal	-	P3-03	contract-decisions §1 E50：renderer inspector から getTrackMetadata を呼ぶ
+dto	audio.Device	pkg/audio/player.go:28	schema	Output	done	
+dto	audio.PlaybackSnapshot	pkg/audio/player.go:1493	schema	PlaybackSession	done	
+dto	cdrip.ReleaseInfo	pkg/cdrip/types.go:16	schema	DiscMetadata	P3-10	
+dto	cdrip.RipFailure	pkg/cdrip/types.go:45	schema	JobItem|ApiError	P3-10	
+dto	cdrip.RipOptions	pkg/cdrip/types.go:27	schema	DiscRipCreate	P3-10	
+dto	cdrip.RipProgress	pkg/cdrip/types.go:37	schema	DiscRipProgress	P3-10	
+dto	cdrip.Track	pkg/cdrip/types.go:4	schema	DiscTrack	P3-10	
+dto	mtp.DeleteOptions	pkg/mtp/types.go:48	schema	MtpEntryDelete	P3-09	
+dto	mtp.FileInfo	pkg/mtp/types.go:14	schema	MtpEntry	P3-09	
+dto	mtp.MakeDirOptions	pkg/mtp/types.go:54	schema	MtpDirectoryCreate	P3-09	
+dto	mtp.Storage	pkg/mtp/types.go:4	schema	MtpStorage	P3-09	
+dto	mtp.TransferOptions	pkg/mtp/types.go:32	schema	MtpTransferPlanCreate|MtpTransferCreate	P3-09	
+dto	mtp.TransferProgress	pkg/mtp/types.go:40	schema	MtpTransferProgress	P3-09	
+dto	mtp.WalkOptions	pkg/mtp/types.go:23	schema	MtpEntryQuery	P3-09	
+dto	nativebridge.bridgeError	internal/nativebridge/envelope.go:19	schema	ApiError	done	
+dto	nativebridge.catalogueEntry	internal/nativebridge/dispatcher.go:19	deleted	-	-	README §2.1・contract-decisions §3.2：reflection catalogue を廃止し registry/capabilities へ統合
+dto	nativebridge.dialogResult	internal/nativebridge/dialogs.go:15	schema	FileSelection	P3-11	
+dto	nativebridge.envelope	internal/nativebridge/envelope.go:14	transportInternal	-	done	README §2.2a：transport completion は共通 OperationResponse/FailureResponse を運び、旧汎用 envelope は内部変換のみ
+dto	normalize.AnalysisResult	pkg/normalize/types.go:4	schema	LoudnessAnalysisItemResult	P3-04	
+dto	normalize.NormalizeJob	pkg/normalize/types.go:18	schema	NormalisationCreate	P3-04	
+dto	normalize.NormalizeResult	pkg/normalize/types.go:28	schema	NormalisationItemResult	P3-04	
+dto	normalize.OutputSettings	pkg/normalize/types.go:12	schema	NormalisationCreate	P3-04	
+dto	scanner.ScanResult	internal/scanner/scanner.go:48	schema	ScanResult	P3-02	
+dto	scanner.Song	internal/scanner/scanner.go:15	schema	Track|TrackMetadata|FileLocator	P3-01	
+dto	server.ArtworkChange	server/app_song_metadata.go:33	schema	ArtworkAssociation	P3-03	
+dto	server.AudioEqualizerSettings	server/app_audio.go:23	schema	Equaliser	done	
+dto	server.DialogOptions	server/app_dialogs.go:23	schema	FileSelectionRequest	P3-11	
+dto	server.EmbedSessionInfo	server/app_embed_native.go:15	schema	EmbedSessionDescriptor	P3-12	
+dto	server.EmbedTapResult	server/app_embed_native.go:25	transportInternal	-	P3-14	contract-decisions §3.2・astra-proposal §4.5：tap の内部 lifecycle。共有 raw path/独自 model を公開しない
+dto	server.FileFilter	server/app_dialogs.go:16	schema	FileSelectionRequest	P3-11	
+dto	server.LANServerStatus	server/app_remote.go:36	schema	NetworkStatus	P3-17	
+dto	server.LibraryAlbum	server/library_collections.go:10	schema	Album	P3-01	
+dto	server.LibraryArtist	server/library_collections.go:18	schema	Artist	P3-01	
+dto	server.LibraryCollections	server/library_collections.go:25	schema	AlbumPage|ArtistPage	P3-01	
+dto	server.PairedRemoteDevice	server/app_sidecar.go:131	schema	Device	P3-17	
+dto	server.PerformanceSnapshot	server/app_perf.go:13	operation	getDiagnostics|GAP:getPerformanceDiagnostics	P3-11	旧 DTO の情報を表せない契約の不足を GAP として保持
+dto	server.SongLyrics	server/song_lyrics.go:45	schema	LyricsDocument	P3-05	
+dto	server.SongMetadataFailure	server/app_song_metadata.go:37	schema	JobItem|ApiError	P3-03	
+dto	server.SongMetadataFileInfo	server/app_song_metadata.go:51	operation	getTrackMetadata|GAP:inspectTrackTagComparison	P3-03	旧 DTO の情報を表せない契約の不足を GAP として保持
+dto	server.SongMetadataMergedField	server/app_song_metadata.go:47	schema	TrackMetadataItem	P3-03	
+dto	server.SongMetadataResult	server/app_song_metadata.go:42	schema	MetadataUpdateResult	P3-03	
+dto	server.SongMetadataSnapshot	server/app_song_metadata.go:71	operation	getTrackMetadata|GAP:inspectTrackTagComparison	P3-03	旧 DTO の情報を表せない契約の不足を GAP として保持
+dto	server.SongMetadataSongSnapshot	server/app_song_metadata.go:60	operation	getTrackMetadata|GAP:inspectTrackTagComparison	P3-03	旧 DTO の情報を表せない契約の不足を GAP として保持
+dto	server.SongMetadataUpdate	server/app_song_metadata.go:28	schema	TrackMetadataUpdate	P3-03	
+dto	server.SyncAutoResult	server/app_sync_auto.go:22	schema	SyncRunResult	P3-08	
+dto	server.SyncDeviceRecord	server/app_sync.go:71	schema	Device	P3-17	
+dto	server.SyncPairingConfirmResult	server/app_sync.go:65	schema	PeerPairingResult	P3-07	
+dto	server.SyncPairingStartResult	server/app_sync.go:55	schema	PairingSession|PeerPairingResult	P3-07	
+dto	server.SyncPullResult	server/app_sync_assets.go:54	schema	SyncRunResult	P3-08	
+dto	server.SyncPushResult	server/app_sync_assets.go:64	schema	SyncRunResult	P3-08	
+dto	server.SyncTrackRef	server/app_sync_unified.go:78	schema	DownloadCreate|ReplicaProvenance	P3-08	
+dto	server.SyncTransferOptions	server/app_sync_assets.go:75	schema	SyncRunCreate	P3-08	
+dto	server.SyncTransferProgress	server/app_sync_assets.go:79	schema	SyncTransferProgress	P3-08	
+dto	server.YouTubeEmbedLoudness	server/app_youtube.go:305	operation	GAP:getYouTubeLoudnessDiagnostics	P3-12	適用可能性と unavailable を含む型付き diagnostics が必要
+dto	server.YouTubePlaylistImportResult	server/app_youtube_playlist.go:18	schema	YouTubePlaylistImportResult	P3-12	
+dto	server.YouTubePlaylistImportSkip	server/app_youtube_playlist.go:26	schema	YouTubeImportItemResult	P3-12	
+dto	server.apiErrorBody	server/app_apierror.go:42	schema	FailureResponse	done	
+dto	server.apiErrorDetail	server/app_apierror.go:37	schema	ApiError	done	
+dto	server.identityResponse	server/app_identity.go:12	schema	Identity	done	
+dto	server.pairingRedeemRequest	server/app_pairing.go:74	schema	PairingRedeem	P3-07	
+dto	server.pairingRedeemResponse	server/app_pairing.go:80	schema	DeviceCredential	P3-07	
+dto	server.remotePlayEventRequest	server/app_remote_play_event.go:18	schema	PlayObservation	done	
+dto	server.remotePlayEventResponse	server/app_remote_play_event.go:26	schema	ObservationAck	done	
+dto	server.remoteYouTubeAddRequest	server/app_remote_youtube.go:36	schema	YouTubeRegistration	P3-12	
+dto	server.syncIdentityResponse	server/app_sync.go:41	schema	Identity	done	
+dto	server.syncLibraryEventsRequest	server/app_sync.go:31	schema	PlayObservationBatch	P3-18	
+dto	server.syncLibraryEventsResponse	server/app_sync.go:36	schema	ObservationAck	P3-18	
+dto	server.syncLibraryImportRequest	server/app_sync_assets.go:101	schema	SyncImportBatch	P3-18	
+dto	server.syncLibraryImportResponse	server/app_sync_assets.go:107	schema	SyncImportResult	P3-18	
+dto	server.syncLibrarySnapshotResponse	server/app_sync_assets.go:46	schema	SyncSnapshotPage	P3-18	
+dto	server.syncPairingConfirmRequest	server/app_pairing.go:57	schema	PairingConfirm	P3-07	
+dto	server.syncPairingConfirmResponse	server/app_pairing.go:65	schema	DeviceCredential	P3-07	
+dto	server.syncPairingStartRequest	server/app_pairing.go:44	schema	PairingStart	P3-07	
+dto	server.syncPairingStartResponse	server/app_pairing.go:50	schema	PairingSession	P3-07	
+dto	server.syncProtocolNegotiation	server/app_sync_protocol.go:33	schema	Identity|Capabilities	done	
+dto	uxsync.EventAck	internal/uxsync/events.go:30	schema	ObservationAck	done	
+dto	uxsync.MDNSPeer	internal/uxsync/mdns.go:46	schema	Device	P3-17	
+dto	uxsync.PlayCount	internal/uxsync/events.go:25	schema	TrackStatistics	done	
+dto	uxsync.PlayEvent	internal/uxsync/events.go:12	schema	PlayObservation	done	
+dto	youtube.CaptionTrackInfo	internal/youtube/youtube.go:59	operation	GAP:listYouTubeCaptionTracks	P3-12	公式 caption metadata の型付き列挙先が現行契約にない
+dto	youtube.Format	internal/youtube/youtube.go:35	deleted	-	-	README §1：YouTube は公式再生のみ。抽出用 itag/音声動画 format DTO を廃止
+dto	youtube.YouTubeVideoInfo	internal/youtube/youtube.go:22	operation	resolveYouTube|GAP:resolveYouTubeMetadata	P3-12	旧 DTO の情報を表せない契約の不足を GAP として保持
+musicApi	addSongsToPlaylist	src/renderer/js/core/bridge.ts:131	operation	addPlaylistEntries	P3-06	
+musicApi	appReady	src/renderer/js/core/bridge.ts:56	transportInternal	-	P3-11	inventory §3.2：Go 呼出しのない renderer 準備 shim。README §2.1 の四つの Wails facade 以外を公開しない
+musicApi	confirmSyncPairing	src/renderer/js/core/bridge.ts:244	operation	confirmPairingSession	P3-07	
+musicApi	createPlaylist	src/renderer/js/core/bridge.ts:173	operation	createPlaylist	P3-06	
+musicApi	deletePlaylist	src/renderer/js/core/bridge.ts:191	operation	deletePlaylist	P3-06	
+musicApi	discoverSyncDevices	src/renderer/js/core/bridge.ts:202	operation	discoverDevices	P3-17	
+musicApi	downloadSyncTrack	src/renderer/js/core/bridge.ts:258	operation	downloadTracks	P3-13	
+musicApi	getArtworksDir	src/renderer/js/core/bridge.ts:138	deleted	-	-	README §2.1・contract-decisions §3.1 A01・§3.2・astra-proposal §4.5：artwork の directory/path/base64 公開を廃止し Asset/Rendition と lease の byte adapter へ統一
+musicApi	getLyrics	src/renderer/js/core/bridge.ts:152	operation	getLyrics	P3-05	
+musicApi	getPerformanceSnapshot	src/renderer/js/core/bridge.ts:166	operation	getDiagnostics|GAP:getPerformanceDiagnostics	P3-11	
+musicApi	getPlaylistDetails	src/renderer/js/core/bridge.ts:145	operation	getPlaylist|listPlaylistEntries	P3-06	
+musicApi	getSettings	src/renderer/js/core/bridge.ts:117	operation	getSettings	done	
+musicApi	getSidecarTargetDevice	src/renderer/js/core/bridge.ts:230	operation	getSidecarAssignment	P3-17	
+musicApi	getSituationPlaylists	src/renderer/js/core/bridge.ts:159	operation	listPlaylistRecommendations	P3-06	
+musicApi	handleLyricsDrop	src/renderer/js/core/bridge.ts:80	operation	importLyrics	P3-05	
+musicApi	listPairedRemoteDevices	src/renderer/js/core/bridge.ts:216	operation	listDevices	P3-17	
+musicApi	listSyncDevices	src/renderer/js/core/bridge.ts:209	operation	listDevices	P3-17	
+musicApi	loadLibrary	src/renderer/js/core/bridge.ts:57	deleted	-	-	contract-decisions §1 E11・§3.2：全件 emit 専用 API を廃止し listTracks と snapshotCursor で初期読込
+musicApi	onAppInfoResponse	src/renderer/js/core/bridge.ts:286	operation	getIdentity|getDependencies	P3-11	
+musicApi	onForceReloadPlaylist	src/renderer/js/core/bridge.ts:291	deleted	-	-	contract-decisions §1 E46：旧 listener を削除し library.playlistChanged で失効
+musicApi	onLoadLibrary	src/renderer/js/core/bridge.ts:288	operation	listTracks	P3-01	
+musicApi	onNavigateBack	src/renderer/js/core/bridge.ts:297	transportInternal	-	P3-11	contract-decisions §1 E47：renderer navigation store 内部の画面遷移
+musicApi	onPlayCountsUpdated	src/renderer/js/core/bridge.ts:296	event	library.statisticsChanged	done	
+musicApi	onPlaylistsUpdated	src/renderer/js/core/bridge.ts:290	event	library.playlistChanged	P3-06	
+musicApi	onSettingsLoaded	src/renderer/js/core/bridge.ts:289	event	local.settings.changed	done	
+musicApi	playbackStarted	src/renderer/js/core/bridge.ts:94	operation	appendPlayObservations	done	
+musicApi	prefetchSyncTracks	src/renderer/js/core/bridge.ts:266	operation	planPrefetch	P3-13	
+musicApi	pullSyncLibraryAssets	src/renderer/js/core/bridge.ts:251	operation	runSync	P3-08	
+musicApi	pushSyncLibraryAssets	src/renderer/js/core/bridge.ts:274	operation	runSync	P3-08	
+musicApi	renamePlaylist	src/renderer/js/core/bridge.ts:180	operation	updatePlaylist	P3-06	
+musicApi	requestAppInfo	src/renderer/js/core/bridge.ts:50	operation	getIdentity|getDependencies	P3-11	
+musicApi	requestInitialPlayCounts	src/renderer/js/core/bridge.ts:87	operation	listPlayHistory|listTracks	P3-01	
+musicApi	requestPlaylistsWithArtwork	src/renderer/js/core/bridge.ts:64	operation	listPlaylists	P3-06	
+musicApi	saveSettings	src/renderer/js/core/bridge.ts:124	operation	updateSettings	done	
+musicApi	setSidecarTargetDevice	src/renderer/js/core/bridge.ts:223	operation	setSidecarAssignment	P3-17	
+musicApi	songFinished	src/renderer/js/core/bridge.ts:101	operation	reportPlaybackEngine	done	
+musicApi	songSkipped	src/renderer/js/core/bridge.ts:108	operation	reportPlaybackEngine	done	
+musicApi	startScanPaths	src/renderer/js/core/bridge.ts:71	operation	scanLibrary	P3-02	
+musicApi	startSyncPairing	src/renderer/js/core/bridge.ts:237	operation	pairPeer|startPairingSession	P3-17	
