@@ -1,0 +1,41 @@
+# Phase 3 全機能の契約化 — 作業単位（2026-11-03）
+
+SSoT は [README.md](README.md)。完了条件（README §3）は「旧機能すべてに型付き fixture か明示的な削除が対応している」。この条件の検査は [p3-00/ledger.tsv](p3-00/ledger.tsv) と `internal/contracttest` の `TestLegacyCoverageLedger` が担う。最終受入では `UXM_LEDGER_STRICT=1` で GAP の残りをゼロにする。単位の詳細は [p3-00/units.md](p3-00/units.md) にある。
+
+## 設計判断
+
+- **GAP は新しい operation を増やさずに埋める**。P3-00 が挙げた 7 件は、どれも既存の結果 schema への任意項目の追加で表せる。
+
+  | GAP | 埋め方 |
+  |---|---|
+  | `getPlaybackGainDiagnostics` / `getPerformanceDiagnostics` | `getDiagnostics` の結果に任意の playback gain と Go runtime の項目を足す |
+  | `inspectTrackTagComparison` | `getTrackMetadata` の item に、file 側の metadata・不一致項目・書込不可の理由・bitrate を任意で足す |
+  | `resolveYouTubeMetadata` / `listYouTubeCaptionTracks` / `getYouTubeLoudnessDiagnostics` | `resolveYouTube` の結果に author・duration・artwork・description・型付き caption・loudness（取れないときは unavailable）を任意で足す |
+  | `getMtpDeviceInformation` | `MtpDevice` に manufacturer・model・version・serial・product を任意で足す（local 専用の操作なので LAN には出ない） |
+
+- **YouTube は公式再生のみ**。取得できない値は型付きの unavailable で返し、非公式の抽出には戻さない。
+- **保存先の不足は契約単位（P3-C）がまとめて x-internal schema と collection にする**。対象は次のとおり。
+  - TLS の識別情報
+  - peer の許可と Sync の方針
+  - cache の pin と索引
+  - upload の途中記録
+  - sidecar の割当てと peer の到達情報
+  - Sync の checkpoint と ack
+  - relay の遅延通知 event
+
+  service の単位は独自の collection を作らない。
+- **各 service は新しい package を一つ占有する**。旧 `server/App` は読むだけで、公開されている低層 package（scanner・lyrics・playlist・cdrip・mtp・normalize など）を呼ぶ。`internal/application`・`server/apiruntime*.go`・`internal/contracttest/phase3_*` は合成単位（P3-16）だけが編集する。
+- **書込みは 1 要求につき 1 commit**。entity・ChangeLog・receipt・Job を同じ commit で確定する。手本は `server/apiruntime_settings.go` と `internal/playback`。
+
+## ラウンド
+
+| ラウンド | 単位 | 前提 |
+|---|---|---|
+| A | P3-C 契約追補、P3-01 library の読み取りと CollectionResolver、P3-05 歌詞、P3-06 プレイリストと推薦 | なし（P3-01 と P3-06 の依存は interface の注入で切る） |
+| B | P3-02 scan・import・delete、P3-03 metadata と artwork、P3-04 loudness と normalise、P3-07 pairing・TLS・credential | P3-C、P3-01 |
+| C | P3-09 MTP、P3-10 CD、P3-11 platform、P3-12 YouTube 公式、P3-17 device | P3-C、P3-02（CD の取込み）、P3-07（device） |
+| D | P3-15 upload、P3-18 Sync protocol、P3-14 relay | P3-C、P3-07 |
+| E | P3-13 download と cache、P3-08 Sync runner | P3-15、P3-18 |
+| F | P3-16 合成・全 fixture の照合・strict 台帳 | すべて |
+
+Codex の使用上限を考え、同時に走らせるのは 4 本までとする。
