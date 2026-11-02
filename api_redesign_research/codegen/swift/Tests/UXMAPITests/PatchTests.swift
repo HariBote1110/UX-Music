@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UXMAPITypesTriState
 import UXMAPITypes
 
 @Suite("Tri-state patch")

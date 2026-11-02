@@ -8,6 +8,7 @@ let package = Package(
     products: [
         .library(name: "UXMAPITypes", targets: ["UXMAPITypes"]),
         .library(name: "UXMAPIClient", targets: ["UXMAPIClient"]),
+        .library(name: "UXMAPITypesTriState", targets: ["UXMAPITypesTriState"]),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-openapi-generator", exact: "1.14.1"),
@@ -18,6 +19,13 @@ let package = Package(
         // DTO-only target: generates `types` and nothing else.
         .target(
             name: "UXMAPITypes",
+            dependencies: [.product(name: "OpenAPIRuntime", package: "swift-openapi-runtime")],
+            plugins: [.plugin(name: "OpenAPIGenerator", package: "swift-openapi-generator")]
+        ),
+        // Variant: same schema, but TrackMetadataPatchNullable is replaced by a hand-written tri-state
+        // type through the generator's `typeOverrides`.
+        .target(
+            name: "UXMAPITypesTriState",
             dependencies: [.product(name: "OpenAPIRuntime", package: "swift-openapi-runtime")],
             plugins: [.plugin(name: "OpenAPIGenerator", package: "swift-openapi-generator")]
         ),
@@ -36,9 +44,10 @@ let package = Package(
             dependencies: [
                 "UXMAPITypes",
                 "UXMAPIClient",
+                "UXMAPITypesTriState",
                 .product(name: "OpenAPIRuntime", package: "swift-openapi-runtime"),
             ],
-            resources: [.copy("Fixtures")]
+            resources: [.process("Fixtures")]
         ),
     ]
 )

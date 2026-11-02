@@ -1,5 +1,6 @@
 import Foundation
 import OpenAPIRuntime
+import Testing
 import UXMAPITypes
 
 typealias S = Components.Schemas
@@ -12,17 +13,20 @@ struct ManifestRow: Decodable, Sendable, CustomTestStringConvertible {
 }
 
 enum Fixtures {
-    static let root: URL = Bundle.module.url(forResource: "Fixtures", withExtension: nil)!
-
+    /// `.process` on a symlinked directory flattens it: SwiftPM (swift test and xcodebuild alike) keeps a
+    /// relative symlink dangling with `.copy`. Fixture base names are unique across valid/ and invalid/,
+    /// so lookup is by last path component and the manifest stays the only index.
     static func data(_ relative: String) throws -> Data {
-        try Data(contentsOf: root.appendingPathComponent(relative))
+        let name = (relative as NSString).lastPathComponent
+        guard let url = Bundle.module.url(forResource: name, withExtension: nil) else {
+            throw CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: relative])
+        }
+        return try Data(contentsOf: url)
     }
 
     static func manifest() -> [ManifestRow] {
         // Loaded at test-discovery time; the manifest is the single source of truth.
-        let url = Bundle.module.url(forResource: "Fixtures", withExtension: nil)!
-        let data = try! Data(contentsOf: url.appendingPathComponent("manifest.json"))
-        return try! JSONDecoder().decode([ManifestRow].self, from: data)
+        try! JSONDecoder().decode([ManifestRow].self, from: data("manifest.json"))
     }
 
     static func rows(_ expectation: String) -> [ManifestRow] {

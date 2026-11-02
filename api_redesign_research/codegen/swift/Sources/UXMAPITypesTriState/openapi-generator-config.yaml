@@ -1,0 +1,6 @@
+generate:
+  - types
+accessModifier: public
+typeOverrides:
+  schemas:
+    TrackMetadataPatchNullable: TrackMetadataPatchTri

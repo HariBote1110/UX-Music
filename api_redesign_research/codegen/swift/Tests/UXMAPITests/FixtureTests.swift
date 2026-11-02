@@ -6,6 +6,11 @@ import UXMAPITypes
 /// Fixtures whose generated Swift type cannot keep every key (unknown fields are dropped).
 private let lossyAccept: Set<String> = ["valid/Track.extra.json"]
 
+/// Rows where an explicit JSON null is meaningful (clear) but the generated Optional cannot carry it.
+private func isNullPatchRow(_ row: ManifestRow) -> Bool {
+    row.schema == "TrackMetadataPatchNullable" && row.file.hasSuffix("-null.json")
+}
+
 @Suite("Fixture table")
 struct FixtureTests {
     @Test("manifest lists 41 rows", .tags(.table))
@@ -14,11 +19,20 @@ struct FixtureTests {
     }
 
     @Test("accept: decode -> encode -> semantic JSON equality", .tags(.table),
-          arguments: Fixtures.rows("accept").filter { !lossyAccept.contains($0.file) })
+          arguments: Fixtures.rows("accept").filter { !lossyAccept.contains($0.file) && !isNullPatchRow($0) })
     func acceptRoundtrip(row: ManifestRow) throws {
         let original = try Fixtures.data(row.file)
         let again = try reencode(schema: row.schema, original)
         #expect(try jsonEqual(original, again), "\(row.file) did not round-trip")
+    }
+
+    @Test("UNSUPPORTED: nullable-patch rows with explicit null do NOT round-trip through the generated type", .tags(.table),
+          arguments: Fixtures.rows("accept").filter(isNullPatchRow))
+    func unsupportedNullRowsLost(row: ManifestRow) throws {
+        let original = try Fixtures.data(row.file)
+        let again = try reencode(schema: row.schema, original)
+        #expect(try !jsonEqual(original, again), "\(row.file) unexpectedly survived")
+        #expect(try jsonObject(again).isEmpty)
     }
 
     /// Which `reject` fixtures does the generated Codable refuse on its own? Observed, not wished for.
@@ -60,7 +74,9 @@ struct FixtureTests {
         #expect(throws: DecodingError.self) { _ = try makeDecoder().decode(S.EventEnvelope.self, from: data) }
         // 2. ... and the failure is distinguishable from a generic malformed event.
         do { _ = try makeDecoder().decode(S.EventEnvelope.self, from: data); Issue.record("expected throw") }
-        catch let DecodingError.dataCorrupted(context) {
+        catch let DecodingError.keyNotFound(key, context) {
+            // The runtime reports an unknown discriminator as keyNotFound(kind) with a telltale message.
+            #expect(key.stringValue == "kind")
             #expect(context.debugDescription.contains("future.event"), "\(context.debugDescription)")
         }
         // 3. Fallback: a raw envelope keeps payload as an open object so the caller can resync.

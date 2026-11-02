@@ -1,0 +1,140 @@
+Test Suite 'All tests' started at 2026-11-02 12:38:43.551.
+Test Suite 'All tests' passed at 2026-11-02 12:38:43.552.
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Suite "oneOf discriminator dispatch" started.
+◇ Suite "Fixture table" started.
+◇ Suite "Tri-state patch" started.
+◇ Suite "typeOverrides variant" started.
+◇ Suite "Operation shapes" started.
+◇ Test trackSource() started.
+◇ Test jobResult() started.
+◇ Test "unknown discriminator value throws, missing discriminator throws" started.
+◇ Test "CallRequest.payload is an open object container" started.
+◇ Test mediaResolution() started.
+◇ Test "UNSUPPORTED: unknown extra Track field is dropped by the generated type" started.
+◇ Test callResponse() started.
+◇ Test "UNSUPPORTED: literal null for a non-nullable Optional property is accepted and collapses to nil" started.
+◇ Test "manifest lists 41 rows" started.
+◇ Test "wrapper Patch<T>: the three states are distinct values" started.
+◇ Test "decimal strings and opaque Cursor stay String; precision survives" started.
+◇ Test "acceptUnknown: unknown event kind throws a typed error and the raw envelope path still works" started.
+◇ Test eventPayload() started.
+◇ Test errorDetails() started.
+◇ Test "UNSUPPORTED: pattern (Revision ^[0-9]+$) is not enforced by generated decode" started.
+◇ Test "generated nullable type keeps values" started.
+◇ Test "UNSUPPORTED: nullable-patch rows with explicit null do NOT round-trip through the generated type" started.
+◇ Test "UNSUPPORTED: generated nullable type collapses omitted and null" started.
+◇ Test "Actions patch: omitted / clear / set branches for every field" started.
+◇ Test "default JSONDecoder cannot decode occurredAt (needs the runtime's date transcoder)" started.
+◇ Test "reject: generated decode alone refuses exactly the structural violations" started.
+◇ Test "override also reaches operation inputs (updateTrackMetadata body)" started.
+◇ Test "Nullable patch rows round-trip losslessly through the schema type generated with typeOverrides" started.
+◇ Test "accept: decode -> encode -> semantic JSON equality" started.
+◇ Test "wrapper Patch<T>: omitted / null / value survive decode and encode" started.
+◇ Test "generated Client conforms to APIProtocol and exposes the five operations" started.
+◇ Test "subscribeEvents 200 is an opaque text/event-stream HTTPBody; the runtime SSE decoder can type it" started.
+◇ Test "readMedia 200 and 206 bodies are streamed HTTPBody, not base64 Data" started.
+◇ Test "readMedia body streams bytes without buffering semantics changes" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchNullable.title-value.json to "generated nullable type keeps values" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchNullable.albumId-value.json to "generated nullable type keeps values" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchNullable.durationSeconds-value.json to "generated nullable type keeps values" started.
+◇ Test case passing 1 argument field → "title" to "UNSUPPORTED: generated nullable type collapses omitted and null" started.
+◇ Test case passing 1 argument field → "durationSeconds" to "UNSUPPORTED: generated nullable type collapses omitted and null" started.
+◇ Test case passing 1 argument field → "albumId" to "UNSUPPORTED: generated nullable type collapses omitted and null" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchActions.omitted.json to "Actions patch: omitted / clear / set branches for every field" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchActions.title-null.json to "Actions patch: omitted / clear / set branches for every field" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchActions.title-value.json to "Actions patch: omitted / clear / set branches for every field" started.
+◇ Test case passing 1 argument row → invalid/Track.missing-discriminator.json to "reject: generated decode alone refuses exactly the structural violations" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchNullable.title-null.json to "UNSUPPORTED: nullable-patch rows with explicit null do NOT round-trip through the generated type" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchActions.albumId-null.json to "Actions patch: omitted / clear / set branches for every field" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchActions.albumId-value.json to "Actions patch: omitted / clear / set branches for every field" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchNullable.albumId-null.json to "UNSUPPORTED: nullable-patch rows with explicit null do NOT round-trip through the generated type" started.
+◇ Test case passing 1 argument row → valid/Track.local.json to "accept: decode -> encode -> semantic JSON equality" started.
+◇ Test case passing 1 argument row → invalid/Track.missing-required.json to "reject: generated decode alone refuses exactly the structural violations" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchNullable.omitted.json to "Nullable patch rows round-trip losslessly through the schema type generated with typeOverrides" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchActions.durationSeconds-null.json to "Actions patch: omitted / clear / set branches for every field" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchNullable.durationSeconds-null.json to "UNSUPPORTED: nullable-patch rows with explicit null do NOT round-trip through the generated type" started.
+◇ Test case passing 1 argument row → valid/Track.youtube.json to "accept: decode -> encode -> semantic JSON equality" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchNullable.title-null.json to "Nullable patch rows round-trip losslessly through the schema type generated with typeOverrides" started.
+◇ Test case passing 1 argument row → valid/Track.precision.json to "accept: decode -> encode -> semantic JSON equality" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchNullable.title-value.json to "Nullable patch rows round-trip losslessly through the schema type generated with typeOverrides" started.
+◇ Test case passing 1 argument row → invalid/Track.source-missing-required.json to "reject: generated decode alone refuses exactly the structural violations" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchNullable.omitted.json to "accept: decode -> encode -> semantic JSON equality" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchActions.durationSeconds-value.json to "Actions patch: omitted / clear / set branches for every field" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchNullable.albumId-null.json to "Nullable patch rows round-trip losslessly through the schema type generated with typeOverrides" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchNullable.title-value.json to "accept: decode -> encode -> semantic JSON equality" started.
+◇ Test case passing 1 argument row → invalid/CallRequest.missing-required.json to "reject: generated decode alone refuses exactly the structural violations" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchNullable.albumId-value.json to "accept: decode -> encode -> semantic JSON equality" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchNullable.albumId-value.json to "Nullable patch rows round-trip losslessly through the schema type generated with typeOverrides" started.
+◇ Test case passing 1 argument row → invalid/Track.revision-nondigit.json to "reject: generated decode alone refuses exactly the structural violations" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchNullable.durationSeconds-value.json to "accept: decode -> encode -> semantic JSON equality" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchNullable.durationSeconds-null.json to "Nullable patch rows round-trip losslessly through the schema type generated with typeOverrides" started.
+◇ Test case passing 1 argument row → invalid/Track.nan-string.json to "reject: generated decode alone refuses exactly the structural violations" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchNullable.durationSeconds-value.json to "Nullable patch rows round-trip losslessly through the schema type generated with typeOverrides" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchActions.omitted.json to "accept: decode -> encode -> semantic JSON equality" started.
+◇ Test case passing 1 argument row → invalid/Track.invalid-enum.json to "reject: generated decode alone refuses exactly the structural violations" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchActions.title-null.json to "accept: decode -> encode -> semantic JSON equality" started.
+◇ Test case passing 1 argument row → invalid/TrackMetadataPatchActions.missing-value.json to "reject: generated decode alone refuses exactly the structural violations" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchActions.title-value.json to "accept: decode -> encode -> semantic JSON equality" started.
+◇ Test case passing 1 argument row → invalid/TrackMetadataPatchActions.literal-null.json to "reject: generated decode alone refuses exactly the structural violations" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchActions.albumId-null.json to "accept: decode -> encode -> semantic JSON equality" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchActions.albumId-value.json to "accept: decode -> encode -> semantic JSON equality" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchActions.durationSeconds-null.json to "accept: decode -> encode -> semantic JSON equality" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchActions.durationSeconds-value.json to "accept: decode -> encode -> semantic JSON equality" started.
+◇ Test case passing 1 argument row → valid/ApiError.validation.json to "accept: decode -> encode -> semantic JSON equality" started.
+◇ Test case passing 1 argument row → valid/ApiError.capability.json to "accept: decode -> encode -> semantic JSON equality" started.
+◇ Test case passing 1 argument row → valid/CallRequest.invoke.json to "accept: decode -> encode -> semantic JSON equality" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchNullable.omitted.json to "wrapper Patch<T>: omitted / null / value survive decode and encode" started.
+◇ Test case passing 1 argument row → valid/CallResponse.success.json to "accept: decode -> encode -> semantic JSON equality" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchNullable.title-null.json to "wrapper Patch<T>: omitted / null / value survive decode and encode" started.
+◇ Test case passing 1 argument row → valid/CallResponse.failure.json to "accept: decode -> encode -> semantic JSON equality" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchNullable.title-value.json to "wrapper Patch<T>: omitted / null / value survive decode and encode" started.
+◇ Test case passing 1 argument row → valid/EventEnvelope.queue.json to "accept: decode -> encode -> semantic JSON equality" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchNullable.albumId-null.json to "wrapper Patch<T>: omitted / null / value survive decode and encode" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchNullable.albumId-value.json to "wrapper Patch<T>: omitted / null / value survive decode and encode" started.
+◇ Test case passing 1 argument row → valid/EventEnvelope.job.json to "accept: decode -> encode -> semantic JSON equality" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchNullable.durationSeconds-null.json to "wrapper Patch<T>: omitted / null / value survive decode and encode" started.
+◇ Test case passing 1 argument row → valid/Job.scan.json to "accept: decode -> encode -> semantic JSON equality" started.
+◇ Test case passing 1 argument row → valid/TrackMetadataPatchNullable.durationSeconds-value.json to "wrapper Patch<T>: omitted / null / value survive decode and encode" started.
+◇ Test case passing 1 argument row → valid/Job.discRip.json to "accept: decode -> encode -> semantic JSON equality" started.
+◇ Test case passing 1 argument row → valid/MediaResolution.preparing.json to "accept: decode -> encode -> semantic JSON equality" started.
+◇ Test case passing 1 argument row → valid/MediaResolution.ready.json to "accept: decode -> encode -> semantic JSON equality" started.
+◇ Test case passing 1 argument row → valid/MediaResolution.unavailable.json to "accept: decode -> encode -> semantic JSON equality" started.
+◇ Test case passing 1 argument row → valid/TrackPage.page.json to "accept: decode -> encode -> semantic JSON equality" started.
+✔ Test "UNSUPPORTED: unknown extra Track field is dropped by the generated type" passed after 0.006 seconds.
+✔ Test "manifest lists 41 rows" passed after 0.006 seconds.
+✔ Test trackSource() passed after 0.006 seconds.
+✔ Test "generated nullable type keeps values" with 3 test cases passed after 0.006 seconds.
+✔ Test callResponse() passed after 0.006 seconds.
+✔ Test "UNSUPPORTED: literal null for a non-nullable Optional property is accepted and collapses to nil" passed after 0.006 seconds.
+✔ Test errorDetails() passed after 0.006 seconds.
+✔ Test "wrapper Patch<T>: the three states are distinct values" passed after 0.006 seconds.
+✔ Test "UNSUPPORTED: pattern (Revision ^[0-9]+$) is not enforced by generated decode" passed after 0.006 seconds.
+✔ Test "unknown discriminator value throws, missing discriminator throws" passed after 0.006 seconds.
+✔ Test "CallRequest.payload is an open object container" passed after 0.006 seconds.
+✔ Test mediaResolution() passed after 0.006 seconds.
+✔ Test jobResult() passed after 0.006 seconds.
+✔ Test "default JSONDecoder cannot decode occurredAt (needs the runtime's date transcoder)" passed after 0.006 seconds.
+✔ Test "UNSUPPORTED: generated nullable type collapses omitted and null" with 3 test cases passed after 0.006 seconds.
+✔ Test "Actions patch: omitted / clear / set branches for every field" with 7 test cases passed after 0.006 seconds.
+✔ Test "override also reaches operation inputs (updateTrackMetadata body)" passed after 0.006 seconds.
+✔ Test "UNSUPPORTED: nullable-patch rows with explicit null do NOT round-trip through the generated type" with 3 test cases passed after 0.006 seconds.
+✔ Test "Nullable patch rows round-trip losslessly through the schema type generated with typeOverrides" with 7 test cases passed after 0.006 seconds.
+✔ Test "decimal strings and opaque Cursor stay String; precision survives" passed after 0.006 seconds.
+✔ Test eventPayload() passed after 0.006 seconds.
+✔ Test "acceptUnknown: unknown event kind throws a typed error and the raw envelope path still works" passed after 0.006 seconds.
+✔ Test "wrapper Patch<T>: omitted / null / value survive decode and encode" with 7 test cases passed after 0.006 seconds.
+✔ Suite "typeOverrides variant" passed after 0.007 seconds.
+✔ Suite "oneOf discriminator dispatch" passed after 0.007 seconds.
+✔ Test "readMedia 200 and 206 bodies are streamed HTTPBody, not base64 Data" passed after 0.006 seconds.
+✔ Suite "Tri-state patch" passed after 0.007 seconds.
+✔ Test "reject: generated decode alone refuses exactly the structural violations" with 9 test cases passed after 0.006 seconds.
+✔ Test "subscribeEvents 200 is an opaque text/event-stream HTTPBody; the runtime SSE decoder can type it" passed after 0.006 seconds.
+✔ Test "readMedia body streams bytes without buffering semantics changes" passed after 0.005 seconds.
+✔ Test "accept: decode -> encode -> semantic JSON equality" with 27 test cases passed after 0.006 seconds.
+✔ Suite "Fixture table" passed after 0.007 seconds.
+✔ Test "generated Client conforms to APIProtocol and exposes the five operations" passed after 0.008 seconds.
+✔ Suite "Operation shapes" passed after 0.009 seconds.
+✔ Test run with 29 tests in 5 suites passed after 0.009 seconds.
