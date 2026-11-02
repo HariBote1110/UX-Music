@@ -679,3 +679,26 @@ func TestGeneratedResourceID(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestWatermark(t *testing.T) {
+	b := broker(t, Options{ReplayCapacity: 1})
+	if got := b.Watermark(); got != "0" {
+		t.Fatalf("initial watermark = %s", got)
+	}
+	for i := 1; i <= 3; i++ {
+		publish(t, b, library())
+		if got := b.Watermark(); got != fmt.Sprint(i) {
+			t.Fatalf("watermark = %s, want %d", got, i)
+		}
+	}
+	if err := b.Publish(background, Envelope{}); err == nil {
+		t.Fatal("invalid event accepted")
+	}
+	if got := b.Watermark(); got != "3" {
+		t.Fatalf("failed publish advanced watermark: %s", got)
+	}
+	b.Close()
+	if got := b.Watermark(); got != "3" {
+		t.Fatalf("close lost watermark: %s", got)
+	}
+}

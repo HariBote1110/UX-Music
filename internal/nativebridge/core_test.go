@@ -227,3 +227,31 @@ func TestQueuedCancellationAndHandlerLifetime(t *testing.T) {
 	}
 	c.Shutdown(time.Second)
 }
+
+type envelopeSource struct{}
+
+func (envelopeSource) Watermark(context.Context) (string, error)      { return "3", nil }
+func (envelopeSource) SnapshotCursor(context.Context) (string, error) { return "snapshot", nil }
+
+func TestEnvelopeCompletion(t *testing.T) {
+	d, err := apicore.NewDispatcher(apicore.Options{Envelope: envelopeSource{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = d.Register("getIdentity", func(context.Context, *apicore.Request) (apicore.Result, error) {
+		return apicore.Result{Status: 200, Body: map[string]string{"value": "identity"}}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	ch := make(chan []byte, 1)
+	c := NewCore(d, nil, Options{Completion: func(_ uint64, _ int32, raw []byte) { ch <- raw }})
+	defer c.Shutdown(time.Second)
+	if status := c.Invoke(wire("bridge-id", "getIdentity"), 1); status != OK {
+		t.Fatal(status)
+	}
+	got := receive(t, ch)
+	want := `{"requestId":"bridge-id","ok":true,"status":200,"result":{"apiMajor":1,"requestId":"bridge-id","operation":"getIdentity","result":{"value":"identity"},"snapshotCursor":"snapshot","eventWatermark":"3"}}`
+	if string(got) != want {
+		t.Fatalf("got %s want %s", got, want)
+	}
+}

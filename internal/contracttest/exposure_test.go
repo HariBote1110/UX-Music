@@ -40,12 +40,12 @@ func TestExposureParity(t *testing.T) {
 					reachable = routeSet[op.Method+" "+op.Path]
 				case ipc:
 					path, _ := requestURL(t, op, []byte(`{}`))
-					status, _ := probeRoute(t, e, op.Method, path)
+					status, _ := probeRoute(t, e, op.ID, op.Method, path)
 					reachable = status != http.StatusNotFound && status != http.StatusMethodNotAllowed
 					if !reachable {
 						// A reachable getJob may legitimately return not_found.
 						// Inspect the actual router's method inventory in that case.
-						inventoryStatus, allow := probeRoute(t, e, "OPTIONS", path)
+						inventoryStatus, allow := probeRoute(t, e, "", "OPTIONS", path)
 						reachable = inventoryStatus == http.StatusMethodNotAllowed && slices.Contains(strings.Split(allow, ", "), op.Method)
 						if reachable && status == http.StatusMethodNotAllowed {
 							t.Errorf("route inventory advertises an absent handler: %s", op.ID)
@@ -89,7 +89,7 @@ func TestExposureParity(t *testing.T) {
 	}
 }
 
-func probeRoute(t *testing.T, e *endpoint, method, path string) (int, string) {
+func probeRoute(t *testing.T, e *endpoint, id, method, path string) (int, string) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), waitLimit)
 	defer cancel()
@@ -104,8 +104,10 @@ func probeRoute(t *testing.T, e *endpoint, method, path string) (int, string) {
 		t.Fatal(err)
 	}
 	defer res.Body.Close()
-	if _, err := io.Copy(io.Discard, res.Body); err != nil {
+	raw, err := io.ReadAll(res.Body)
+	if err != nil {
 		t.Fatal(err)
 	}
+	validateHTTPResponse(t, id, res.StatusCode, raw)
 	return res.StatusCode, res.Header.Get("Allow")
 }

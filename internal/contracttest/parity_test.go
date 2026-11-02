@@ -84,7 +84,7 @@ func TestTransportParity(t *testing.T) {
 								DefaultVolume  float64 `json:"defaultVolume"`
 							} `json:"playback"`
 						}
-						if err := json.Unmarshal(r.Result, &body); err != nil {
+						if err := json.Unmarshal(resultDTO(t, r.Result), &body); err != nil {
 							t.Fatal(err)
 						}
 						wantRevision, wantVolume, wantShuffle := "0", float64(1), false

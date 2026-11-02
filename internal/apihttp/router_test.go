@@ -135,3 +135,51 @@ func TestFailureEnvelope(t *testing.T) {
 		}
 	}
 }
+
+type envelopeSource struct{}
+
+func (envelopeSource) Watermark(context.Context) (string, error)      { return "3", nil }
+func (envelopeSource) SnapshotCursor(context.Context) (string, error) { return "snapshot", nil }
+
+func TestSuccessEnvelopeRouting(t *testing.T) {
+	d, err := apicore.NewDispatcher(apicore.Options{Envelope: envelopeSource{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = d.Register("getIdentity", func(context.Context, *apicore.Request) (apicore.Result, error) {
+		return apicore.Result{Status: 200, Body: map[string]any{"value": "identity"}}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for _, local := range []bool{false, true} {
+		var h http.Handler
+		if local {
+			h, err = NewBridgeRouter(RouterOptions{Dispatcher: d})
+		} else {
+			h = router(t, RouterOptions{Dispatcher: d})
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		req := httptest.NewRequest("GET", "/v1/identity", nil)
+		req.Header.Set("X-Request-Id", "http-id")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		if w.Code != 200 {
+			t.Fatal(w.Code, w.Body.String())
+		}
+		want := `{"apiMajor":1,"requestId":"http-id","operation":"getIdentity","result":{"value":"identity"},"snapshotCursor":"snapshot","eventWatermark":"3"}`
+		var gotValue, wantValue any
+		if err = json.Unmarshal(w.Body.Bytes(), &gotValue); err != nil {
+			t.Fatal(err)
+		}
+		if err = json.Unmarshal([]byte(want), &wantValue); err != nil {
+			t.Fatal(err)
+		}
+		got, _ := json.Marshal(gotValue)
+		expected, _ := json.Marshal(wantValue)
+		if string(got) != string(expected) {
+			t.Fatalf("got %s want %s", got, expected)
+		}
+	}
+}

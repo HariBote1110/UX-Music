@@ -119,17 +119,17 @@ func TestRepositoryBoundary(t *testing.T) {
 func TestFacadeWiring(t *testing.T) {
 	dir := runtimeData(t)
 	r := runtimeFor(t, APIRuntimeOptions{DataDir: dir})
-	got := invokeRuntime(t, r, "getSettings", "read-default", apitypes.GetSettingsRequest{}).Body.(apitypes.Settings)
+	got := invokeRuntime(t, r, "getSettings", "read-default", apitypes.GetSettingsRequest{}).Body.(apicore.ResponseEnvelope).Result.(apitypes.Settings)
 	if got.Revision != "0" || got.Playback.DefaultVolume != 1 {
 		t.Fatalf("default: %+v", got)
 	}
-	updated := invokeRuntime(t, r, "updateSettings", "settings-one", settingsRequest(t, got.Revision, `"playback":{"defaultVolume":{"kind":"set","value":0}}`)).Body.(apitypes.Settings)
+	updated := invokeRuntime(t, r, "updateSettings", "settings-one", settingsRequest(t, got.Revision, `"playback":{"defaultVolume":{"kind":"set","value":0}}`)).Body.(apicore.ResponseEnvelope).Result.(apitypes.Settings)
 	if updated.Playback.DefaultVolume != 0 {
 		t.Fatal(updated)
 	}
 	invokeRuntime(t, r, "getSettings", "read-stored", apitypes.GetSettingsRequest{})
-	first := invokeRuntime(t, r, "getIdentity", "identity-one", apitypes.GetIdentityRequest{}).Body.(apitypes.Identity)
-	second := invokeRuntime(t, r, "getIdentity", "identity-two", apitypes.GetIdentityRequest{}).Body.(apitypes.Identity)
+	first := invokeRuntime(t, r, "getIdentity", "identity-one", apitypes.GetIdentityRequest{}).Body.(apicore.ResponseEnvelope).Result.(apitypes.Identity)
+	second := invokeRuntime(t, r, "getIdentity", "identity-two", apitypes.GetIdentityRequest{}).Body.(apicore.ResponseEnvelope).Result.(apitypes.Identity)
 	if first.DeviceId == "" || first.DeviceId != second.DeviceId {
 		t.Fatal("unstable identity")
 	}
@@ -140,7 +140,7 @@ func TestFacadeWiring(t *testing.T) {
 		t.Fatal(err)
 	}
 	invokeRuntime(t, r, "getJob", "job-read", apitypes.GetJobRequest{Path: apitypes.GetJobPath{Id: job.JobId}})
-	page := invokeRuntime(t, r, "listJobs", "job-list", apitypes.ListJobsRequest{}).Body.(apitypes.JobPage)
+	page := invokeRuntime(t, r, "listJobs", "job-list", apitypes.ListJobsRequest{}).Body.(apicore.ResponseEnvelope).Result.(apitypes.JobPage)
 	if len(page.Items) != 1 || page.Items[0].JobId != job.JobId {
 		t.Fatal(page)
 	}
@@ -149,7 +149,7 @@ func TestFacadeWiring(t *testing.T) {
 	if failure == nil || failure.Code != "capability_unavailable" || failure.Details.(apitypes.CapabilityErrorDetails).Reason != "missingService" {
 		t.Fatalf("missing port: %+v", failure)
 	}
-	caps := invokeRuntime(t, r, "getCapabilities", "caps", struct{}{}).Body.(apitypes.Capabilities)
+	caps := invokeRuntime(t, r, "getCapabilities", "caps", struct{}{}).Body.(apicore.ResponseEnvelope).Result.(apitypes.Capabilities)
 	available := []string{}
 	for _, op := range caps.Operations {
 		if op.Available {
@@ -245,7 +245,7 @@ func TestNoLegacyWritesOutsideCommit(t *testing.T) {
 	request := settingsRequest(t, "0", `"playback":{"defaultVolume":{"kind":"set","value":0.25},"normalisation":{"kind":"set","value":false}}`)
 	result := invokeRuntime(t, r, "updateSettings", "dedup-settings", request)
 	replay := invokeRuntime(t, r, "updateSettings", "dedup-settings", request)
-	if !reflect.DeepEqual(result.Body, replay.Body) {
+	if !reflect.DeepEqual(result.Body.(apicore.ResponseEnvelope).Result, replay.Body.(apicore.ResponseEnvelope).Result) {
 		t.Fatal("receipt response changed")
 	}
 	counter.mu.Lock()

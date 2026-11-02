@@ -19,6 +19,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/getkin/kin-openapi/openapi3"
 	apitypes "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/api/generated/registry"
 	"ux-music-sidecar/internal/apicore"
@@ -300,6 +301,10 @@ func (e *endpoint) call(t *testing.T, id, key string, input []byte) response {
 		if err != nil {
 			t.Fatal(err)
 		}
+		validateHTTPResponse(t, id, res.StatusCode, raw)
+		if id == "getIdentity" && e.tr == lan {
+			t.Logf("LAN GET /v1/identity: %s", bytes.TrimSpace(raw))
+		}
 		return decodeResponse(t, raw, res.StatusCode, false)
 	}
 	raw := jsonBytes(t, nativebridge.InvokeRequest{RequestID: key, OperationID: id, Input: input})
@@ -356,7 +361,17 @@ func normalise(t *testing.T, raw []byte, pointers ...string) []byte {
 }
 func canonicalResponse(t *testing.T, r response) []byte {
 	if len(r.Result) > 0 {
-		r.Result = normalise(t, r.Result, "/deviceId", "/revision", "/snapshotCursor")
+		var envelope map[string]json.RawMessage
+		if err := json.Unmarshal(r.Result, &envelope); err != nil {
+			t.Fatal(err)
+		}
+		for _, field := range []string{"requestId", "snapshotCursor", "eventWatermark"} {
+			var value string
+			if err := json.Unmarshal(envelope[field], &value); err != nil || value == "" {
+				t.Fatalf("missing envelope %s: %s", field, r.Result)
+			}
+		}
+		r.Result = normalise(t, r.Result, "/requestId", "/snapshotCursor", "/eventWatermark", "/result/deviceId", "/result/revision", "/result/snapshotCursor")
 	}
 	return jsonBytes(t, r)
 }
@@ -497,8 +512,14 @@ func (e *endpoint) subscribe(t *testing.T, topics []string) {
 		if res.StatusCode != 200 {
 			raw, _ := io.ReadAll(res.Body)
 			res.Body.Close()
+			validateHTTPResponse(t, "subscribeEvents", res.StatusCode, raw)
 			t.Fatalf("subscription %d: %s", res.StatusCode, raw)
 		}
+		if contentType := res.Header.Get("Content-Type"); contentType != "text/event-stream" {
+			res.Body.Close()
+			t.Fatalf("subscription content type = %q", contentType)
+		}
+		httpResponseSchema(t, "subscribeEvents", 200, "text/event-stream")
 		done := make(chan struct{})
 		t.Cleanup(func() {
 			cancel()
@@ -547,6 +568,9 @@ func (e *endpoint) events(t *testing.T, count int) []json.RawMessage {
 		for range count {
 			select {
 			case raw := <-e.frames:
+				if e.client != nil {
+					validateHTTPResponse(t, "subscribeEvents", 200, raw)
+				}
 				var envelope apitypes.EventEnvelope
 				if err := json.Unmarshal(raw, &envelope); err != nil {
 					t.Fatal(err)
@@ -607,4 +631,85 @@ func requireCollections(t *testing.T, got effect, delta uint64, want ...string) 
 	if got.Delta != delta || !slices.Equal(keys, want) {
 		t.Errorf("effect %s, want delta %d and collections %v", jsonBytes(t, got), delta, want)
 	}
+}
+
+var responseSpec = sync.OnceValues(func() (*openapi3.T, error) {
+	return openapi3.NewLoader().LoadFromData(registry.Spec)
+})
+
+func httpResponse(t *testing.T, id string, status int) *openapi3.Response {
+	t.Helper()
+	doc, err := responseSpec()
+	if err != nil {
+		t.Fatal(err)
+	}
+	op := operation(t, id)
+	response := doc.Paths.Value(op.Path).GetOperation(op.Method).Responses.Value(strconv.Itoa(status))
+	if response == nil {
+		t.Fatalf("%s has no response schema for %d", id, status)
+	}
+	return response.Value
+}
+
+func httpResponseSchema(t *testing.T, id string, status int, contentType string) *openapi3.Schema {
+	t.Helper()
+	media := httpResponse(t, id, status).Content.Get(contentType)
+	if media == nil || media.Schema == nil {
+		t.Fatalf("%s %d has no %s schema", id, status, contentType)
+	}
+	return media.Schema.Value
+}
+
+func validateHTTPResponse(t *testing.T, id string, status int, raw []byte) {
+	t.Helper()
+	var schema *openapi3.Schema
+	if id == "" {
+		// OPTIONS has no operation in the spec; router failures use the common schema.
+		doc, err := responseSpec()
+		if err != nil {
+			t.Fatal(err)
+		}
+		schema = doc.Components.Schemas["FailureResponse"].Value
+	} else if operation(t, id).Method == http.MethodHead {
+		httpResponse(t, id, status)
+		// HTTP HEAD responses never carry a body, including failures.
+		if len(raw) != 0 {
+			t.Fatalf("%s HEAD response has a body: %s", id, raw)
+		}
+		return
+	} else {
+		contentType := "application/json"
+		if id == "subscribeEvents" && status == 200 {
+			contentType = "text/event-stream"
+		}
+		schema = httpResponseSchema(t, id, status, contentType)
+		if contentType == "text/event-stream" {
+			if err := schema.VisitJSON(string(raw)); err != nil {
+				t.Fatalf("%s HTTP %d stream violates contract: %v", id, status, err)
+			}
+			doc, err := responseSpec()
+			if err != nil {
+				t.Fatal(err)
+			}
+			schema = doc.Components.Schemas["EventEnvelope"].Value
+		}
+	}
+	var value any
+	if err := json.Unmarshal(raw, &value); err != nil {
+		t.Fatalf("%s HTTP %d response: %v; body: %s", id, status, err, raw)
+	}
+	if err := schema.VisitJSON(value); err != nil {
+		t.Errorf("%s HTTP %d response violates contract: %v; body: %s", id, status, err, raw)
+	}
+}
+
+func resultDTO(t *testing.T, raw []byte) json.RawMessage {
+	t.Helper()
+	var envelope struct {
+		Result json.RawMessage `json:"result"`
+	}
+	if err := json.Unmarshal(raw, &envelope); err != nil || len(envelope.Result) == 0 {
+		t.Fatalf("missing result envelope: %s (%v)", raw, err)
+	}
+	return envelope.Result
 }

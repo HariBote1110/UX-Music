@@ -46,3 +46,29 @@ func TestCancellation(t *testing.T){
  f:=New(d,nil,nil);done:=make(chan string,1);go func(){b,_:=f.Invoke(context.Background(),`{"requestId":"cancel","operationId":"getIdentity","input":{}}`);done<-b}()
  <-entered;if !f.CancelRequest("cancel"){t.Fatal("cancel")};b:=<-done;var v struct{Error struct{Code string `json:"code"`} `json:"error"`};json.Unmarshal([]byte(b),&v);if v.Error.Code!="cancelled"{t.Fatal(b)};if f.CancelRequest("cancel"){t.Fatal("late cancellation")};close(release)
 }
+
+type envelopeSource struct{}
+
+func (envelopeSource) Watermark(context.Context) (string, error)      { return "3", nil }
+func (envelopeSource) SnapshotCursor(context.Context) (string, error) { return "snapshot", nil }
+
+func TestEnvelopeCompletion(t *testing.T) {
+	d, err := apicore.NewDispatcher(apicore.Options{Envelope: envelopeSource{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = d.Register("getIdentity", func(context.Context, *apicore.Request) (apicore.Result, error) {
+		return apicore.Result{Status: 200, Body: map[string]string{"value": "identity"}}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	f := New(d, nil, nil)
+	got, err := f.Invoke(context.Background(), `{"requestId":"wails-id","operationId":"getIdentity","input":{}}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `{"requestId":"wails-id","ok":true,"status":200,"result":{"apiMajor":1,"requestId":"wails-id","operation":"getIdentity","result":{"value":"identity"},"snapshotCursor":"snapshot","eventWatermark":"3"}}`
+	if got != want {
+		t.Fatalf("got %s want %s", got, want)
+	}
+}

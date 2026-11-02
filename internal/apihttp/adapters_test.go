@@ -137,7 +137,10 @@ func (f uploadFunc) Write(c context.Context, r *apicore.Request, b io.Reader) (a
 	return f(c, r, b)
 }
 func TestUploadOffset(t *testing.T) {
-	d := dispatcher(t)
+	d, err := apicore.NewDispatcher(apicore.Options{Envelope: envelopeSource{}, ValidateResponses: true})
+	if err != nil {
+		t.Fatal(err)
+	}
 	authorised := false
 	d.Register("writeUpload", func(_ context.Context, r *apicore.Request) (apicore.Result, error) {
 		authorised = true
@@ -156,15 +159,27 @@ func TestUploadOffset(t *testing.T) {
 		if string(raw) != "abc" {
 			t.Fatal(string(raw))
 		}
-		return apicore.Result{Status: 200, Body: map[string]any{"result": map[string]string{"offset": "9007199254740996"}}}, nil
+		return apicore.Result{Status: 200, Body: map[string]string{"offset": "9007199254740996"}}, nil
 	})})
 	r := httptest.NewRequest("PUT", "/v1/uploads/u/content", strings.NewReader("abc"))
 	r.Header.Set("Authorization", "Bearer valid")
 	r.Header.Set("Upload-Offset", "9007199254740993")
+	r.Header.Set("X-Request-Id", "upload-id")
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, r)
 	if w.Code != 200 {
 		t.Fatal(w.Code, w.Body.String())
+	}
+	var envelope struct {
+		Result         map[string]string `json:"result"`
+		EventWatermark string            `json:"eventWatermark"`
+		RequestID      string            `json:"requestId"`
+	}
+	if err = json.Unmarshal(w.Body.Bytes(), &envelope); err != nil {
+		t.Fatal(err)
+	}
+	if envelope.Result["offset"] != "9007199254740996" || envelope.EventWatermark != "3" || envelope.RequestID != "upload-id" {
+		t.Fatal(w.Body.String())
 	}
 }
 func TestBrokerAdapter(t *testing.T) {

@@ -3,6 +3,7 @@ package server
 import (
 	"bufio"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"net"
@@ -31,9 +32,9 @@ func TestRuntimeEventsAndLifecycle(t *testing.T) {
 	dir := runtimeData(t)
 	clock := time.Date(2026, 11, 2, 12, 0, 0, 0, time.UTC)
 	r := runtimeFor(t, APIRuntimeOptions{DataDir: dir, Clock: func() time.Time { return clock }})
-	first := invokeRuntime(t, r, "readEventBatch", "event-start", apitypes.ReadEventBatchRequest{Query: apitypes.ReadEventBatchQuery{Topics: []string{"local.settings"}}}).Body.(apitypes.EventBatch)
+	first := invokeRuntime(t, r, "readEventBatch", "event-start", apitypes.ReadEventBatchRequest{Query: apitypes.ReadEventBatchQuery{Topics: []string{"local.settings"}}}).Body.(apicore.ResponseEnvelope).Result.(apitypes.EventBatch)
 	invokeRuntime(t, r, "updateSettings", "event-write", settingsRequest(t, "0", `"playback":{"defaultVolume":{"kind":"set","value":0.5}}`))
-	page := invokeRuntime(t, r, "readEventBatch", "event-read", apitypes.ReadEventBatchRequest{Query: apitypes.ReadEventBatchQuery{Topics: []string{"local.settings"}, Cursor: first.NextCursor}}).Body.(apitypes.EventBatch)
+	page := invokeRuntime(t, r, "readEventBatch", "event-read", apitypes.ReadEventBatchRequest{Query: apitypes.ReadEventBatchQuery{Topics: []string{"local.settings"}, Cursor: first.NextCursor}}).Body.(apicore.ResponseEnvelope).Result.(apitypes.EventBatch)
 	if len(page.Items) != 1 || page.Items[0].Kind != "local.settings.changed" || !page.Items[0].OccurredAt.Equal(clock) || page.Items[0].Revision == nil || *page.Items[0].Revision != "1" {
 		t.Fatalf("event: %+v", page)
 	}
@@ -117,7 +118,7 @@ func TestRuntimeConcurrentPorts(t *testing.T) {
 				failures <- e
 				return
 			}
-			identities <- result.Body.(apitypes.Identity).DeviceId
+			identities <- result.Body.(apicore.ResponseEnvelope).Result.(apitypes.Identity).DeviceId
 			raw, _ := json.Marshal(settingsRequest(t, "0", `"playback":{"defaultVolume":{"kind":"set","value":0.5}}`))
 			q.OperationID = "updateSettings"
 			q.RequestID = "same-concurrent-replay"
@@ -171,8 +172,8 @@ func TestRuntimeReceiptSurvivesReopen(t *testing.T) {
 	dir := runtimeData(t)
 	r := runtimeFor(t, APIRuntimeOptions{DataDir: dir})
 	q := settingsRequest(t, "0", `"playback":{"defaultShuffle":{"kind":"set","value":true}}`)
-	original := invokeRuntime(t, r, "updateSettings", "receipt-reopen", q).Body.(apitypes.Settings)
-	cleared := invokeRuntime(t, r, "updateSettings", "receipt-clear", settingsRequest(t, original.Revision, `"playback":{"defaultShuffle":{"kind":"clear"},"defaultVolume":{"kind":"set","value":0}}`)).Body.(apitypes.Settings)
+	original := invokeRuntime(t, r, "updateSettings", "receipt-reopen", q).Body.(apicore.ResponseEnvelope).Result.(apitypes.Settings)
+	cleared := invokeRuntime(t, r, "updateSettings", "receipt-clear", settingsRequest(t, original.Revision, `"playback":{"defaultShuffle":{"kind":"clear"},"defaultVolume":{"kind":"set","value":0}}`)).Body.(apicore.ResponseEnvelope).Result.(apitypes.Settings)
 	if cleared.Playback.DefaultShuffle || cleared.Playback.DefaultVolume != 0 {
 		t.Fatal(cleared)
 	}
@@ -181,11 +182,11 @@ func TestRuntimeReceiptSurvivesReopen(t *testing.T) {
 		t.Fatal(err)
 	}
 	next := runtimeFor(t, APIRuntimeOptions{DataDir: dir})
-	replay := invokeRuntime(t, next, "updateSettings", "receipt-reopen", q).Body.(apitypes.Settings)
+	replay := invokeRuntime(t, next, "updateSettings", "receipt-reopen", q).Body.(apicore.ResponseEnvelope).Result.(apitypes.Settings)
 	if replay.Revision != original.Revision || !replay.Playback.DefaultShuffle {
 		t.Fatal("receipt lost after reopen")
 	}
-	current := invokeRuntime(t, next, "getSettings", "current", apitypes.GetSettingsRequest{}).Body.(apitypes.Settings)
+	current := invokeRuntime(t, next, "getSettings", "current", apitypes.GetSettingsRequest{}).Body.(apicore.ResponseEnvelope).Result.(apitypes.Settings)
 	if current.Revision != cleared.Revision || current.Playback.DefaultShuffle {
 		t.Fatal("replay overwrote newer settings")
 	}
@@ -198,7 +199,7 @@ func TestRuntimeJobCancellation(t *testing.T) {
 		counter = &countingRepository{Repository: repo}
 		return counter
 	}})
-	identity := invokeRuntime(t, r, "getIdentity", "job-owner", apitypes.GetIdentityRequest{}).Body.(apitypes.Identity)
+	identity := invokeRuntime(t, r, "getIdentity", "job-owner", apitypes.GetIdentityRequest{}).Body.(apicore.ResponseEnvelope).Result.(apitypes.Identity)
 	owner := apicore.LocalPrincipal()
 	owner.DeviceID = identity.DeviceId
 	job, err := r.Jobs.Accept(context.Background(), jobs.AcceptRequest{OperationID: "scanLibrary", Owner: owner})
@@ -213,7 +214,7 @@ func TestRuntimeJobCancellation(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer sub.Close()
-	result := invokeRuntime(t, r, "cancelJob", "job-cancel", apitypes.CancelJobRequest{Path: apitypes.CancelJobPath{Id: job.JobId}, Body: apitypes.JobCancel{ExpectedRevision: job.Revision}}).Body.(apitypes.Job)
+	result := invokeRuntime(t, r, "cancelJob", "job-cancel", apitypes.CancelJobRequest{Path: apitypes.CancelJobPath{Id: job.JobId}, Body: apitypes.JobCancel{ExpectedRevision: job.Revision}}).Body.(apicore.ResponseEnvelope).Result.(apitypes.Job)
 	if result.Status != "cancelled" {
 		t.Fatal(result)
 	}
@@ -345,19 +346,21 @@ func TestRuntimeSubscriptions(t *testing.T) {
 			t.Fatal(err)
 		}
 		var response struct {
-			OK     bool                  `json:"ok"`
-			Result apitypes.Capabilities `json:"result"`
+			OK     bool `json:"ok"`
+			Result struct {
+				Result apitypes.Capabilities `json:"result"`
+			} `json:"result"`
 		}
 		if err = json.Unmarshal([]byte(raw), &response); err != nil || !response.OK {
 			t.Fatal(raw, err)
 		}
-		requireSubscriptionCapability(t, response.Result)
+		requireSubscriptionCapability(t, response.Result.Result)
 		id, err := facade.Subscribe(context.Background(), `{"topics":["local.settings"]}`)
 		if err != nil {
 			t.Fatal(err)
 		}
 		defer facade.Unsubscribe(id)
-		settings := invokeRuntime(t, r, "getSettings", "wails-current", apitypes.GetSettingsRequest{}).Body.(apitypes.Settings)
+		settings := invokeRuntime(t, r, "getSettings", "wails-current", apitypes.GetSettingsRequest{}).Body.(apicore.ResponseEnvelope).Result.(apitypes.Settings)
 		invokeRuntime(t, r, "updateSettings", "wails-event-write", settingsRequest(t, settings.Revision, `"playback":{"defaultVolume":{"kind":"set","value":0.6}}`))
 		select {
 		case frame := <-emitter.frames:
@@ -382,7 +385,7 @@ func TestRuntimeSubscriptions(t *testing.T) {
 			t.Fatal(acknowledgement, err)
 		}
 		defer facade.Unsubscribe(opened.Result)
-		settings = invokeRuntime(t, r, "getSettings", "wails-invoke-current", apitypes.GetSettingsRequest{}).Body.(apitypes.Settings)
+		settings = invokeRuntime(t, r, "getSettings", "wails-invoke-current", apitypes.GetSettingsRequest{}).Body.(apicore.ResponseEnvelope).Result.(apitypes.Settings)
 		invokeRuntime(t, r, "updateSettings", "wails-invoke-event-write", settingsRequest(t, settings.Revision, `"playback":{"defaultVolume":{"kind":"set","value":0.7}}`))
 		select {
 		case frame := <-emitter.frames:
@@ -529,5 +532,24 @@ func TestRuntimeIPCSubscriptions(t *testing.T) {
 			}
 			break
 		}
+	}
+}
+
+func TestRuntimeEnvelopeMetadata(t *testing.T) {
+	dir := runtimeData(t)
+	r := runtimeFor(t, APIRuntimeOptions{DataDir: dir})
+	first := invokeRuntime(t, r, "getIdentity", "metadata-first", apitypes.GetIdentityRequest{}).Body.(apicore.ResponseEnvelope)
+	if first.RequestID != "metadata-first" || first.Operation != "getIdentity" || first.APIMajor != 1 || first.EventWatermark != "0" {
+		t.Fatalf("envelope: %+v", first)
+	}
+	cursor, err := base64.RawURLEncoding.DecodeString(first.SnapshotCursor)
+	if err != nil || string(cursor) != "r1:1" {
+		t.Fatalf("cursor %q: %v", cursor, err)
+	}
+	invokeRuntime(t, r, "updateSettings", "metadata-write", settingsRequest(t, "0", `"playback":{"defaultVolume":{"kind":"set","value":0.5}}`))
+	next := invokeRuntime(t, r, "getIdentity", "metadata-next", apitypes.GetIdentityRequest{}).Body.(apicore.ResponseEnvelope)
+	cursor, err = base64.RawURLEncoding.DecodeString(next.SnapshotCursor)
+	if err != nil || string(cursor) != "r1:2" || next.EventWatermark != r.Broker.Watermark() || next.EventWatermark == "0" {
+		t.Fatalf("fresh envelope: %+v (%q, %v)", next, cursor, err)
 	}
 }

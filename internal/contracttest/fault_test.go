@@ -113,7 +113,7 @@ func TestCrashCommitParity(t *testing.T) {
 				if err := json.Unmarshal(decorated.captured.Receipts[0].Response, &stored); err != nil {
 					t.Fatal(err)
 				}
-				requireSame(t, "replayed receipt", normalise(t, replay.Result), normalise(t, stored.Response))
+				requireSame(t, "replayed receipt", normalise(t, resultDTO(t, replay.Result)), normalise(t, stored.Response))
 				final := snapshot(t, reopened.repo)
 				if final.revision != before.revision+1 {
 					t.Errorf("replay revision = %d, want %d", final.revision, before.revision+1)
@@ -140,7 +140,7 @@ func TestCrashCommitParity(t *testing.T) {
 				requireSame(t, "replay receipt persistence", finalReceipt.Response, decorated.captured.Receipts[0].Response)
 				currentSettings := next.call(t, "getSettings", "current-"+key, []byte(`{}`))
 				requireCode(t, currentSettings, "")
-				requireSame(t, "current settings after replay", normalise(t, currentSettings.Result), normalise(t, stored.Response))
+				requireSame(t, "current settings after replay", normalise(t, resultDTO(t, currentSettings.Result)), normalise(t, stored.Response))
 				again := next.call(t, "updateSettings", key, input)
 				requireSame(t, "second replay", canonicalResponse(t, again), canonicalResponse(t, replay))
 				requireNoEffect(t, final, snapshot(t, reopened.repo))
@@ -151,7 +151,7 @@ func TestCrashCommitParity(t *testing.T) {
 				newerState := snapshot(t, reopened.repo)
 				historical := next.call(t, "updateSettings", key, input)
 				requireCode(t, historical, "")
-				requireSame(t, "historical receipt", normalise(t, historical.Result), normalise(t, replay.Result))
+				requireSame(t, "historical receipt", normalise(t, resultDTO(t, historical.Result)), normalise(t, resultDTO(t, replay.Result)))
 				requireNoEffect(t, newerState, snapshot(t, reopened.repo))
 			})
 		}
