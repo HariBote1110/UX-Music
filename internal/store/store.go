@@ -1,17 +1,21 @@
 package store
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"ux-music-sidecar/internal/config"
+	"ux-music-sidecar/internal/repository"
 )
 
 type Store struct {
-	mu  sync.Mutex
-	mem map[string]interface{} // in-memory cache for Load; invalidated on Save
+	mu   sync.Mutex
+	repo repository.Repository
+	root string
 }
 
 var Instance = &Store{}
@@ -19,40 +23,90 @@ var Instance = &Store{}
 func (s *Store) GetPath(name string) string {
 	return filepath.Join(config.GetUserDataPath(), name+".json")
 }
-
+func (s *Store) open() error {
+	root := filepath.Clean(config.GetUserDataPath())
+	if s.repo != nil && s.root == root {
+		return nil
+	}
+	if s.repo != nil {
+		if err := s.repo.Close(); err != nil {
+			return err
+		}
+		s.repo = nil
+	}
+	r, err := repository.Open(root, repository.Options{})
+	if err != nil {
+		return err
+	}
+	fail := func(err error) error { r.Close(); return err }
+	snap, err := r.Snapshot(context.Background())
+	if err != nil {
+		return fail(err)
+	}
+	empty := snap.Revision() == "0"
+	snap.Close()
+	if empty {
+		paths, err := filepath.Glob(filepath.Join(root, "*.json"))
+		if err != nil {
+			return fail(err)
+		}
+		req := repository.CommitRequest{ExpectedRevision: "0"}
+		for _, path := range paths {
+			data, err := os.ReadFile(path)
+			if err != nil {
+				return fail(err)
+			}
+			if len(data) == 0 {
+				continue
+			}
+			if !json.Valid(data) {
+				return fail(fmt.Errorf("invalid legacy JSON: %s", path))
+			}
+			req.Entities = append(req.Entities, repository.EntityChange{Collection: "legacy", ID: strings.TrimSuffix(filepath.Base(path), ".json"), Value: data})
+		}
+		if len(req.Entities) > 0 {
+			if _, err = r.Commit(context.Background(), req); err != nil {
+				return fail(err)
+			}
+		}
+	}
+	s.repo = r
+	s.root = root
+	return nil
+}
+func (s *Store) Close() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.repo == nil {
+		return nil
+	}
+	err := s.repo.Close()
+	s.repo = nil
+	return err
+}
 func (s *Store) Load(name string) (interface{}, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-
-	if s.mem != nil {
-		if data, ok := s.mem[name]; ok {
-			return data, nil
-		}
+	if err := s.open(); err != nil {
+		return nil, err
 	}
-
-	path := s.GetPath(name)
-	if _, err := os.Stat(path); os.IsNotExist(err) {
-		return nil, nil
-	}
-
-	bytes, err := os.ReadFile(path)
+	snap, err := s.repo.Snapshot(context.Background())
 	if err != nil {
-		return nil, fmt.Errorf("failed to read store file: %w", err)
+		return nil, err
 	}
-
-	if len(bytes) == 0 {
+	defer snap.Close()
+	data, ok := snap.Get("legacy", name)
+	if err = snap.Err(); err != nil {
+		return nil, err
+	}
+	if !ok || len(data) == 0 {
 		return nil, nil
 	}
-
-	var data interface{}
-	if err := json.Unmarshal(bytes, &data); err != nil {
+	var value interface{}
+	if err = json.Unmarshal(data, &value); err != nil {
 		return nil, fmt.Errorf("failed to unmarshal json: %w", err)
 	}
-	if s.mem == nil {
-		s.mem = make(map[string]interface{})
-	}
-	s.mem[name] = data
-	return data, nil
+	return value, nil
 }
 
 // LoadSlice loads `name` and returns its contents as []interface{}.
@@ -92,21 +146,53 @@ func (s *Store) LoadMap(name string) (map[string]interface{}, error) {
 func (s *Store) Save(name string, data interface{}) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-
-	path := s.GetPath(name)
-	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
-		return fmt.Errorf("failed to create store directory: %w", err)
-	}
 	bytes, err := json.MarshalIndent(data, "", "  ")
 	if err != nil {
 		return fmt.Errorf("failed to marshal json: %w", err)
 	}
-
-	if err := os.WriteFile(path, bytes, 0644); err != nil {
-		return fmt.Errorf("failed to write store file: %w", err)
+	if err = s.open(); err != nil {
+		return err
 	}
-	if s.mem != nil {
-		delete(s.mem, name)
+	result, err := s.repo.Commit(context.Background(), repository.CommitRequest{Entities: []repository.EntityChange{{Collection: "legacy", ID: name, Value: bytes}}})
+	if err != nil {
+		return err
+	}
+	if err = writeLegacyMirror(filepath.Join(s.root, name+".json"), bytes); err != nil {
+		return fmt.Errorf("repository committed at revision %s; legacy mirror: %w", result.Revision, err)
 	}
 	return nil
+}
+func writeLegacyMirror(path string, bytes []byte) error {
+	// Preserve the legacy file API; reads always use the repository commit.
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		return err
+	}
+	f, err := os.CreateTemp(dir, ".legacy-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	defer f.Close()
+	if err = f.Chmod(0644); err != nil {
+		return err
+	}
+	if _, err = f.Write(bytes); err != nil {
+		return err
+	}
+	if err = f.Sync(); err != nil {
+		return err
+	}
+	if err = f.Close(); err != nil {
+		return err
+	}
+	if err = os.Rename(f.Name(), path); err != nil {
+		return err
+	}
+	directory, err := os.Open(dir)
+	if err != nil {
+		return err
+	}
+	defer directory.Close()
+	return directory.Sync()
 }
