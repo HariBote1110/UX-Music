@@ -8,6 +8,7 @@ import (
 )
 
 func TestABIArchives(t *testing.T) {
+	t.Setenv("UXM_USER_DATA_PATH", t.TempDir())
 	cmd := exec.Command("sh", "ctest_v2/run.sh")
 	b, e := cmd.CombinedOutput()
 	t.Log(string(b))

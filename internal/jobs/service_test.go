@@ -175,6 +175,12 @@ func pageRef() apitypes.PageRef {
 }
 
 func TestJobCancellation(t *testing.T) {
+	t.Run("single_commit", testCancellationSingleCommit)
+	t.Run("concurrent_progress", testCancellationConcurrentProgress)
+	t.Run("bounded_conflicts", testCancellationBoundedConflicts)
+	t.Run("failed_commit_keeps_runner", testCancellationFailedCommit)
+	t.Run("expected_revision", testCancellationExpectedRevision)
+
 	s, r, p := fixture(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	j, err := s.Accept(ctx, AcceptRequest{OperationID: "updateTrackMetadata", Owner: p, Scopes: []string{"library.write"}, ResultKind: "metadataUpdateResult"})
@@ -245,7 +251,7 @@ func TestJobCancellation(t *testing.T) {
 	waitStatus(t, s, p, j.JobId, "cancelled")
 	mu.Lock()
 	defer mu.Unlock()
-	if len(states) < 2 || states[0] != "cancelling" || states[1] != "cancelled" {
+	if len(states) != 1 || states[0] != "cancelled" {
 		t.Fatal(states)
 	}
 }
