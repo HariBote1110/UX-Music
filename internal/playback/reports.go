@@ -20,14 +20,18 @@ func observationKey(o api.PlayObservation) string {
 		if o.ExecutionEpoch != nil {
 			epoch = *o.ExecutionEpoch
 		}
-		return string(bytes([]any{*o.PlaybackSessionId, epoch, *o.EntryId, *o.EntryOccurrence}))
+		identity := []any{*o.PlaybackSessionId, epoch, *o.EntryId, *o.EntryOccurrence}
+		if o.PlanId != nil {
+			identity = append(identity, *o.PlanId)
+		}
+		return string(bytes(identity))
 	}
 	return "observation/" + o.ObservationId
 }
 func originKey(origin, sequence string) string {
 	return fmt.Sprintf("%s/%020d", origin, number(sequence))
 }
-func (t *transaction) observations(os []api.PlayObservation) (api.ObservationAck, error) {
+func (t *transaction) acceptObservations(os []api.PlayObservation) (api.ObservationAck, error) {
 	ack := api.ObservationAck{Receipts: []api.ObservationReceipt{}, DurableThrough: "0", MissingRanges: []api.SequenceRange{}}
 	if len(os) == 0 {
 		return ack, nil
@@ -137,7 +141,7 @@ func (c *Core) AppendPlayObservations(ctx context.Context, caller application.Ca
 	if err := scope(caller, "history.append"); err != nil {
 		return api.ObservationAck{}, err
 	}
-	return mutate(ctx, c, caller, "appendPlayObservations", "", "", "", true, func(t *transaction) (api.ObservationAck, error) { return t.observations(r.Body.Observations) })
+	return mutate(ctx, c, caller, "appendPlayObservations", "", "", "", true, func(t *transaction) (api.ObservationAck, error) { return t.acceptObservations(r.Body.Observations) })
 }
 func (t *transaction) synthetic(report api.EngineReport) *api.PlayObservation {
 	if t.runtime.CurrentEntryId == nil {
@@ -248,7 +252,7 @@ func (c *Core) ReportPlaybackEngine(ctx context.Context, caller application.Call
 				observations = append(observations, *report.Observation)
 			}
 			receipt := api.ReportReceipt{Sequence: report.DeviceSequence, Status: "applied"}
-			stale := t.session.State == "closed" || attachment.State == "detached" || t.session.EngineInstanceId == nil || report.EngineInstanceId != *t.session.EngineInstanceId || report.AuthorityEpoch != t.session.AuthorityEpoch
+			stale := t.session.ExecutionMode == "offline" && report.Kind != "directiveAck" || t.session.State == "closed" || attachment.State == "detached" || t.session.EngineInstanceId == nil || report.EngineInstanceId != *t.session.EngineInstanceId || report.AuthorityEpoch != t.session.AuthorityEpoch
 			if stale {
 				receipt.Status = "rejected"
 				reason := "stale_authority"
@@ -329,7 +333,7 @@ func (c *Core) ReportPlaybackEngine(ctx context.Context, caller application.Call
 			return api.EngineReportResult{}, err
 		}
 		if len(observations) > 0 {
-			oa, err := t.observations(observations)
+			oa, err := t.acceptObservations(observations)
 			if err != nil {
 				return api.EngineReportResult{}, err
 			}

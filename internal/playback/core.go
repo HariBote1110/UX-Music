@@ -342,19 +342,18 @@ func mutateLocked[T any](ctx context.Context, c *Core, caller application.Caller
 			continue
 		}
 		if err != nil {
+			// A response can be lost after durability. Keep the in-memory lane
+			// aligned when the same transaction's receipt proves the commit.
+			if check, readErr := c.options.Repository.Snapshot(context.WithoutCancel(ctx)); readErr == nil {
+				if receipt, ok := check.Receipt(rk); ok && string(receipt.Response) == string(response) {
+					t.acceptMemory(m)
+				}
+				_ = check.Close()
+			}
 			return zero, err
 		}
-		m.pending = t.pending
-		m.acked = t.acked
-		for sid, other := range t.others {
-			if other.changed || len(other.topics) > 0 {
-				memory := c.memory(sid)
-				memory.pending = other.pending
-				memory.acked = other.acked
-			}
-		}
+		t.acceptMemory(m)
 		// Delivery follows durability; a failed sink leaves pending available for resynchronisation.
-		m.retryDrops = append(m.retryDrops, t.dropped...)
 		deliveryErr := c.deliver(ctx, m, t.published)
 		if c.options.Events != nil {
 			events := t.invalidations(committed.Revision)

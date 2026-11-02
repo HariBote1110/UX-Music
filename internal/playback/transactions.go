@@ -201,3 +201,16 @@ func noPlayableError() *apicore.APIError {
 	e.Details = api.CapabilityErrorDetails{Kind: "capability", Reason: "no_playable_entries"}
 	return e
 }
+
+func (t *transaction) acceptMemory(m *sessionMemory) {
+	m.pending = t.pending
+	m.acked = t.acked
+	m.retryDrops = append(m.retryDrops, t.dropped...)
+	for sid, other := range t.others {
+		if other.changed || len(other.topics) > 0 {
+			memory := t.c.memory(sid)
+			memory.pending = other.pending
+			memory.acked = other.acked
+		}
+	}
+}
