@@ -14,27 +14,46 @@ const SingletonID = "local"
 // Collection names. The key column states the entity ID used with
 // repository.EntityChange.ID.
 const (
-	Tracks            = "tracks"             // TrackId → Track
-	Albums            = "albums"             // AlbumId → Album
-	Artists           = "artists"            // ArtistId → Artist
-	Playlists         = "playlists"          // PlaylistId → Playlist
-	Lyrics            = "lyrics"             // TrackId → LyricsDocument
-	TrackStatistics   = "trackStatistics"    // TrackId → TrackStatistics
-	FileLocators      = "fileLocators"       // TrackId → FileLocator (x-internal)
-	FileProvenance    = "fileProvenance"     // TrackId → FileProvenance (x-internal)
-	ReplicaProvenance = "replicaProvenance"  // TrackId → ReplicaProvenance (x-internal)
-	Devices           = "devices"            // DeviceId → Device
-	Credentials       = "credentials"        // DeviceId → CredentialRecord (x-internal; secrets via SecretRef only)
-	PairingInvites    = "pairingInvitations" // InvitationId → PairingInvitation
-	PlaybackSessions  = "playbackSessions"   // SessionId → PlaybackSession (queue entries included)
-	OfflinePlans      = "offlinePlans"       // PlanId → OfflinePlaybackPlan
-	Settings          = "settings"           // SingletonID → Settings
-	UiPreferences     = "uiPreferences"      // SingletonID → UiPreferences (x-internal)
-	LocalIdentity     = "localIdentity"      // SingletonID → LocalIdentity (x-internal)
-	Migrations        = "migrations"         // migrationId → MigrationCommit (x-internal)
-	UnresolvedHistory = "unresolvedHistory"  // record ID → UnresolvedHistoryRecord (x-internal)
-	LegacyCountBases  = "legacyCountBases"   // TrackId → LegacyCountBase (x-internal)
-	Legacy            = "legacy"             // legacy store name → raw JSON (internal/store adapter only)
+	Tracks                    = "tracks"                    // TrackId → Track
+	Albums                    = "albums"                    // AlbumId → Album
+	Artists                   = "artists"                   // ArtistId → Artist
+	Playlists                 = "playlists"                 // PlaylistId → Playlist
+	Lyrics                    = "lyrics"                    // TrackId → LyricsDocument
+	TrackStatistics           = "trackStatistics"           // TrackId → TrackStatistics
+	FileLocators              = "fileLocators"              // TrackId → FileLocator (x-internal)
+	FileProvenance            = "fileProvenance"            // TrackId → FileProvenance (x-internal)
+	ReplicaProvenance         = "replicaProvenance"         // TrackId → ReplicaProvenance (x-internal)
+	Devices                   = "devices"                   // DeviceId → Device
+	Credentials               = "credentials"               // DeviceId → CredentialRecord (x-internal; secrets via SecretRef only)
+	PairingInvites            = "pairingInvitations"        // InvitationId → PairingInvitation
+	PlaybackSessions          = "playbackSessions"          // SessionId → PlaybackSession (queue entries included)
+	OfflinePlans              = "offlinePlans"              // PlanId → OfflinePlaybackPlan
+	Settings                  = "settings"                  // SingletonID → Settings
+	UiPreferences             = "uiPreferences"             // SingletonID → UiPreferences (x-internal)
+	LocalIdentity             = "localIdentity"             // SingletonID → LocalIdentity (x-internal)
+	Migrations                = "migrations"                // migrationId → MigrationCommit (x-internal)
+	UnresolvedHistory         = "unresolvedHistory"         // record ID → UnresolvedHistoryRecord (x-internal)
+	LegacyCountBases          = "legacyCountBases"          // TrackId → LegacyCountBase (x-internal)
+	Assets                    = "assets"                    // AssetId → Asset
+	ArtworkAssociations       = "artworkAssociations"       // TrackId → ArtworkAssociation
+	ArtworkDescriptors        = "artworkDescriptors"        // ArtworkId → ArtworkDescriptor
+	RemoteArtworkAvailability = "remoteArtworkAvailability" // ArtworkId → ArtworkAvailability
+	SelectionStatistics       = "selectionStatistics"       // TrackId → SelectionStatistic (x-internal)
+	Observations              = "observations"              // observation ID → PlayObservation
+	LegacyHistory             = "legacyHistory"             // record ID → LegacyHistoryEntry (x-internal)
+	LegacyHistoryRefs         = "legacyHistoryReferences"   // record ID → LegacyHistoryReference (x-internal)
+	LegacyOriginCountBases    = "legacyOriginCountBases"    // TrackId → LegacyOriginCountBase (x-internal)
+	LegacyOriginHistory       = "legacyOriginHistory"       // record ID → LegacyOriginHistoryEntry (x-internal)
+	CollectionPreferences     = "collectionPreferences"     // collection key → CollectionPreference
+	PlaylistEntries           = "playlistEntries"           // PlaylistEntryId → PlaylistEntry
+	LibraryRoots              = "libraryRoots"              // LibraryRootId → LibraryRoot
+	LibraryRootLocators       = "libraryRootLocators"       // LibraryRootId → FileLocator (x-internal)
+	DevicePlaybackDefaults    = "devicePlaybackDefaults"    // DeviceId → LegacyDevicePreferenceImport
+	LegacyDevices             = "legacyDevices"             // DeviceId → LegacyDeviceRecord (x-internal)
+	MigrationIDMappings       = "migrationIdMappings"       // migrationId/legacyKey → MigrationIdMapping (x-internal)
+	JobItems                  = "jobItems"                  // JobId/20-digit page number → JobItemPage
+	JobDefinitions            = "jobDefinitions"            // JobId → JobDefinition (x-internal)
+	Legacy                    = "legacy"                    // legacy store name → raw JSON (internal/store adapter only)
 )
 
 // Append-only streams (repository.AppendRecord.Stream).
@@ -45,25 +64,44 @@ const (
 // Schemas maps each collection to the contract schema its values encode.
 // Tests use it to validate stored values against api/openapi.yaml.
 var Schemas = map[string]string{
-	Tracks:            "Track",
-	Albums:            "Album",
-	Artists:           "Artist",
-	Playlists:         "Playlist",
-	Lyrics:            "LyricsDocument",
-	TrackStatistics:   "TrackStatistics",
-	FileLocators:      "FileLocator",
-	FileProvenance:    "FileProvenance",
-	ReplicaProvenance: "ReplicaProvenance",
-	Devices:           "Device",
-	Credentials:       "CredentialRecord",
-	PairingInvites:    "PairingInvitation",
-	PlaybackSessions:  "PlaybackSession",
-	OfflinePlans:      "OfflinePlaybackPlan",
-	Settings:          "Settings",
-	UiPreferences:     "UiPreferences",
-	LocalIdentity:     "LocalIdentity",
-	Migrations:        "MigrationCommit",
-	UnresolvedHistory: "UnresolvedHistoryRecord",
-	LegacyCountBases:  "LegacyCountBase",
-	HistoryStream:     "PlayHistoryEntry",
+	Tracks:                    "Track",
+	Albums:                    "Album",
+	Artists:                   "Artist",
+	Playlists:                 "Playlist",
+	Lyrics:                    "LyricsDocument",
+	TrackStatistics:           "TrackStatistics",
+	FileLocators:              "FileLocator",
+	FileProvenance:            "FileProvenance",
+	ReplicaProvenance:         "ReplicaProvenance",
+	Devices:                   "Device",
+	Credentials:               "CredentialRecord",
+	PairingInvites:            "PairingInvitation",
+	PlaybackSessions:          "PlaybackSession",
+	OfflinePlans:              "OfflinePlaybackPlan",
+	Settings:                  "Settings",
+	UiPreferences:             "UiPreferences",
+	LocalIdentity:             "LocalIdentity",
+	Migrations:                "MigrationCommit",
+	UnresolvedHistory:         "UnresolvedHistoryRecord",
+	LegacyCountBases:          "LegacyCountBase",
+	HistoryStream:             "PlayHistoryEntry",
+	Assets:                    "Asset",
+	ArtworkAssociations:       "ArtworkAssociation",
+	ArtworkDescriptors:        "ArtworkDescriptor",
+	RemoteArtworkAvailability: "ArtworkAvailability",
+	SelectionStatistics:       "SelectionStatistic",
+	Observations:              "PlayObservation",
+	LegacyHistory:             "LegacyHistoryEntry",
+	LegacyHistoryRefs:         "LegacyHistoryReference",
+	LegacyOriginCountBases:    "LegacyOriginCountBase",
+	LegacyOriginHistory:       "LegacyOriginHistoryEntry",
+	CollectionPreferences:     "CollectionPreference",
+	PlaylistEntries:           "PlaylistEntry",
+	LibraryRoots:              "LibraryRoot",
+	LibraryRootLocators:       "FileLocator",
+	DevicePlaybackDefaults:    "LegacyDevicePreferenceImport",
+	LegacyDevices:             "LegacyDeviceRecord",
+	MigrationIDMappings:       "MigrationIdMapping",
+	JobItems:                  "JobItemPage",
+	JobDefinitions:            "JobDefinition",
 }
