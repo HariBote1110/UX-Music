@@ -1,0 +1,397 @@
+// Package jobs provides durable jobs independently of transport requests.
+package jobs
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"strconv"
+	"sync"
+
+	"github.com/getkin/kin-openapi/openapi3"
+	"github.com/google/uuid"
+	apitypes "ux-music-sidecar/api/generated/go"
+	"ux-music-sidecar/api/generated/registry"
+	"ux-music-sidecar/internal/apicore"
+	"ux-music-sidecar/internal/repository"
+)
+
+const JobItemsCollection = "jobItems"
+const JobDefinitionsCollection = "jobDefinitions"
+
+// AcceptRequest captures the original permissions and input before acknowledgement.
+// Input must be a JSON value; adapters validate operation-specific input before Accept.
+type AcceptRequest struct {
+	OperationID string
+	Owner       apicore.Principal
+	Scopes      []string
+	Input       json.RawMessage
+	ResultKind  string
+}
+
+type definition struct {
+	OwnerKind        apicore.PrincipalKind        `json:"ownerKind"`
+	Scopes           []string                     `json:"scopes"`
+	Input            json.RawMessage              `json:"input,omitempty"`
+	ProgressRevision string                       `json:"progressRevision"`
+	Progress         *apitypes.JobProgressPayload `json:"progress,omitempty"`
+	ItemPages        int                          `json:"itemPages"`
+}
+
+// Notification contains a committed snapshot. Notifications may be delivered out
+// of order across callers; consumers compare Job.Revision before coalescing.
+type Notification struct {
+	Job      apitypes.Job
+	Lane     string
+	Progress *apitypes.JobProgressPayload
+}
+type Notifier interface{ Notify(Notification) }
+
+type Service struct {
+	repo     repository.Repository
+	notifier Notifier
+	schemas  map[string]*openapi3.SchemaRef
+	mu       sync.Mutex
+	active   map[string]context.CancelFunc
+	closed   bool
+	workers  sync.WaitGroup
+	pages    map[string]cachedPage
+}
+
+func New(repo repository.Repository, notifier Notifier) (*Service, error) {
+	spec, err := openapi3.NewLoader().LoadFromData(registry.Spec)
+	if err != nil {
+		return nil, err
+	}
+	return &Service{repo: repo, notifier: notifier, schemas: spec.Components.Schemas, active: map[string]context.CancelFunc{}, pages: map[string]cachedPage{}}, nil
+}
+
+func (s *Service) validate(name string, value any) error {
+	raw, err := json.Marshal(value)
+	if err != nil {
+		return err
+	}
+	var v any
+	if err = json.Unmarshal(raw, &v); err != nil {
+		return err
+	}
+	if err = s.schemas[name].Value.VisitJSON(v); err != nil {
+		return apicore.InvalidRequest()
+	}
+	return nil
+}
+
+func (s *Service) Accept(ctx context.Context, request AcceptRequest) (apitypes.Job, error) {
+	if request.Owner.Kind != apicore.Local && (request.Owner.Kind != apicore.Device || request.Owner.DeviceID == "") {
+		return apitypes.Job{}, apicore.InvalidRequest()
+	}
+	op, known := registry.Lookup(request.OperationID)
+	if !known || op.CallClass != "job" {
+		return apitypes.Job{}, apicore.InvalidRequest()
+	}
+	// Never let an adapter accidentally omit the operation's original scopes.
+	grants := map[string]bool{}
+	for _, scope := range request.Scopes {
+		grants[scope] = true
+	}
+	for _, scope := range op.Scopes {
+		grants[scope] = true
+	}
+	request.Scopes = nil
+	for scope := range grants {
+		request.Scopes = append(request.Scopes, scope)
+	}
+	if len(request.Input) > 0 && !json.Valid(request.Input) {
+		return apitypes.Job{}, apicore.InvalidRequest()
+	}
+	for _, scope := range request.Scopes {
+		if request.Owner.Kind != apicore.Local && (scope == "local" || scope == "devices.manage" || !request.Owner.Scopes.Has(scope)) {
+			return apitypes.Job{}, apicore.PermissionDenied()
+		}
+	}
+	owner := request.Owner.DeviceID
+	if owner == "" {
+		owner = "local"
+	}
+	job := apitypes.Job{JobId: uuid.NewString(), OperationId: apitypes.OperationId(request.OperationID), OwnerDeviceId: owner, Status: "queued", Revision: "1", Progress: apitypes.JobProgress{Stage: "queued"}, ResumeCapability: "none"}
+	if request.ResultKind != "" {
+		job.ResultKind = &request.ResultKind
+	}
+	d := definition{OwnerKind: request.Owner.Kind, Scopes: append([]string{}, request.Scopes...), Input: append(json.RawMessage(nil), request.Input...), ProgressRevision: "0"}
+	if err := s.validate("Job", job); err != nil {
+		return apitypes.Job{}, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed {
+		return apitypes.Job{}, repository.ErrClosed
+	}
+	for {
+		snap, err := s.repo.Snapshot(ctx)
+		if err != nil {
+			return apitypes.Job{}, err
+		}
+		revision := snap.Revision()
+		err = snap.Err()
+		snap.Close()
+		if err != nil {
+			return apitypes.Job{}, err
+		}
+		raw, _ := json.Marshal(job)
+		meta, _ := json.Marshal(d)
+		_, err = s.repo.Commit(ctx, repository.CommitRequest{ExpectedRevision: revision, Jobs: []repository.JobRecord{{ID: job.JobId, Value: raw}}, Entities: []repository.EntityChange{{Collection: JobDefinitionsCollection, ID: job.JobId, Value: meta}}})
+		if errors.Is(err, repository.ErrRevisionConflict) {
+			continue
+		}
+		return job, err
+	}
+}
+
+func load(snap repository.Snapshot, id string) (apitypes.Job, definition, error) {
+	var job apitypes.Job
+	var d definition
+	record, ok := snap.Job(id)
+	meta, has := snap.Get(JobDefinitionsCollection, id)
+	if err := snap.Err(); err != nil {
+		return job, d, err
+	}
+	if !ok || !has {
+		return job, d, apicore.NotFound()
+	}
+	if err := json.Unmarshal(record.Value, &job); err != nil {
+		return job, d, err
+	}
+	err := json.Unmarshal(meta, &d)
+	return job, d, err
+}
+func authorised(p apicore.Principal, j apitypes.Job, d definition) bool {
+	if p.Kind == apicore.Local {
+		return true
+	}
+	if p.Kind != apicore.Device || d.OwnerKind != p.Kind || p.DeviceID != j.OwnerDeviceId {
+		return false
+	}
+	for _, scope := range d.Scopes {
+		if scope == "local" || scope == "devices.manage" || !p.Scopes.Has(scope) {
+			return false
+		}
+	}
+	return true
+}
+func (s *Service) Get(ctx context.Context, p apicore.Principal, id string) (apitypes.Job, error) {
+	snap, err := s.repo.Snapshot(ctx)
+	if err != nil {
+		return apitypes.Job{}, err
+	}
+	defer snap.Close()
+	j, d, err := load(snap, id)
+	if err != nil {
+		return j, err
+	}
+	if !authorised(p, j, d) {
+		return apitypes.Job{}, apicore.NotFound()
+	}
+	return j, nil
+}
+func terminal(status apitypes.JobStatus) bool {
+	return status != "queued" && status != "running" && status != "cancelling" && status != "waitingForOwner"
+}
+func increment(value string) (string, error) {
+	n, err := strconv.ParseUint(value, 10, 64)
+	if err != nil {
+		return "", err
+	}
+	if n == ^uint64(0) {
+		return "", apicore.PreconditionFailed()
+	}
+	return strconv.FormatUint(n+1, 10), nil
+}
+
+func advanceJob(j *apitypes.Job) error {
+	revision, err := increment(j.Revision)
+	if err != nil {
+		return err
+	}
+	j.Revision = revision
+	if j.ItemsPageRef != nil {
+		j.ItemsPageRef.SnapshotRevision = revision
+	}
+	return nil
+}
+
+type mutation func(*apitypes.Job, *definition, repository.Snapshot) ([]repository.EntityChange, error)
+
+// updateLocked retries only optimistic conflicts. The mutation must have no side effects.
+func (s *Service) updateLocked(ctx context.Context, id string, change mutation) (apitypes.Job, error) {
+	if s.closed {
+		return apitypes.Job{}, repository.ErrClosed
+	}
+	for {
+		snap, err := s.repo.Snapshot(ctx)
+		if err != nil {
+			return apitypes.Job{}, err
+		}
+		revision := snap.Revision()
+		j, d, err := load(snap, id)
+		var entities []repository.EntityChange
+		if err == nil {
+			entities, err = change(&j, &d, snap)
+		}
+		if err == nil {
+			err = snap.Err()
+		}
+		snap.Close()
+		if err != nil {
+			return apitypes.Job{}, err
+		}
+		err = advanceJob(&j)
+		if err != nil {
+			return apitypes.Job{}, err
+		}
+		if err = s.validate("Job", j); err != nil {
+			return apitypes.Job{}, err
+		}
+		raw, _ := json.Marshal(j)
+		meta, err := json.Marshal(d)
+		if err != nil {
+			return apitypes.Job{}, err
+		}
+		entities = append(entities, repository.EntityChange{Collection: JobDefinitionsCollection, ID: id, Value: meta})
+		_, err = s.repo.Commit(ctx, repository.CommitRequest{ExpectedRevision: revision, Jobs: []repository.JobRecord{{ID: id, Value: raw}}, Entities: entities})
+		if errors.Is(err, repository.ErrRevisionConflict) {
+			continue
+		}
+		return j, err
+	}
+}
+func (s *Service) notify(j apitypes.Job, lane string, p *apitypes.JobProgressPayload) {
+	if s.notifier != nil {
+		s.notifier.Notify(Notification{Job: j, Lane: lane, Progress: p})
+	}
+}
+
+func (s *Service) Cancel(ctx context.Context, p apicore.Principal, id string) (apitypes.Job, error) {
+	s.mu.Lock()
+	j, err := s.updateLocked(ctx, id, func(j *apitypes.Job, d *definition, _ repository.Snapshot) ([]repository.EntityChange, error) {
+		if !authorised(p, *j, *d) {
+			return nil, apicore.NotFound()
+		}
+		if terminal(j.Status) {
+			return nil, apicore.PreconditionFailed()
+		}
+		j.Status = "cancelling"
+		return nil, nil
+	})
+	if err == nil {
+		if cancel := s.active[id]; cancel != nil {
+			cancel()
+		}
+		// Once cancellation is durable, complete it independently of the caller.
+		j, err = s.updateLocked(context.WithoutCancel(ctx), id, func(j *apitypes.Job, _ *definition, _ repository.Snapshot) ([]repository.EntityChange, error) {
+			if j.Status != "cancelling" {
+				return nil, apicore.PreconditionFailed()
+			}
+			j.Status = "cancelled"
+			outcome := apitypes.JobCancelOutcome("cancelled")
+			j.CancelOutcome = &outcome
+			return nil, nil
+		})
+	}
+	s.mu.Unlock()
+	if err == nil {
+		s.notify(j, "invalidation", nil)
+	}
+	return j, err
+}
+
+// Recover runs before adapters start runners. Every non-resumable active job is
+// interrupted in a single atomic commit, including jobs accepted before a crash.
+func (s *Service) Recover(ctx context.Context) error {
+	changed, err := s.recoverJobs(ctx)
+	if err == nil {
+		for _, j := range changed {
+			s.notify(j, "invalidation", nil)
+		}
+	}
+	return err
+}
+
+func (s *Service) recoverJobs(ctx context.Context) ([]apitypes.Job, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed {
+		return nil, repository.ErrClosed
+	}
+	if len(s.active) > 0 {
+		return nil, apicore.PreconditionFailed()
+	}
+	for {
+		snap, err := s.repo.Snapshot(ctx)
+		if err != nil {
+			return nil, err
+		}
+		revision := snap.Revision()
+		var records []repository.JobRecord
+		var changed []apitypes.Job
+		after := ""
+		for {
+			entries, next := snap.List(JobDefinitionsCollection, repository.ListOptions{After: after, Limit: 200})
+			for _, e := range entries {
+				j, _, e := load(snap, e.ID)
+				if e != nil {
+					err = e
+					break
+				}
+				if !terminal(j.Status) && j.ResumeCapability == "none" {
+					j.Status = "interrupted"
+					e = advanceJob(&j)
+					if e != nil {
+						err = e
+						break
+					}
+					raw, e := json.Marshal(j)
+					if e != nil {
+						err = e
+						break
+					}
+					records = append(records, repository.JobRecord{ID: j.JobId, Value: raw})
+					changed = append(changed, j)
+				}
+			}
+			if err != nil || next == "" {
+				break
+			}
+			after = next
+		}
+		if err == nil {
+			err = snap.Err()
+		}
+		snap.Close()
+		if err != nil {
+			return nil, err
+		}
+		if len(records) == 0 {
+			return nil, nil
+		}
+		_, err = s.repo.Commit(ctx, repository.CommitRequest{ExpectedRevision: revision, Jobs: records})
+		if errors.Is(err, repository.ErrRevisionConflict) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		return changed, nil
+	}
+}
+
+// Close stops runners without changing durable status, allowing Recover on restart.
+// Runners must honour context cancellation to permit an orderly shutdown.
+func (s *Service) Close() {
+	s.mu.Lock()
+	s.closed = true
+	for _, cancel := range s.active {
+		cancel()
+	}
+	s.mu.Unlock()
+	s.workers.Wait()
+}
