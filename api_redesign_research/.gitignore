@@ -1,0 +1,9 @@
+external/
+node_modules/
+.gocache/
+.build/
+.swiftpm/
+DerivedData/
+*.p12
+*.key
+bin/
