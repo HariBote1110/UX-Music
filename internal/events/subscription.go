@@ -53,7 +53,7 @@ func (s *Subscription) accepts(e Envelope) bool {
 	}
 	return true
 }
-func progressKey(e Envelope) string { return *e.Topic + "\x00" + e.Kind + "\x00" + e.ResourceID }
+func progressKey(e Envelope) string { return *e.Topic + "\x00" + e.Kind + "\x00" + e.ResourceId }
 func (s *Subscription) wakeLocked() {
 	select {
 	case s.notify <- struct{}{}:

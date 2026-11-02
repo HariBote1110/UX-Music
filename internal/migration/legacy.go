@@ -25,43 +25,11 @@ import (
 
 const SchemaVersion = 1
 
-const (
-	Assets                    = "assets"
-	RemoteArtworkAvailability = "remoteArtworkAvailability"
-	ArtworkAssociations       = "artworkAssociations"
-	ArtworkDescriptors        = "artworkDescriptors"
-	SelectionStatistics       = "selectionStatistics"
-	Observations              = "observations"
-	LegacyHistory             = "legacyHistory"
-	LegacyHistoryReferences   = "legacyHistoryReferences"
-	LegacyOriginCountBases    = "legacyOriginCountBases"
-	LegacyOriginHistory       = "legacyOriginHistory"
-	CollectionPreferences     = "collectionPreferences"
-	PlaylistEntries           = "playlistEntries"
-	LibraryRoots              = "libraryRoots"
-	LibraryRootLocators       = "libraryRootLocators"
-)
+func schemaFor(collection string) string { return storage.Schemas[collection] }
 
-// AdditionalSchemas lists contract-backed collections absent from storage.Schemas.
-// These names are local until the shared storage layout incorporates them.
-var AdditionalSchemas = map[string]string{
-	Assets: "Asset", RemoteArtworkAvailability: "ArtworkAvailability", ArtworkAssociations: "ArtworkAssociation", ArtworkDescriptors: "ArtworkDescriptor",
-	SelectionStatistics: "SelectionStatistic", Observations: "PlayObservation",
-	LegacyHistory: "LegacyHistoryEntry", LegacyHistoryReferences: "LegacyHistoryReference",
-	LegacyOriginCountBases: "LegacyOriginCountBase", LegacyOriginHistory: "LegacyOriginHistoryEntry",
-	CollectionPreferences: "CollectionPreference", PlaylistEntries: "PlaylistEntry",
-	LibraryRoots: "LibraryRoot", LibraryRootLocators: "FileLocator",
-	DevicePlaybackDefaults: "LegacyDevicePreferenceImport",
-}
-
-func schemaFor(collection string) string {
-	if s := storage.Schemas[collection]; s != "" {
-		return s
-	}
-	return AdditionalSchemas[collection]
-}
-
-// Result is the complete prospective transaction. Plan never writes files or secrets.
+// Result contains a prospective transaction, or the stored summary and mappings
+// on a re-run. Re-runs leave Entities, Appends and Receipts empty.
+// Plan never writes files or secrets.
 // Secret references in a plan are placeholders, replaced by Apply's SecretStore.
 type Result struct {
 	Entities       []repository.EntityChange
@@ -155,16 +123,6 @@ func (m Migrator) Plan(ctx context.Context, legacyDir string) (*Result, error) {
 	return r, nil
 }
 
-type storedMigration struct {
-	apitypes.MigrationCommit
-	Entities   []repository.EntityChange `json:"entities"`
-	Revision   string                    `json:"appliedRevision"`
-	IDMappings map[string]string         `json:"idMappings"`
-	Appends    []repository.AppendRecord `json:"historyAppends"`
-	Receipts   []repository.Receipt      `json:"observationReceipts"`
-	BackupRef  string                    `json:"backupRef"`
-}
-
 func (m Migrator) Apply(ctx context.Context, repo repository.Repository, legacyDir, backupDir string) (*Result, error) {
 	// Snapshot first: a concurrent write while files are read must conflict.
 	snap, err := repo.Snapshot(ctx)
@@ -173,7 +131,7 @@ func (m Migrator) Apply(ctx context.Context, repo repository.Repository, legacyD
 	}
 	defer snap.Close()
 	revision := snap.Revision()
-	r, err := m.Plan(ctx, legacyDir)
+	inputs, err := readInputs(ctx, legacyDir)
 	if err != nil {
 		return nil, err
 	}
@@ -190,19 +148,41 @@ func (m Migrator) Apply(ctx context.Context, repo repository.Repository, legacyD
 		return nil, err
 	}
 	for _, marker := range markers {
-		var old storedMigration
+		var old apitypes.MigrationCommit
 		if err = json.Unmarshal(marker.Value, &old); err != nil {
 			return nil, fmt.Errorf("read migration marker: %w", err)
 		}
-		if old.SchemaVersion != SchemaVersion || old.InputDigest != r.Migration.InputDigest {
+		if old.SchemaVersion != SchemaVersion || old.InputDigest != digestInputs(inputs) {
 			return nil, errors.New("legacy input or schema differs from completed migration")
 		}
-		existing := &Result{Migration: old.MigrationCommit, Issues: old.Issues, IDMappings: old.IDMappings, Appends: old.Appends, Receipts: old.Receipts, Revision: old.Revision, BackupRef: old.BackupRef, AlreadyApplied: true, Entities: old.Entities}
-		existing.Entities = append(existing.Entities, repository.EntityChange{Collection: storage.Migrations, ID: marker.ID, Value: marker.Value})
+		existing := &Result{Migration: old, Issues: old.Issues, IDMappings: map[string]string{}, Revision: old.AppliedRevision, BackupRef: old.BackupRef, AlreadyApplied: true}
+		for after := ""; ; {
+			rows, next := snap.List(storage.MigrationIDMappings, repository.ListOptions{After: after})
+			for _, row := range rows {
+				var mapping apitypes.MigrationIdMapping
+				if err = json.Unmarshal(row.Value, &mapping); err != nil {
+					return nil, fmt.Errorf("read migration mapping: %w", err)
+				}
+				if mapping.MigrationId == old.MigrationId {
+					existing.IDMappings[mapping.Kind+":"+mapping.LegacyKey] = mapping.NewId
+				}
+			}
+			if next == "" {
+				break
+			}
+			after = next
+		}
 		if err = snap.Err(); err != nil {
 			return nil, err
 		}
 		return existing, nil
+	}
+	r, err := m.Plan(ctx, legacyDir)
+	if err != nil {
+		return nil, err
+	}
+	if r.Migration.InputDigest != digestInputs(inputs) {
+		return nil, errors.New("legacy inputs changed while planning migration")
 	}
 	// Avoid overwriting entities from a store that has already entered the new era.
 	for _, e := range r.Entities {
@@ -240,7 +220,7 @@ func (m Migrator) Apply(ctx context.Context, repo repository.Repository, legacyD
 		for i := range r.Entities {
 			e := &r.Entities[i]
 			if e.Collection == storage.Credentials && e.ID == key {
-				var credential credentialRecord
+				var credential apitypes.CredentialRecord
 				if err = json.Unmarshal(e.Value, &credential); err != nil {
 					cleanup()
 					return nil, err
@@ -281,14 +261,29 @@ func (m Migrator) Apply(ctx context.Context, repo repository.Repository, legacyD
 }
 
 func (r *Result) refreshMarker() {
-	var entities []repository.EntityChange
+	entities := make([]repository.EntityChange, 0, len(r.Entities)+len(r.IDMappings))
 	for _, e := range r.Entities {
-		if e.Collection != storage.Migrations {
+		if e.Collection != storage.Migrations && e.Collection != storage.MigrationIDMappings {
 			entities = append(entities, e)
 		}
 	}
-	stored := storedMigration{MigrationCommit: r.Migration, Entities: entities, Revision: r.Revision, IDMappings: r.IDMappings, Appends: r.Appends, Receipts: r.Receipts, BackupRef: r.BackupRef}
-	r.Entities = append(entities, repository.EntityChange{Collection: storage.Migrations, ID: r.Migration.MigrationId, Value: encode(stored)})
+	for _, identity := range sortedKeys(r.IDMappings) {
+		kind, key, _ := strings.Cut(identity, ":")
+		mapping := apitypes.MigrationIdMapping{MigrationId: r.Migration.MigrationId, Kind: kind, LegacyKey: key, NewId: r.IDMappings[identity]}
+		entities = append(entities, repository.EntityChange{Collection: storage.MigrationIDMappings, ID: r.Migration.MigrationId + "/" + identity, Value: encode(mapping)})
+	}
+	r.Migration.AppliedRevision = r.Revision
+	if r.Migration.AppliedRevision == "" {
+		r.Migration.AppliedRevision = "0"
+	}
+	r.Migration.BackupRef = r.BackupRef
+	r.Migration.Summary.EntityCounts = map[string]int{storage.Migrations: 1}
+	for _, e := range entities {
+		r.Migration.Summary.EntityCounts[e.Collection]++
+	}
+	r.Migration.Summary.HistoryAppends = len(r.Appends)
+	r.Migration.Summary.Issues = len(r.Issues)
+	r.Entities = append(entities, repository.EntityChange{Collection: storage.Migrations, ID: r.Migration.MigrationId, Value: encode(r.Migration)})
 }
 
 func readInputs(ctx context.Context, dir string) (map[string][]byte, error) {

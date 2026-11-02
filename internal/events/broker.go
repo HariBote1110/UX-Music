@@ -116,6 +116,9 @@ func (b *Broker) prepare(e Envelope) (Envelope, error) {
 		return e, apicore.ResyncRequired()
 	}
 	e = copyEnvelope(e)
+	if e.ResourceID != "" {
+		e.ResourceId = e.ResourceID
+	}
 	e.EventId = b.epoch + "_" + format(b.sequence+1)
 	e.Sequence = format(b.sequence + 1)
 	e.Cursor = nil

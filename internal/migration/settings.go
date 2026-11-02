@@ -16,21 +16,6 @@ import (
 	"ux-music-sidecar/internal/storage"
 )
 
-// credentialRecord keeps the contract DTO and the private SecretStore reference.
-// P1-01 must promote secretRef into the generated internal CredentialRecord.
-type credentialRecord struct {
-	apitypes.CredentialRecord
-	SecretRef    string `json:"secretRef"`
-	PeerAddress  string `json:"legacyPeerAddress,omitempty"`
-	NeedsPairing bool   `json:"needsPairing"`
-}
-
-type peerRecord struct {
-	apitypes.Device
-	LegacyAddress string `json:"legacyAddress,omitempty"`
-	NeedsPairing  bool   `json:"needsPairing"`
-}
-
 func defaultSettings() apitypes.Settings {
 	return apitypes.Settings{Revision: "0",
 		Playback: apitypes.PlaybackSettings{DefaultRepeat: "off", DefaultVolume: 1, TargetLufs: -18, SelectionPolicy: "normal", Equaliser: apitypes.Equaliser{Bands: []apitypes.EqualiserBand{}}},
@@ -169,8 +154,8 @@ func (p *planner) settings() error {
 			info, err := os.Stat(path)
 			available := err == nil && info.IsDir()
 			id := p.id("root", fmt.Sprintf("%d:%s", i, path))
-			p.add(LibraryRoots, id, apitypes.LibraryRoot{RootId: id, GrantId: id, DisplayName: filepath.Base(path), Available: available})
-			p.add(LibraryRootLocators, id, apitypes.FileLocator{Path: path})
+			p.add(storage.LibraryRoots, id, apitypes.LibraryRoot{RootId: id, GrantId: id, DisplayName: filepath.Base(path), Available: available})
+			p.add(storage.LibraryRootLocators, id, apitypes.FileLocator{Path: path})
 			if !available {
 				p.issue("A04f", "missing", pathValue, "root locator retained as unavailable")
 			}
@@ -232,7 +217,12 @@ func (p *planner) devices(raw map[string]any) error {
 	}
 	now := p.result.Migration.CompletedAt
 	for _, id := range sortedKeys(names) {
-		p.add(storage.Devices, id, peerRecord{Device: apitypes.Device{DeviceId: id, DisplayName: names[id], CredentialExpiresAt: now, RevokedAt: &now, Revision: "0", Roles: []apitypes.DeviceRoles{}, Scopes: []apitypes.FeatureScope{}, ReportRelayDeviceIds: []string{}}, LegacyAddress: textValue(peers[id]["baseUrl"]), NeedsPairing: true})
+		p.add(storage.Devices, id, apitypes.Device{DeviceId: id, DisplayName: names[id], CredentialExpiresAt: now, RevokedAt: &now, Revision: "0", Roles: []apitypes.DeviceRoles{}, Scopes: []apitypes.FeatureScope{}, ReportRelayDeviceIds: []string{}})
+		legacy := apitypes.LegacyDeviceRecord{DeviceId: id, NeedsPairing: true}
+		if address := textValue(peers[id]["baseUrl"]); address != "" {
+			legacy.LegacyAddress = &address
+		}
+		p.add(storage.LegacyDevices, id, legacy)
 		// Both directions' old credentials are revoked, never granted new scopes.
 		secrets := map[string]string{}
 		if token := textValue(tokens[id]); token != "" {
@@ -249,7 +239,7 @@ func (p *planner) devices(raw map[string]any) error {
 				token = secrets["peerToken"]
 			}
 			hash := sha256.Sum256([]byte(token))
-			p.add(storage.Credentials, id, credentialRecord{CredentialRecord: apitypes.CredentialRecord{DeviceId: id, TokenHash: hex.EncodeToString(hash[:]), Scopes: []apitypes.FeatureScope{}, CreatedAt: now, ExpiresAt: now, RevokedAt: &now, CredentialGeneration: "0"}, SecretRef: "pending:" + id, PeerAddress: textValue(peers[id]["baseUrl"]), NeedsPairing: true})
+			p.add(storage.Credentials, id, apitypes.CredentialRecord{DeviceId: id, TokenHash: hex.EncodeToString(hash[:]), Scopes: []apitypes.FeatureScope{}, CreatedAt: now, ExpiresAt: now, RevokedAt: &now, CredentialGeneration: "0", SecretRef: "pending:" + id, NeedsPairing: true})
 			p.issue("F36", "removed", nil, "legacy credentials revoked and archived in SecretStore; TLS-pinned re-pairing required")
 		}
 	}

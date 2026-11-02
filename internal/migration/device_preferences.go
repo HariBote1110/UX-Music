@@ -8,9 +8,8 @@ import (
 
 	apitypes "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/internal/repository"
+	"ux-music-sidecar/internal/storage"
 )
-
-const DevicePlaybackDefaults = "devicePlaybackDefaults"
 
 type DevicePreferenceResult struct {
 	Defaults apitypes.LegacyDevicePreferenceImport `json:"defaults"`
@@ -47,14 +46,14 @@ func ImportDevicePreferences(ctx context.Context, repo repository.Repository, in
 	result := &DevicePreferenceResult{Defaults: input}
 	var entities []repository.EntityChange
 	var logs []repository.ChangeLogEntry
-	if existing, ok := snapshot.Get(DevicePlaybackDefaults, input.TargetDeviceId); ok {
+	if existing, ok := snapshot.Get(storage.DevicePlaybackDefaults, input.TargetDeviceId); ok {
 		if err = json.Unmarshal(existing, &result.Defaults); err != nil {
 			return nil, err
 		}
 	} else {
 		value := encode(input)
-		entities = []repository.EntityChange{{Collection: DevicePlaybackDefaults, ID: input.TargetDeviceId, Value: value}}
-		logs = []repository.ChangeLogEntry{{Collection: DevicePlaybackDefaults, ID: input.TargetDeviceId, Value: value}}
+		entities = []repository.EntityChange{{Collection: storage.DevicePlaybackDefaults, ID: input.TargetDeviceId, Value: value}}
+		logs = []repository.ChangeLogEntry{{Collection: storage.DevicePlaybackDefaults, ID: input.TargetDeviceId, Value: value}}
 	}
 	if err = snapshot.Err(); err != nil {
 		return nil, err

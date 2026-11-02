@@ -26,16 +26,6 @@ import (
 	"ux-music-sidecar/internal/storage"
 )
 
-type replicaRecord struct {
-	apitypes.ReplicaProvenance
-	LegacyArtwork *remoteArtwork `json:"legacyArtwork,omitempty"`
-}
-type remoteArtwork struct {
-	Available bool   `json:"available"`
-	Full      string `json:"full"`
-	Thumbnail string `json:"thumbnail"`
-}
-
 func (p *planner) library(ctx context.Context) error {
 	for i, item := range arrayValue(p.roots["library"]) {
 		song, ok := item.(map[string]any)
@@ -308,13 +298,24 @@ func (p *planner) track(ctx context.Context, song map[string]any, key string) er
 				name = textValue(m["displayName"])
 			}
 		}
-		provenance := replicaRecord{ReplicaProvenance: apitypes.ReplicaProvenance{OriginDeviceId: origin, OriginTrackId: p.legacyText(song, "syncSourceTrackId", "F30"), LastKnownDisplayName: name}}
+		provenance := apitypes.ReplicaProvenance{OriginDeviceId: origin, OriginTrackId: p.legacyText(song, "syncSourceTrackId", "F30"), LastKnownDisplayName: name}
 		artwork := objectValue(song["syncArtwork"])
 		if artwork != nil {
-			provenance.LegacyArtwork = &remoteArtwork{Available: artwork["available"] == true, Full: textValue(artwork["full"]), Thumbnail: textValue(artwork["thumbnail"])}
+			provenance.UnverifiedArtworkName = pointer(textValue(artwork["full"]))
+			provenance.Quarantined = pointer(true)
+			provenance.OriginalValue = map[string]any{"syncArtwork": artwork}
 			for _, field := range []string{"F31", "F56", "F57"} {
 				p.issue(field, "missing", nil, "remote artwork names retained in ReplicaProvenance; verify hash on acquisition")
 			}
+		}
+		if counts := objectValue(song["syncPlayCount"]); counts != nil {
+			if count, exists := counts["count"]; exists {
+				provenance.OriginCountRaw = pointer(string(encode(count)))
+			}
+			if provenance.OriginalValue == nil {
+				provenance.OriginalValue = map[string]any{}
+			}
+			provenance.OriginalValue.(map[string]any)["syncPlayCount"] = counts
 		}
 		p.add(storage.ReplicaProvenance, id, provenance)
 		if provenance.OriginTrackId != "" {
@@ -410,13 +411,13 @@ func (p *planner) artwork(track *apitypes.Track, song map[string]any) {
 		renditionID := "rendition_" + hash
 		renditions = append(renditions, apitypes.ArtworkRendition{AssetId: assetID, RenditionId: renditionID, Kind: apitypes.ArtworkRenditionKind(spec.kind), Sha256: hash, ByteSize: strconv.Itoa(len(data))})
 		p.result.IDMappings["artworkFile:"+assetID] = inputName
-		p.add(Assets, assetID, apitypes.Asset{AssetId: assetID, Sha256: hash, ByteSize: strconv.Itoa(len(data)), ContentType: "image/" + format})
+		p.add(storage.Assets, assetID, apitypes.Asset{AssetId: assetID, Sha256: hash, ByteSize: strconv.Itoa(len(data)), ContentType: "image/" + format})
 	}
 	if len(renditions) > 0 {
 		artworkID := "artwork_" + renditions[0].Sha256
 		track.ArtworkId = &artworkID
-		p.add(ArtworkAssociations, track.Id, apitypes.ArtworkAssociation{ArtworkId: artworkID, Renditions: renditions})
-		p.add(ArtworkDescriptors, track.Id, apitypes.ArtworkDescriptor{ArtworkId: artworkID, Renditions: renditions, Availability: apitypes.ArtworkAvailability{State: "local"}})
+		p.add(storage.ArtworkAssociations, track.Id, apitypes.ArtworkAssociation{ArtworkId: artworkID, Renditions: renditions})
+		p.add(storage.ArtworkDescriptors, track.Id, apitypes.ArtworkDescriptor{ArtworkId: artworkID, Renditions: renditions, Availability: apitypes.ArtworkAvailability{State: "local"}})
 		if stem := textValue(song["artworkId"]); stem != "" {
 			p.result.IDMappings["artwork:"+stem] = artworkID
 		}
@@ -429,7 +430,7 @@ func (p *planner) artwork(track *apitypes.Track, song map[string]any) {
 			if remote["available"] == true {
 				state = "remoteUnverified"
 			}
-			p.add(RemoteArtworkAvailability, track.Id, apitypes.ArtworkAvailability{State: state})
+			p.add(storage.RemoteArtworkAvailability, track.Id, apitypes.ArtworkAvailability{State: state})
 		}
 	}
 }
@@ -501,7 +502,7 @@ func (p *planner) playlists() {
 				continue
 			}
 			entryID := p.id("playlistEntry", fmt.Sprintf("%s:%d", name, offset))
-			p.add(PlaylistEntries, entryID, apitypes.PlaylistEntry{EntryId: entryID, TrackId: ids[0], Position: position})
+			p.add(storage.PlaylistEntries, entryID, apitypes.PlaylistEntry{EntryId: entryID, TrackId: ids[0], Position: position})
 			p.result.IDMappings["playlistEntryParent:"+entryID] = id
 			position++
 		}
@@ -527,7 +528,7 @@ func (p *planner) collectionPreferences() {
 			p.issue("A06", "ambiguous", key, "unresolved collection preference archived")
 			continue
 		}
-		p.add(CollectionPreferences, id, apitypes.CollectionPreference{CollectionId: id, Revision: "0", Shuffle: apitypes.CollectionPreferenceShuffle(textValue(value))})
+		p.add(storage.CollectionPreferences, id, apitypes.CollectionPreference{CollectionId: id, Revision: "0", Shuffle: apitypes.CollectionPreferenceShuffle(textValue(value))})
 	}
 }
 func (p *planner) selectionStatistics() {
@@ -538,15 +539,13 @@ func (p *planner) selectionStatistics() {
 			p.issue("F38", "invalid", raw, "selection statistic quarantined")
 			continue
 		}
-		at, ok := parseTime(raw["lastSkipped"])
-		if !ok {
-			p.issue("F39", "invalid", raw, "selection statistic archived; timestamp not invented")
-			continue
+		stat := apitypes.SelectionStatistic{Score: score, AlgorithmVersion: "legacy"}
+		if at, ok := parseTime(raw["lastSkipped"]); ok {
+			stat.LastSkippedAt = &at
+		} else if _, exists := raw["lastSkipped"]; exists {
+			p.issue("F39", "invalid", raw, "selection timestamp archived; timestamp not invented")
 		}
-		p.add(SelectionStatistics, id, struct {
-			apitypes.SelectionStatistic
-			Score float64 `json:"score"`
-		}{apitypes.SelectionStatistic{LastSkippedAt: &at, AlgorithmVersion: "legacy"}, score})
+		p.add(storage.SelectionStatistics, id, stat)
 	}
 }
 func unique(ids []string) []string {

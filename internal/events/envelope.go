@@ -24,8 +24,8 @@ const (
 )
 
 // Envelope carries producer-only routing metadata alongside the contract DTO.
-// Jobs require the original operation's scope and owner. ResourceID is the
-// progress coalescing key within a topic and kind; it is not a wire field.
+// Jobs require the original operation's scope and owner. ResourceID supplies
+// the wire resourceId and the progress coalescing key within a topic and kind.
 type Envelope struct {
 	apitypes.EventEnvelope
 	ResourceID    string
@@ -102,7 +102,7 @@ func validateEnvelope(e Envelope) error {
 	if e.Lane != expected || !strings.HasPrefix(e.Kind, *e.Topic+".") {
 		return apicore.InvalidRequest()
 	}
-	if e.Lane == Progress && e.ResourceID == "" {
+	if e.ResourceId == "" {
 		return apicore.InvalidRequest()
 	}
 	if *e.Topic == "jobs" && (e.RequiredScope == "" || !featureScopes[e.RequiredScope] || e.OwnerDeviceID == "") {

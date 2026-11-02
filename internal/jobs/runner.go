@@ -10,6 +10,7 @@ import (
 	apitypes "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/internal/apicore"
 	"ux-music-sidecar/internal/repository"
+	"ux-music-sidecar/internal/storage"
 )
 
 type Runner interface {
@@ -31,7 +32,7 @@ func (s *Service) Start(id string, runner Runner) error {
 		return apicore.InvalidRequest()
 	}
 	s.mu.Lock()
-	_, err := s.updateLocked(context.Background(), id, func(j *apitypes.Job, _ *definition, _ repository.Snapshot) ([]repository.EntityChange, error) {
+	_, err := s.updateLocked(context.Background(), id, func(j *apitypes.Job, _ *apitypes.JobDefinition, _ repository.Snapshot) ([]repository.EntityChange, error) {
 		if j.Status != "queued" {
 			return nil, apicore.PreconditionFailed()
 		}
@@ -80,7 +81,13 @@ func (h JobHandle) Input(ctx context.Context) (json.RawMessage, error) {
 	}
 	defer snap.Close()
 	_, d, err := load(snap, h.id)
-	return d.Input, err
+	if err != nil {
+		return nil, err
+	}
+	if d.Input == nil {
+		return nil, nil
+	}
+	return json.Marshal(d.Input)
 }
 func (h JobHandle) mutate(ctx context.Context, fn mutation) (apitypes.Job, error) {
 	if h.service == nil {
@@ -89,7 +96,7 @@ func (h JobHandle) mutate(ctx context.Context, fn mutation) (apitypes.Job, error
 	s := h.service
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.updateLocked(ctx, h.id, func(j *apitypes.Job, d *definition, snap repository.Snapshot) ([]repository.EntityChange, error) {
+	return s.updateLocked(ctx, h.id, func(j *apitypes.Job, d *apitypes.JobDefinition, snap repository.Snapshot) ([]repository.EntityChange, error) {
 		if j.Status != "running" {
 			return nil, apicore.PreconditionFailed()
 		}
@@ -121,7 +128,7 @@ func (h JobHandle) ReportProgress(ctx context.Context, revision string, payload 
 	if common.JobID != h.id {
 		return apicore.InvalidRequest()
 	}
-	j, err := h.mutate(ctx, func(j *apitypes.Job, d *definition, _ repository.Snapshot) ([]repository.EntityChange, error) {
+	j, err := h.mutate(ctx, func(j *apitypes.Job, d *apitypes.JobDefinition, _ repository.Snapshot) ([]repository.EntityChange, error) {
 		previous, e := strconv.ParseUint(d.ProgressRevision, 10, 64)
 		if e != nil {
 			return nil, e
@@ -151,7 +158,7 @@ func (h JobHandle) SetResult(ctx context.Context, result apitypes.JobResult) err
 	if err != nil {
 		return err
 	}
-	_, err = h.mutate(ctx, func(j *apitypes.Job, _ *definition, _ repository.Snapshot) ([]repository.EntityChange, error) {
+	_, err = h.mutate(ctx, func(j *apitypes.Job, _ *apitypes.JobDefinition, _ repository.Snapshot) ([]repository.EntityChange, error) {
 		if j.ResultKind == nil || *j.ResultKind != kind {
 			return nil, apicore.InvalidRequest()
 		}
@@ -161,10 +168,10 @@ func (h JobHandle) SetResult(ctx context.Context, result apitypes.JobResult) err
 	return err
 }
 func itemPageID(id string, page int) string { return fmt.Sprintf("%s/%020d", id, page) }
-func readItems(snap repository.Snapshot, id string, d definition) ([]apitypes.JobItem, error) {
+func readItems(snap repository.Snapshot, id string, d apitypes.JobDefinition) ([]apitypes.JobItem, error) {
 	items := []apitypes.JobItem{}
 	for i := 0; i < d.ItemPages; i++ {
-		raw, ok := snap.Get(JobItemsCollection, itemPageID(id, i))
+		raw, ok := snap.Get(storage.JobItems, itemPageID(id, i))
 		if !ok {
 			if err := snap.Err(); err != nil {
 				return nil, err
@@ -191,7 +198,7 @@ func (h JobHandle) AppendItems(ctx context.Context, items []apitypes.JobItem) er
 			return err
 		}
 	}
-	_, err := h.mutate(ctx, func(j *apitypes.Job, d *definition, snap repository.Snapshot) ([]repository.EntityChange, error) {
+	_, err := h.mutate(ctx, func(j *apitypes.Job, d *apitypes.JobDefinition, snap repository.Snapshot) ([]repository.EntityChange, error) {
 		existing, err := readItems(snap, h.id, *d)
 		if err != nil {
 			return nil, err
@@ -225,7 +232,7 @@ func (h JobHandle) AppendItems(ctx context.Context, items []apitypes.JobItem) er
 			if e != nil {
 				return nil, e
 			}
-			changes = append(changes, repository.EntityChange{Collection: JobItemsCollection, ID: itemPageID(h.id, d.ItemPages), Value: raw})
+			changes = append(changes, repository.EntityChange{Collection: storage.JobItems, ID: itemPageID(h.id, d.ItemPages), Value: raw})
 			d.ItemPages++
 		}
 		j.ItemsPageRef = &apitypes.PageRef{Resource: "/jobs/" + h.id + "/items", Cursor: h.id, SnapshotRevision: revision}
@@ -245,7 +252,7 @@ func (h JobHandle) Finish(ctx context.Context, status apitypes.JobStatus, failur
 			return err
 		}
 	}
-	j, err := h.mutate(ctx, func(j *apitypes.Job, _ *definition, _ repository.Snapshot) ([]repository.EntityChange, error) {
+	j, err := h.mutate(ctx, func(j *apitypes.Job, _ *apitypes.JobDefinition, _ repository.Snapshot) ([]repository.EntityChange, error) {
 		j.Status = status
 		j.Error = failure
 		return nil, nil

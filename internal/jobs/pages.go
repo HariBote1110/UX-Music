@@ -9,6 +9,7 @@ import (
 	apitypes "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/internal/apicore"
 	"ux-music-sidecar/internal/repository"
+	"ux-music-sidecar/internal/storage"
 )
 
 type cachedPage struct {
@@ -103,7 +104,7 @@ func (s *Service) List(ctx context.Context, p apicore.Principal, q apitypes.JobQ
 		page = cachedPage{Binding: key, Revision: snap.Revision(), Watermark: snap.Revision(), Expires: time.Now().Add(15 * time.Minute), Jobs: []apitypes.Job{}}
 		after := ""
 		for {
-			entries, next := snap.List(JobDefinitionsCollection, repository.ListOptions{After: after, Limit: 200})
+			entries, next := snap.List(storage.JobDefinitions, repository.ListOptions{After: after, Limit: 200})
 			for _, entry := range entries {
 				j, d, e := load(snap, entry.ID)
 				if e != nil {

@@ -2,6 +2,7 @@
 package jobs
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -14,10 +15,8 @@ import (
 	"ux-music-sidecar/api/generated/registry"
 	"ux-music-sidecar/internal/apicore"
 	"ux-music-sidecar/internal/repository"
+	"ux-music-sidecar/internal/storage"
 )
-
-const JobItemsCollection = "jobItems"
-const JobDefinitionsCollection = "jobDefinitions"
 
 // AcceptRequest captures the original permissions and input before acknowledgement.
 // Input must be a JSON value; adapters validate operation-specific input before Accept.
@@ -27,15 +26,6 @@ type AcceptRequest struct {
 	Scopes      []string
 	Input       json.RawMessage
 	ResultKind  string
-}
-
-type definition struct {
-	OwnerKind        apicore.PrincipalKind        `json:"ownerKind"`
-	Scopes           []string                     `json:"scopes"`
-	Input            json.RawMessage              `json:"input,omitempty"`
-	ProgressRevision string                       `json:"progressRevision"`
-	Progress         *apitypes.JobProgressPayload `json:"progress,omitempty"`
-	ItemPages        int                          `json:"itemPages"`
 }
 
 // Notification contains a committed snapshot. Notifications may be delivered out
@@ -117,7 +107,7 @@ func (s *Service) Accept(ctx context.Context, request AcceptRequest) (apitypes.J
 	if request.ResultKind != "" {
 		job.ResultKind = &request.ResultKind
 	}
-	d := definition{OwnerKind: request.Owner.Kind, Scopes: append([]string{}, request.Scopes...), Input: append(json.RawMessage(nil), request.Input...), ProgressRevision: "0"}
+	d := apitypes.JobDefinition{JobId: job.JobId, OperationId: request.OperationID, OwnerDeviceId: &owner, OwnerKind: apitypes.JobDefinitionOwnerKind(request.Owner.Kind), Scopes: append([]string{}, request.Scopes...), Input: append(json.RawMessage(nil), request.Input...), ProgressRevision: "0"}
 	if err := s.validate("Job", job); err != nil {
 		return apitypes.Job{}, err
 	}
@@ -139,7 +129,7 @@ func (s *Service) Accept(ctx context.Context, request AcceptRequest) (apitypes.J
 		}
 		raw, _ := json.Marshal(job)
 		meta, _ := json.Marshal(d)
-		_, err = s.repo.Commit(ctx, repository.CommitRequest{ExpectedRevision: revision, Jobs: []repository.JobRecord{{ID: job.JobId, Value: raw}}, Entities: []repository.EntityChange{{Collection: JobDefinitionsCollection, ID: job.JobId, Value: meta}}})
+		_, err = s.repo.Commit(ctx, repository.CommitRequest{ExpectedRevision: revision, Jobs: []repository.JobRecord{{ID: job.JobId, Value: raw}}, Entities: []repository.EntityChange{{Collection: storage.JobDefinitions, ID: job.JobId, Value: meta}}})
 		if errors.Is(err, repository.ErrRevisionConflict) {
 			continue
 		}
@@ -147,11 +137,11 @@ func (s *Service) Accept(ctx context.Context, request AcceptRequest) (apitypes.J
 	}
 }
 
-func load(snap repository.Snapshot, id string) (apitypes.Job, definition, error) {
+func load(snap repository.Snapshot, id string) (apitypes.Job, apitypes.JobDefinition, error) {
 	var job apitypes.Job
-	var d definition
+	var d apitypes.JobDefinition
 	record, ok := snap.Job(id)
-	meta, has := snap.Get(JobDefinitionsCollection, id)
+	meta, has := snap.Get(storage.JobDefinitions, id)
 	if err := snap.Err(); err != nil {
 		return job, d, err
 	}
@@ -161,14 +151,16 @@ func load(snap repository.Snapshot, id string) (apitypes.Job, definition, error)
 	if err := json.Unmarshal(record.Value, &job); err != nil {
 		return job, d, err
 	}
-	err := json.Unmarshal(meta, &d)
+	decoder := json.NewDecoder(bytes.NewReader(meta))
+	decoder.UseNumber()
+	err := decoder.Decode(&d)
 	return job, d, err
 }
-func authorised(p apicore.Principal, j apitypes.Job, d definition) bool {
+func authorised(p apicore.Principal, j apitypes.Job, d apitypes.JobDefinition) bool {
 	if p.Kind == apicore.Local {
 		return true
 	}
-	if p.Kind != apicore.Device || d.OwnerKind != p.Kind || p.DeviceID != j.OwnerDeviceId {
+	if p.Kind != apicore.Device || string(d.OwnerKind) != string(p.Kind) || p.DeviceID != j.OwnerDeviceId {
 		return false
 	}
 	for _, scope := range d.Scopes {
@@ -219,7 +211,7 @@ func advanceJob(j *apitypes.Job) error {
 	return nil
 }
 
-type mutation func(*apitypes.Job, *definition, repository.Snapshot) ([]repository.EntityChange, error)
+type mutation func(*apitypes.Job, *apitypes.JobDefinition, repository.Snapshot) ([]repository.EntityChange, error)
 
 // updateLocked retries only optimistic conflicts. The mutation must have no side effects.
 func (s *Service) updateLocked(ctx context.Context, id string, change mutation) (apitypes.Job, error) {
@@ -256,7 +248,7 @@ func (s *Service) updateLocked(ctx context.Context, id string, change mutation) 
 		if err != nil {
 			return apitypes.Job{}, err
 		}
-		entities = append(entities, repository.EntityChange{Collection: JobDefinitionsCollection, ID: id, Value: meta})
+		entities = append(entities, repository.EntityChange{Collection: storage.JobDefinitions, ID: id, Value: meta})
 		_, err = s.repo.Commit(ctx, repository.CommitRequest{ExpectedRevision: revision, Jobs: []repository.JobRecord{{ID: id, Value: raw}}, Entities: entities})
 		if errors.Is(err, repository.ErrRevisionConflict) {
 			continue
@@ -272,7 +264,7 @@ func (s *Service) notify(j apitypes.Job, lane string, p *apitypes.JobProgressPay
 
 func (s *Service) Cancel(ctx context.Context, p apicore.Principal, id string) (apitypes.Job, error) {
 	s.mu.Lock()
-	j, err := s.updateLocked(ctx, id, func(j *apitypes.Job, d *definition, _ repository.Snapshot) ([]repository.EntityChange, error) {
+	j, err := s.updateLocked(ctx, id, func(j *apitypes.Job, d *apitypes.JobDefinition, _ repository.Snapshot) ([]repository.EntityChange, error) {
 		if !authorised(p, *j, *d) {
 			return nil, apicore.NotFound()
 		}
@@ -287,7 +279,7 @@ func (s *Service) Cancel(ctx context.Context, p apicore.Principal, id string) (a
 			cancel()
 		}
 		// Once cancellation is durable, complete it independently of the caller.
-		j, err = s.updateLocked(context.WithoutCancel(ctx), id, func(j *apitypes.Job, _ *definition, _ repository.Snapshot) ([]repository.EntityChange, error) {
+		j, err = s.updateLocked(context.WithoutCancel(ctx), id, func(j *apitypes.Job, _ *apitypes.JobDefinition, _ repository.Snapshot) ([]repository.EntityChange, error) {
 			if j.Status != "cancelling" {
 				return nil, apicore.PreconditionFailed()
 			}
@@ -335,7 +327,7 @@ func (s *Service) recoverJobs(ctx context.Context) ([]apitypes.Job, error) {
 		var changed []apitypes.Job
 		after := ""
 		for {
-			entries, next := snap.List(JobDefinitionsCollection, repository.ListOptions{After: after, Limit: 200})
+			entries, next := snap.List(storage.JobDefinitions, repository.ListOptions{After: after, Limit: 200})
 			for _, e := range entries {
 				j, _, e := load(snap, e.ID)
 				if e != nil {

@@ -118,7 +118,7 @@ func (p *planner) history(ctx context.Context) error {
 			contribution = "counted"
 			counted[id]++
 		}
-		p.add(Observations, record.id, observation)
+		p.add(storage.Observations, record.id, observation)
 		p.result.Appends = append(p.result.Appends, repository.AppendRecord{Stream: storage.HistoryStream, Value: encode(apitypes.PlayHistoryEntry{Observation: observation, CountContribution: contribution})})
 		receipt := apitypes.ObservationReceipt{ObservationId: record.id, AppliedAt: p.result.Migration.CompletedAt, Status: "applied"}
 		countedAt, validCountedAt := parseTime(raw["countedAt"])
@@ -132,7 +132,7 @@ func (p *planner) history(ctx context.Context) error {
 			p.result.Receipts = append(p.result.Receipts, repository.Receipt{Key: "migration:originSequence:" + record.sequence, Response: encode(receipt)})
 		}
 		if key := textValue(raw["matchKey"]); key != "" {
-			p.add(LegacyHistoryReferences, record.id, apitypes.LegacyHistoryReference{MatchKey: key})
+			p.add(storage.LegacyHistoryRefs, record.id, apitypes.LegacyHistoryReference{MatchKey: key})
 		}
 		if contribution == "counted" {
 			matches[id] = append(matches[id], [2]time.Time{at, countedAt})
@@ -214,17 +214,7 @@ func (p *planner) history(ctx context.Context) error {
 			}
 		}
 		p.add(storage.TrackStatistics, id, track.Statistics)
-		// The generated Go DTO currently uses float32 for schema numbers. Keep
-		// the original float64 in storage until P1-01 marks this field as double.
-		var duration *float64
-		if track.DurationSeconds != nil {
-			n, _ := number(song["duration"])
-			duration = &n
-		}
-		p.add(storage.Tracks, id, struct {
-			apitypes.Track
-			DurationSeconds *float64 `json:"durationSeconds,omitempty"`
-		}{*track, duration})
+		p.add(storage.Tracks, id, *track)
 	}
 	// Never lose count roots that no longer resolve to a unique registered track.
 	for _, key := range sortedKeys(legacy) {
@@ -310,7 +300,7 @@ func (p *planner) legacyHistory(trackID, path string, raw map[string]any, eventT
 			continue
 		}
 		id := p.id("legacyHistory", fmt.Sprintf("%s:%d", trackID, offset))
-		p.add(LegacyHistory, id, apitypes.LegacyHistoryEntry{TrackId: trackID, OccurredAt: at})
+		p.add(storage.LegacyHistory, id, apitypes.LegacyHistoryEntry{TrackId: trackID, OccurredAt: at})
 		matched := false
 		if excludeMatches {
 			for i, pair := range eventTimes {
@@ -367,12 +357,7 @@ func (p *planner) remoteCounts(trackID string, song map[string]any, counted uint
 			base = 0
 		}
 	}
-	p.add(LegacyOriginCountBases, id, struct {
-		apitypes.LegacyOriginCountBase
-		TrackId     string `json:"trackId"`
-		Quarantined bool   `json:"quarantined"`
-		LegacyCount string `json:"legacyCount"`
-	}{apitypes.LegacyOriginCountBase{OriginDeviceId: origin, Count: strconv.FormatUint(base, 10)}, trackID, !project, strconv.FormatUint(count, 10)})
+	p.add(storage.LegacyOriginCountBases, id, apitypes.LegacyOriginCountBase{OriginDeviceId: origin, Count: strconv.FormatUint(base, 10)})
 	if value, exists := raw["history"]; exists {
 		if _, ok := value.([]any); !ok {
 			p.issue("F59", "invalid", value, "remote history archived; expected array")
@@ -390,10 +375,6 @@ func (p *planner) remoteCounts(trackID string, song map[string]any, counted uint
 		}
 		observation := apitypes.PlayObservation{ObservationId: p.id("originHistory", fmt.Sprintf("%s:%d", id, offset)), TrackId: trackID, OriginDeviceId: origin, DeviceSequence: "0", OccurredAt: at, ElapsedMilliseconds: 0, FinishReason: "unknown"}
 		p.result.Appends = append(p.result.Appends, repository.AppendRecord{Stream: storage.HistoryStream, Value: encode(apitypes.PlayHistoryEntry{Observation: observation, CountContribution: contribution})})
-		p.add(LegacyOriginHistory, fmt.Sprintf("%s:%d", id, offset), struct {
-			apitypes.LegacyOriginHistoryEntry
-			TrackId  string `json:"trackId"`
-			RawValue string `json:"rawValue"`
-		}{apitypes.LegacyOriginHistoryEntry{OriginDeviceId: origin, Occurrence: strconv.Itoa(offset), OccurredAt: at}, trackID, textValue(value)})
+		p.add(storage.LegacyOriginHistory, fmt.Sprintf("%s:%d", id, offset), apitypes.LegacyOriginHistoryEntry{OriginDeviceId: origin, Occurrence: strconv.Itoa(offset), OccurredAt: at})
 	}
 }
