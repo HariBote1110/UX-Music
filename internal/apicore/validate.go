@@ -1,0 +1,134 @@
+package apicore
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/getkin/kin-openapi/openapi3"
+	apitypes "ux-music-sidecar/api/generated/go"
+	"ux-music-sidecar/api/generated/registry"
+)
+
+type operation struct {
+	registry.Operation
+	input, output *openapi3.Schema
+	deadline      time.Duration
+	anyScope      bool
+}
+
+type contract struct {
+	operations map[string]operation
+	statuses   map[string]*int
+	features   []string
+}
+
+var contractOnce sync.Once
+var cachedContract *contract
+var contractError error
+
+func extension(value any, target any) error {
+	raw, err := json.Marshal(value)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(raw, target)
+}
+
+func loadContract() (*contract, error) {
+	contractOnce.Do(func() { cachedContract, contractError = parseContract() })
+	return cachedContract, contractError
+}
+
+func parseContract() (*contract, error) {
+	spec, err := openapi3.NewLoader().LoadFromData(registry.Spec)
+	if err != nil {
+		return nil, err
+	}
+	c := &contract{operations: map[string]operation{}}
+	if err = extension(spec.Components.Schemas["ErrorCode"].Value.Extensions["x-http-status"], &c.statuses); err != nil {
+		return nil, err
+	}
+	for _, scope := range spec.Components.Schemas["FeatureScope"].Value.Enum {
+		c.features = append(c.features, scope.(string))
+	}
+	for _, op := range registry.Operations {
+		path := spec.Paths.Value(op.Path)
+		if path == nil {
+			return nil, fmt.Errorf("missing path for %s", op.ID)
+		}
+		source := path.GetOperation(op.Method)
+		if source == nil || source.OperationID != op.ID {
+			return nil, fmt.Errorf("missing operation %s", op.ID)
+		}
+		input, output := spec.Components.Schemas[op.RequestSchema], spec.Components.Schemas[op.ResponseSchema]
+		if input == nil || output == nil || input.Value == nil || output.Value == nil {
+			return nil, fmt.Errorf("missing schema for %s", op.ID)
+		}
+		for _, schema := range []*openapi3.Schema{input.Value, output.Value} {
+			if err = schema.Validate(context.Background()); err != nil {
+				return nil, fmt.Errorf("%s: %w", op.ID, err)
+			}
+		}
+		milliseconds := int64(5000)
+		if value, ok := source.Extensions["x-deadline-milliseconds"]; ok && value != nil {
+			if err = extension(value, &milliseconds); err != nil {
+				return nil, err
+			}
+		}
+		var mode string
+		if value, ok := source.Extensions["x-scope-mode"]; ok {
+			if err = extension(value, &mode); err != nil {
+				return nil, err
+			}
+		}
+		c.operations[op.ID] = operation{Operation: op, input: input.Value, output: output.Value, deadline: time.Duration(milliseconds) * time.Millisecond, anyScope: mode == "any"}
+	}
+	return c, nil
+}
+
+func decodeJSONInto(raw []byte, target any) error {
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	if err := decoder.Decode(target); err != nil {
+		return err
+	}
+	var extra any
+	if err := decoder.Decode(&extra); err != io.EOF {
+		return errors.New("expected one JSON value")
+	}
+	return nil
+}
+
+func decodeJSON(raw []byte) (any, error) {
+	var value any
+	err := decodeJSONInto(raw, &value)
+	return value, err
+}
+
+func validateInput(op operation, raw []byte) (any, *APIError) {
+	value, err := decodeJSON(raw)
+	if err == nil {
+		err = op.input.VisitJSON(value)
+	}
+	if err == nil {
+		return value, nil
+	}
+	pointer := ""
+	var schemaError *openapi3.SchemaError
+	if errors.As(err, &schemaError) {
+		for _, part := range schemaError.JSONPointer() {
+			pointer += "/" + strings.ReplaceAll(strings.ReplaceAll(part, "~", "~0"), "/", "~1")
+		}
+	}
+	e := InvalidRequest()
+	// Schema error strings can contain submitted values; return only a safe field diagnostic.
+	e.Details = apitypes.ValidationErrorDetails{Kind: "validation", Fields: []apitypes.ValidationIssue{{Pointer: pointer, Message: "Value does not match the request schema"}}}
+	return nil, e
+}
