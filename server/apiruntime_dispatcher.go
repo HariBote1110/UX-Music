@@ -42,7 +42,7 @@ func (r *APIRuntime) newDispatcher(o APIRuntimeOptions) (*apicore.Dispatcher, er
 	if err != nil {
 		return nil, err
 	}
-	handlers := map[string]apicore.Handler{"subscribeEvents": r.openSubscription}
+	handlers := map[string]apicore.Handler{"subscribeEvents": r.openSubscription, "readMedia": r.readMedia}
 	provider := runtimeCapabilities{CapabilityProvider: r.Facade, handlers: handlers}
 	handlers["getCapabilities"] = func(ctx context.Context, request *apicore.Request) (apicore.Result, error) {
 		snap, err := r.repo.Snapshot(ctx)

@@ -18,6 +18,7 @@ import (
 	"ux-music-sidecar/internal/jobs"
 	"ux-music-sidecar/internal/localipc"
 	"ux-music-sidecar/internal/nativebridge"
+	"ux-music-sidecar/internal/playback"
 	"ux-music-sidecar/internal/repository"
 	"ux-music-sidecar/internal/store"
 	"ux-music-sidecar/internal/wailsapi"
@@ -26,6 +27,8 @@ import (
 // APIRuntimeOptions fixes process capabilities at construction. Ports override
 // individual adapters; RepositoryDecorator instruments the same store handle.
 type APIRuntimeOptions struct {
+	HostPlayer          HostPlayer
+	hostTicks           <-chan time.Time
 	Headless            bool
 	DataDir             string
 	Clock               func() time.Time
@@ -37,22 +40,27 @@ type APIRuntimeOptions struct {
 // APIRuntime is the composition root. Transports are opt-in until Phase 5.
 // The legacy store remains the owner of the single repository handle.
 type APIRuntime struct {
-	repo       repository.Repository
-	Jobs       *jobs.Service
-	Broker     *events.Broker
-	Facade     *application.Facade
-	Dispatcher *apicore.Dispatcher
-	lan        http.Handler
-	ipc        http.Handler
-	ctx        context.Context
-	cancel     context.CancelFunc
-	detach     func()
-	mu         sync.Mutex
-	closed     bool
-	core       *nativebridge.Core
-	wails      *wailsapi.Facade
-	closeOnce  sync.Once
-	streams    sync.WaitGroup
+	repo         repository.Repository
+	Playback     *playback.Core
+	Media        *runtimeMedia
+	host         *hostEngine
+	hostDeviceID string
+	bootEpoch    string
+	Jobs         *jobs.Service
+	Broker       *events.Broker
+	Facade       *application.Facade
+	Dispatcher   *apicore.Dispatcher
+	lan          http.Handler
+	ipc          http.Handler
+	ctx          context.Context
+	cancel       context.CancelFunc
+	detach       func()
+	mu           sync.Mutex
+	closed       bool
+	core         *nativebridge.Core
+	wails        *wailsapi.Facade
+	closeOnce    sync.Once
+	streams      sync.WaitGroup
 }
 
 var runtimeConstruction struct {
@@ -103,6 +111,12 @@ func NewAPIRuntime(ctx context.Context, o APIRuntimeOptions) (_ *APIRuntime, err
 	defer func() {
 		if err != nil {
 			cancel()
+			if r.host != nil {
+				r.host.close()
+			}
+			if r.Media != nil {
+				r.Media.close()
+			}
 			if r.Jobs != nil {
 				r.Jobs.Close()
 			}
@@ -114,8 +128,11 @@ func NewAPIRuntime(ctx context.Context, o APIRuntimeOptions) (_ *APIRuntime, err
 			}
 		}
 	}()
-	r.Broker, err = events.NewBroker(events.Options{})
+	r.Broker, err = events.NewBroker(events.Options{AckStore: committedDirectiveAck{}})
 	if err != nil {
+		return nil, err
+	}
+	if err = r.Broker.AttachRepository(repo); err != nil {
 		return nil, err
 	}
 	if r.detach, err = r.watchRepository(o.Clock); err != nil {
@@ -128,7 +145,16 @@ func NewAPIRuntime(ctx context.Context, o APIRuntimeOptions) (_ *APIRuntime, err
 	if err = r.Jobs.Recover(lifetime); err != nil {
 		return nil, err
 	}
+	if err = r.wirePlayback(lifetime, o); err != nil {
+		return nil, err
+	}
 	deps := o.Ports
+	if deps.Playback == nil {
+		deps.Playback = r.Playback
+	}
+	if deps.Media == nil {
+		deps.Media = r.Media
+	}
 	// Only this read view adds a virtual, unpersisted contract default. All
 	// commits and subscriptions still use the one store repository.
 	deps.Repository = settingsDefaultRepository{Repository: repo}
@@ -149,7 +175,7 @@ func NewAPIRuntime(ctx context.Context, o APIRuntimeOptions) (_ *APIRuntime, err
 	if err != nil {
 		return nil, err
 	}
-	routerOptions := apihttp.RouterOptions{Dispatcher: r.Dispatcher, Events: apihttp.BrokerSource{Broker: r.Broker}, Clock: o.Clock, Verifier: o.Verifier}
+	routerOptions := apihttp.RouterOptions{Dispatcher: r.Dispatcher, Events: apihttp.BrokerSource{Broker: r.Broker}, Clock: o.Clock, Verifier: o.Verifier, Bytes: r.Media.ByteSource(), Leases: r.Media.LeaseVerifier()}
 	r.lan, err = apihttp.NewRouter(routerOptions)
 	if err != nil {
 		return nil, err
@@ -159,6 +185,12 @@ func NewAPIRuntime(ctx context.Context, o APIRuntimeOptions) (_ *APIRuntime, err
 		return nil, err
 	}
 	r.ipc = runtimeIPCHandler(r.ipc)
+	if o.HostPlayer != nil {
+		r.host, err = newHostEngine(r, o.HostPlayer, o.hostTicks, o.Clock)
+		if err != nil {
+			return nil, err
+		}
+	}
 	runtimeConstruction.root = root
 	runtimeConstruction.active++
 	return r, nil
@@ -208,6 +240,10 @@ func (r *APIRuntime) Close() {
 		r.closed = true
 		core := r.core
 		r.mu.Unlock()
+		if r.host != nil {
+			r.host.close()
+		}
+		r.Media.close()
 		r.cancel()
 		if core != nil {
 			core.Shutdown(0)
@@ -227,6 +263,8 @@ func (a *App) startAPIRuntime(ctx context.Context) {
 	if a.apiRuntime != nil {
 		return
 	}
+	// Phase 2 keeps HostPlayer nil: the legacy renderer owns SetOnFinished.
+	// See progress/api-redesign/phase2-plan.md for the Phase 4/5 cutover.
 	runtime, err := NewAPIRuntime(ctx, APIRuntimeOptions{Headless: CurrentServerMode() == ModeHeadless})
 	if err != nil {
 		fmt.Printf("[API] runtime construction failed: %v\n", err)
