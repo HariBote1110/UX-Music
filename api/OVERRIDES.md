@@ -91,3 +91,9 @@
 - `ReportAck.reportReceipts?`（`ReportReceipt` の配列、最大 200 件）。online batch の report ごとに applied/duplicate/rejected を返す。stale な epoch や engine の report は rejected になり、batch 全体は失敗にしない。
 - `PlaybackRuntimeRecord.processing?`（x-internal）。session の現在の processing。
 - pending directive の 201 件目以降は保存しない。§1.1 で directive はホスト再起動をまたがないため、全件は core のメモリに持つ。保存する `PlaybackSession.pendingDirectives` は先頭 200 件のまま。
+
+## Phase 2 追補（P2-03・P2-04 の要求）
+
+- `OfflineAction` の `setShuffle` / `setRepeat` を `ended` / `toggleShuffle` / `setRepeatOff` / `setRepeatAll` / `setRepeatOne` に置き換えた（C02 の遷移表は引数なしの action で表すため。旧 API 互換は保たない方針）。
+- `OfflineState.phase?`（playing / paused / stopped / ended / failed）。reconcile の finalState で端末が最終状態を明示する。省略時は P2-03 の暫定規則（最終 batch の report から推定）。
+- `OfflineManifestEntry.gainDb?` と `SetProcessingDirectiveAction.gainDb?`（-24〜+12 dB の double）。Go が計算した normalisation gain を offline 端末と setProcessing でも運ぶ。prepare の gainDb と同じ意味。

@@ -12263,6 +12263,11 @@ components:
           - setProcessing
         processing:
           $ref: '#/components/schemas/PlaybackProcessing'
+        gainDb:
+          type: number
+          format: double
+          minimum: -24
+          maximum: 12
       required:
       - kind
       - processing
@@ -12555,8 +12560,11 @@ components:
       - stop
       - next
       - previous
-      - setShuffle
-      - setRepeat
+      - ended
+      - toggleShuffle
+      - setRepeatOff
+      - setRepeatAll
+      - setRepeatOne
       - select
     OfflinePlaybackPlanCreate:
       type: object
@@ -12596,6 +12604,14 @@ components:
           type: number
           format: double
           minimum: 0
+        phase:
+          type: string
+          enum:
+          - playing
+          - paused
+          - stopped
+          - ended
+          - failed
       required:
       - stateId
       - shuffle
@@ -12690,6 +12706,11 @@ components:
           enum:
           - required
           - cached
+        gainDb:
+          type: number
+          format: double
+          minimum: -24
+          maximum: 12
       required:
       - entryId
       - trackId
