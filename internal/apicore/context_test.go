@@ -59,7 +59,7 @@ func TestRegistryConcurrentFlights(t *testing.T) {
 			if e != nil {
 				t.Errorf("%s: %v", r.RequestID, e)
 			}
-			if d.Cancel(r.RequestID) {
+			if d.Cancel(r.Principal, r.RequestID) {
 				t.Errorf("late cancel: %s", r.RequestID)
 			}
 		}(i)
@@ -100,7 +100,7 @@ func TestCallClassDuplicateAndUncooperativeHandler(t *testing.T) {
 	}
 	_, e := d.Invoke(context.Background(), r)
 	code(t, e, "resource_busy")
-	if !d.Cancel(r.RequestID) {
+	if !d.Cancel(r.Principal, r.RequestID) {
 		t.Fatal("cancel missed")
 	}
 	select {
@@ -109,7 +109,7 @@ func TestCallClassDuplicateAndUncooperativeHandler(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("cancel waited for handler")
 	}
-	if d.Cancel(r.RequestID) {
+	if d.Cancel(r.Principal, r.RequestID) {
 		t.Fatal("late cancellation")
 	}
 }

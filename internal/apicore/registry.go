@@ -2,6 +2,8 @@ package apicore
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -23,7 +25,7 @@ type Dispatcher struct {
 	operations       map[string]operation
 	mu               sync.Mutex
 	handlers         map[string]Handler
-	inFlight         map[string]*flight
+	inFlight         map[flightKey]*flight
 	deadlineOverride func(time.Duration) time.Duration
 }
 
@@ -35,7 +37,7 @@ func NewDispatcher(opts Options) (*Dispatcher, error) {
 	if opts.Clock == nil {
 		opts.Clock = time.Now
 	}
-	return &Dispatcher{options: opts, operations: c.operations, handlers: map[string]Handler{}, inFlight: map[string]*flight{}}, nil
+	return &Dispatcher{options: opts, operations: c.operations, handlers: map[string]Handler{}, inFlight: map[flightKey]*flight{}}, nil
 }
 
 func (d *Dispatcher) Register(opID string, h Handler) error {
@@ -82,19 +84,27 @@ func (d *Dispatcher) Invoke(ctx context.Context, r Request) (Result, *APIError) 
 	callCtx, cancel := context.WithCancel(ctx)
 	if duration > 0 {
 		cancel()
-		callCtx, cancel = context.WithDeadline(ctx, d.options.Clock().Add(duration))
+		callCtx, cancel = context.WithTimeout(ctx, duration)
 	}
-	requestID := r.RequestID
-	f := &flight{cancel: cancel}
-	d.mu.Lock()
-	if _, exists := d.inFlight[requestID]; exists {
-		d.mu.Unlock()
-		cancel()
-		return Result{}, ResourceBusy()
-	}
-	d.inFlight[requestID] = f
-	d.mu.Unlock()
 	defer cancel()
+	requestID := r.RequestID
+	if requestID == "" {
+		var id [16]byte
+		if _, err := rand.Read(id[:]); err != nil {
+			return Result{}, InternalError()
+		}
+		requestID = hex.EncodeToString(id[:])
+	}
+	key := flightKey{principal: principalKey(r.Principal), requestID: requestID}
+	if key.principal != "" {
+		d.mu.Lock()
+		if _, exists := d.inFlight[key]; exists {
+			d.mu.Unlock()
+			return Result{}, ResourceBusy()
+		}
+		d.inFlight[key] = &flight{cancel: cancel, cancellable: r.RequestID != ""}
+		d.mu.Unlock()
+	}
 	type completion struct {
 		result Result
 		err    *APIError
@@ -110,7 +120,9 @@ func (d *Dispatcher) Invoke(ctx context.Context, r Request) (Result, *APIError) 
 	}
 	// Completion and Cancel share this lock, so a late Cancel cannot alter the outcome.
 	d.mu.Lock()
-	delete(d.inFlight, requestID)
+	if key.principal != "" {
+		delete(d.inFlight, key)
+	}
 	cause := callCtx.Err()
 	d.mu.Unlock()
 	if cause == context.DeadlineExceeded {

@@ -151,7 +151,7 @@ func TestCallClassDeadlineAndCancel(t *testing.T) {
 	r.Input = sampleInput(t, o)
 	_, e := d.Invoke(context.Background(), r)
 	code(t, e, "deadline_exceeded")
-	if d.Cancel("test") {
+	if d.Cancel(LocalPrincipal(), "test") {
 		t.Fatal("late cancellation")
 	}
 	sub := selectOp(t, func(o registry.Operation) bool { return o.CallClass == registry.Subscription })
@@ -176,11 +176,11 @@ func TestCallClassDeadlineAndCancel(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("handler not started")
 	}
-	if !d.Cancel(r.RequestID) {
+	if !d.Cancel(r.Principal, r.RequestID) {
 		t.Fatal("cancel missed")
 	}
 	code(t, <-done, "cancelled")
-	if d.Cancel(r.RequestID) {
+	if d.Cancel(r.Principal, r.RequestID) {
 		t.Fatal("late cancellation")
 	}
 }
@@ -314,7 +314,7 @@ func TestRegistryConcurrent(t *testing.T) {
 			defer wg.Done()
 			for _, o := range registry.Operations {
 				d.Invoke(context.Background(), request(o))
-				d.Cancel("test")
+				d.Cancel(LocalPrincipal(), "test")
 			}
 		}()
 	}

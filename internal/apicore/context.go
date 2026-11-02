@@ -8,14 +8,37 @@ import (
 	"ux-music-sidecar/api/generated/registry"
 )
 
-type flight struct{ cancel context.CancelFunc }
+type flightKey struct {
+	principal string
+	requestID string
+}
 
-// Cancel only cancels the request context. Accepted jobs have separate lifetimes.
-func (d *Dispatcher) Cancel(requestID string) bool {
+type flight struct {
+	cancel      context.CancelFunc
+	cancellable bool
+}
+
+func principalKey(p Principal) string {
+	switch p.Kind {
+	case Local:
+		return "local"
+	case Device:
+		return "device:" + p.DeviceID
+	default:
+		return ""
+	}
+}
+
+// Cancel only cancels the owner's request context. Accepted jobs have separate lifetimes.
+func (d *Dispatcher) Cancel(p Principal, requestID string) bool {
+	owner := principalKey(p)
+	if owner == "" || requestID == "" {
+		return false
+	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	f, ok := d.inFlight[requestID]
-	if !ok {
+	f, ok := d.inFlight[flightKey{principal: owner, requestID: requestID}]
+	if !ok || !f.cancellable {
 		return false
 	}
 	f.cancel()
