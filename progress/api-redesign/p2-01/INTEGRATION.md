@@ -1,4 +1,26 @@
-# P2-01 の引継ぎ（部分実装）
+# P2-01 の引継ぎ
+
+## 現状（2026-11-03、二回目の実行後）
+
+`internal/playback` の core を実装済み。受入テスト（TestDirectiveRecovery・TestSessionTargetLifecycle・TestQueueReplace・TestNextDecisions・TestObservationDedup とその派生）は -race で通る。置換の所要時間は、5000 件 inline が 11 ms、10 万件が 100 ms（親の環境で計測）。
+
+一回目の実行で挙がった契約の不足 4 点は、`api/OVERRIDES.md`「Phase 2 追補（P2-01 の要求）」で解消した。未 ack の directive は全件を core のメモリに持ち、保存する session には先頭 200 件と watermark だけを置く。
+
+P2-04 が実装・接続する port は、`playback.Options`（`internal/playback/core.go`）にある。
+
+| port | signature |
+|---|---|
+| `MediaResolver` | `Resolve(ctx, Caller, TrackId, target DeviceId, EngineProfile) (MediaResolution, error)` |
+| `DirectiveSink` | `Publish(ctx, []PlaybackDirective)` / `Drop(ctx, []DirectiveId)` |
+| `InvalidationSink` | `Invalidate(ctx, []Invalidation{Topic, Kind, ResourceID})` |
+| `LoudnessSource` | `IntegratedLoudness(ctx, TrackId) (float64, bool, error)` |
+| `CollectionResolver` | `ResolveCollection(ctx, Caller, CollectionRef) ([]TrackId, error)` |
+| その他 | `IDs`、`Clock`、`HostDeviceID`、`BootEpoch`、`HostOutputAvailable` |
+
+起動順は下記「起動順序」のとおり（`Recover` を受付開始の前に一度だけ呼ぶ）。以下の節は一回目の実行時点の記録で、「未実装」とある箇所は上記で置き換わっている。
+
+---
+
 
 2026-11-03。application の Phase 2 port・route は実装済み。再生 core、`New`、`Options`、`Recover`、core の受入テストは未実装であり、P2-01 全体の受入は未達である。
 
