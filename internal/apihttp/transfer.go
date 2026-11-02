@@ -1,0 +1,166 @@
+package apihttp
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	apitypes "ux-music-sidecar/api/generated/go"
+	"ux-music-sidecar/internal/apicore"
+)
+
+// Rendition owns an immutable, seekable representation. Close releases it.
+type Rendition struct {
+	Content     io.ReadSeeker
+	ETag        string
+	ModTime     time.Time
+	ContentType string
+	Close       func() error
+}
+type ByteSource interface {
+	Open(context.Context, *apicore.Request) (Rendition, error)
+}
+
+// FrameReader returns one complete ADTS frame per call and observes cancellation.
+type FrameReader interface {
+	Next(context.Context) ([]byte, error)
+	Close() error
+}
+type RelaySource interface {
+	OpenRelay(context.Context, *apicore.Request) (FrameReader, error)
+}
+
+// Write receives canonical offset/size metadata in Request.Input. It must check
+// ownership and offset atomically, and return the WriteUploadResponse envelope.
+type UploadSink interface {
+	Write(context.Context, *apicore.Request, io.Reader) (apicore.Result, error)
+}
+
+func (h *Router) serveMedia(w http.ResponseWriter, r *http.Request, req *apicore.Request, result apicore.Result) {
+	if h.options.Bytes == nil {
+		if req.OperationID == "inspectMedia" {
+			h.mediaHeaders(w, r, result)
+			return
+		}
+		writeFailure(w, r, apicore.DependencyUnavailable())
+		return
+	}
+	media, e := h.options.Bytes.Open(r.Context(), req)
+	if e != nil {
+		writeFailure(w, r, apiError(e))
+		return
+	}
+	if media.Close != nil {
+		defer media.Close()
+	}
+	if media.Content == nil {
+		writeFailure(w, r, apicore.InternalError())
+		return
+	}
+	size, e := media.Content.Seek(0, io.SeekEnd)
+	if e != nil {
+		writeFailure(w, r, apicore.InternalError())
+		return
+	}
+	if _, e = media.Content.Seek(0, io.SeekStart); e != nil {
+		writeFailure(w, r, apicore.InternalError())
+		return
+	}
+	w.Header().Set("ETag", media.ETag)
+	w.Header().Set("Content-Type", media.ContentType)
+	w.Header().Set("Accept-Ranges", "bytes")
+	if strings.Contains(r.Header.Get("Range"), ",") {
+		r = r.Clone(r.Context())
+		r.Header = r.Header.Clone()
+		r.Header.Del("Range")
+	}
+	http.ServeContent(&rangeWriter{ResponseWriter: w, request: r, etag: media.ETag, size: size}, r, "", media.ModTime, media.Content)
+}
+func (h *Router) mediaHeaders(w http.ResponseWriter, r *http.Request, result apicore.Result) {
+	raw, e := json.Marshal(result.Body)
+	if e != nil {
+		writeFailure(w, r, apicore.InternalError())
+		return
+	}
+	var headers apitypes.MediaHeaders
+	if json.Unmarshal(raw, &headers) != nil || headers.Etag == "" {
+		writeFailure(w, r, apicore.InternalError())
+		return
+	}
+	w.Header().Set("ETag", headers.Etag)
+	w.Header().Set("Content-Length", string(headers.ContentLength))
+	w.Header().Set("Accept-Ranges", string(headers.AcceptRanges))
+	w.Header().Set("Content-Type", headers.ContentType)
+	status := result.Status
+	if status == 0 {
+		status = 200
+	}
+	w.WriteHeader(status)
+}
+
+// ServeContent's 416 is converted to the API failure contract, retaining validators.
+type rangeWriter struct {
+	http.ResponseWriter
+	request *http.Request
+	etag    string
+	size    int64
+	failed  bool
+}
+
+func (w *rangeWriter) WriteHeader(status int) {
+	if status == 416 {
+		w.failed = true
+		w.Header().Set("ETag", w.etag)
+		w.Header().Set("Accept-Ranges", "bytes")
+		w.Header().Set("Content-Range", "bytes */"+strconv.FormatInt(w.size, 10))
+		w.Header().Del("Content-Length")
+		writeFailure(w.ResponseWriter, w.request, apicore.RangeUnsatisfiable())
+		return
+	}
+	w.ResponseWriter.WriteHeader(status)
+}
+func (w *rangeWriter) Write(b []byte) (int, error) {
+	if w.failed {
+		return len(b), nil
+	}
+	return w.ResponseWriter.Write(b)
+}
+func (h *Router) serveRelay(w http.ResponseWriter, r *http.Request, req *apicore.Request) {
+	if r.Header.Get("Range") != "" {
+		writeFailure(w, r, apicore.RangeNotSupported())
+		return
+	}
+	if h.options.Relay == nil {
+		writeFailure(w, r, apicore.DependencyUnavailable())
+		return
+	}
+	reader, e := h.options.Relay.OpenRelay(r.Context(), req)
+	if e != nil {
+		writeFailure(w, r, apiError(e))
+		return
+	}
+	defer reader.Close()
+	w.Header().Set("Content-Type", "audio/aac")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Accept-Ranges", "none")
+	c := http.NewResponseController(w)
+	if c.Flush() != nil {
+		return
+	}
+	for {
+		frame, e := reader.Next(r.Context())
+		if e != nil {
+			return
+		}
+		if _, e = w.Write(frame); e != nil {
+			return
+		}
+		if c.Flush() != nil {
+			return
+		}
+	}
+}
