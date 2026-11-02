@@ -1,0 +1,238 @@
+package librarymetadata
+
+import (
+	"context"
+	"encoding/json"
+	"path/filepath"
+
+	api "ux-music-sidecar/api/generated/go"
+	"ux-music-sidecar/internal/apicore"
+	"ux-music-sidecar/internal/application"
+	"ux-music-sidecar/internal/jobs"
+	"ux-music-sidecar/internal/repository"
+	"ux-music-sidecar/internal/storage"
+)
+
+type acceptance struct {
+	Hash string  `json:"hash"`
+	Job  api.Job `json:"job"`
+}
+type work struct {
+	RequestKey string
+	InputHash  string
+	Paths      []string
+	Operation  string
+	Caller     application.Caller
+	Update     api.TrackMetadataUpdate
+	Album      *api.SetAlbumArtworkRequest
+	Import     *api.LocalFileImport
+	IDs        []string
+}
+
+func (s *Service) UpdateTrackMetadata(ctx context.Context, c application.Caller, q api.UpdateTrackMetadataRequest) (api.Job, error) {
+	if e := s.validate("UpdateTrackMetadataRequest", q); e != nil {
+		return api.Job{}, e
+	}
+	return s.accept(ctx, c, "updateTrackMetadata", q, work{Update: q.Body, IDs: q.Body.TrackIds}, q.Body.ExpectedRevision)
+}
+func (s *Service) ReloadTrackTags(ctx context.Context, c application.Caller, q api.ReloadTrackTagsRequest) (api.Job, error) {
+	if e := s.validate("ReloadTrackTagsRequest", q); e != nil {
+		return api.Job{}, e
+	}
+	return s.accept(ctx, c, "reloadTrackTags", q, work{IDs: q.Body.TrackIds}, "")
+}
+func (s *Service) SetAlbumArtwork(ctx context.Context, c application.Caller, q api.SetAlbumArtworkRequest) (api.Job, error) {
+	check := q
+	if string(raw(q.Body.ArtworkId)) == "null" {
+		_ = json.Unmarshal([]byte(`{"kind":"clear"}`), &check.Body.ArtworkId)
+	}
+	if e := s.validate("SetAlbumArtworkRequest", check); e != nil {
+		return api.Job{}, e
+	}
+	return s.accept(ctx, c, "setAlbumArtwork", q, work{Album: &q, IDs: []string{q.Path.Id}}, q.Body.ExpectedRevision)
+}
+func (s *Service) ImportArtwork(ctx context.Context, c application.Caller, q api.LocalFileImport) (api.Job, error) {
+	if c.Principal.Kind != apicore.Local {
+		return api.Job{}, apicore.PermissionDenied()
+	}
+	if e := s.validate("LocalFileImport", q); e != nil {
+		return api.Job{}, e
+	}
+	if q.Purpose != "artwork" {
+		return api.Job{}, apicore.InvalidRequest()
+	}
+	if s.options.Grants == nil || s.options.Artwork == nil {
+		return api.Job{}, apicore.DependencyUnavailable()
+	}
+	return s.accept(ctx, c, "importLocalFiles", q, work{Import: &q}, "")
+}
+func (s *Service) accept(ctx context.Context, c application.Caller, op string, input any, w work, expected string) (api.Job, error) {
+	if c.RequestID == "" {
+		return api.Job{}, apicore.InvalidRequest()
+	}
+	if s.options.Jobs == nil {
+		return api.Job{}, apicore.DependencyUnavailable()
+	}
+	s.acceptMu.Lock()
+	defer s.acceptMu.Unlock()
+	key := "librarymetadata:" + digest(raw([]string{string(c.Principal.Kind), c.Principal.DeviceID, c.Principal.CredentialGeneration, op, c.RequestID}))
+	hash := digest(raw(struct {
+		Op    string
+		Input any
+	}{op, input}))
+	snap, e := s.options.Repository.Snapshot(ctx)
+	if e != nil {
+		return api.Job{}, failure(e)
+	}
+	saved, exists := snap.Receipt(key)
+	if snap.Err() != nil {
+		err := snap.Err()
+		snap.Close()
+		return api.Job{}, failure(err)
+	}
+	if exists {
+		snap.Close()
+		var a acceptance
+		if json.Unmarshal(saved.Response, &a) != nil {
+			return api.Job{}, apicore.InternalError()
+		}
+		if a.Hash != hash {
+			return api.Job{}, apicore.PreconditionFailed()
+		}
+		return a.Job, nil
+	}
+	if previous, found, err := findAcceptance(snap, key, hash); err != nil || found {
+		snap.Close()
+		return previous, err
+	}
+	revision := snap.Revision()
+	if w.Album != nil {
+		a, err := load[api.Album](snap, storage.Albums, w.Album.Path.Id)
+		if err != nil {
+			snap.Close()
+			return api.Job{}, err
+		}
+		revision = a.Revision
+	} else {
+		for _, id := range w.IDs {
+			if _, err := load[api.Track](snap, storage.Tracks, id); err != nil {
+				snap.Close()
+				return api.Job{}, err
+			}
+		}
+	}
+	if expected != "" && expected != revision {
+		snap.Close()
+		err := apicore.RevisionConflict()
+		err.CurrentRevision = revision
+		return api.Job{}, err
+	}
+	owner := c.Principal
+	if owner.Kind == apicore.Local && owner.DeviceID == "" {
+		v, err := load[api.LocalIdentity](snap, storage.LocalIdentity, storage.SingletonID)
+		if err != nil {
+			snap.Close()
+			return api.Job{}, apicore.DependencyUnavailable()
+		}
+		owner.DeviceID = v.DeviceId
+	}
+	for _, id := range w.IDs {
+		if w.Album == nil {
+			if err := checkOwner(snap, id, owner.DeviceID); err != nil {
+				snap.Close()
+				return api.Job{}, err
+			}
+		}
+	}
+	readErr := snap.Err()
+	snap.Close()
+	if readErr != nil {
+		return api.Job{}, failure(readErr)
+	}
+	if w.Import != nil {
+		for _, grant := range w.Import.GrantIds {
+			paths, kind, err := s.options.Grants.ResolveGrant(ctx, c, grant)
+			if err != nil {
+				return api.Job{}, failure(err)
+			}
+			if kind != "file" {
+				return api.Job{}, apicore.InvalidRequest()
+			}
+			for _, path := range paths {
+				if !filepath.IsAbs(path) {
+					return api.Job{}, apicore.InvalidRequest()
+				}
+			}
+			w.Paths = append(w.Paths, paths...)
+		}
+	}
+	w.RequestKey = key
+	w.InputHash = hash
+	w.Operation = op
+	w.Caller = c
+	var owned work
+	if json.Unmarshal(raw(w), &owned) != nil {
+		return api.Job{}, apicore.InternalError()
+	}
+	w = owned
+	seen := map[string]bool{}
+	ids := []string{}
+	for _, id := range w.IDs {
+		if !seen[id] {
+			ids = append(ids, id)
+			seen[id] = true
+		}
+	}
+	w.IDs = ids
+	kind := map[string]string{"updateTrackMetadata": "metadataUpdateResult", "reloadTrackTags": "tagReloadResult", "setAlbumArtwork": "artworkAssignmentResult", "importLocalFiles": "localFileImportResult"}[op]
+	job, e := s.options.Jobs.Accept(ctx, jobs.AcceptRequest{OperationID: op, Owner: owner, Input: raw(w), ResultKind: kind})
+	if e != nil {
+		return job, failure(e)
+	}
+	e = s.options.Jobs.Start(job.JobId, &runner{service: s, work: w, id: job.JobId, accepted: job})
+	return job, failure(e)
+}
+
+// Accept persists the request binding in JobDefinition.Input. Until the first
+// item commit publishes the receipt, this durable binding handles retransmission
+// without a receipt-only commit or a second accepted Job.
+func findAcceptance(snap repository.Snapshot, key, hash string) (api.Job, bool, error) {
+	after := ""
+	for {
+		entities, cursor := snap.List(storage.JobDefinitions, repository.ListOptions{After: after, Limit: 200})
+		for _, entity := range entities {
+			var definition api.JobDefinition
+			if json.Unmarshal(entity.Value, &definition) != nil {
+				return api.Job{}, false, apicore.InternalError()
+			}
+			var saved struct {
+				RequestKey string
+				InputHash  string
+			}
+			if json.Unmarshal(raw(definition.Input), &saved) != nil || saved.RequestKey != key {
+				continue
+			}
+			if saved.InputHash != hash {
+				return api.Job{}, false, apicore.PreconditionFailed()
+			}
+			record, exists := snap.Job(definition.JobId)
+			if !exists {
+				return api.Job{}, false, apicore.InternalError()
+			}
+			var current api.Job
+			if json.Unmarshal(record.Value, &current) != nil {
+				return api.Job{}, false, apicore.InternalError()
+			}
+			initial := api.Job{JobId: current.JobId, OperationId: current.OperationId, OwnerDeviceId: current.OwnerDeviceId, Status: "queued", Revision: "1", Progress: api.JobProgress{Stage: "queued"}, ResumeCapability: "none", ResultKind: current.ResultKind}
+			return initial, true, failure(snap.Err())
+		}
+		if snap.Err() != nil {
+			return api.Job{}, false, failure(snap.Err())
+		}
+		if cursor == "" {
+			break
+		}
+		after = cursor
+	}
+	return api.Job{}, false, nil
+}
