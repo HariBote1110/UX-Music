@@ -55,3 +55,29 @@
 整数上限は周辺契約に合わせて 9007199254740991 とする。既存イベント・credential fixture と TypeScript の型付き fixture を新しい必須項目に追従させる。生成物は `tools/apigen` から再生成する。
 
 統合上の注意: P1-04 の既存実装にある明示的な float32 代入3箇所と lastSkippedAt の time.Time 代入は、新しい生成型への追従が必要。今回の編集範囲には internal/migration を含めないため、修正は P1-04 の担当範囲とする。MigrationCommit の summary 保存・再実行の再構築、MigrationIdMapping / LegacyDeviceRecord の保存も P1-04 で接続する。
+
+## Phase 2 追補（P2-00）
+
+公開操作・既存公開スキーマは変更せず、再生の縦切りに必要な8個の保存スキーマを `x-internal: true` で追加する。保存値は各スキーマの JSON とし、`internal/storage/layout.go` の定数と `Schemas` に登録する。
+
+| スキーマ / collection | キー | 追加内容 |
+|---|---|---|
+| `PlaybackQueueRecord` / `playbackQueues` | SessionId | 必須の sessionId / queueRevision（Revision）/ entries（QueueEntry 配列、正規順）/ playOrder（QueueEntryId 配列、Go が固定した shuffle 順。shuffle 無効時は正規順）/ policy（QueuePolicy）/ nextEntryOrdinal。currentEntryId / source（QueueSource）/ shuffleSeed は任意。配列は各100000件まで、1保存値に全件を保持する（P1-03 の測定に基づく）。 |
+| `PlaybackRuntimeRecord` / `playbackRuntime` | SessionId | 必須の sessionId / positionSeconds（非負 double）/ volume（0〜1 double）/ entryOccurrence / lastAcceptedReportSequence（Sequence）。currentEntryId / preparedEntryId / positionObservedAt / attachmentId / interruptedReason（hostRestart / targetDetached / closed）は任意。entryOccurrence は entry の開始ごとに増加し、観測の重複排除に使う。 |
+| `EngineAttachmentRecord` / `engineAttachments` | AttachmentId | 必須の attachmentId / targetDeviceId / engineInstanceId / ownerDeviceId / bootEpoch / profile（EngineProfile）/ supportedActions（文字列配列）/ state / authorityEpoch / reportSequence / attachedAt。detachedAt / detachReason（文字列）は任意。epoch と reportSequence は Sequence。 |
+| `OfflineManifestPageRecord` / `offlineManifestPages` | PlanId/20桁 pageIndex | 必須の planId / pageIndex / items（OfflineManifestEntry 配列、最大200件）。 |
+| `OfflineTransitionPageRecord` / `offlineTransitionPages` | PlanId/20桁 pageIndex | 必須の planId / pageIndex / items（OfflineTransition 配列、最大200件）。 |
+| `ReconcileRecord` / `offlineReconciles` | ReconcileId | 必須の reconcileId / planId / executionEpoch（Sequence）/ originDeviceId / phase / receivedRanges（既存 SequenceRange 配列）/ durableThroughSequence（Sequence）。finalState（OfflineReconcileBatch と同じ OfflineState）/ positionDisposition / result（完了後の再送応答用 ReconcileResult）は任意。 |
+| `ObservationReceiptRecord` / `observationReceipts` | originDeviceId/20桁 deviceSequence | 全項目必須: observationId / originDeviceId / deviceSequence（Sequence）/ dedupKey（sessionId/executionEpoch/entryId/entryOccurrence から構成）/ acceptedAt / historyAppended。C02 の恒久 origin-sequence 索引であり、24時間の command receipt とは別に保持する。 |
+| `OfflinePlanRecord` / `offlinePlanRecords` | PlanId | 必須の planId / state / manifestPages / transitionPages。ackedAt / activatedAt / retiredAt / startingDeviceSequence（Sequence）/ jobId は任意。公開 OfflinePlaybackPlan は既存 offlinePlans に保持する。 |
+
+日時は date-time、整数は周辺契約と同じ非負・上限9007199254740991とする。queueRevision は Revision、Sequence を含むカウンターは既存の十進文字列型を参照する。
+
+既存の `EngineAttachment.state`、`ReconcileResult.phase` / `positionDisposition`、`OfflinePlanState.state` は inline enum である。名前付きスキーマへの抽出によって生成される公開 Go 型名やその宣言が変わることを避けるため、公開定義を維持し、保存側へ同じ列挙値を複製する。一致は契約テストで検証する。既存の名前付き型（SequenceRange / OfflineState / QueuePolicy など）は `$ref` で再利用する。
+
+既存契約の不整合として、`OfflinePlanState.state` は retiring / retired のみであり、C02 の preparing → ready → transferring → verified → active → retiring → retired / expired 全体を表現できない。今回の指定どおり保存側もこの2値だけとし、公開契約は変更しない。P1-01 と P2-03 は、本格的な lifecycle 保存を実装する前に状態型の追補を調整する必要がある。
+
+`PlaybackSessions` のコメントから実際には公開 PlaybackSession に存在しない「queue entries included」を削除した。全スキーマの内部性・公開操作からの推移的な非参照と、全 collection のスキーマ対応（生 JSON 用 Legacy とキー定数 SingletonID は除外）は `tools/apigen` の契約テストで検証する。テストの配置は今回の編集許可範囲に合わせたもの。Go / TypeScript / registry / Swift パッケージ入力などの生成物は既存 `tools/apigen` から全件再生成し、生成器本体と依存モジュールは変更しない。
+
+保存側の EngineAttachmentRecord.state には `x-enum-varnames` で固有の Go 定数名を指定した。値の複製だけでは oapi-codegen の衝突回避によって既存公開定数 AttachedIdle / Claimed / Detached / Releasing まで改名されるためであり、既存公開定数名を維持する回帰テストを追加した。wire の列挙値や公開定義は変更しない。
+- `OfflinePlanRecord.state` は公開の `OfflinePlanState.state`（retiring/retired のみ）を流用せず、C02 の全段階 `preparing/ready/transferring/verified/active/retiring/retired/expired` を持つ x-internal 専用の enum とした（親レビューによる修正。公開型は変更しない）。

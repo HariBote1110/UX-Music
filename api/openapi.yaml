@@ -23940,3 +23940,285 @@ components:
       - legacyKey
       - newId
       - kind
+    PlaybackQueueRecord:
+      type: object
+      x-internal: true
+      properties:
+        sessionId:
+          $ref: '#/components/schemas/SessionId'
+        queueRevision:
+          $ref: '#/components/schemas/Revision'
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/QueueEntry'
+          maxItems: 100000
+        playOrder:
+          type: array
+          items:
+            $ref: '#/components/schemas/QueueEntryId'
+          maxItems: 100000
+        currentEntryId:
+          $ref: '#/components/schemas/QueueEntryId'
+        policy:
+          $ref: '#/components/schemas/QueuePolicy'
+        source:
+          $ref: '#/components/schemas/QueueSource'
+        nextEntryOrdinal:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        shuffleSeed:
+          type: string
+      required:
+      - sessionId
+      - queueRevision
+      - entries
+      - playOrder
+      - policy
+      - nextEntryOrdinal
+    PlaybackRuntimeRecord:
+      type: object
+      x-internal: true
+      properties:
+        sessionId:
+          $ref: '#/components/schemas/SessionId'
+        currentEntryId:
+          $ref: '#/components/schemas/QueueEntryId'
+        preparedEntryId:
+          $ref: '#/components/schemas/QueueEntryId'
+        positionSeconds:
+          type: number
+          format: double
+          minimum: 0
+        positionObservedAt:
+          type: string
+          format: date-time
+        volume:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+        entryOccurrence:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        attachmentId:
+          $ref: '#/components/schemas/AttachmentId'
+        lastAcceptedReportSequence:
+          $ref: '#/components/schemas/Sequence'
+        interruptedReason:
+          type: string
+          enum:
+          - hostRestart
+          - targetDetached
+          - closed
+      required:
+      - sessionId
+      - positionSeconds
+      - volume
+      - entryOccurrence
+      - lastAcceptedReportSequence
+    EngineAttachmentRecord:
+      type: object
+      x-internal: true
+      properties:
+        attachmentId:
+          $ref: '#/components/schemas/AttachmentId'
+        targetDeviceId:
+          $ref: '#/components/schemas/DeviceId'
+        engineInstanceId:
+          $ref: '#/components/schemas/EngineInstanceId'
+        ownerDeviceId:
+          $ref: '#/components/schemas/DeviceId'
+        bootEpoch:
+          $ref: '#/components/schemas/BootId'
+        profile:
+          $ref: '#/components/schemas/EngineProfile'
+        supportedActions:
+          type: array
+          items:
+            type: string
+        state:
+          type: string
+          enum:
+          - detached
+          - attachedIdle
+          - claimed
+          - releasing
+          x-enum-varnames:
+          - EngineAttachmentRecordStateDetached
+          - EngineAttachmentRecordStateAttachedIdle
+          - EngineAttachmentRecordStateClaimed
+          - EngineAttachmentRecordStateReleasing
+        authorityEpoch:
+          $ref: '#/components/schemas/Sequence'
+        reportSequence:
+          $ref: '#/components/schemas/Sequence'
+        attachedAt:
+          type: string
+          format: date-time
+        detachedAt:
+          type: string
+          format: date-time
+        detachReason:
+          type: string
+      required:
+      - attachmentId
+      - targetDeviceId
+      - engineInstanceId
+      - ownerDeviceId
+      - bootEpoch
+      - profile
+      - supportedActions
+      - state
+      - authorityEpoch
+      - reportSequence
+      - attachedAt
+    OfflineManifestPageRecord:
+      type: object
+      x-internal: true
+      properties:
+        planId:
+          $ref: '#/components/schemas/PlanId'
+        pageIndex:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OfflineManifestEntry'
+          maxItems: 200
+      required:
+      - planId
+      - pageIndex
+      - items
+    OfflineTransitionPageRecord:
+      type: object
+      x-internal: true
+      properties:
+        planId:
+          $ref: '#/components/schemas/PlanId'
+        pageIndex:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OfflineTransition'
+          maxItems: 200
+      required:
+      - planId
+      - pageIndex
+      - items
+    ReconcileRecord:
+      type: object
+      x-internal: true
+      properties:
+        reconcileId:
+          $ref: '#/components/schemas/ReconcileId'
+        planId:
+          $ref: '#/components/schemas/PlanId'
+        executionEpoch:
+          $ref: '#/components/schemas/Sequence'
+        originDeviceId:
+          $ref: '#/components/schemas/DeviceId'
+        phase:
+          type: string
+          enum:
+          - collecting
+          - finalising
+          - completed
+        receivedRanges:
+          type: array
+          items:
+            $ref: '#/components/schemas/SequenceRange'
+        durableThroughSequence:
+          $ref: '#/components/schemas/Sequence'
+        finalState:
+          $ref: '#/components/schemas/OfflineState'
+        positionDisposition:
+          type: string
+          enum:
+          - pending
+          - accepted
+          - rejectedStaleAuthority
+        result:
+          $ref: '#/components/schemas/ReconcileResult'
+      required:
+      - reconcileId
+      - planId
+      - executionEpoch
+      - originDeviceId
+      - phase
+      - receivedRanges
+      - durableThroughSequence
+    ObservationReceiptRecord:
+      type: object
+      x-internal: true
+      properties:
+        observationId:
+          $ref: '#/components/schemas/ObservationId'
+        originDeviceId:
+          $ref: '#/components/schemas/DeviceId'
+        deviceSequence:
+          $ref: '#/components/schemas/Sequence'
+        dedupKey:
+          type: string
+        acceptedAt:
+          type: string
+          format: date-time
+        historyAppended:
+          type: boolean
+      required:
+      - observationId
+      - originDeviceId
+      - deviceSequence
+      - dedupKey
+      - acceptedAt
+      - historyAppended
+    OfflinePlanRecord:
+      type: object
+      x-internal: true
+      properties:
+        planId:
+          $ref: '#/components/schemas/PlanId'
+        state:
+          type: string
+          enum:
+          - preparing
+          - ready
+          - transferring
+          - verified
+          - active
+          - retiring
+          - retired
+          - expired
+        ackedAt:
+          type: string
+          format: date-time
+        activatedAt:
+          type: string
+          format: date-time
+        retiredAt:
+          type: string
+          format: date-time
+        startingDeviceSequence:
+          $ref: '#/components/schemas/Sequence'
+        manifestPages:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        transitionPages:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        jobId:
+          $ref: '#/components/schemas/JobId'
+      required:
+      - planId
+      - state
+      - manifestPages
+      - transitionPages

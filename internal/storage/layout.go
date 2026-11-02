@@ -26,7 +26,15 @@ const (
 	Devices                   = "devices"                   // DeviceId → Device
 	Credentials               = "credentials"               // DeviceId → CredentialRecord (x-internal; secrets via SecretRef only)
 	PairingInvites            = "pairingInvitations"        // InvitationId → PairingInvitation
-	PlaybackSessions          = "playbackSessions"          // SessionId → PlaybackSession (queue entries included)
+	PlaybackSessions          = "playbackSessions"          // SessionId → PlaybackSession
+	PlaybackQueues            = "playbackQueues"            // SessionId → PlaybackQueueRecord (x-internal)
+	PlaybackRuntime           = "playbackRuntime"           // SessionId → PlaybackRuntimeRecord (x-internal)
+	EngineAttachments         = "engineAttachments"         // AttachmentId → EngineAttachmentRecord (x-internal)
+	OfflineManifestPages      = "offlineManifestPages"      // PlanId/20-digit pageIndex → OfflineManifestPageRecord (x-internal)
+	OfflineTransitionPages    = "offlineTransitionPages"    // PlanId/20-digit pageIndex → OfflineTransitionPageRecord (x-internal)
+	OfflineReconciles         = "offlineReconciles"         // ReconcileId → ReconcileRecord (x-internal)
+	ObservationReceipts       = "observationReceipts"       // originDeviceId/20-digit deviceSequence → ObservationReceiptRecord (x-internal)
+	OfflinePlanRecords        = "offlinePlanRecords"        // PlanId → OfflinePlanRecord (x-internal)
 	OfflinePlans              = "offlinePlans"              // PlanId → OfflinePlaybackPlan
 	Settings                  = "settings"                  // SingletonID → Settings
 	UiPreferences             = "uiPreferences"             // SingletonID → UiPreferences (x-internal)
@@ -77,6 +85,14 @@ var Schemas = map[string]string{
 	Credentials:               "CredentialRecord",
 	PairingInvites:            "PairingInvitation",
 	PlaybackSessions:          "PlaybackSession",
+	PlaybackQueues:            "PlaybackQueueRecord",
+	PlaybackRuntime:           "PlaybackRuntimeRecord",
+	EngineAttachments:         "EngineAttachmentRecord",
+	OfflineManifestPages:      "OfflineManifestPageRecord",
+	OfflineTransitionPages:    "OfflineTransitionPageRecord",
+	OfflineReconciles:         "ReconcileRecord",
+	ObservationReceipts:       "ObservationReceiptRecord",
+	OfflinePlanRecords:        "OfflinePlanRecord",
 	OfflinePlans:              "OfflinePlaybackPlan",
 	Settings:                  "Settings",
 	UiPreferences:             "UiPreferences",
