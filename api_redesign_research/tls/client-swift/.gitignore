@@ -1,0 +1,5 @@
+.build/
+.build*/
+.swiftpm/
+DerivedData/
+.test-config.json

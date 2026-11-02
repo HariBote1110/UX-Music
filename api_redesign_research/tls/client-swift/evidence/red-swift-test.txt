@@ -1,0 +1,3 @@
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/tls/client-swift/Tests/UXMPinnedTransportTests/Support.swift:75:64: error: cannot find type 'PinnedSessionDelegate' in scope
+    |                                                                `- error: cannot find type 'PinnedSessionDelegate' in scope
+/Users/yuki/GitHub/UX-Music-native-bridge/api_redesign_research/tls/client-swift/Tests/UXMPinnedTransportTests/Support.swift:76:5: error: cannot find 'PinnedSession' in scope

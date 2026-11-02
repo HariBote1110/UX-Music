@@ -1,0 +1,1 @@
+// Red: implementation intentionally absent.
