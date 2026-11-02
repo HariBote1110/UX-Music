@@ -215,10 +215,15 @@ type mutation func(*apitypes.Job, *apitypes.JobDefinition, repository.Snapshot) 
 
 // updateLocked retries only optimistic conflicts. The mutation must have no side effects.
 func (s *Service) updateLocked(ctx context.Context, id string, change mutation) (apitypes.Job, error) {
+	return s.updateWithRetryLimitLocked(ctx, id, change, -1)
+}
+
+// A negative retry limit preserves the existing retry policy for runner writes.
+func (s *Service) updateWithRetryLimitLocked(ctx context.Context, id string, change mutation, maxRetries int) (apitypes.Job, error) {
 	if s.closed {
 		return apitypes.Job{}, repository.ErrClosed
 	}
-	for {
+	for attempt := 0; ; attempt++ {
 		snap, err := s.repo.Snapshot(ctx)
 		if err != nil {
 			return apitypes.Job{}, err
@@ -250,7 +255,7 @@ func (s *Service) updateLocked(ctx context.Context, id string, change mutation) 
 		}
 		entities = append(entities, repository.EntityChange{Collection: storage.JobDefinitions, ID: id, Value: meta})
 		_, err = s.repo.Commit(ctx, repository.CommitRequest{ExpectedRevision: revision, Jobs: []repository.JobRecord{{ID: id, Value: raw}}, Entities: entities})
-		if errors.Is(err, repository.ErrRevisionConflict) {
+		if errors.Is(err, repository.ErrRevisionConflict) && (maxRetries < 0 || attempt < maxRetries) {
 			continue
 		}
 		return j, err
@@ -262,32 +267,43 @@ func (s *Service) notify(j apitypes.Job, lane string, p *apitypes.JobProgressPay
 	}
 }
 
+// Cancel persists the terminal state before signalling the runner. Only
+// optimistic conflicts are retried, with a fresh snapshot, at most three times.
 func (s *Service) Cancel(ctx context.Context, p apicore.Principal, id string) (apitypes.Job, error) {
+	return s.cancel(ctx, p, id, "")
+}
+
+// CancelAtRevision checks the public job revision in the same snapshot as the
+// cancellation. A retry must recheck this condition after concurrent progress.
+func (s *Service) CancelAtRevision(ctx context.Context, p apicore.Principal, id, expectedRevision string) (apitypes.Job, error) {
+	if err := s.validate("Revision", expectedRevision); err != nil {
+		return apitypes.Job{}, err
+	}
+	return s.cancel(ctx, p, id, expectedRevision)
+}
+func (s *Service) cancel(ctx context.Context, p apicore.Principal, id, expectedRevision string) (apitypes.Job, error) {
 	s.mu.Lock()
-	j, err := s.updateLocked(ctx, id, func(j *apitypes.Job, d *apitypes.JobDefinition, _ repository.Snapshot) ([]repository.EntityChange, error) {
+	j, err := s.updateWithRetryLimitLocked(ctx, id, func(j *apitypes.Job, d *apitypes.JobDefinition, _ repository.Snapshot) ([]repository.EntityChange, error) {
 		if !authorised(p, *j, *d) {
 			return nil, apicore.NotFound()
+		}
+		if expectedRevision != "" && j.Revision != expectedRevision {
+			conflict := apicore.RevisionConflict()
+			conflict.CurrentRevision = j.Revision
+			return nil, conflict
 		}
 		if terminal(j.Status) {
 			return nil, apicore.PreconditionFailed()
 		}
-		j.Status = "cancelling"
+		j.Status = "cancelled"
+		outcome := apitypes.JobCancelOutcome("cancelled")
+		j.CancelOutcome = &outcome
 		return nil, nil
-	})
+	}, 3)
 	if err == nil {
 		if cancel := s.active[id]; cancel != nil {
 			cancel()
 		}
-		// Once cancellation is durable, complete it independently of the caller.
-		j, err = s.updateLocked(context.WithoutCancel(ctx), id, func(j *apitypes.Job, _ *apitypes.JobDefinition, _ repository.Snapshot) ([]repository.EntityChange, error) {
-			if j.Status != "cancelling" {
-				return nil, apicore.PreconditionFailed()
-			}
-			j.Status = "cancelled"
-			outcome := apitypes.JobCancelOutcome("cancelled")
-			j.CancelOutcome = &outcome
-			return nil, nil
-		})
 	}
 	s.mu.Unlock()
 	if err == nil {

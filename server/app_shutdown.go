@@ -5,12 +5,19 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"ux-music-sidecar/internal/store"
 )
 
 // Shutdown is invoked by Wails when the app is closing. It tears down the
 // tray and restores a resident LaunchAgent temporarily handed off to the GUI.
 func (a *App) Shutdown(ctx context.Context) {
 	_ = ctx
+	if a.apiRuntime != nil {
+		a.apiRuntime.Close()
+	}
+	if err := store.Instance.Close(); err != nil {
+		fmt.Printf("[API] store close failed: %v\n", err)
+	}
 	if a.mtpHotplugStop != nil {
 		a.mtpHotplugStop()
 	}

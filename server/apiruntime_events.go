@@ -1,0 +1,212 @@
+package server
+
+import (
+	"bytes"
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"log/slog"
+	"slices"
+	"strconv"
+	"sync"
+	"time"
+
+	apitypes "ux-music-sidecar/api/generated/go"
+	"ux-music-sidecar/api/generated/registry"
+	"ux-music-sidecar/internal/events"
+	"ux-music-sidecar/internal/jobs"
+	"ux-music-sidecar/internal/repository"
+	"ux-music-sidecar/internal/storage"
+)
+
+const eventBatchIdleTimeout = time.Millisecond
+
+func decodeCursorPayload(v string) ([]byte, error) { return base64.RawURLEncoding.DecodeString(v) }
+
+// Phase 1 entities with contract invalidation topics. Session/directive
+// producers are connected with the playback services in Phase 2.
+var runtimeCollections = []string{
+	storage.Tracks, storage.Albums, storage.Artists, storage.Playlists, storage.PlaylistEntries,
+	storage.Lyrics, storage.TrackStatistics, storage.ArtworkAssociations, storage.ArtworkDescriptors,
+	storage.LibraryRoots, storage.CollectionPreferences, storage.FileLocators, storage.FileProvenance,
+	storage.ReplicaProvenance, storage.Settings, storage.Devices, storage.Credentials, storage.PairingInvites,
+}
+
+func scanRuntimeEntities(snap repository.Snapshot) (map[string]repository.Entity, error) {
+	out := map[string]repository.Entity{}
+	for _, collection := range runtimeCollections {
+		after := ""
+		for {
+			page, next := snap.List(collection, repository.ListOptions{After: after, Limit: 200})
+			for _, entity := range page {
+				out[collection+"/"+entity.ID] = entity
+			}
+			if next == "" {
+				break
+			}
+			after = next
+		}
+	}
+	return out, snap.Err()
+}
+
+// CommitResult carries only the revision. Diff committed snapshots so even a
+// producer without a change-log entry causes an invalidation. Never Commit or
+// Close the repository from its synchronous Subscribe callback.
+func (r *APIRuntime) watchRepository(clock func() time.Time) (func(), error) {
+	var mu sync.Mutex
+	mu.Lock()
+	var previous map[string]repository.Entity
+	detach := r.repo.Subscribe(func(result repository.CommitResult) {
+		mu.Lock()
+		defer mu.Unlock()
+		snap, err := r.repo.Snapshot(context.Background())
+		if err != nil {
+			slog.Error("API event snapshot failed", "error", err)
+			return
+		}
+		current, err := scanRuntimeEntities(snap)
+		snap.Close()
+		if err != nil {
+			slog.Error("API event scan failed", "error", err)
+			return
+		}
+		keys := make([]string, 0, len(current)+len(previous))
+		for key, entity := range current {
+			old, exists := previous[key]
+			if !exists || !bytes.Equal(old.Value, entity.Value) {
+				keys = append(keys, key)
+			}
+		}
+		for key := range previous {
+			if _, exists := current[key]; !exists {
+				keys = append(keys, key)
+			}
+		}
+		slices.Sort(keys)
+		for _, key := range keys {
+			entity, exists := current[key]
+			if !exists {
+				entity = previous[key]
+			}
+			envelope, err := runtimeInvalidation(entity, result.Revision, clock())
+			if err == nil {
+				err = r.Broker.Publish(context.Background(), envelope)
+			}
+			if err != nil {
+				slog.Error("API invalidation failed", "collection", entity.Collection, "error", err)
+			}
+		}
+		previous = current
+	})
+	snap, err := r.repo.Snapshot(r.ctx)
+	if err == nil {
+		previous, err = scanRuntimeEntities(snap)
+		snap.Close()
+	}
+	mu.Unlock()
+	if err != nil {
+		detach()
+		return nil, err
+	}
+	return detach, nil
+}
+
+func runtimeInvalidation(entity repository.Entity, revision string, at time.Time) (events.Envelope, error) {
+	topic := "library"
+	var payload apitypes.EventPayload
+	var err error
+	switch entity.Collection {
+	case storage.Settings:
+		topic = "local.settings"
+		err = payload.FromSettingsChanged(apitypes.SettingsChanged{Kind: "local.settings.changed", SettingsRevision: revision, Sections: []apitypes.SettingsChangedSections{"playback", "library", "import", "cache", "platform"}})
+	case storage.FileLocators, storage.FileProvenance, storage.ReplicaProvenance:
+		topic = "availability"
+		err = payload.FromAvailabilityChanged(apitypes.AvailabilityChanged{Kind: "availability.changed", AvailabilityRevision: revision, TrackId: entity.ID})
+	case storage.Devices, storage.Credentials, storage.PairingInvites:
+		topic = "local.network"
+		err = payload.FromNetworkChanged(apitypes.NetworkChanged{Kind: "local.network.changed", NetworkRevision: revision})
+	default:
+		err = payload.FromLibraryChanged(apitypes.LibraryChanged{Kind: "library.changed", LibraryRevision: revision, CommitId: revision})
+	}
+	kind, kindErr := payload.Discriminator()
+	if err == nil {
+		err = kindErr
+	}
+	return events.Envelope{EventEnvelope: apitypes.EventEnvelope{Kind: kind, Lane: events.Invalidation, OccurredAt: at, Payload: payload, Revision: &revision, Topic: &topic, ResourceId: entity.ID}}, err
+}
+
+type jobNotifier struct {
+	broker    *events.Broker
+	repo      repository.Repository
+	clock     func() time.Time
+	mu        sync.Mutex
+	revisions map[string]uint64
+}
+
+func (n *jobNotifier) Notify(v jobs.Notification) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	revisionNumber, err := strconv.ParseUint(v.Job.Revision, 10, 64)
+	if err != nil {
+		slog.Error("API job revision invalid", "error", err)
+		return
+	}
+	if revisionNumber <= n.revisions[v.Job.JobId] {
+		return
+	}
+
+	snap, err := n.repo.Snapshot(context.Background())
+	if err != nil {
+		slog.Error("API job snapshot failed", "error", err)
+		return
+	}
+	raw, exists := snap.Get(storage.JobDefinitions, v.Job.JobId)
+	readErr := snap.Err()
+	snap.Close()
+	if readErr != nil || !exists {
+		slog.Error("API job definition missing", "jobId", v.Job.JobId, "error", readErr)
+		return
+	}
+	var definition apitypes.JobDefinition
+	if err = json.Unmarshal(raw, &definition); err != nil {
+		slog.Error("API job definition invalid", "error", err)
+		return
+	}
+	var payload apitypes.EventPayload
+	lane := events.Invalidation
+	if v.Progress != nil {
+		lane = events.Progress
+		err = payload.FromJobProgressEvent(apitypes.JobProgressEvent{Kind: "jobs.progress", Progress: *v.Progress})
+	} else {
+		resultKind := "none"
+		if v.Job.ResultKind != nil {
+			resultKind = *v.Job.ResultKind
+		}
+		err = payload.FromJobCompleted(apitypes.JobCompleted{Kind: "jobs.completed", JobId: v.Job.JobId, JobRevision: v.Job.Revision, Status: apitypes.JobCompletedStatus(v.Job.Status), ResultKind: resultKind})
+	}
+	if err != nil {
+		slog.Error("API job event encoding failed", "error", err)
+		return
+	}
+	op, ok := registry.Lookup(definition.OperationId)
+	if !ok || len(op.Scopes) == 0 {
+		return
+	}
+	scope := op.Scopes[0]
+	for _, candidate := range op.Scopes {
+		if candidate != "authenticated" && candidate != "public" {
+			scope = candidate
+			break
+		}
+	}
+	topic := "jobs"
+	kind, _ := payload.Discriminator()
+	revision := v.Job.Revision
+	err = n.broker.Publish(context.Background(), events.Envelope{EventEnvelope: apitypes.EventEnvelope{Kind: kind, Lane: lane, Payload: payload, Topic: &topic, ResourceId: v.Job.JobId, Revision: &revision, OccurredAt: n.clock()}, RequiredScope: scope, OwnerDeviceID: v.Job.OwnerDeviceId})
+	if err != nil {
+		slog.Error("API job event publication failed", "error", err)
+	} else {
+		n.revisions[v.Job.JobId] = revisionNumber
+	}
+}

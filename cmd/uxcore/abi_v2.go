@@ -21,20 +21,26 @@ import "C"
 import (
 	"context"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"sync"
 	"time"
 	"unsafe"
 
+	apitypes "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/api/generated/registry"
 	"ux-music-sidecar/internal/apicore"
-	"ux-music-sidecar/internal/events"
+	"ux-music-sidecar/internal/application"
+	"ux-music-sidecar/internal/config"
 	"ux-music-sidecar/internal/nativebridge"
+	"ux-music-sidecar/internal/store"
+	"ux-music-sidecar/server"
 )
 
 var v2 struct {
 	sync.Mutex
 	core       *nativebridge.Core
-	broker     *events.Broker
+	runtime    *server.APIRuntime
 	dispatcher *apicore.Dispatcher
 }
 var v2Clock nativebridge.Clock
@@ -67,31 +73,27 @@ func v2Start(p *C.uxm_input_byte, n C.uint64_t, headless bool) C.int32_t {
 	if v2.core != nil {
 		return C.UXM_INVALID
 	}
-	d, e := apicore.NewDispatcher(apicore.Options{Headless: headless})
+	dataDir := config.GetUserDataPath()
+	if dataDir == "" {
+		dataDir = os.Getenv("UXM_USER_DATA_PATH")
+		if dataDir == "" {
+			base, err := os.UserConfigDir()
+			if err != nil {
+				return C.UXM_FAILED
+			}
+			dataDir = filepath.Join(base, "ux-music")
+		}
+	}
+	var runtime *server.APIRuntime
+	dialogs := &v2Dialogs{core: func() *nativebridge.Core { return runtime.NativeBridge() }}
+	var e error
+	runtime, e = server.NewAPIRuntime(context.Background(), server.APIRuntimeOptions{Headless: headless, DataDir: dataDir, Ports: application.Deps{Platform: dialogs}})
 	if e != nil {
 		return C.UXM_FAILED
 	}
-	broker, e := events.NewBroker(events.Options{})
-	if e != nil {
-		return C.UXM_FAILED
-	}
-	core := nativebridge.NewCore(d, nativebridge.BrokerSource{Broker: broker}, nativebridge.Options{})
-	if e = d.Register("selectLocalFiles", func(ctx context.Context, r *apicore.Request) (apicore.Result, error) {
-		b, e := core.RequestDialog(ctx, r.RequestID, r.Input)
-		return apicore.Result{Status: 200, Body: b}, e
-	}); e != nil {
-		core.Shutdown(time.Second)
-		broker.Close()
-		return C.UXM_FAILED
-	}
-	if e = d.Register("subscribeEvents", core.OpenSubscription); e != nil {
-		core.Shutdown(time.Second)
-		broker.Close()
-		return C.UXM_FAILED
-	}
-	v2.core = core
-	v2.broker = broker
-	v2.dispatcher = d
+	v2.core = runtime.NativeBridge()
+	v2.runtime = runtime
+	v2.dispatcher = runtime.Dispatcher
 	return C.UXM_OK
 }
 
@@ -195,7 +197,7 @@ func uxm_shutdown(ms C.uint32_t) C.int32_t {
 	// Lifecycle calls have a single owner. Keep the current core visible during drain.
 	v2.Lock()
 	c := v2.core
-	broker := v2.broker
+	runtime := v2.runtime
 	v2.Unlock()
 	if c == nil {
 		return C.UXM_OK
@@ -203,9 +205,12 @@ func uxm_shutdown(ms C.uint32_t) C.int32_t {
 	rc := c.Shutdown(time.Duration(ms) * time.Millisecond)
 	v2.Lock()
 	if v2.core == c {
-		broker.Close()
+		runtime.Close()
+		if err := store.Instance.Close(); err != nil && rc == nativebridge.OK {
+			rc = nativebridge.Failed
+		}
 		v2.core = nil
-		v2.broker = nil
+		v2.runtime = nil
 		v2.dispatcher = nil
 	}
 	v2.Unlock()
@@ -270,3 +275,30 @@ func uxm_read_fft(out *C.uxm_fft_t) C.int32_t {
 
 //export uxm_free
 func uxm_free(p unsafe.Pointer) { /* Current ABI calls transfer no buffers. */ }
+
+// The ABI retains its existing host-supplied dialog callback. Other platform
+// operations remain unavailable, matching the default composition root.
+type v2Dialogs struct {
+	application.PlatformService
+	core func() *nativebridge.Core
+}
+
+func (p *v2Dialogs) OperationAvailability(id string) (bool, string) {
+	if id == "selectLocalFiles" {
+		return true, ""
+	}
+	return false, "missingService"
+}
+func (p *v2Dialogs) SelectLocalFiles(ctx context.Context, c application.Caller, q apitypes.SelectLocalFilesRequest) (apitypes.FileSelection, error) {
+	raw, err := json.Marshal(q)
+	if err != nil {
+		return apitypes.FileSelection{}, err
+	}
+	result, err := p.core().RequestDialog(ctx, c.RequestID, raw)
+	if err != nil {
+		return apitypes.FileSelection{}, err
+	}
+	var selection apitypes.FileSelection
+	err = json.Unmarshal(result, &selection)
+	return selection, err
+}

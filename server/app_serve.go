@@ -32,6 +32,15 @@ func RunHeadlessServe() error {
 
 	app := NewApp()
 	app.ctx = ctx
+	app.startAPIRuntime(ctx)
+	defer func() {
+		if app.apiRuntime != nil {
+			app.apiRuntime.Close()
+		}
+		if err := store.Instance.Close(); err != nil {
+			fmt.Printf("[API] store close failed: %v\n", err)
+		}
+	}()
 
 	StartLANServer(ctx, app)
 	fmt.Printf("[Serve] LAN server address: %s\n", GetLANServerAddress())

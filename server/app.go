@@ -24,7 +24,8 @@ var eventsEmitFunc = func(context.Context, string, interface{}) {}
 
 // App struct
 type App struct {
-	ctx context.Context
+	apiRuntime *APIRuntime
+	ctx        context.Context
 	// playCountsEmitter is the injectable event emitter backing emit below.
 	// The name predates its generalisation to all events (Phase 0-1); it is
 	// kept so existing tests can inject a spy without depending on internals.
@@ -132,6 +133,7 @@ func (a *App) Startup(ctx context.Context) {
 
 func (a *App) startup(ctx context.Context, wire func()) {
 	a.ctx = ctx
+	a.startAPIRuntime(ctx)
 	wire()
 
 	// Before binding the LAN server, check whether a resident `--serve` LaunchAgent

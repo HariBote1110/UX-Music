@@ -20,6 +20,16 @@ type Store struct {
 
 var Instance = &Store{}
 
+// Repository returns the shared store repository. Store.Close owns its lifetime.
+func (s *Store) Repository() (repository.Repository, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := s.open(); err != nil {
+		return nil, err
+	}
+	return s.repo, nil
+}
+
 func (s *Store) GetPath(name string) string {
 	return filepath.Join(config.GetUserDataPath(), name+".json")
 }
