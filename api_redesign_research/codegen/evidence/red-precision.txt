@@ -1,0 +1,8 @@
+--- FAIL: TestFixtures (0.01s)
+    --- FAIL: TestFixtures/valid/Track.precision.json (0.00s)
+        fixtures_test.go:42: roundtrip mismatch: {"artists":["演奏者"],"availability":"local","durationSeconds":0.12345679,"id":"track_opaque","revision":"9007199254740993","source":{"kind":"file","fileExtension":"flac"},"title":"音楽 café"}
+FAIL
+FAIL	uxm-api-spike	0.397s
+?   	uxm-api-spike/gen	[no test files]
+?   	uxm-api-spike/pointergen	[no test files]
+FAIL

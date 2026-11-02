@@ -1,0 +1,4 @@
+ok  	uxm-api-spike	0.398s
+?   	uxm-api-spike/gen	[no test files]
+?   	uxm-api-spike/pointergen	[no test files]
+?   	uxm-api-spike/probe31	[no test files]

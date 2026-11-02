@@ -1,0 +1,647 @@
+openapi: 3.1.0
+info:
+  title: UX Music Phase 0 codegen spike
+  version: 0.0.0
+paths:
+  /v1/tracks:
+    get:
+      operationId: listTracks
+      x-transports:
+      - lan
+      - bridge
+      - wails
+      responses:
+        '200':
+          description: TrackPage
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackPage'
+      parameters:
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/Cursor'
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+  /v1/tracks/{trackId}/metadata:
+    patch:
+      operationId: updateTrackMetadata
+      x-transports:
+      - lan
+      - bridge
+      - wails
+      responses:
+        '200':
+          description: Track
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Track'
+        '412':
+          description: FailureResponse
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FailureResponse'
+        4XX:
+          description: FailureResponse
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FailureResponse'
+      parameters:
+      - name: trackId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/TrackId'
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrackMetadataPatchNullable'
+  /v1/events:
+    get:
+      operationId: subscribeEvents
+      x-transports:
+      - lan
+      - bridge
+      - wails
+      responses:
+        '200':
+          description: SSE framing requires a transport adapter
+          content:
+            text/event-stream:
+              schema:
+                type: string
+              x-event-schema: EventEnvelope
+  /v1/assets/{assetId}/renditions/{renditionId}:
+    get:
+      operationId: readMedia
+      x-transports:
+      - lan
+      - bridge
+      - wails
+      responses:
+        '200': &id001
+          description: Immutable rendition bytes
+          headers:
+            Content-Range:
+              schema:
+                type: string
+            ETag:
+              schema:
+                type: string
+            Accept-Ranges:
+              schema:
+                type: string
+          content:
+            audio/*:
+              schema:
+                type: string
+                format: binary
+        '206': *id001
+        '416':
+          description: FailureResponse
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FailureResponse'
+      parameters:
+      - name: assetId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: renditionId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Range
+        in: header
+        required: false
+        schema:
+          type: string
+  /v1/calls:
+    post:
+      operationId: invoke
+      x-transports:
+      - lan
+      - bridge
+      - wails
+      responses:
+        '200':
+          description: CallResponse
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallResponse'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CallRequest'
+components:
+  schemas:
+    TrackId:
+      type: string
+    AlbumId:
+      type: string
+    ArtworkId:
+      type: string
+    Cursor:
+      type: string
+    Revision:
+      type: string
+      pattern: ^[0-9]+$
+    ByteSize:
+      type: string
+      pattern: ^[0-9]+$
+    FileTrackSource:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - file
+        fileExtension:
+          type: string
+      required:
+      - kind
+      - fileExtension
+    YouTubeTrackSource:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - youtube
+        videoId:
+          type: string
+        canonicalUrl:
+          type: string
+          format: uri
+      required:
+      - kind
+      - videoId
+      - canonicalUrl
+    TrackSource:
+      oneOf:
+      - $ref: '#/components/schemas/FileTrackSource'
+      - $ref: '#/components/schemas/YouTubeTrackSource'
+      discriminator:
+        propertyName: kind
+        mapping:
+          file: '#/components/schemas/FileTrackSource'
+          youtube: '#/components/schemas/YouTubeTrackSource'
+    TrackAvailability:
+      type: string
+      enum:
+      - local
+      - remote
+      - downloading
+      - unavailable
+      - officialPlayerRequired
+    Track:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/TrackId'
+        revision:
+          $ref: '#/components/schemas/Revision'
+        title:
+          type: string
+        artists:
+          type: array
+          items:
+            type: string
+        albumId:
+          $ref: '#/components/schemas/AlbumId'
+        source:
+          $ref: '#/components/schemas/TrackSource'
+        artworkId:
+          $ref: '#/components/schemas/ArtworkId'
+        durationSeconds:
+          type: number
+          format: double
+        availability:
+          $ref: '#/components/schemas/TrackAvailability'
+      required:
+      - id
+      - revision
+      - title
+      - artists
+      - source
+      - availability
+    NullableAlbumId:
+      type:
+      - string
+      - 'null'
+      description: Nullable AlbumId; opaque string on the wire.
+    TrackMetadataPatchNullable:
+      type: object
+      properties:
+        title:
+          type:
+          - string
+          - 'null'
+        albumId:
+          $ref: '#/components/schemas/NullableAlbumId'
+        durationSeconds:
+          type:
+          - number
+          - 'null'
+          format: double
+    SetString:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - set
+        value:
+          type: string
+      required:
+      - kind
+      - value
+    ClearValue:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - clear
+      required:
+      - kind
+    StringPatchAction:
+      oneOf:
+      - $ref: '#/components/schemas/SetString'
+      - $ref: '#/components/schemas/ClearValue'
+      discriminator:
+        propertyName: kind
+        mapping:
+          set: '#/components/schemas/SetString'
+          clear: '#/components/schemas/ClearValue'
+    TrackMetadataPatchActions:
+      type: object
+      properties:
+        title:
+          $ref: '#/components/schemas/StringPatchAction'
+        albumId:
+          $ref: '#/components/schemas/StringPatchAction'
+        durationSeconds:
+          $ref: '#/components/schemas/StringPatchAction'
+    ErrorCode:
+      type: string
+      enum:
+      - invalid_request
+      - not_found
+      - capability_unavailable
+      - precondition_failed
+      - internal_error
+      - range_unsatisfiable
+    ValidationField:
+      type: object
+      properties:
+        path:
+          type: string
+        reason:
+          type: string
+      required:
+      - path
+      - reason
+    ValidationErrorDetails:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - validation
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/ValidationField'
+      required:
+      - kind
+      - fields
+    CapabilityErrorDetails:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - capability
+        capability:
+          type: string
+        reason:
+          type: string
+          enum:
+          - headless
+          - platformUnsupported
+          - permissionDenied
+          - deviceAbsent
+          - dependencyMissing
+      required:
+      - kind
+      - capability
+      - reason
+    ErrorDetails:
+      oneOf:
+      - $ref: '#/components/schemas/ValidationErrorDetails'
+      - $ref: '#/components/schemas/CapabilityErrorDetails'
+      discriminator:
+        propertyName: kind
+        mapping:
+          validation: '#/components/schemas/ValidationErrorDetails'
+          capability: '#/components/schemas/CapabilityErrorDetails'
+    ApiError:
+      type: object
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        message:
+          type: string
+        retryable:
+          type: boolean
+        details:
+          $ref: '#/components/schemas/ErrorDetails'
+      required:
+      - code
+      - message
+      - retryable
+    CallRequest:
+      type: object
+      properties:
+        apiMajor: &id002
+          type: integer
+        requestId: &id003
+          type: string
+          format: uuid
+        operation:
+          type: string
+        payload:
+          type: object
+          additionalProperties: true
+          description: typed per operation by the registry
+      required:
+      - apiMajor
+      - requestId
+      - operation
+      - payload
+    TrackPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Track'
+        nextCursor:
+          $ref: '#/components/schemas/Cursor'
+      required:
+      - items
+    SuccessResponse:
+      type: object
+      properties:
+        apiMajor: *id002
+        requestId: *id003
+        kind:
+          type: string
+          enum:
+          - success
+        operation:
+          type: string
+        result:
+          $ref: '#/components/schemas/TrackPage'
+      required:
+      - apiMajor
+      - requestId
+      - kind
+      - operation
+      - result
+    FailureResponse:
+      type: object
+      properties:
+        apiMajor: *id002
+        requestId: *id003
+        kind:
+          type: string
+          enum:
+          - failure
+        error:
+          $ref: '#/components/schemas/ApiError'
+      required:
+      - apiMajor
+      - requestId
+      - kind
+      - error
+    CallResponse:
+      oneOf:
+      - $ref: '#/components/schemas/SuccessResponse'
+      - $ref: '#/components/schemas/FailureResponse'
+      discriminator:
+        propertyName: kind
+        mapping:
+          success: '#/components/schemas/SuccessResponse'
+          failure: '#/components/schemas/FailureResponse'
+    QueueChanged:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - queue.changed
+        queueRevision:
+          $ref: '#/components/schemas/Revision'
+      required:
+      - kind
+      - queueRevision
+    JobProgress:
+      type: object
+      properties:
+        stage:
+          type: string
+        itemsDone: *id002
+        itemsTotal: *id002
+      required:
+      - stage
+      - itemsDone
+    JobProgressed:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - job.progressed
+        jobId:
+          type: string
+        progress:
+          $ref: '#/components/schemas/JobProgress'
+      required:
+      - kind
+      - jobId
+      - progress
+    EventPayload:
+      oneOf:
+      - $ref: '#/components/schemas/QueueChanged'
+      - $ref: '#/components/schemas/JobProgressed'
+      discriminator:
+        propertyName: kind
+        mapping:
+          queue.changed: '#/components/schemas/QueueChanged'
+          job.progressed: '#/components/schemas/JobProgressed'
+    EventEnvelope:
+      type: object
+      properties:
+        apiMajor: *id002
+        eventId:
+          type: string
+        topic:
+          type: string
+          enum:
+          - playback
+          - queue
+          - library
+          - jobs
+        cursor:
+          $ref: '#/components/schemas/Cursor'
+        occurredAt:
+          type: string
+          format: date-time
+        payload:
+          $ref: '#/components/schemas/EventPayload'
+      required:
+      - apiMajor
+      - eventId
+      - topic
+      - cursor
+      - occurredAt
+      - payload
+    ScanJobResult:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - scan
+        tracksAdded: *id002
+      required:
+      - kind
+      - tracksAdded
+    DiscRipJobResult:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - discRip
+        tracksRipped: *id002
+        artworkWarning:
+          type: string
+      required:
+      - kind
+      - tracksRipped
+    JobResult:
+      oneOf:
+      - $ref: '#/components/schemas/ScanJobResult'
+      - $ref: '#/components/schemas/DiscRipJobResult'
+      discriminator:
+        propertyName: kind
+        mapping:
+          scan: '#/components/schemas/ScanJobResult'
+          discRip: '#/components/schemas/DiscRipJobResult'
+    Job:
+      type: object
+      properties:
+        id:
+          type: string
+        state:
+          type: string
+          enum:
+          - queued
+          - running
+          - cancelling
+          - succeeded
+          - partiallySucceeded
+          - failed
+          - cancelled
+          - interrupted
+        result:
+          $ref: '#/components/schemas/JobResult'
+      required:
+      - id
+      - state
+    MediaReady:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - ready
+        assetId:
+          type: string
+        renditionId:
+          type: string
+        contentType:
+          type: string
+        byteSize:
+          $ref: '#/components/schemas/ByteSize'
+        url:
+          type: string
+          format: uri
+      required:
+      - kind
+      - assetId
+      - renditionId
+      - contentType
+      - byteSize
+      - url
+    MediaPreparing:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - preparing
+        jobId:
+          type: string
+      required:
+      - kind
+      - jobId
+    MediaUnavailable:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - unavailable
+        reason:
+          type: string
+      required:
+      - kind
+      - reason
+    MediaResolution:
+      oneOf:
+      - $ref: '#/components/schemas/MediaReady'
+      - $ref: '#/components/schemas/MediaPreparing'
+      - $ref: '#/components/schemas/MediaUnavailable'
+      discriminator:
+        propertyName: kind
+        mapping:
+          ready: '#/components/schemas/MediaReady'
+          preparing: '#/components/schemas/MediaPreparing'
+          unavailable: '#/components/schemas/MediaUnavailable'

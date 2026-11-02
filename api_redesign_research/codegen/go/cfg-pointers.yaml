@@ -1,0 +1,6 @@
+package: pointergen
+generate:
+  models: true
+output: pointergen/models.gen.go
+output-options:
+  skip-prune: true

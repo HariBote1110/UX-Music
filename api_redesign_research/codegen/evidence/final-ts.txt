@@ -1,0 +1,5 @@
+TestFixtures: accept=31, invalid JSON parsed without validation=9, detected unknown=1
+TestPatchTriState: 14 fixture cases
+TestUnsupportedRuntimeValidation: missing discriminator parses; generated types perform no checks
+(node:77326) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)

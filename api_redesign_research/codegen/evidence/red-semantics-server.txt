@@ -1,0 +1,5 @@
+# uxm-api-spike
+semantics_test.go:10:2: package uxm-api-spike/pointergen is not in std (/usr/local/go/src/uxm-api-spike/pointergen)
+FAIL	uxm-api-spike [setup failed]
+?   	uxm-api-spike/gen	[no test files]
+FAIL

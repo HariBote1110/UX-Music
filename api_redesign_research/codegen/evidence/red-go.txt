@@ -1,0 +1,4 @@
+# uxm-api-spike
+fixtures_test.go:12:2: package uxm-api-spike/gen is not in std (/usr/local/go/src/uxm-api-spike/gen)
+FAIL	uxm-api-spike [setup failed]
+FAIL

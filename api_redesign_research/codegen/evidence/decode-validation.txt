@@ -1,0 +1,22 @@
+=== RUN   TestUnsupportedDecodeValidation
+=== RUN   TestUnsupportedDecodeValidation/invalid/Track.missing-discriminator.json
+=== RUN   TestUnsupportedDecodeValidation/invalid/Track.missing-required.json
+=== RUN   TestUnsupportedDecodeValidation/invalid/Track.source-missing-required.json
+=== RUN   TestUnsupportedDecodeValidation/invalid/CallRequest.missing-required.json
+=== RUN   TestUnsupportedDecodeValidation/invalid/Track.revision-nondigit.json
+=== RUN   TestUnsupportedDecodeValidation/invalid/Track.nan-string.json
+=== RUN   TestUnsupportedDecodeValidation/invalid/Track.invalid-enum.json
+=== RUN   TestUnsupportedDecodeValidation/invalid/TrackMetadataPatchActions.missing-value.json
+=== RUN   TestUnsupportedDecodeValidation/invalid/TrackMetadataPatchActions.literal-null.json
+--- PASS: TestUnsupportedDecodeValidation (0.00s)
+    --- PASS: TestUnsupportedDecodeValidation/invalid/Track.missing-discriminator.json (0.00s)
+    --- PASS: TestUnsupportedDecodeValidation/invalid/Track.missing-required.json (0.00s)
+    --- PASS: TestUnsupportedDecodeValidation/invalid/Track.source-missing-required.json (0.00s)
+    --- PASS: TestUnsupportedDecodeValidation/invalid/CallRequest.missing-required.json (0.00s)
+    --- PASS: TestUnsupportedDecodeValidation/invalid/Track.revision-nondigit.json (0.00s)
+    --- PASS: TestUnsupportedDecodeValidation/invalid/Track.nan-string.json (0.00s)
+    --- PASS: TestUnsupportedDecodeValidation/invalid/Track.invalid-enum.json (0.00s)
+    --- PASS: TestUnsupportedDecodeValidation/invalid/TrackMetadataPatchActions.missing-value.json (0.00s)
+    --- PASS: TestUnsupportedDecodeValidation/invalid/TrackMetadataPatchActions.literal-null.json (0.00s)
+PASS
+ok  	uxm-api-spike	0.216s
