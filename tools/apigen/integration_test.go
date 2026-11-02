@@ -6,6 +6,7 @@ import (
 	"go/parser"
 	"go/token"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -123,7 +124,7 @@ func TestP1StorageValues(t *testing.T) {
 
 func TestP1InternalExposure(t *testing.T) {
 	d := document(t)
-	for _, name := range []string{"JobDefinition", "LegacyDeviceRecord", "MigrationIdMapping"} {
+	for _, name := range append([]string{"JobDefinition", "LegacyDeviceRecord", "MigrationIdMapping"}, phase2StorageSchemas...) {
 		r := d.Components.Schemas[name]
 		if r == nil || r.Value.Extensions["x-internal"] != true {
 			t.Errorf("%s must exist and be x-internal", name)
@@ -221,5 +222,158 @@ func TestAllNumbersUseFloat64(t *testing.T) {
 	})
 	if count == 0 {
 		t.Error("generated Go has no float64 numbers")
+	}
+}
+
+var phase2StorageSchemas = []string{
+	"PlaybackQueueRecord", "PlaybackRuntimeRecord", "EngineAttachmentRecord",
+	"OfflineManifestPageRecord", "OfflineTransitionPageRecord", "ReconcileRecord",
+	"ObservationReceiptRecord", "OfflinePlanRecord",
+}
+
+func TestStorageCollectionSchemas(t *testing.T) {
+	d := document(t)
+	f, err := parser.ParseFile(token.NewFileSet(), "layout.go", read(t, "internal/storage/layout.go"), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	constants := map[string]string{}
+	mappings := map[string]string{}
+	for _, decl := range f.Decls {
+		g, ok := decl.(*ast.GenDecl)
+		if !ok {
+			continue
+		}
+		for _, spec := range g.Specs {
+			v, ok := spec.(*ast.ValueSpec)
+			if !ok {
+				continue
+			}
+			if g.Tok == token.CONST {
+				for i, name := range v.Names {
+					literal, ok := v.Values[i].(*ast.BasicLit)
+					if !ok {
+						t.Fatalf("non-literal storage constant %s", name.Name)
+					}
+					constants[name.Name], err = strconv.Unquote(literal.Value)
+					if err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
+			if len(v.Names) != 1 || v.Names[0].Name != "Schemas" {
+				continue
+			}
+			for _, element := range v.Values[0].(*ast.CompositeLit).Elts {
+				pair := element.(*ast.KeyValueExpr)
+				name := pair.Key.(*ast.Ident).Name
+				schema, err := strconv.Unquote(pair.Value.(*ast.BasicLit).Value)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if d.Components.Schemas[schema] == nil {
+					t.Errorf("%s maps to missing schema %s", name, schema)
+				}
+				mappings[name] = schema
+			}
+		}
+	}
+	for name := range constants {
+		// Legacy is the raw JSON adapter; SingletonID is an entity key.
+		if name != "Legacy" && name != "SingletonID" && mappings[name] == "" {
+			t.Errorf("missing schema mapping for %s", name)
+		}
+	}
+	for constant, want := range map[string][2]string{
+		"PlaybackQueues":         {"playbackQueues", "PlaybackQueueRecord"},
+		"PlaybackRuntime":        {"playbackRuntime", "PlaybackRuntimeRecord"},
+		"EngineAttachments":      {"engineAttachments", "EngineAttachmentRecord"},
+		"OfflineManifestPages":   {"offlineManifestPages", "OfflineManifestPageRecord"},
+		"OfflineTransitionPages": {"offlineTransitionPages", "OfflineTransitionPageRecord"},
+		"OfflineReconciles":      {"offlineReconciles", "ReconcileRecord"},
+		"ObservationReceipts":    {"observationReceipts", "ObservationReceiptRecord"},
+		"OfflinePlanRecords":     {"offlinePlanRecords", "OfflinePlanRecord"},
+	} {
+		if constants[constant] != want[0] || mappings[constant] != want[1] {
+			t.Errorf("%s must map %s to %s", constant, want[0], want[1])
+		}
+	}
+}
+
+func TestPhase2StorageContract(t *testing.T) {
+	d := document(t)
+	for _, name := range phase2StorageSchemas {
+		r := d.Components.Schemas[name]
+		if r == nil || r.Value.Extensions["x-internal"] != true {
+			t.Errorf("%s must exist and be x-internal", name)
+		}
+	}
+	for _, pair := range [][4]string{
+		{"EngineAttachmentRecord", "state", "EngineAttachment", "state"},
+		{"ReconcileRecord", "phase", "ReconcileResult", "phase"},
+		{"ReconcileRecord", "positionDisposition", "ReconcileResult", "positionDisposition"},
+	} {
+		r := d.Components.Schemas[pair[0]]
+		if r == nil {
+			continue
+		}
+		p := r.Value.Properties[pair[1]]
+		if p == nil || !slices.Equal(p.Value.Enum, d.Components.Schemas[pair[2]].Value.Properties[pair[3]].Value.Enum) {
+			t.Errorf("enum mismatch: %s.%s", pair[0], pair[1])
+		}
+	}
+	// OfflinePlanRecord carries the full C02 lifecycle, unlike the public OfflinePlanState.
+	if r := d.Components.Schemas["OfflinePlanRecord"]; r != nil {
+		want := []any{"preparing", "ready", "transferring", "verified", "active", "retiring", "retired", "expired"}
+		if p := r.Value.Properties["state"]; p == nil || !slices.Equal(p.Value.Enum, want) {
+			t.Errorf("OfflinePlanRecord.state must list the full C02 lifecycle")
+		}
+	}
+	for _, name := range []string{"OfflineManifestPageRecord", "OfflineTransitionPageRecord"} {
+		r := d.Components.Schemas[name]
+		if r == nil {
+			continue
+		}
+		items := r.Value.Properties["items"]
+		if items == nil || items.Value.MaxItems == nil || *items.Value.MaxItems != 200 {
+			t.Errorf("%s must limit pages to 200 items", name)
+		}
+	}
+	if r := d.Components.Schemas["PlaybackQueueRecord"]; r != nil {
+		for _, field := range []string{"entries", "playOrder"} {
+			p := r.Value.Properties[field]
+			if p == nil || (p.Value.MaxItems != nil && *p.Value.MaxItems < 100000) {
+				t.Errorf("%s must hold 100000 entries", field)
+			}
+		}
+	}
+}
+
+func TestPublicEngineAttachmentEnumNames(t *testing.T) {
+	f, err := parser.ParseFile(token.NewFileSet(), "types.gen.go", read(t, "api/generated/go/types.gen.go"), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]bool{"AttachedIdle": false, "Claimed": false, "Detached": false, "Releasing": false}
+	ast.Inspect(f, func(n ast.Node) bool {
+		v, ok := n.(*ast.ValueSpec)
+		if !ok {
+			return true
+		}
+		typ, ok := v.Type.(*ast.Ident)
+		if !ok || typ.Name != "EngineAttachmentState" {
+			return true
+		}
+		for _, name := range v.Names {
+			if _, ok := want[name.Name]; ok {
+				want[name.Name] = true
+			}
+		}
+		return true
+	})
+	for name, found := range want {
+		if !found {
+			t.Errorf("public EngineAttachmentState constant %s must be preserved", name)
+		}
 	}
 }
