@@ -10442,6 +10442,7 @@ components:
           $ref: '#/components/schemas/ArtworkId'
         durationSeconds:
           type: number
+          format: double
           minimum: 0
         metadata:
           $ref: '#/components/schemas/TrackMetadata'
@@ -10703,6 +10704,7 @@ components:
           - set
         value:
           type: number
+          format: double
       required:
       - kind
       - value
@@ -10931,11 +10933,14 @@ components:
       properties:
         frequencyHz:
           type: number
+          format: double
           minimum: 0
         gainDb:
           type: number
+          format: double
         q:
           type: number
+          format: double
           minimum: 0
       required:
       - frequencyHz
@@ -10965,6 +10970,7 @@ components:
           type: boolean
         targetLufs:
           type: number
+          format: double
       required:
       - equaliser
       - normalisation
@@ -10983,6 +10989,7 @@ components:
           - one
         defaultVolume:
           type: number
+          format: double
           minimum: 0
           maximum: 1
         normalisation:
@@ -10991,6 +10998,7 @@ components:
           type: boolean
         targetLufs:
           type: number
+          format: double
         equaliser:
           $ref: '#/components/schemas/Equaliser'
         selectionPolicy:
@@ -11944,6 +11952,7 @@ components:
           $ref: '#/components/schemas/IdempotencyKey'
         positionSeconds:
           type: number
+          format: double
           minimum: 0
       required:
       - kind
@@ -12011,6 +12020,7 @@ components:
           $ref: '#/components/schemas/IdempotencyKey'
         volume:
           type: number
+          format: double
           minimum: 0
           maximum: 1
       required:
@@ -12215,6 +12225,7 @@ components:
           - seek
         positionSeconds:
           type: number
+          format: double
           minimum: 0
       required:
       - kind
@@ -12228,6 +12239,7 @@ components:
           - setVolume
         volume:
           type: number
+          format: double
           minimum: 0
           maximum: 1
       required:
@@ -12371,6 +12383,7 @@ components:
           $ref: '#/components/schemas/Sequence'
         positionSeconds:
           type: number
+          format: double
           minimum: 0
         directiveAck:
           $ref: '#/components/schemas/DirectiveAck'
@@ -12567,6 +12580,7 @@ components:
           - one
         positionSeconds:
           type: number
+          format: double
           minimum: 0
       required:
       - stateId
@@ -13834,9 +13848,11 @@ components:
       properties:
         startSeconds:
           type: number
+          format: double
           minimum: 0
         endSeconds:
           type: number
+          format: double
           minimum: 0
         text:
           type: string
@@ -14223,6 +14239,7 @@ components:
           - truePeakDbtp
         value:
           type: number
+          format: double
         algorithmVersion:
           type: string
         assetHash:
@@ -14268,8 +14285,10 @@ components:
           - truePeakDbtp
         targetValue:
           type: number
+          format: double
         explicitGainDb:
           type: number
+          format: double
         backup:
           type: boolean
         outputMode:
@@ -14567,6 +14586,7 @@ components:
           maximum: 9007199254740991
         durationSeconds:
           type: number
+          format: double
           minimum: 0
         metadata:
           $ref: '#/components/schemas/TrackMetadata'
@@ -14803,11 +14823,13 @@ components:
       properties:
         cpuPercent:
           type: number
+          format: double
           minimum: 0
         memoryBytes:
           $ref: '#/components/schemas/ByteSize'
         rms:
           type: number
+          format: double
           minimum: 0
         migration:
           $ref: '#/components/schemas/MigrationResult'
@@ -14824,8 +14846,10 @@ components:
           type: array
           items:
             type: number
+            format: double
         rms:
           type: number
+          format: double
           minimum: 0
       required:
       - generation
@@ -15277,6 +15301,7 @@ components:
           $ref: '#/components/schemas/TrackId'
         gainDb:
           type: number
+          format: double
       required:
       - kind
       - trackId
@@ -15680,6 +15705,14 @@ components:
           $ref: '#/components/schemas/TrackId'
         lastKnownDisplayName:
           type: string
+        unverifiedArtworkName:
+          type: string
+        originCountRaw:
+          type: string
+        quarantined:
+          type: boolean
+        originalValue:
+          nullable: true
       required:
       - originDeviceId
       - originTrackId
@@ -15698,6 +15731,7 @@ components:
       properties:
         score:
           type: number
+          format: double
         lastSkippedAt:
           type: string
           format: date-time
@@ -15705,7 +15739,6 @@ components:
           type: string
       required:
       - score
-      - lastSkippedAt
       - algorithmVersion
       x-internal: true
     LegacyCountBase:
@@ -15787,8 +15820,16 @@ components:
         revokedAt:
           type: string
           format: date-time
+        secretRef:
+          type: string
+        needsPairing:
+          type: boolean
+        legacyPeerAddress:
+          type: string
       required:
       - deviceId
+      - secretRef
+      - needsPairing
       - tokenHash
       - scopes
       - createdAt
@@ -15867,8 +15908,36 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MigrationIssue'
+        appliedRevision:
+          $ref: '#/components/schemas/Revision'
+        backupRef:
+          type: string
+        summary:
+          type: object
+          properties:
+            entityCounts:
+              type: object
+              additionalProperties:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+            historyAppends:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            issues:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+          required:
+          - entityCounts
+          - historyAppends
+          - issues
       required:
       - migrationId
+      - appliedRevision
+      - backupRef
+      - summary
       - inputDigest
       - schemaVersion
       - completedAt
@@ -16540,8 +16609,11 @@ components:
           $ref: '#/components/schemas/RequestId'
         payload:
           $ref: '#/components/schemas/EventPayload'
+        resourceId:
+          type: string
       required:
       - eventId
+      - resourceId
       - sequence
       - lane
       - kind
@@ -16561,6 +16633,11 @@ components:
           $ref: '#/components/schemas/Cursor'
         engineInstanceId:
           $ref: '#/components/schemas/EngineInstanceId'
+        lanes:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventLane'
+          description: 省略時はすべてのレーンを購読する。
       required:
       - topics
     EventBatchQuery:
@@ -23791,3 +23868,75 @@ components:
           type: string
           enum:
           - audio/aac
+    EventLane:
+      type: string
+      enum:
+      - invalidation
+      - progress
+      - directive
+    JobDefinition:
+      type: object
+      x-internal: true
+      properties:
+        jobId:
+          $ref: '#/components/schemas/JobId'
+        operationId:
+          type: string
+        ownerKind:
+          type: string
+          enum:
+          - device
+          - local
+        ownerDeviceId:
+          $ref: '#/components/schemas/DeviceId'
+        scopes:
+          type: array
+          items:
+            type: string
+        input:
+          nullable: true
+        progressRevision:
+          $ref: '#/components/schemas/Revision'
+        progress:
+          $ref: '#/components/schemas/JobProgressPayload'
+        itemPages:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+      - jobId
+      - operationId
+      - ownerKind
+      - scopes
+      - progressRevision
+      - itemPages
+    LegacyDeviceRecord:
+      type: object
+      x-internal: true
+      properties:
+        deviceId:
+          $ref: '#/components/schemas/DeviceId'
+        legacyAddress:
+          type: string
+        needsPairing:
+          type: boolean
+      required:
+      - deviceId
+      - needsPairing
+    MigrationIdMapping:
+      type: object
+      x-internal: true
+      properties:
+        migrationId:
+          $ref: '#/components/schemas/MigrationId'
+        legacyKey:
+          type: string
+        newId:
+          type: string
+        kind:
+          type: string
+      required:
+      - migrationId
+      - legacyKey
+      - newId
+      - kind

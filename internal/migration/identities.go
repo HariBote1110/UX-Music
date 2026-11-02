@@ -225,7 +225,7 @@ func (p *planner) track(ctx context.Context, song map[string]any, key string) er
 	if value, exists := song["duration"]; exists {
 		n, ok := number(value)
 		if ok && n >= 0 {
-			track.DurationSeconds = pointer(float32(math.Min(n, math.MaxFloat32)))
+			track.DurationSeconds = pointer(n)
 		} else {
 			p.issue("F12", "invalid", value, "duration unknown")
 		}
@@ -546,7 +546,7 @@ func (p *planner) selectionStatistics() {
 		p.add(SelectionStatistics, id, struct {
 			apitypes.SelectionStatistic
 			Score float64 `json:"score"`
-		}{apitypes.SelectionStatistic{LastSkippedAt: at, AlgorithmVersion: "legacy"}, score})
+		}{apitypes.SelectionStatistic{LastSkippedAt: &at, AlgorithmVersion: "legacy"}, score})
 	}
 }
 func unique(ids []string) []string {

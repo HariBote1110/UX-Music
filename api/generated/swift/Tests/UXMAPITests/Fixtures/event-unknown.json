@@ -7,5 +7,6 @@
   "payload": {
     "kind": "future.unknown",
     "future": true
-  }
+  },
+  "resourceId": "x"
 }

@@ -8,5 +8,6 @@
     "kind": "library.albumChanged",
     "albumId": "x",
     "albumRevision": "9007199254740993"
-  }
+  },
+  "resourceId": "x"
 }

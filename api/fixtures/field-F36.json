@@ -6,7 +6,9 @@
       "scopes": [],
       "createdAt": "2026-11-02T00:00:00Z",
       "expiresAt": "2026-11-02T00:00:00Z",
-      "credentialGeneration": "9007199254740993"
+      "credentialGeneration": "9007199254740993",
+      "secretRef": "fixture-secret-ref",
+      "needsPairing": false
     }
   }
 }

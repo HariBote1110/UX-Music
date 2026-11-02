@@ -77,7 +77,7 @@ func (p *planner) settings() error {
 			p.issue("A04g", "invalid", v, "defaultVolume=1")
 		} else {
 			clamped := math.Max(0, math.Min(1, n))
-			s.Playback.DefaultVolume = float32(clamped)
+			s.Playback.DefaultVolume = clamped
 			if clamped != n {
 				p.issue("A04g", "invalid", v, "defaultVolume clamped to [0,1]")
 			}
@@ -85,7 +85,7 @@ func (p *planner) settings() error {
 	}
 	if v, exists := raw["targetLoudness"]; exists {
 		if n, ok := number(v); ok && math.Abs(n) <= math.MaxFloat32 {
-			s.Playback.TargetLufs = float32(n)
+			s.Playback.TargetLufs = n
 		} else {
 			p.issue("targetLoudness", "invalid", v, "targetLufs=-18")
 		}
