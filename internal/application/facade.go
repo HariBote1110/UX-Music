@@ -211,7 +211,174 @@ func New(deps Deps) *Facade {
 		return deps.Platform.DeleteMtpEntry(ctx, caller, input)
 	})}
 	f.registerPlaybackRoutes()
+	f.registerPhase3Routes()
 	return f
+}
+
+func extension[T any](port any) T {
+	value, _ := port.(T)
+	return value
+}
+
+func (f *Facade) registerPhase3Routes() {
+	library := extension[LibraryService](f.deps.Library)
+	pairing := extension[PairingService](f.deps.Pairing)
+	device := extension[Phase3DeviceService](f.deps.Device)
+	media := extension[Phase3MediaService](f.deps.Media)
+	platform := extension[PlatformService](f.deps.Platform)
+	sync := extension[Phase3SyncService](f.deps.Sync)
+	upload := extension[UploadService](f.deps.Upload)
+	relay := extension[RelayService](f.deps.Relay)
+	f.routes["ackSyncChanges"] = route{port: sync, handler: bind(f, "ackSyncChanges", func(ctx context.Context, caller Caller, input apitypes.AckSyncChangesRequest) (apitypes.MutationReceipt, error) {
+		return sync.AckSyncChanges(ctx, caller, input)
+	})}
+	f.routes["beginEmbedSession"] = route{port: library, handler: bind(f, "beginEmbedSession", func(ctx context.Context, caller Caller, input apitypes.BeginEmbedSessionRequest) (apitypes.EmbedSessionDescriptor, error) {
+		return library.BeginEmbedSession(ctx, caller, input)
+	})}
+	f.routes["cancelPairingInvitation"] = route{port: pairing, handler: bind(f, "cancelPairingInvitation", func(ctx context.Context, caller Caller, input apitypes.CancelPairingInvitationRequest) (apitypes.PairingInvitation, error) {
+		return pairing.CancelPairingInvitation(ctx, caller, input)
+	})}
+	f.routes["cancelUpload"] = route{port: upload, handler: bind(f, "cancelUpload", func(ctx context.Context, caller Caller, input apitypes.CancelUploadRequest) (apitypes.MutationReceipt, error) {
+		return upload.CancelUpload(ctx, caller, input)
+	})}
+	f.routes["closeMtpSession"] = route{port: platform, handler: bind(f, "closeMtpSession", func(ctx context.Context, caller Caller, input apitypes.CloseMtpSessionRequest) (apitypes.MutationReceipt, error) {
+		return platform.CloseMtpSession(ctx, caller, input)
+	})}
+	f.routes["commitUpload"] = route{port: upload, handler: bind(f, "commitUpload", func(ctx context.Context, caller Caller, input apitypes.CommitUploadRequest) (apitypes.Asset, error) {
+		return upload.CommitUpload(ctx, caller, input)
+	})}
+	f.routes["createMtpDirectory"] = route{port: platform, handler: bind(f, "createMtpDirectory", func(ctx context.Context, caller Caller, input apitypes.CreateMtpDirectoryRequest) (apitypes.MtpEntry, error) {
+		return platform.CreateMtpDirectory(ctx, caller, input)
+	})}
+	f.routes["createRelay"] = route{port: relay, handler: bind(f, "createRelay", func(ctx context.Context, caller Caller, input apitypes.CreateRelayRequest) (apitypes.Relay, error) {
+		return relay.CreateRelay(ctx, caller, input)
+	})}
+	f.routes["createSyncSnapshot"] = route{port: sync, handler: bind(f, "createSyncSnapshot", func(ctx context.Context, caller Caller, input apitypes.CreateSyncSnapshotRequest) (apitypes.SyncSnapshot, error) {
+		return sync.CreateSyncSnapshot(ctx, caller, input)
+	})}
+	f.routes["createUpload"] = route{port: upload, handler: bind(f, "createUpload", func(ctx context.Context, caller Caller, input apitypes.CreateUploadRequest) (apitypes.Upload, error) {
+		return upload.CreateUpload(ctx, caller, input)
+	})}
+	f.routes["ejectDisc"] = route{port: platform, handler: bind(f, "ejectDisc", func(ctx context.Context, caller Caller, input apitypes.EjectDiscRequest) (apitypes.MutationReceipt, error) {
+		return platform.EjectDisc(ctx, caller, input)
+	})}
+	f.routes["ejectMtpDevice"] = route{port: platform, handler: bind(f, "ejectMtpDevice", func(ctx context.Context, caller Caller, input apitypes.EjectMtpDeviceRequest) (apitypes.MutationReceipt, error) {
+		return platform.EjectMtpDevice(ctx, caller, input)
+	})}
+	f.routes["endEmbedSession"] = route{port: library, handler: bind(f, "endEmbedSession", func(ctx context.Context, caller Caller, input apitypes.EndEmbedSessionRequest) (apitypes.MutationReceipt, error) {
+		return library.EndEmbedSession(ctx, caller, input)
+	})}
+	f.routes["getCache"] = route{port: media, handler: bind(f, "getCache", func(ctx context.Context, caller Caller, input apitypes.GetCacheRequest) (apitypes.CacheState, error) {
+		return media.GetCache(ctx, caller, input)
+	})}
+	f.routes["getCollectionPreferences"] = route{port: library, handler: bind(f, "getCollectionPreferences", func(ctx context.Context, caller Caller, input apitypes.GetCollectionPreferencesRequest) (apitypes.CollectionPreferencePage, error) {
+		return library.GetCollectionPreferences(ctx, caller, input)
+	})}
+	f.routes["getDependencies"] = route{port: platform, handler: bind(f, "getDependencies", func(ctx context.Context, caller Caller, input apitypes.GetDependenciesRequest) (apitypes.DependencyStatus, error) {
+		return platform.GetDependencies(ctx, caller, input)
+	})}
+	f.routes["getDiagnostics"] = route{port: platform, handler: bind(f, "getDiagnostics", func(ctx context.Context, caller Caller, input apitypes.GetDiagnosticsRequest) (apitypes.DiagnosticSnapshot, error) {
+		return platform.GetDiagnostics(ctx, caller, input)
+	})}
+	f.routes["getLocalInstanceStatus"] = route{port: platform, handler: bind(f, "getLocalInstanceStatus", func(ctx context.Context, caller Caller, input apitypes.GetLocalInstanceStatusRequest) (apitypes.LocalInstanceStatus, error) {
+		return platform.GetLocalInstanceStatus(ctx, caller, input)
+	})}
+	f.routes["getNetworkStatus"] = route{port: device, handler: bind(f, "getNetworkStatus", func(ctx context.Context, caller Caller, input apitypes.GetNetworkStatusRequest) (apitypes.NetworkStatus, error) {
+		return device.GetNetworkStatus(ctx, caller, input)
+	})}
+	f.routes["getPairingInvitation"] = route{port: pairing, handler: bind(f, "getPairingInvitation", func(ctx context.Context, caller Caller, input apitypes.GetPairingInvitationRequest) (apitypes.PairingInvitation, error) {
+		return pairing.GetPairingInvitation(ctx, caller, input)
+	})}
+	f.routes["getPairingSession"] = route{port: pairing, handler: bind(f, "getPairingSession", func(ctx context.Context, caller Caller, input apitypes.GetPairingSessionRequest) (apitypes.PairingSession, error) {
+		return pairing.GetPairingSession(ctx, caller, input)
+	})}
+	f.routes["getSidecarAssignment"] = route{port: device, handler: bind(f, "getSidecarAssignment", func(ctx context.Context, caller Caller, input apitypes.GetSidecarAssignmentRequest) (apitypes.SidecarAssignment, error) {
+		return device.GetSidecarAssignment(ctx, caller, input)
+	})}
+	f.routes["getSyncPolicy"] = route{port: sync, handler: bind(f, "getSyncPolicy", func(ctx context.Context, caller Caller, input apitypes.GetSyncPolicyRequest) (apitypes.SyncPolicy, error) {
+		return sync.GetSyncPolicy(ctx, caller, input)
+	})}
+	f.routes["getVisualisation"] = route{port: platform, handler: bind(f, "getVisualisation", func(ctx context.Context, caller Caller, input apitypes.GetVisualisationRequest) (apitypes.VisualisationFrame, error) {
+		return platform.GetVisualisation(ctx, caller, input)
+	})}
+	f.routes["importLegacyDevicePreferences"] = route{port: device, handler: bind(f, "importLegacyDevicePreferences", func(ctx context.Context, caller Caller, input apitypes.ImportLegacyDevicePreferencesRequest) (apitypes.MutationReceipt, error) {
+		return device.ImportLegacyDevicePreferences(ctx, caller, input)
+	})}
+	f.routes["importSyncChanges"] = route{port: sync, handler: bind(f, "importSyncChanges", func(ctx context.Context, caller Caller, input apitypes.ImportSyncChangesRequest) (apitypes.SyncImportResult, error) {
+		return sync.ImportSyncChanges(ctx, caller, input)
+	})}
+	f.routes["listDevices"] = route{port: device, handler: bind(f, "listDevices", func(ctx context.Context, caller Caller, input apitypes.ListDevicesRequest) (apitypes.DevicePage, error) {
+		return device.ListDevices(ctx, caller, input)
+	})}
+	f.routes["listDiscs"] = route{port: platform, handler: bind(f, "listDiscs", func(ctx context.Context, caller Caller, input apitypes.ListDiscsRequest) (apitypes.DiscPage, error) {
+		return platform.ListDiscs(ctx, caller, input)
+	})}
+	f.routes["listMtpDevices"] = route{port: platform, handler: bind(f, "listMtpDevices", func(ctx context.Context, caller Caller, input apitypes.ListMtpDevicesRequest) (apitypes.MtpDevicePage, error) {
+		return platform.ListMtpDevices(ctx, caller, input)
+	})}
+	f.routes["listMtpEntries"] = route{port: platform, handler: bind(f, "listMtpEntries", func(ctx context.Context, caller Caller, input apitypes.ListMtpEntriesRequest) (apitypes.MtpEntryPage, error) {
+		return platform.ListMtpEntries(ctx, caller, input)
+	})}
+	f.routes["listMtpStorages"] = route{port: platform, handler: bind(f, "listMtpStorages", func(ctx context.Context, caller Caller, input apitypes.ListMtpStoragesRequest) (apitypes.MtpStoragePage, error) {
+		return platform.ListMtpStorages(ctx, caller, input)
+	})}
+	f.routes["listPairingInvitations"] = route{port: pairing, handler: bind(f, "listPairingInvitations", func(ctx context.Context, caller Caller, input apitypes.ListPairingInvitationsRequest) (apitypes.PairingInvitationPage, error) {
+		return pairing.ListPairingInvitations(ctx, caller, input)
+	})}
+	f.routes["listRelays"] = route{port: relay, handler: bind(f, "listRelays", func(ctx context.Context, caller Caller, input apitypes.ListRelaysRequest) (apitypes.RelayPage, error) {
+		return relay.ListRelays(ctx, caller, input)
+	})}
+	f.routes["listSyncChanges"] = route{port: sync, handler: bind(f, "listSyncChanges", func(ctx context.Context, caller Caller, input apitypes.ListSyncChangesRequest) (apitypes.SyncChangePage, error) {
+		return sync.ListSyncChanges(ctx, caller, input)
+	})}
+	f.routes["openMtpSession"] = route{port: platform, handler: bind(f, "openMtpSession", func(ctx context.Context, caller Caller, input apitypes.OpenMtpSessionRequest) (apitypes.MtpSession, error) {
+		return platform.OpenMtpSession(ctx, caller, input)
+	})}
+	f.routes["planPrefetch"] = route{port: media, handler: bind(f, "planPrefetch", func(ctx context.Context, caller Caller, input apitypes.PlanPrefetchRequest) (apitypes.TransferPlan, error) {
+		return media.PlanPrefetch(ctx, caller, input)
+	})}
+	f.routes["readRelay"] = route{port: relay, handler: bind(f, "readRelay", func(ctx context.Context, caller Caller, input apitypes.ReadRelayRequest) (apitypes.RelayStreamDescriptor, error) {
+		return relay.ReadRelay(ctx, caller, input)
+	})}
+	f.routes["readSyncSnapshot"] = route{port: sync, handler: bind(f, "readSyncSnapshot", func(ctx context.Context, caller Caller, input apitypes.ReadSyncSnapshotRequest) (apitypes.SyncSnapshotPage, error) {
+		return sync.ReadSyncSnapshot(ctx, caller, input)
+	})}
+	f.routes["reportEmbedEngine"] = route{port: library, handler: bind(f, "reportEmbedEngine", func(ctx context.Context, caller Caller, input apitypes.ReportEmbedEngineRequest) (apitypes.ReportAck, error) {
+		return library.ReportEmbedEngine(ctx, caller, input)
+	})}
+	f.routes["revokeDevice"] = route{port: pairing, handler: bind(f, "revokeDevice", func(ctx context.Context, caller Caller, input apitypes.RevokeDeviceRequest) (apitypes.MutationReceipt, error) {
+		return pairing.RevokeDevice(ctx, caller, input)
+	})}
+	f.routes["rotateCredential"] = route{port: pairing, handler: bind(f, "rotateCredential", func(ctx context.Context, caller Caller, input apitypes.RotateCredentialRequest) (apitypes.DeviceCredential, error) {
+		return pairing.RotateCredential(ctx, caller, input)
+	})}
+	f.routes["selectDiscMetadata"] = route{port: platform, handler: bind(f, "selectDiscMetadata", func(ctx context.Context, caller Caller, input apitypes.SelectDiscMetadataRequest) (apitypes.DiscMetadata, error) {
+		return platform.SelectDiscMetadata(ctx, caller, input)
+	})}
+	f.routes["setCachePolicy"] = route{port: media, handler: bind(f, "setCachePolicy", func(ctx context.Context, caller Caller, input apitypes.SetCachePolicyRequest) (apitypes.CacheState, error) {
+		return media.SetCachePolicy(ctx, caller, input)
+	})}
+	f.routes["setCollectionPreferences"] = route{port: library, handler: bind(f, "setCollectionPreferences", func(ctx context.Context, caller Caller, input apitypes.SetCollectionPreferencesRequest) (apitypes.CollectionPreferencePage, error) {
+		return library.SetCollectionPreferences(ctx, caller, input)
+	})}
+	f.routes["setSidecarAssignment"] = route{port: device, handler: bind(f, "setSidecarAssignment", func(ctx context.Context, caller Caller, input apitypes.SetSidecarAssignmentRequest) (apitypes.SidecarAssignment, error) {
+		return device.SetSidecarAssignment(ctx, caller, input)
+	})}
+	f.routes["setSyncPeerAuthorisation"] = route{port: sync, handler: bind(f, "setSyncPeerAuthorisation", func(ctx context.Context, caller Caller, input apitypes.SetSyncPeerAuthorisationRequest) (apitypes.PeerAuthorisation, error) {
+		return sync.SetSyncPeerAuthorisation(ctx, caller, input)
+	})}
+	f.routes["setSyncPolicy"] = route{port: sync, handler: bind(f, "setSyncPolicy", func(ctx context.Context, caller Caller, input apitypes.SetSyncPolicyRequest) (apitypes.SyncPolicy, error) {
+		return sync.SetSyncPolicy(ctx, caller, input)
+	})}
+	f.routes["stopRelay"] = route{port: relay, handler: bind(f, "stopRelay", func(ctx context.Context, caller Caller, input apitypes.StopRelayRequest) (apitypes.MutationReceipt, error) {
+		return relay.StopRelay(ctx, caller, input)
+	})}
+	f.routes["updateDevice"] = route{port: device, handler: bind(f, "updateDevice", func(ctx context.Context, caller Caller, input apitypes.UpdateDeviceRequest) (apitypes.Device, error) {
+		return device.UpdateDevice(ctx, caller, input)
+	})}
+	f.routes["writeUpload"] = route{port: upload, handler: bind(f, "writeUpload", func(ctx context.Context, caller Caller, input apitypes.WriteUploadRequest) (apitypes.UploadOffset, error) {
+		return upload.WriteUpload(ctx, caller, input)
+	})}
 }
 
 func (f *Facade) Limits() apitypes.Limits {
@@ -227,6 +394,9 @@ func (f *Facade) OperationAvailability(id string) (bool, string) {
 			return false, "missingRepository"
 		}
 		return true, ""
+	}
+	if id == "readMedia" || id == "subscribeEvents" {
+		return false, "transportHandlerRequired"
 	}
 	route, ok := f.routes[id]
 	if !ok {

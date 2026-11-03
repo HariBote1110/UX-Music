@@ -71,6 +71,11 @@ type LibraryService interface {
 	SetAlbumTrackOrder(context.Context, Caller, apitypes.SetAlbumTrackOrderRequest) (apitypes.Album, error)
 	SetLibraryRoots(context.Context, Caller, apitypes.SetLibraryRootsRequest) (apitypes.LibraryRoots, error)
 	UpdateTrackMetadata(context.Context, Caller, apitypes.UpdateTrackMetadataRequest) (apitypes.Job, error)
+	BeginEmbedSession(context.Context, Caller, apitypes.BeginEmbedSessionRequest) (apitypes.EmbedSessionDescriptor, error)
+	EndEmbedSession(context.Context, Caller, apitypes.EndEmbedSessionRequest) (apitypes.MutationReceipt, error)
+	GetCollectionPreferences(context.Context, Caller, apitypes.GetCollectionPreferencesRequest) (apitypes.CollectionPreferencePage, error)
+	ReportEmbedEngine(context.Context, Caller, apitypes.ReportEmbedEngineRequest) (apitypes.ReportAck, error)
+	SetCollectionPreferences(context.Context, Caller, apitypes.SetCollectionPreferencesRequest) (apitypes.CollectionPreferencePage, error)
 }
 
 type JobService interface {
@@ -85,6 +90,12 @@ type PairingService interface {
 	CreatePairingInvitation(context.Context, Caller, apitypes.CreatePairingInvitationRequest) (apitypes.PairingInvitation, error)
 	RedeemPairingInvitation(context.Context, Caller, apitypes.RedeemPairingInvitationRequest) (apitypes.DeviceCredential, error)
 	StartPairingSession(context.Context, Caller, apitypes.StartPairingSessionRequest) (apitypes.PairingSession, error)
+	CancelPairingInvitation(context.Context, Caller, apitypes.CancelPairingInvitationRequest) (apitypes.PairingInvitation, error)
+	GetPairingInvitation(context.Context, Caller, apitypes.GetPairingInvitationRequest) (apitypes.PairingInvitation, error)
+	GetPairingSession(context.Context, Caller, apitypes.GetPairingSessionRequest) (apitypes.PairingSession, error)
+	ListPairingInvitations(context.Context, Caller, apitypes.ListPairingInvitationsRequest) (apitypes.PairingInvitationPage, error)
+	RevokeDevice(context.Context, Caller, apitypes.RevokeDeviceRequest) (apitypes.MutationReceipt, error)
+	RotateCredential(context.Context, Caller, apitypes.RotateCredentialRequest) (apitypes.DeviceCredential, error)
 }
 
 type DeviceService interface {
@@ -147,6 +158,20 @@ type PlatformService interface {
 	SelectLocalFiles(context.Context, Caller, apitypes.SelectLocalFilesRequest) (apitypes.FileSelection, error)
 	ShutdownLocalInstance(context.Context, Caller, apitypes.ShutdownLocalInstanceRequest) (apitypes.MutationReceipt, error)
 	TransferMtpFiles(context.Context, Caller, apitypes.TransferMtpFilesRequest) (apitypes.Job, error)
+	CloseMtpSession(context.Context, Caller, apitypes.CloseMtpSessionRequest) (apitypes.MutationReceipt, error)
+	CreateMtpDirectory(context.Context, Caller, apitypes.CreateMtpDirectoryRequest) (apitypes.MtpEntry, error)
+	EjectDisc(context.Context, Caller, apitypes.EjectDiscRequest) (apitypes.MutationReceipt, error)
+	EjectMtpDevice(context.Context, Caller, apitypes.EjectMtpDeviceRequest) (apitypes.MutationReceipt, error)
+	GetDependencies(context.Context, Caller, apitypes.GetDependenciesRequest) (apitypes.DependencyStatus, error)
+	GetDiagnostics(context.Context, Caller, apitypes.GetDiagnosticsRequest) (apitypes.DiagnosticSnapshot, error)
+	GetLocalInstanceStatus(context.Context, Caller, apitypes.GetLocalInstanceStatusRequest) (apitypes.LocalInstanceStatus, error)
+	GetVisualisation(context.Context, Caller, apitypes.GetVisualisationRequest) (apitypes.VisualisationFrame, error)
+	ListDiscs(context.Context, Caller, apitypes.ListDiscsRequest) (apitypes.DiscPage, error)
+	ListMtpDevices(context.Context, Caller, apitypes.ListMtpDevicesRequest) (apitypes.MtpDevicePage, error)
+	ListMtpEntries(context.Context, Caller, apitypes.ListMtpEntriesRequest) (apitypes.MtpEntryPage, error)
+	ListMtpStorages(context.Context, Caller, apitypes.ListMtpStoragesRequest) (apitypes.MtpStoragePage, error)
+	OpenMtpSession(context.Context, Caller, apitypes.OpenMtpSessionRequest) (apitypes.MtpSession, error)
+	SelectDiscMetadata(context.Context, Caller, apitypes.SelectDiscMetadataRequest) (apitypes.DiscMetadata, error)
 }
 
 type SyncService interface {
@@ -175,6 +200,53 @@ type Deps struct {
 	Jobs       JobService
 	Events     EventService
 	Platform   PlatformService
+	Upload     UploadService
+	Relay      RelayService
 	// Limits overrides operational limits when non-nil; the contract bounds still apply.
 	Limits *apitypes.Limits
+}
+
+// Phase 3 extensions retain the Phase 2 ports during the runtime cutover.
+
+type Phase3DeviceService interface {
+	DeviceService
+	GetNetworkStatus(context.Context, Caller, apitypes.GetNetworkStatusRequest) (apitypes.NetworkStatus, error)
+	GetSidecarAssignment(context.Context, Caller, apitypes.GetSidecarAssignmentRequest) (apitypes.SidecarAssignment, error)
+	ImportLegacyDevicePreferences(context.Context, Caller, apitypes.ImportLegacyDevicePreferencesRequest) (apitypes.MutationReceipt, error)
+	ListDevices(context.Context, Caller, apitypes.ListDevicesRequest) (apitypes.DevicePage, error)
+	SetSidecarAssignment(context.Context, Caller, apitypes.SetSidecarAssignmentRequest) (apitypes.SidecarAssignment, error)
+	UpdateDevice(context.Context, Caller, apitypes.UpdateDeviceRequest) (apitypes.Device, error)
+}
+
+type Phase3MediaService interface {
+	MediaService
+	GetCache(context.Context, Caller, apitypes.GetCacheRequest) (apitypes.CacheState, error)
+	PlanPrefetch(context.Context, Caller, apitypes.PlanPrefetchRequest) (apitypes.TransferPlan, error)
+	SetCachePolicy(context.Context, Caller, apitypes.SetCachePolicyRequest) (apitypes.CacheState, error)
+}
+
+type Phase3SyncService interface {
+	SyncService
+	AckSyncChanges(context.Context, Caller, apitypes.AckSyncChangesRequest) (apitypes.MutationReceipt, error)
+	CreateSyncSnapshot(context.Context, Caller, apitypes.CreateSyncSnapshotRequest) (apitypes.SyncSnapshot, error)
+	GetSyncPolicy(context.Context, Caller, apitypes.GetSyncPolicyRequest) (apitypes.SyncPolicy, error)
+	ImportSyncChanges(context.Context, Caller, apitypes.ImportSyncChangesRequest) (apitypes.SyncImportResult, error)
+	ListSyncChanges(context.Context, Caller, apitypes.ListSyncChangesRequest) (apitypes.SyncChangePage, error)
+	ReadSyncSnapshot(context.Context, Caller, apitypes.ReadSyncSnapshotRequest) (apitypes.SyncSnapshotPage, error)
+	SetSyncPeerAuthorisation(context.Context, Caller, apitypes.SetSyncPeerAuthorisationRequest) (apitypes.PeerAuthorisation, error)
+	SetSyncPolicy(context.Context, Caller, apitypes.SetSyncPolicyRequest) (apitypes.SyncPolicy, error)
+}
+
+type UploadService interface {
+	CancelUpload(context.Context, Caller, apitypes.CancelUploadRequest) (apitypes.MutationReceipt, error)
+	CommitUpload(context.Context, Caller, apitypes.CommitUploadRequest) (apitypes.Asset, error)
+	CreateUpload(context.Context, Caller, apitypes.CreateUploadRequest) (apitypes.Upload, error)
+	WriteUpload(context.Context, Caller, apitypes.WriteUploadRequest) (apitypes.UploadOffset, error)
+}
+
+type RelayService interface {
+	CreateRelay(context.Context, Caller, apitypes.CreateRelayRequest) (apitypes.Relay, error)
+	ListRelays(context.Context, Caller, apitypes.ListRelaysRequest) (apitypes.RelayPage, error)
+	ReadRelay(context.Context, Caller, apitypes.ReadRelayRequest) (apitypes.RelayStreamDescriptor, error)
+	StopRelay(context.Context, Caller, apitypes.StopRelayRequest) (apitypes.MutationReceipt, error)
 }
