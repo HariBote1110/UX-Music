@@ -718,7 +718,7 @@ func (p *fakePorts) UpdateTrackMetadata(ctx context.Context, caller Caller, inpu
 	return out, err
 }
 
-func setup(t *testing.T) (*Facade, *apicore.Dispatcher, *fakePorts) {
+func setup(t *testing.T, configure ...func(*Deps)) (*Facade, *apicore.Dispatcher, *fakePorts) {
 	t.Helper()
 	repo, err := repository.Open(t.TempDir(), repository.Options{})
 	if err != nil {
@@ -732,7 +732,11 @@ func setup(t *testing.T) (*Facade, *apicore.Dispatcher, *fakePorts) {
 		t.Fatal(err)
 	}
 	p := &fakePorts{repo: repo}
-	f := New(Deps{Repository: repo, Library: p, Playlist: p, Settings: p, Jobs: p, Device: p, Pairing: p, Media: p, Sync: p, Platform: p, Playback: p, Offline: p, Events: p})
+	deps := Deps{Repository: repo, Upload: p, Relay: p, Library: p, Playlist: p, Settings: p, Jobs: p, Device: p, Pairing: p, Media: p, Sync: p, Platform: p, Playback: p, Offline: p, Events: p}
+	for _, apply := range configure {
+		apply(&deps)
+	}
+	f := New(deps)
 	d, err := apicore.NewDispatcher(apicore.Options{ValidateResponses: true, Capabilities: f})
 	if err != nil {
 		t.Fatal(err)
@@ -793,8 +797,13 @@ func TestRequestEffects(t *testing.T) {
 	}
 }
 func TestCapabilityUnavailable(t *testing.T) {
-	_, d, p := setup(t)
-	for _, tc := range []struct{ id, reason string }{{"listRelays", "notImplemented"}, {"getTrack", "missingPlatform"}} {
+	f, d, p := setup(t, func(deps *Deps) { deps.Relay = nil })
+	for _, op := range registry.Operations {
+		if _, reason := f.OperationAvailability(op.ID); reason == "notImplemented" {
+			t.Errorf("unrouted operation: %s", op.ID)
+		}
+	}
+	for _, tc := range []struct{ id, reason string }{{"listRelays", "missingService"}, {"getTrack", "missingPlatform"}} {
 		p.reason = ""
 		if tc.id == "getTrack" {
 			p.reason = tc.reason

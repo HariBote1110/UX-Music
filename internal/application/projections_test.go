@@ -65,7 +65,7 @@ func TestTrackAvailabilityStates(t *testing.T) {
 }
 
 func TestCapabilityAdvertisement(t *testing.T) {
-	_, d, p := setup(t)
+	_, d, p := setup(t, func(deps *Deps) { deps.Relay = nil })
 	p.reason = "missingPlatform"
 	r, e := invoke(d, "getCapabilities", json.RawMessage(`{}`), registry.Bridge)
 	if e != nil {
@@ -74,6 +74,12 @@ func TestCapabilityAdvertisement(t *testing.T) {
 	found := map[string]bool{}
 	for _, op := range r.Body.(apitypes.Capabilities).Operations {
 		id := string(op.OperationId)
+		if op.UnavailableReason != nil {
+			raw, _ := json.Marshal(op.UnavailableReason.Details)
+			if strings.Contains(string(raw), "notImplemented") {
+				t.Fatalf("unrouted operation: %s", id)
+			}
+		}
 		if id != "getTrack" && id != "listRelays" {
 			continue
 		}
@@ -84,7 +90,7 @@ func TestCapabilityAdvertisement(t *testing.T) {
 		raw, _ := json.Marshal(op.UnavailableReason.Details)
 		want := "missingPlatform"
 		if id == "listRelays" {
-			want = "notImplemented"
+			want = "missingService"
 		}
 		if !strings.Contains(string(raw), want) {
 			t.Fatal(string(raw))
