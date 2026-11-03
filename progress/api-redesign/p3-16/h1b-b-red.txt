@@ -1,0 +1,35 @@
+--- FAIL: TestSessionLifecycle (0.43s)
+    service_test.go:438: MutationReceipt: Error at "/requestId": property "requestId" is missing
+        Schema:
+          {
+            "properties": {
+              "acceptedRevision": {
+                "$ref": "#/components/schemas/Revision"
+              },
+              "commitId": {
+                "type": "string"
+              },
+              "requestId": {
+                "$ref": "#/components/schemas/RequestId"
+              }
+            },
+            "required": [
+              "requestId",
+              "acceptedRevision",
+              "commitId"
+            ],
+            "type": "object"
+          }
+        
+        Value:
+          {
+            "deviceId": "dev_mtp",
+            "revision": "2",
+            "sessionId": "mtps_1196231567dfc95d7e95cd8a8ae409914ef01aeb4a569d59",
+            "state": "closed"
+          }
+        
+        {"deviceId":"dev_mtp","revision":"2","sessionId":"mtps_1196231567dfc95d7e95cd8a8ae409914ef01aeb4a569d59","state":"closed"}
+FAIL
+FAIL	ux-music-sidecar/internal/mtpservice	0.645s
+FAIL

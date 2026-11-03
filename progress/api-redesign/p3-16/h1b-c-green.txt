@@ -1,0 +1,4 @@
+ok  	ux-music-sidecar/internal/deviceservice	0.486s
+ok  	ux-music-sidecar/internal/mediadownloads	1.247s
+ok  	ux-music-sidecar/internal/syncrunner	1.940s
+ok  	ux-music-sidecar/internal/phase3adapters	2.243s

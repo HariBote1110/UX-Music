@@ -1,0 +1,10 @@
+--- FAIL: TestLyricsUploadFormat (1.29s)
+    --- FAIL: TestLyricsUploadFormat/text/vtt;_charset=utf-8 (0.13s)
+        grants_test.go:202: format: {Name:lyrics.txt Text:[108 121 114 105 99 115 46 118 116 116]} <nil>
+    --- FAIL: TestLyricsUploadFormat/application/x-subrip (0.04s)
+        grants_test.go:202: format: {Name:lyrics.txt Text:[108 121 114 105 99 115 46 115 114 116]} <nil>
+    --- FAIL: TestLyricsUploadFormat/application/x-lrc (0.04s)
+        grants_test.go:202: format: {Name:lyrics.txt Text:[108 121 114 105 99 115 46 108 114 99]} <nil>
+FAIL
+FAIL	ux-music-sidecar/internal/phase3adapters	1.753s
+FAIL

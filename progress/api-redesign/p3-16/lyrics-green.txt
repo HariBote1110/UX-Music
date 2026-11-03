@@ -1,0 +1,1 @@
+ok  	ux-music-sidecar/internal/phase3adapters	1.644s

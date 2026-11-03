@@ -1,0 +1,5 @@
+--- FAIL: TestArtworkUsesSharedBlobs (1.13s)
+    media_relay_test.go:282: artwork bypassed shared blob store
+FAIL
+FAIL	ux-music-sidecar/internal/phase3adapters	1.593s
+FAIL

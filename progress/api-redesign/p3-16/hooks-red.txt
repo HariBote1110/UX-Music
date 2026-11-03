@@ -1,0 +1,4 @@
+# ux-music-sidecar/internal/phase3adapters [ux-music-sidecar/internal/phase3adapters.test]
+internal/phase3adapters/lifecycle_test.go:88:13: c.start undefined (type *Composition has no field or method start, but does have method Start)
+FAIL	ux-music-sidecar/internal/phase3adapters [build failed]
+FAIL

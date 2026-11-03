@@ -1,0 +1,11 @@
+# ux-music-sidecar/internal/uploadservice [ux-music-sidecar/internal/uploadservice.test]
+internal/uploadservice/service_test.go:577:16: f.s.OpenCommittedUpload undefined (type *Service has no field or method OpenCommittedUpload)
+internal/uploadservice/service_test.go:581:19: f.s.OpenCommittedUpload undefined (type *Service has no field or method OpenCommittedUpload)
+internal/uploadservice/service_test.go:586:16: f.s.OpenCommittedUpload undefined (type *Service has no field or method OpenCommittedUpload)
+internal/uploadservice/service_test.go:588:16: f.s.OpenCommittedUpload undefined (type *Service has no field or method OpenCommittedUpload)
+# ux-music-sidecar/internal/media [ux-music-sidecar/internal/media.test]
+internal/media/supplement_test.go:237:20: f.s.PublishBlobAsset undefined (type *Service has no field or method PublishBlobAsset)
+internal/media/supplement_test.go:246:18: f.s.PublishBlobAsset undefined (type *Service has no field or method PublishBlobAsset)
+FAIL	ux-music-sidecar/internal/media [build failed]
+FAIL	ux-music-sidecar/internal/uploadservice [build failed]
+FAIL

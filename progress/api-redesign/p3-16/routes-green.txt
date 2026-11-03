@@ -1,0 +1,1 @@
+ok  	ux-music-sidecar/internal/application	0.480s

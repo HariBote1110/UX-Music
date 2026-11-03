@@ -1,0 +1,5 @@
+--- FAIL: TestLyricsCommittedUploadAndExport (1.19s)
+    grants_test.go:93: import: {CancelOutcome:<nil> Error:<nil> ItemsPageRef:0x14003f1bad0 JobId:32d62a0a-06ef-46a9-9368-5eb2bf1f8034 OperationId:importLyrics OwnerDeviceId:dev_6debd7fc-b20e-4137-9382-8eb9a63b26ce Progress:{BytesDone:<nil> BytesTotal:<nil> ItemsDone:1 ItemsTotal:<nil> Stage:writing} Result:0x1400325b758 ResultKind:0x1400379d7d0 ResumeCapability:none Revision:5 Status:partiallySucceeded}
+FAIL
+FAIL	ux-music-sidecar/internal/phase3adapters	1.727s
+FAIL

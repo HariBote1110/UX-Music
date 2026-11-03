@@ -1,0 +1,3 @@
+ok  	ux-music-sidecar/internal/media	0.662s
+ok  	ux-music-sidecar/internal/uploadservice	0.457s
+ok  	ux-music-sidecar/internal/phase3adapters	1.609s

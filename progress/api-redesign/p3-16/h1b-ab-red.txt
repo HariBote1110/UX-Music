@@ -1,0 +1,32 @@
+--- FAIL: TestCapabilityUnavailable (0.17s)
+    facade_test.go:798: unrouted operation: readMedia
+    facade_test.go:798: unrouted operation: subscribeEvents
+2026/11/04 05:34:57 ERROR Response contract validation failed operation=closeMtpSession requestId=request detail="Error at \"/requestId\": property \"requestId\" is missing\nSchema:\n  {\n    \"properties\": {\n      \"acceptedRevision\": {\n        \"$ref\": \"#/components/schemas/Revision\"\n      },\n      \"commitId\": {\n        \"type\": \"string\"\n      },\n      \"requestId\": {\n        \"$ref\": \"#/components/schemas/RequestId\"\n      }\n    },\n    \"required\": [\n      \"requestId\",\n      \"acceptedRevision\",\n      \"commitId\"\n    ],\n    \"type\": \"object\"\n  }\n\nValue:\n  {\n    \"deviceId\": \"\",\n    \"revision\": \"\",\n    \"sessionId\": \"\",\n    \"state\": \"\"\n  }\n"
+2026/11/04 05:34:57 ERROR Response contract validation failed operation=ejectMtpDevice requestId=request detail="Error at \"/requestId\": property \"requestId\" is missing\nSchema:\n  {\n    \"properties\": {\n      \"acceptedRevision\": {\n        \"$ref\": \"#/components/schemas/Revision\"\n      },\n      \"commitId\": {\n        \"type\": \"string\"\n      },\n      \"requestId\": {\n        \"$ref\": \"#/components/schemas/RequestId\"\n      }\n    },\n    \"required\": [\n      \"requestId\",\n      \"acceptedRevision\",\n      \"commitId\"\n    ],\n    \"type\": \"object\"\n  }\n\nValue:\n  {\n    \"deviceId\": \"\",\n    \"revision\": \"\",\n    \"sessionId\": \"\",\n    \"state\": \"\"\n  }\n"
+--- FAIL: TestRegisteredOperations (0.08s)
+    --- FAIL: TestRegisteredOperations/cancelUpload (0.00s)
+        facade_test.go:845: cancelUpload: capability_unavailable: capability unavailable; input={"body":{"id":"x"},"path":{"id":"x"}}
+    --- FAIL: TestRegisteredOperations/closeMtpSession (0.00s)
+        facade_test.go:845: closeMtpSession: internal_error: internal error; input={"body":{"id":"x"},"path":{"id":"x"}}
+    --- FAIL: TestRegisteredOperations/commitUpload (0.00s)
+        facade_test.go:845: commitUpload: capability_unavailable: capability unavailable; input={"body":{"expectedByteSize":"1","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"path":{"id":"x"}}
+    --- FAIL: TestRegisteredOperations/createRelay (0.00s)
+        facade_test.go:845: createRelay: capability_unavailable: capability unavailable; input={"body":{"primaryReceiverDeviceId":"dev_x","sessionId":"x","source":"hostAudio"}}
+    --- FAIL: TestRegisteredOperations/createUpload (0.00s)
+        facade_test.go:845: createUpload: capability_unavailable: capability unavailable; input={"body":{"byteSize":"1","contentType":"x","purpose":"library","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}
+    --- FAIL: TestRegisteredOperations/ejectMtpDevice (0.00s)
+        facade_test.go:845: ejectMtpDevice: internal_error: internal error; input={"body":{"id":"x"},"path":{"id":"x"}}
+    --- FAIL: TestRegisteredOperations/listRelays (0.00s)
+        facade_test.go:845: listRelays: capability_unavailable: capability unavailable; input={}
+    --- FAIL: TestRegisteredOperations/readRelay (0.00s)
+        facade_test.go:845: readRelay: capability_unavailable: capability unavailable; input={"path":{"id":"x"}}
+    --- FAIL: TestRegisteredOperations/stopRelay (0.00s)
+        facade_test.go:845: stopRelay: capability_unavailable: capability unavailable; input={"body":{"id":"x"},"path":{"id":"x"}}
+    --- FAIL: TestRegisteredOperations/writeUpload (0.00s)
+        facade_test.go:845: writeUpload: capability_unavailable: capability unavailable; input={"headers":{"Upload-Offset":"1"},"path":{"id":"x"},"transfer":{"byteSize":"1","offset":"1"}}
+--- FAIL: TestCapabilityAdvertisement (0.06s)
+    projections_test.go:79: unrouted operation: readMedia
+FAIL
+FAIL	ux-music-sidecar/internal/application	0.816s
+ok  	ux-music-sidecar/internal/mtpservice	0.510s [no tests to run]
+FAIL

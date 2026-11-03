@@ -1,0 +1,5 @@
+--- FAIL: TestPlaylistCollectionRevision (0.16s)
+    catalog_test.go:329: got <nil>, want precondition_failed
+FAIL
+FAIL	ux-music-sidecar/internal/librarycatalog	0.541s
+FAIL

@@ -1,0 +1,7 @@
+# ux-music-sidecar/internal/mediadownloads
+internal/mediadownloads/peer.go:129:4: syntax error: unexpected keyword if, expected name or (
+# ux-music-sidecar/internal/deviceservice [ux-music-sidecar/internal/deviceservice.test]
+internal/deviceservice/rf2_test.go:138:14: f.s.options.OnPeerReachable undefined (type Options has no field or method OnPeerReachable)
+FAIL	ux-music-sidecar/internal/deviceservice [build failed]
+FAIL	ux-music-sidecar/internal/phase3adapters [build failed]
+FAIL

@@ -1,0 +1,11 @@
+# ux-music-sidecar/internal/syncrunner [ux-music-sidecar/internal/syncrunner.test]
+internal/syncrunner/service_test.go:580:18: opts.Client undefined (type PeerClientOptions has no field or method Client)
+# ux-music-sidecar/internal/mediadownloads [ux-music-sidecar/internal/mediadownloads.test]
+internal/mediadownloads/peer_test.go:82:18: opts.Client undefined (type PeerOptions has no field or method Client)
+FAIL	ux-music-sidecar/internal/mediadownloads [build failed]
+FAIL	ux-music-sidecar/internal/syncrunner [build failed]
+# ux-music-sidecar/internal/phase3adapters [ux-music-sidecar/internal/phase3adapters.test]
+internal/phase3adapters/composition_test.go:147:19: c.peerOptions.Client undefined (type syncrunner.PeerClientOptions has no field or method Client)
+internal/phase3adapters/composition_test.go:147:61: c.peerMediaOptions.Client undefined (type mediadownloads.PeerOptions has no field or method Client)
+FAIL	ux-music-sidecar/internal/phase3adapters [build failed]
+FAIL

@@ -1,0 +1,5 @@
+--- FAIL: TestIssueGrantCanonicalRoot (0.00s)
+    service_test.go:835: permission_denied: permission denied
+FAIL
+FAIL	ux-music-sidecar/internal/platformservice	0.389s
+FAIL

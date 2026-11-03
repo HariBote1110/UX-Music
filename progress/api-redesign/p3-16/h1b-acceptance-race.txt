@@ -1,0 +1,15 @@
+# ux-music-sidecar/internal/mtpservice.test
+ld: warning: '/private/var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/go-link-31799362/000018.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+# ux-music-sidecar/internal/phase3adapters.test
+ld: warning: '/private/var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/go-link-1222793110/000020.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+ok  	ux-music-sidecar/internal/application	11.294s
+ok  	ux-music-sidecar/internal/phase3adapters	214.730s
+ok  	ux-music-sidecar/internal/mtpservice	101.584s
+ok  	ux-music-sidecar/internal/deviceservice	66.708s
+ok  	ux-music-sidecar/internal/mediadownloads	85.827s
+ok  	ux-music-sidecar/internal/syncrunner	220.104s
+ok  	ux-music-sidecar/internal/media	18.369s
+ok  	ux-music-sidecar/internal/uploadservice	20.962s
+ok  	ux-music-sidecar/internal/lyricsservice	42.482s
+ok  	ux-music-sidecar/internal/platformservice	10.669s
+ok  	ux-music-sidecar/internal/librarycatalog	74.950s

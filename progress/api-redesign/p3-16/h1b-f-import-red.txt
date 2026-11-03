@@ -1,0 +1,6 @@
+--- FAIL: TestNewRootMTPAndCDImports (1.17s)
+    --- FAIL: TestNewRootMTPAndCDImports/mtp (1.17s)
+        root_imports_test.go:129: import parent: {"code":"permission_denied","message":"permission denied","retryable":false}; items: {"eventWatermark":"12","items":[{"itemId":"mtp_00000000000000000000","result":{"assetId":"ast_6ed8919ce20490a5e3ad8630a4fab694","byteSize":"5","kind":"transferItemResult"},"status":"succeeded"}],"revision":"4","snapshotCursor":"43ccf102-5454-40bc-9fcb-72ee8adb5c69"}
+FAIL
+FAIL	ux-music-sidecar/internal/phase3adapters	1.633s
+FAIL

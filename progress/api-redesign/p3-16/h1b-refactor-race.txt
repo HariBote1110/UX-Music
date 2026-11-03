@@ -1,0 +1,6 @@
+# ux-music-sidecar/internal/phase3adapters.test
+ld: warning: '/private/var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/go-link-1774754448/000020.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+ok  	ux-music-sidecar/internal/deviceservice	7.811s
+ok  	ux-music-sidecar/internal/mediadownloads	8.157s
+ok  	ux-music-sidecar/internal/syncrunner	13.828s
+ok  	ux-music-sidecar/internal/phase3adapters	62.633s

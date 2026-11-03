@@ -1,0 +1,5 @@
+# ux-music-sidecar/internal/phase3adapters [ux-music-sidecar/internal/phase3adapters.test]
+internal/phase3adapters/grants_test.go:27:21: undefined: grantResolver
+internal/phase3adapters/grants_test.go:32:18: undefined: grantResolver
+FAIL	ux-music-sidecar/internal/phase3adapters [build failed]
+FAIL

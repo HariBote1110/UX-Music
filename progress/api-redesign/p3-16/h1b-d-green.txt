@@ -1,0 +1,2 @@
+ok  	ux-music-sidecar/internal/deviceservice	0.977s
+ok  	ux-music-sidecar/internal/phase3adapters	2.390s

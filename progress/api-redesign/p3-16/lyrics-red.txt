@@ -1,0 +1,5 @@
+--- FAIL: TestImportLyricsPurpose (1.26s)
+    grants_test.go:52: capability_unavailable: capability unavailable
+FAIL
+FAIL	ux-music-sidecar/internal/phase3adapters	1.743s
+FAIL

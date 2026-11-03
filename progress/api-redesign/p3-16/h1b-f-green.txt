@@ -1,0 +1,2 @@
+ok  	ux-music-sidecar/internal/platformservice	0.482s
+ok  	ux-music-sidecar/internal/phase3adapters	1.566s

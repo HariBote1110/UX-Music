@@ -1,0 +1,33 @@
+# ux-music-sidecar/internal/phase3adapters.test
+ld: warning: '/private/var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/go-link-2653191771/000020.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+--- FAIL: TestCapabilityUnavailable (0.07s)
+    facade_test.go:809: capability_unavailable: capability unavailable
+2026/11/04 05:27:43 ERROR Response contract validation failed operation=closeMtpSession requestId=request detail="Error at \"/requestId\": property \"requestId\" is missing\nSchema:\n  {\n    \"properties\": {\n      \"acceptedRevision\": {\n        \"$ref\": \"#/components/schemas/Revision\"\n      },\n      \"commitId\": {\n        \"type\": \"string\"\n      },\n      \"requestId\": {\n        \"$ref\": \"#/components/schemas/RequestId\"\n      }\n    },\n    \"required\": [\n      \"requestId\",\n      \"acceptedRevision\",\n      \"commitId\"\n    ],\n    \"type\": \"object\"\n  }\n\nValue:\n  {\n    \"deviceId\": \"\",\n    \"revision\": \"\",\n    \"sessionId\": \"\",\n    \"state\": \"\"\n  }\n"
+2026/11/04 05:27:43 ERROR Response contract validation failed operation=ejectMtpDevice requestId=request detail="Error at \"/requestId\": property \"requestId\" is missing\nSchema:\n  {\n    \"properties\": {\n      \"acceptedRevision\": {\n        \"$ref\": \"#/components/schemas/Revision\"\n      },\n      \"commitId\": {\n        \"type\": \"string\"\n      },\n      \"requestId\": {\n        \"$ref\": \"#/components/schemas/RequestId\"\n      }\n    },\n    \"required\": [\n      \"requestId\",\n      \"acceptedRevision\",\n      \"commitId\"\n    ],\n    \"type\": \"object\"\n  }\n\nValue:\n  {\n    \"deviceId\": \"\",\n    \"revision\": \"\",\n    \"sessionId\": \"\",\n    \"state\": \"\"\n  }\n"
+--- FAIL: TestRegisteredOperations (0.15s)
+    --- FAIL: TestRegisteredOperations/cancelUpload (0.00s)
+        facade_test.go:842: cancelUpload: capability_unavailable: capability unavailable; input={"body":{"id":"x"},"path":{"id":"x"}}
+    --- FAIL: TestRegisteredOperations/closeMtpSession (0.00s)
+        facade_test.go:842: closeMtpSession: internal_error: internal error; input={"body":{"id":"x"},"path":{"id":"x"}}
+    --- FAIL: TestRegisteredOperations/commitUpload (0.00s)
+        facade_test.go:842: commitUpload: capability_unavailable: capability unavailable; input={"body":{"expectedByteSize":"1","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"path":{"id":"x"}}
+    --- FAIL: TestRegisteredOperations/createRelay (0.00s)
+        facade_test.go:842: createRelay: capability_unavailable: capability unavailable; input={"body":{"primaryReceiverDeviceId":"dev_x","sessionId":"x","source":"hostAudio"}}
+    --- FAIL: TestRegisteredOperations/createUpload (0.00s)
+        facade_test.go:842: createUpload: capability_unavailable: capability unavailable; input={"body":{"byteSize":"1","contentType":"x","purpose":"library","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}
+    --- FAIL: TestRegisteredOperations/ejectMtpDevice (0.00s)
+        facade_test.go:842: ejectMtpDevice: internal_error: internal error; input={"body":{"id":"x"},"path":{"id":"x"}}
+    --- FAIL: TestRegisteredOperations/listRelays (0.00s)
+        facade_test.go:842: listRelays: capability_unavailable: capability unavailable; input={}
+    --- FAIL: TestRegisteredOperations/readRelay (0.00s)
+        facade_test.go:842: readRelay: capability_unavailable: capability unavailable; input={"path":{"id":"x"}}
+    --- FAIL: TestRegisteredOperations/stopRelay (0.00s)
+        facade_test.go:842: stopRelay: capability_unavailable: capability unavailable; input={"body":{"id":"x"},"path":{"id":"x"}}
+    --- FAIL: TestRegisteredOperations/writeUpload (0.00s)
+        facade_test.go:842: writeUpload: capability_unavailable: capability unavailable; input={"headers":{"Upload-Offset":"1"},"path":{"id":"x"},"transfer":{"byteSize":"1","offset":"1"}}
+--- FAIL: TestCapabilityAdvertisement (0.08s)
+    projections_test.go:90: {"kind":"capability","reason":"missingService"}
+FAIL
+FAIL	ux-music-sidecar/internal/application	5.526s
+ok  	ux-music-sidecar/internal/phase3adapters	100.265s
+FAIL

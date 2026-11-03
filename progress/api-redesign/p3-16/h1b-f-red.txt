@@ -1,0 +1,8 @@
+# ux-music-sidecar/internal/platformservice_test [ux-music-sidecar/internal/platformservice.test]
+internal/platformservice/service_test.go:787:63: unknown field RootsProvider in struct literal of type platformservice.Options
+FAIL	ux-music-sidecar/internal/platformservice [build failed]
+--- FAIL: TestGrantIssuerNewLibraryRoot (1.12s)
+    grants_test.go:128: permission_denied: permission denied
+FAIL
+FAIL	ux-music-sidecar/internal/phase3adapters	1.577s
+FAIL

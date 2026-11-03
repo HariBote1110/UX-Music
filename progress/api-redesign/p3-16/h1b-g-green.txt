@@ -1,0 +1,2 @@
+ok  	ux-music-sidecar/internal/librarycatalog	0.735s
+ok  	ux-music-sidecar/internal/phase3adapters	1.465s

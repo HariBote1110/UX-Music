@@ -1,0 +1,213 @@
+# ux-music-sidecar/internal/phase3adapters [ux-music-sidecar/internal/phase3adapters.test]
+internal/phase3adapters/composition_test.go:16:29: undefined: Composition
+internal/phase3adapters/composition_test.go:19:31: not enough arguments in call to repository.Open
+	have (string)
+	want (string, repository.Options)
+internal/phase3adapters/composition_test.go:25:12: undefined: New
+internal/phase3adapters/composition_test.go:25:38: undefined: Options
+internal/phase3adapters/composition_test.go:29:21: undefined: Runtime
+--- FAIL: TestEveryOperationRouted (0.00s)
+    --- FAIL: TestEveryOperationRouted/ackSyncChanges (0.00s)
+        phase3_test.go:31: missing port method AckSyncChanges
+        phase3_test.go:33: missing route ackSyncChanges
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/beginEmbedSession (0.00s)
+        phase3_test.go:31: missing port method BeginEmbedSession
+        phase3_test.go:33: missing route beginEmbedSession
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/cancelPairingInvitation (0.00s)
+        phase3_test.go:31: missing port method CancelPairingInvitation
+        phase3_test.go:33: missing route cancelPairingInvitation
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/cancelUpload (0.00s)
+        phase3_test.go:31: missing port method CancelUpload
+        phase3_test.go:33: missing route cancelUpload
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/closeMtpSession (0.00s)
+        phase3_test.go:31: missing port method CloseMtpSession
+        phase3_test.go:33: missing route closeMtpSession
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/commitUpload (0.00s)
+        phase3_test.go:31: missing port method CommitUpload
+        phase3_test.go:33: missing route commitUpload
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/createMtpDirectory (0.00s)
+        phase3_test.go:31: missing port method CreateMtpDirectory
+        phase3_test.go:33: missing route createMtpDirectory
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/createRelay (0.00s)
+        phase3_test.go:31: missing port method CreateRelay
+        phase3_test.go:33: missing route createRelay
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/createSyncSnapshot (0.00s)
+        phase3_test.go:31: missing port method CreateSyncSnapshot
+        phase3_test.go:33: missing route createSyncSnapshot
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/createUpload (0.00s)
+        phase3_test.go:31: missing port method CreateUpload
+        phase3_test.go:33: missing route createUpload
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/ejectDisc (0.00s)
+        phase3_test.go:31: missing port method EjectDisc
+        phase3_test.go:33: missing route ejectDisc
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/ejectMtpDevice (0.00s)
+        phase3_test.go:31: missing port method EjectMtpDevice
+        phase3_test.go:33: missing route ejectMtpDevice
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/endEmbedSession (0.00s)
+        phase3_test.go:31: missing port method EndEmbedSession
+        phase3_test.go:33: missing route endEmbedSession
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/getCache (0.00s)
+        phase3_test.go:31: missing port method GetCache
+        phase3_test.go:33: missing route getCache
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/getCollectionPreferences (0.00s)
+        phase3_test.go:31: missing port method GetCollectionPreferences
+        phase3_test.go:33: missing route getCollectionPreferences
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/getDependencies (0.00s)
+        phase3_test.go:31: missing port method GetDependencies
+        phase3_test.go:33: missing route getDependencies
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/getDiagnostics (0.00s)
+        phase3_test.go:31: missing port method GetDiagnostics
+        phase3_test.go:33: missing route getDiagnostics
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/getLocalInstanceStatus (0.00s)
+        phase3_test.go:31: missing port method GetLocalInstanceStatus
+        phase3_test.go:33: missing route getLocalInstanceStatus
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/getNetworkStatus (0.00s)
+        phase3_test.go:31: missing port method GetNetworkStatus
+        phase3_test.go:33: missing route getNetworkStatus
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/getPairingInvitation (0.00s)
+        phase3_test.go:31: missing port method GetPairingInvitation
+        phase3_test.go:33: missing route getPairingInvitation
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/getPairingSession (0.00s)
+        phase3_test.go:31: missing port method GetPairingSession
+        phase3_test.go:33: missing route getPairingSession
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/getSidecarAssignment (0.00s)
+        phase3_test.go:31: missing port method GetSidecarAssignment
+        phase3_test.go:33: missing route getSidecarAssignment
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/getSyncPolicy (0.00s)
+        phase3_test.go:31: missing port method GetSyncPolicy
+        phase3_test.go:33: missing route getSyncPolicy
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/getVisualisation (0.00s)
+        phase3_test.go:31: missing port method GetVisualisation
+        phase3_test.go:33: missing route getVisualisation
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/importLegacyDevicePreferences (0.00s)
+        phase3_test.go:31: missing port method ImportLegacyDevicePreferences
+        phase3_test.go:33: missing route importLegacyDevicePreferences
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/importSyncChanges (0.00s)
+        phase3_test.go:31: missing port method ImportSyncChanges
+        phase3_test.go:33: missing route importSyncChanges
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/listDevices (0.00s)
+        phase3_test.go:31: missing port method ListDevices
+        phase3_test.go:33: missing route listDevices
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/listDiscs (0.00s)
+        phase3_test.go:31: missing port method ListDiscs
+        phase3_test.go:33: missing route listDiscs
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/listMtpDevices (0.00s)
+        phase3_test.go:31: missing port method ListMtpDevices
+        phase3_test.go:33: missing route listMtpDevices
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/listMtpEntries (0.00s)
+        phase3_test.go:31: missing port method ListMtpEntries
+        phase3_test.go:33: missing route listMtpEntries
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/listMtpStorages (0.00s)
+        phase3_test.go:31: missing port method ListMtpStorages
+        phase3_test.go:33: missing route listMtpStorages
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/listPairingInvitations (0.00s)
+        phase3_test.go:31: missing port method ListPairingInvitations
+        phase3_test.go:33: missing route listPairingInvitations
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/listRelays (0.00s)
+        phase3_test.go:31: missing port method ListRelays
+        phase3_test.go:33: missing route listRelays
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/listSyncChanges (0.00s)
+        phase3_test.go:31: missing port method ListSyncChanges
+        phase3_test.go:33: missing route listSyncChanges
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/openMtpSession (0.00s)
+        phase3_test.go:31: missing port method OpenMtpSession
+        phase3_test.go:33: missing route openMtpSession
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/planPrefetch (0.00s)
+        phase3_test.go:31: missing port method PlanPrefetch
+        phase3_test.go:33: missing route planPrefetch
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/readRelay (0.00s)
+        phase3_test.go:31: missing port method ReadRelay
+        phase3_test.go:33: missing route readRelay
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/readSyncSnapshot (0.00s)
+        phase3_test.go:31: missing port method ReadSyncSnapshot
+        phase3_test.go:33: missing route readSyncSnapshot
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/reportEmbedEngine (0.00s)
+        phase3_test.go:31: missing port method ReportEmbedEngine
+        phase3_test.go:33: missing route reportEmbedEngine
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/revokeDevice (0.00s)
+        phase3_test.go:31: missing port method RevokeDevice
+        phase3_test.go:33: missing route revokeDevice
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/rotateCredential (0.00s)
+        phase3_test.go:31: missing port method RotateCredential
+        phase3_test.go:33: missing route rotateCredential
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/selectDiscMetadata (0.00s)
+        phase3_test.go:31: missing port method SelectDiscMetadata
+        phase3_test.go:33: missing route selectDiscMetadata
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/setCachePolicy (0.00s)
+        phase3_test.go:31: missing port method SetCachePolicy
+        phase3_test.go:33: missing route setCachePolicy
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/setCollectionPreferences (0.00s)
+        phase3_test.go:31: missing port method SetCollectionPreferences
+        phase3_test.go:33: missing route setCollectionPreferences
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/setSidecarAssignment (0.00s)
+        phase3_test.go:31: missing port method SetSidecarAssignment
+        phase3_test.go:33: missing route setSidecarAssignment
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/setSyncPeerAuthorisation (0.00s)
+        phase3_test.go:31: missing port method SetSyncPeerAuthorisation
+        phase3_test.go:33: missing route setSyncPeerAuthorisation
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/setSyncPolicy (0.00s)
+        phase3_test.go:31: missing port method SetSyncPolicy
+        phase3_test.go:33: missing route setSyncPolicy
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/stopRelay (0.00s)
+        phase3_test.go:31: missing port method StopRelay
+        phase3_test.go:33: missing route stopRelay
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/updateDevice (0.00s)
+        phase3_test.go:31: missing port method UpdateDevice
+        phase3_test.go:33: missing route updateDevice
+        phase3_test.go:35: nil port: false notImplemented
+    --- FAIL: TestEveryOperationRouted/writeUpload (0.00s)
+        phase3_test.go:31: missing port method WriteUpload
+        phase3_test.go:33: missing route writeUpload
+        phase3_test.go:35: nil port: false notImplemented
+FAIL
+FAIL	ux-music-sidecar/internal/application	0.519s
+FAIL	ux-music-sidecar/internal/phase3adapters [build failed]
+FAIL

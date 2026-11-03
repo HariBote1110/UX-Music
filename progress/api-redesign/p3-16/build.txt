@@ -1,0 +1,8 @@
+ux-music-sidecar/api/fixtures: no non-test Go files in /Users/yuki/GitHub/UX-Music-native-bridge/api/fixtures
+ux-music-sidecar/internal/contracttest: no non-test Go files in /Users/yuki/GitHub/UX-Music-native-bridge/internal/contracttest
+# ux-music-sidecar/cmd/spike-processtap
+ld: warning: ignoring duplicate libraries: '-lobjc'
+# ux-music-sidecar/cmd/synctest
+ld: warning: ignoring duplicate libraries: '-lobjc'
+# ux-music-sidecar/cmd/uxcore
+ld: warning: ignoring duplicate libraries: '-lobjc'
