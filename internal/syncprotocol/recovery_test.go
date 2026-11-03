@@ -1,0 +1,355 @@
+package syncprotocol
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"reflect"
+	"testing"
+
+	api "ux-music-sidecar/api/generated/go"
+	"ux-music-sidecar/internal/application"
+	"ux-music-sidecar/internal/repository"
+	"ux-music-sidecar/internal/storage"
+)
+
+func snapshotPages(t *testing.T, f *fixture, c application.Caller, view api.SyncSnapshot) []api.SyncSnapshotPage {
+	t.Helper()
+	var pages []api.SyncSnapshotPage
+	var cursor *string
+	for {
+		page, err := f.service.ReadSyncSnapshot(ctx, c, api.ReadSyncSnapshotRequest{Path: api.ReadSyncSnapshotPath{Id: view.SnapshotId}, Query: &api.ReadSyncSnapshotQuery{Cursor: cursor}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		validate(t, "SyncSnapshotPage", page)
+		if !reflect.DeepEqual(page.OriginWatermarks, view.OriginWatermarks) {
+			t.Fatal("page watermarks changed")
+		}
+		pages = append(pages, page)
+		if page.NextCursor == nil {
+			return pages
+		}
+		cursor = page.NextCursor
+	}
+}
+
+type interruptedSnapshotRepository struct {
+	repository.Repository
+	commits int
+	failAt  int
+}
+
+func (r *interruptedSnapshotRepository) Commit(c context.Context, q repository.CommitRequest) (repository.CommitResult, error) {
+	r.commits++
+	if r.commits == r.failAt {
+		return repository.CommitResult{}, errors.New("interrupted snapshot import")
+	}
+	if len(q.ChangeLog) != len(q.Entities) || len(q.Receipts) == 0 {
+		panic("snapshot batch lacks atomic records")
+	}
+	return r.Repository.Commit(c, q)
+}
+
+func TestSnapshotRecoveryWithWatermarks(t *testing.T) {
+	source, sink := setup(t), setup(t)
+	sink.service.options.HostDeviceID = func() string { return "dev_sink" }
+	const count = 201
+	for i := 0; i < count; i++ {
+		id := fmt.Sprintf("track_%03d", i)
+		source.put(storage.Tracks, id, track(id))
+	}
+	o := api.PlayObservation{ObservationId: "obs_snapshot", OriginDeviceId: "dev_host", DeviceSequence: number(count + 1), TrackId: "track_000", OccurredAt: source.clock.get(), FinishReason: "ended", ElapsedMilliseconds: 1000}
+	source.put(storage.Observations, o.ObservationId, o)
+	tr := track(o.TrackId)
+	tr.Statistics.PlayCount = number(1)
+	source.put(storage.Tracks, tr.Id, tr)
+	source.put(storage.TrackStatistics, tr.Id, tr.Statistics)
+	snap, err := source.repo.Snapshot(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	floor, err := changeHead(snap)
+	snap.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	source.service.options.Repository = compactRepo{source.repo, floor}
+	c := source.command("dev_sink")
+	view := source.snapshot(c)
+	if view.OriginWatermarks == nil {
+		t.Fatal("snapshot has no origin watermarks")
+	}
+	marks := *view.OriginWatermarks
+	if len(marks) == 0 {
+		t.Fatal("snapshot lost compacted observation origin")
+	}
+	pages := snapshotPages(t, source, c, view)
+	if len(pages) < 2 {
+		t.Fatal("fixture must cross a page boundary")
+	}
+	gate := &interruptedSnapshotRepository{Repository: sink.repo, failAt: 2}
+	sink.service.options.Repository = gate
+	incoming := sink.command("dev_host")
+	if _, err = sink.service.ImportSyncSnapshot(ctx, incoming, pages, marks); err == nil {
+		t.Fatal("interruption not observed")
+	}
+	ss, err := sink.repo.Snapshot(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	state, exists, err := receiptValue[receiveState](ss, &repository.CommitRequest{}, receiveKey("dev_host"))
+	ss.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if exists && rangePrefix(state.Received) > 0 {
+		t.Fatal("watermarks committed before final page")
+	}
+	sink.service = sink.newService(sink.repo, 0)
+	sink.service.options.HostDeviceID = func() string { return "dev_sink" }
+	if _, err = sink.service.ImportSyncSnapshot(ctx, incoming, pages, marks); err != nil {
+		t.Fatal(err)
+	}
+	// A fresh recovery, with fresh command receipts, must also be harmless.
+	if _, err = sink.service.ImportSyncSnapshot(ctx, sink.command("dev_host"), pages, marks); err != nil {
+		t.Fatal(err)
+	}
+	var stats api.TrackStatistics
+	if !sink.read(storage.TrackStatistics, tr.Id, &stats) || stats.PlayCount != number(1) {
+		t.Fatal("snapshot observations counted twice", stats)
+	}
+	validate(t, "TrackStatistics", stats)
+	old := change(t, "dev_host", count+1, 1, "observation", o.ObservationId, o)
+	statuses(t, sink.importAs(sink.command("dev_host"), old), "duplicate")
+	source.put(storage.Tracks, "after_snapshot", track("after_snapshot"))
+	delta, err := source.service.ListSyncChanges(ctx, c, api.ListSyncChangesRequest{Query: &api.ListSyncChangesQuery{Cursor: &view.Checkpoint}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	validate(t, "SyncChangePage", delta)
+	if len(delta.Items) != 1 || delta.Items[0].EntityId != "after_snapshot" {
+		t.Fatal("delta did not continue after compacted snapshot", delta)
+	}
+	sink.importAs(sink.command("dev_host"), delta.Items...)
+	if !sink.read(storage.Tracks, "after_snapshot", &tr) {
+		t.Fatal("post-snapshot delta lost")
+	}
+	if !sink.read(storage.TrackStatistics, o.TrackId, &stats) || stats.PlayCount != number(1) {
+		t.Fatal("delta counted snapshot observation twice")
+	}
+	// The stored snapshot provenance contains entity state, not a fabricated change.
+	var p api.ReplicaProvenance
+	if !sink.read(storage.ReplicaProvenance, "track_000", &p) {
+		t.Fatal("snapshot provenance missing")
+	}
+	validate(t, "ReplicaProvenance", p)
+	var env map[string]json.RawMessage
+	_ = json.Unmarshal(encoded(p.OriginalValue), &env)
+	if _, ok := env["change"]; ok {
+		t.Fatal("snapshot fabricated a delta")
+	}
+}
+
+func TestOriginWatermarksFixed(t *testing.T) {
+	f := setup(t)
+	remote := change(t, "dev_remote", 7, 3, "track", "remote", track("remote"))
+	f.importAs(f.command("dev_remote"), remote)
+	f.put(storage.Tracks, "local", track("local"))
+	snap, err := f.repo.Snapshot(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	head, err := changeHead(snap)
+	snap.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := f.command("dev_reader")
+	view := f.snapshot(c)
+	if view.OriginWatermarks == nil {
+		t.Fatal("missing watermarks")
+	}
+	want := map[string]string{"dev_host": head, "dev_remote": remote.OriginSequence}
+	got := map[string]string{}
+	for _, m := range *view.OriginWatermarks {
+		got[m.OriginDeviceId] = m.Sequence
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("marks=%v want=%v", got, want)
+	}
+	f.put(storage.Tracks, "later", track("later"))
+	f.service = f.newService(f.repo, 0)
+	snapshotPages(t, f, c, view)
+}
+
+func TestSnapshotMarksDoNotDiscardNewEntity(t *testing.T) {
+	f := setup(t)
+	remote := track("remote")
+	entity := api.SyncEntity{EntityId: remote.Id, EntityType: "track", OwnerDeviceId: "dev_a", OwnerRevision: remote.Revision}
+	entity.Payload, _ = payload("track", encoded(remote))
+	marks := []api.OriginWatermark{{OriginDeviceId: "dev_a", Sequence: number(100)}}
+	page := api.SyncSnapshotPage{SnapshotId: "snapshot", Checkpoint: "checkpoint", Revision: "1", EventWatermark: "0", SnapshotCursor: "page", Items: []api.SyncEntity{entity}, OwnerWatermarks: []api.OwnerWatermark{}, OriginWatermarks: &marks}
+	validate(t, "SyncSnapshotPage", page)
+	if _, err := f.service.ImportSyncSnapshot(ctx, f.command("dev_a"), []api.SyncSnapshotPage{page}, marks); err != nil {
+		t.Fatal(err)
+	}
+	// Observation device sequences and catalogue log sequences currently share an origin.
+	// A valid subsequent catalogue delta can therefore have a smaller numeric sequence.
+	next := change(t, "dev_a", 2, 2, "track", "new_track", track("new_track"))
+	statuses(t, f.importAs(f.command("dev_a"), next), "applied")
+	var tr api.Track
+	if !f.read(storage.Tracks, next.EntityId, &tr) {
+		t.Fatal("watermark discarded an unseen entity")
+	}
+}
+
+func TestSnapshotCannotReplaceLocalTombstone(t *testing.T) {
+	f := setup(t)
+	tomb := api.TombstoneRecord{Collection: storage.Tracks, EntityId: "owned", Revision: number(5), DeletedAt: f.clock.get(), OwnerDeviceId: ptr("dev_host")}
+	f.put(storage.Tombstones, storage.Tracks+"/"+tomb.EntityId, tomb)
+	marks := []api.OriginWatermark{{OriginDeviceId: "dev_a", Sequence: number(10)}}
+	v := api.SyncEntity{EntityId: tomb.EntityId, EntityType: "track", OwnerDeviceId: "dev_a", OwnerRevision: number(6), Deleted: true}
+	page := api.SyncSnapshotPage{SnapshotId: "snapshot", Checkpoint: "checkpoint", Revision: "1", EventWatermark: "0", SnapshotCursor: "page", Items: []api.SyncEntity{v}, OwnerWatermarks: []api.OwnerWatermark{}, OriginWatermarks: &marks}
+	validate(t, "SyncSnapshotPage", page)
+	_, err := f.service.ImportSyncSnapshot(ctx, f.command("dev_a"), []api.SyncSnapshotPage{page}, marks)
+	code(t, err, "permission_denied")
+}
+
+func TestSnapshotCrashAfterObservationCommit(t *testing.T) {
+	source, sink := setup(t), setup(t)
+	sink.service.options.HostDeviceID = func() string { return "dev_sink" }
+	tr := track("observed")
+	source.put(storage.Tracks, tr.Id, tr)
+	observations := []api.PlayObservation{}
+	for i := 1; i <= 2; i++ {
+		o := api.PlayObservation{ObservationId: fmt.Sprintf("obs_%d", i), OriginDeviceId: "dev_host", DeviceSequence: number(i), TrackId: tr.Id, OccurredAt: source.clock.get(), FinishReason: "ended", ElapsedMilliseconds: 1000}
+		observations = append(observations, o)
+		source.put(storage.Observations, o.ObservationId, o)
+	}
+	c := source.command("dev_sink")
+	view := source.snapshot(c)
+	pages := []api.SyncSnapshotPage{}
+	var cursor *string
+	for {
+		page, err := source.service.ReadSyncSnapshot(ctx, c, api.ReadSyncSnapshotRequest{Path: api.ReadSyncSnapshotPath{Id: view.SnapshotId}, Query: &api.ReadSyncSnapshotQuery{Cursor: cursor, Limit: ptr(1)}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		validate(t, "SyncSnapshotPage", page)
+		pages = append(pages, page)
+		if page.NextCursor == nil {
+			break
+		}
+		cursor = page.NextCursor
+	}
+	gate := &interruptedSnapshotRepository{Repository: sink.repo, failAt: len(pages)}
+	sink.service.options.Repository = gate
+	if _, err := sink.service.ImportSyncSnapshot(ctx, sink.command("dev_host"), pages, *view.OriginWatermarks); err == nil {
+		t.Fatal("final page did not fail")
+	}
+	var stats api.TrackStatistics
+	if !sink.read(storage.TrackStatistics, tr.Id, &stats) || stats.PlayCount != number(len(observations)-1) {
+		t.Fatal("fixture did not persist a partial observation page", stats)
+	}
+	sink.service = sink.newService(sink.repo, 0)
+	sink.service.options.HostDeviceID = func() string { return "dev_sink" }
+	if _, err := sink.service.ImportSyncSnapshot(ctx, sink.command("dev_host"), pages, *view.OriginWatermarks); err != nil {
+		t.Fatal(err)
+	}
+	if !sink.read(storage.TrackStatistics, tr.Id, &stats) || stats.PlayCount != number(len(observations)) {
+		t.Fatal("recovery duplicated observation count", stats)
+	}
+	snap, err := sink.repo.Snapshot(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer snap.Close()
+	rows, _ := snap.ScanStream(storage.HistoryStream, "", 200)
+	if len(rows) != len(observations) {
+		t.Fatal("recovery duplicated history entries")
+	}
+	for _, row := range rows {
+		validate(t, "PlayHistoryEntry", json.RawMessage(row.Value))
+	}
+}
+
+func TestSnapshotRevisionAndIdempotency(t *testing.T) {
+	f := setup(t)
+	marks := []api.OriginWatermark{{OriginDeviceId: "dev_a", Sequence: number(9)}}
+	tr := track("replica")
+	tr.Revision = number(2)
+	p, _ := payload("track", encoded(tr))
+	entity := api.SyncEntity{EntityId: tr.Id, EntityType: "track", OwnerDeviceId: "dev_a", OwnerRevision: tr.Revision, Payload: p}
+	page := api.SyncSnapshotPage{SnapshotId: "snapshot", Checkpoint: "checkpoint", Revision: "2", EventWatermark: "0", SnapshotCursor: "page", Items: []api.SyncEntity{entity}, OwnerWatermarks: []api.OwnerWatermark{}, OriginWatermarks: &marks}
+	pages := []api.SyncSnapshotPage{page}
+	c := f.command("dev_a")
+	first, err := f.service.ImportSyncSnapshot(ctx, c, pages, marks)
+	if err != nil {
+		t.Fatal(err)
+	}
+	snap, _ := f.repo.Snapshot(ctx)
+	revision := snap.Revision()
+	snap.Close()
+	second, err := f.service.ImportSyncSnapshot(ctx, c, pages, marks)
+	if err != nil || first != second {
+		t.Fatal("snapshot request replay changed", err)
+	}
+	snap, _ = f.repo.Snapshot(ctx)
+	if snap.Revision() != revision {
+		t.Fatal("replay committed again")
+	}
+	snap.Close()
+	tr.Title = "changed"
+	tr.Revision = number(3)
+	p, _ = payload("track", encoded(tr))
+	pages[0].Items = []api.SyncEntity{{EntityId: tr.Id, EntityType: "track", OwnerDeviceId: "dev_a", OwnerRevision: tr.Revision, Payload: p}}
+	_, err = f.service.ImportSyncSnapshot(ctx, c, pages, marks)
+	code(t, err, "precondition_failed")
+	if _, err = f.service.ImportSyncSnapshot(ctx, f.command("dev_a"), pages, marks); err != nil {
+		t.Fatal(err)
+	}
+	pages[0].Items[0].OwnerRevision = number(2)
+	stale := tr
+	stale.Title = "stale"
+	stale.Revision = number(2)
+	pages[0].Items[0].Payload, _ = payload("track", encoded(stale))
+	if _, err = f.service.ImportSyncSnapshot(ctx, f.command("dev_a"), pages, marks); err != nil {
+		t.Fatal(err)
+	}
+	var got api.Track
+	if !f.read(storage.Tracks, tr.Id, &got) || got.Title != tr.Title {
+		t.Fatal("older snapshot replaced newer replica")
+	}
+	validate(t, "Track", got)
+	// Matching revisions are ignored even when an older fixed view differs.
+	pages[0].Items[0].OwnerRevision = tr.Revision
+	if _, err = f.service.ImportSyncSnapshot(ctx, f.command("dev_a"), pages, marks); err != nil {
+		t.Fatal(err)
+	}
+	if !f.read(storage.Tracks, tr.Id, &got) || got.Title != tr.Title {
+		t.Fatal("equal revision replaced replica")
+	}
+	_, err = f.service.ImportSyncSnapshot(ctx, caller("dev_a"), pages, marks)
+	code(t, err, "invalid_request")
+	_, err = f.service.ImportSyncSnapshot(ctx, f.command("dev_a"), pages, nil)
+	code(t, err, "resync_required")
+}
+
+func TestSnapshotRelayRequiresOwnerAllowlist(t *testing.T) {
+	f := setup(t)
+	authorise(f, "dev_relay", "dev_owner")
+	var auth api.PeerAuthorisationRecord
+	if !f.read(storage.PeerAuthorisations, "dev_relay", &auth) {
+		t.Fatal("missing authorisation")
+	}
+	auth.Authorisation.AllowedOwnerIds = []string{}
+	f.put(storage.PeerAuthorisations, auth.DeviceId, auth)
+	marks := []api.OriginWatermark{{OriginDeviceId: "dev_owner", Sequence: number(1)}}
+	tr := track("foreign")
+	p, _ := payload("track", encoded(tr))
+	page := api.SyncSnapshotPage{SnapshotId: "snapshot", Checkpoint: "checkpoint", Revision: "1", EventWatermark: "0", SnapshotCursor: "page", Items: []api.SyncEntity{{EntityId: tr.Id, EntityType: "track", OwnerDeviceId: "dev_owner", OwnerRevision: "1", Payload: p}}, OwnerWatermarks: []api.OwnerWatermark{}, OriginWatermarks: &marks}
+	_, err := f.service.ImportSyncSnapshot(ctx, f.command("dev_relay"), []api.SyncSnapshotPage{page}, marks)
+	code(t, err, "permission_denied")
+}

@@ -920,7 +920,7 @@ func TestHostTombstoneOwnership(t *testing.T) {
 	}
 }
 
-func TestMissingAssetDefers(t *testing.T) {
+func TestCatalogueBeforeMedia(t *testing.T) {
 	f := setup(t)
 	tr := track("asset_track")
 	var source api.TrackSource
@@ -928,13 +928,69 @@ func TestMissingAssetDefers(t *testing.T) {
 	tr.Source = source
 	ch := change(t, "dev_a", 1, 1, "track", tr.Id, tr)
 	r := f.importAs(f.command("dev_a"), ch)
-	statuses(t, r, "deferred")
-	if r.Ack.ReceivedThrough != number(0) {
-		t.Fatal("missing asset ack")
+	statuses(t, r, "applied")
+	if r.Ack.ReceivedThrough != ch.OriginSequence {
+		t.Fatal("catalogue import did not advance ack")
 	}
-	var value any
-	if f.read(storage.Tracks, tr.Id, &value) {
-		t.Fatal("assetless entity applied")
+	var value api.Track
+	if !f.read(storage.Tracks, tr.Id, &value) {
+		t.Fatal("catalogue replica missing")
+	}
+	validate(t, "Track", value)
+	var provenance api.ReplicaProvenance
+	if !f.read(storage.ReplicaProvenance, tr.Id, &provenance) || provenance.OriginDeviceId != ch.OriginDeviceId || provenance.OriginTrackId != tr.Id {
+		t.Fatal("replica provenance missing")
+	}
+	validate(t, "ReplicaProvenance", provenance)
+	var locator api.FileLocator
+	if f.read(storage.FileLocators, tr.Id, &locator) {
+		t.Fatal("catalogue import created a locator")
+	}
+	kind, data, err := payloadValue(ch.Payload)
+	if err != nil || kind != "track" || len(data) == 0 {
+		t.Fatal(err)
+	}
+	var sourceValue struct {
+		AssetID string `json:"assetId"`
+	}
+	_ = json.Unmarshal(encoded(value.Source), &sourceValue)
+	if sourceValue.AssetID != "asset_missing" {
+		t.Fatal("asset reference lost")
+	}
+
+}
+
+func TestCataloguePreservesYouTubeSource(t *testing.T) {
+	for _, mode := range []string{"delta", "snapshot"} {
+		t.Run(mode, func(t *testing.T) {
+			f := setup(t)
+			tr := track("youtube_catalogue")
+			source := api.YouTubeTrackSource{Kind: "youtube", VideoId: "dQw4w9WgXcQ", CanonicalUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", Playback: "officialEmbed", PresentationHint: "video"}
+			if err := tr.Source.FromYouTubeTrackSource(source); err != nil {
+				t.Fatal(err)
+			}
+			validate(t, "Track", tr)
+			ch := change(t, "dev_a", 1, 1, "track", tr.Id, tr)
+			if mode == "delta" {
+				statuses(t, f.importAs(f.command("dev_a"), ch), "applied")
+			} else {
+				marks := []api.OriginWatermark{{OriginDeviceId: ch.OriginDeviceId, Sequence: ch.OriginSequence}}
+				entity := api.SyncEntity{EntityId: tr.Id, EntityType: "track", OwnerDeviceId: ch.OwnerDeviceId, OwnerRevision: ch.OwnerRevision, Payload: ch.Payload}
+				page := api.SyncSnapshotPage{SnapshotId: "snapshot", Checkpoint: "checkpoint", Revision: tr.Revision, EventWatermark: ch.OriginSequence, SnapshotCursor: "page", Items: []api.SyncEntity{entity}, OwnerWatermarks: []api.OwnerWatermark{}, OriginWatermarks: &marks}
+				validate(t, "SyncSnapshotPage", page)
+				if _, err := f.service.ImportSyncSnapshot(ctx, f.command("dev_a"), []api.SyncSnapshotPage{page}, marks); err != nil {
+					t.Fatal(err)
+				}
+			}
+			var got api.Track
+			if !f.read(storage.Tracks, tr.Id, &got) {
+				t.Fatal("catalogue replica missing")
+			}
+			if !reflect.DeepEqual(encoded(got.Source), encoded(tr.Source)) || !reflect.DeepEqual(got.Availability, tr.Availability) {
+				t.Fatal("catalogue import changed the YouTube source or availability")
+			}
+			validate(t, "Track", got)
+		})
 	}
 }
 
