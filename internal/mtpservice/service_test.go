@@ -70,6 +70,7 @@ func must[T any](t *testing.T, v T, e error) T {
 }
 
 type fakeBackend struct {
+	storages      []api.MtpStorage
 	mu            sync.Mutex
 	connected     bool
 	tree          map[string]api.MtpEntry
@@ -111,6 +112,9 @@ func (f *fakeBackend) Storages(context.Context, string) ([]api.MtpStorage, error
 	defer f.mu.Unlock()
 	if e := f.check(); e != nil {
 		return nil, e
+	}
+	if f.storages != nil {
+		return append([]api.MtpStorage{}, f.storages...), nil
 	}
 	return []api.MtpStorage{{StorageId: "s1", DisplayName: "Memory", Capacity: "10000", FreeBytes: "9000"}}, nil
 }
@@ -1039,4 +1043,172 @@ func TestLateDisconnectKeepsReplacementSession(t *testing.T) {
 	if again.SessionId != opened.SessionId {
 		t.Fatal("late disconnect forgot the replacement session")
 	}
+}
+
+func TestMtpStoragePaging(t *testing.T) {
+	f := setup(t)
+	for i := 0; i < 205; i++ {
+		f.b.storages = append(f.b.storages, api.MtpStorage{StorageId: fmt.Sprintf("s%03d", i), DisplayName: "Memory", Capacity: "10000", FreeBytes: "9000"})
+	}
+	q := api.ListMtpStoragesRequest{Path: api.ListMtpStoragesPath{Id: f.session.SessionId}}
+	first, e := f.s.ListMtpStorages(ctx, f.c, q)
+	first = must(t, first, e)
+	if len(first.Items) != 100 || first.NextCursor == nil {
+		t.Fatalf("first page count=%d next=%v", len(first.Items), first.NextCursor)
+	}
+	valid(t, "MtpStoragePage", first)
+	all := append([]api.MtpStorage{}, first.Items...)
+	q.Query = &api.ListMtpStoragesQuery{Cursor: first.NextCursor}
+	for q.Query.Cursor != nil {
+		p, e := f.s.ListMtpStorages(ctx, f.c, q)
+		p = must(t, p, e)
+		valid(t, "MtpStoragePage", p)
+		all = append(all, p.Items...)
+		q.Query.Cursor = p.NextCursor
+	}
+	if string(raw(all)) != string(raw(f.b.storages)) {
+		t.Fatal("storage order or coverage")
+	}
+	q.Query = &api.ListMtpStoragesQuery{Cursor: first.NextCursor, Limit: ptr(2)}
+	_, e = f.s.ListMtpStorages(ctx, f.c, q)
+	code(t, e, "invalid_request")
+	for _, query := range []*api.ListMtpStoragesQuery{{Filter: ptr("unsupported")}, {Sort: ptr("unsupported")}, {Limit: ptr(201)}, {SnapshotRevision: ptr("999")}} {
+		q.Query = query
+		_, e = f.s.ListMtpStorages(ctx, f.c, q)
+		want := "invalid_request"
+		if query.SnapshotRevision != nil {
+			want = "revision_conflict"
+		}
+		code(t, e, want)
+	}
+	q.Query = &api.ListMtpStoragesQuery{Limit: ptr(200)}
+	p, e := f.s.ListMtpStorages(ctx, f.c, q)
+	p = must(t, p, e)
+	valid(t, "MtpStoragePage", p)
+	if len(p.Items) != 200 {
+		t.Fatal(len(p.Items))
+	}
+	q.Query = &api.ListMtpStoragesQuery{Cursor: first.NextCursor}
+	other := f.c
+	other.Principal.CredentialGeneration = "other-generation"
+	_, e = f.s.ListMtpStorages(ctx, other, q)
+	code(t, e, "not_found")
+	f.s.mu.Lock()
+	copied := *f.s.sessions[f.session.SessionId]
+	copied.dto.SessionId = "mtps_other"
+	f.s.sessions[copied.dto.SessionId] = &copied
+	f.s.mu.Unlock()
+	q.Path.Id = copied.dto.SessionId
+	_, e = f.s.ListMtpStorages(ctx, f.c, q)
+	code(t, e, "invalid_request")
+	q.Path.Id = f.session.SessionId
+	f.s.mu.Lock()
+	v := f.s.sessions[f.session.SessionId]
+	v.generation++
+	f.s.sessions[f.session.SessionId] = v
+	f.s.mu.Unlock()
+	q.Query = &api.ListMtpStoragesQuery{Cursor: first.NextCursor}
+	_, e = f.s.ListMtpStorages(ctx, f.c, q)
+	code(t, e, "cursor_expired")
+}
+
+func TestMtpPlanTrackIds(t *testing.T) {
+	for _, target := range []string{"default", "root", "folder"} {
+		t.Run(target, func(t *testing.T) {
+			f := setup(t)
+			f.seed(t, 2)
+			f.b.storages = []api.MtpStorage{{StorageId: "s1", DisplayName: "First", Capacity: "10000", FreeBytes: "9000"}, {StorageId: "s2", DisplayName: "Second", Capacity: "10000", FreeBytes: "9000"}}
+			snap, e := f.r.Snapshot(ctx)
+			if e != nil {
+				t.Fatal(e)
+			}
+			rev := snap.Revision()
+			snap.Close()
+			_, e = f.r.Commit(ctx, repository.CommitRequest{ExpectedRevision: rev, Entities: []repository.EntityChange{{Collection: storage.FileLocators, ID: "t1", Delete: true}}})
+			if e != nil {
+				t.Fatal(e)
+			}
+			q := api.MtpTransferPlanCreate{Direction: "upload", DuplicatePolicy: "skip", TrackIds: &[]string{"t0", "t1", "absent"}}
+			storageID := "s1"
+			folder := "/Music"
+			if target != "default" {
+				storageID = "s2"
+				q.Target = &api.MtpTransferTarget{StorageId: storageID}
+				folder = "/"
+			}
+			if target == "folder" {
+				q.Target.FolderEntryId = ptr("folder")
+				folder = "/Chosen"
+				f.b.tree["folder"] = api.MtpEntry{EntryId: "folder", StorageId: storageID, Name: "Chosen", Kind: "directory"}
+			}
+			destination := path.Join(folder, "song0.flac")
+			j := f.plan(t, q)
+			it := f.items(t, j.JobId)
+			if len(it) != len(*q.TrackIds) {
+				t.Fatalf("items %d", len(it))
+			}
+			in := f.storedPlan(t, j.JobId)
+			if in.Files[0].Destination != destination || in.Files[0].Storage != storageID {
+				t.Fatalf("wrong destination")
+			}
+			for i, item := range it {
+				r, e := item.Result.AsMtpPlanItemResult()
+				if e != nil {
+					t.Fatal(e)
+				}
+				valid(t, "MtpPlanItemResult", r)
+				if r.TrackId == nil || *r.TrackId != (*q.TrackIds)[i] {
+					t.Fatal("track identity")
+				}
+				if i == 0 {
+					if item.Status != "succeeded" || r.UnmatchedReason != nil {
+						t.Fatal("resolved track")
+					}
+				} else {
+					if item.Status != "skipped" || r.UnmatchedReason == nil {
+						t.Fatal("unmatched track")
+					}
+					want := "missingLocalFile"
+					if i == 2 {
+						want = "noLibraryMatch"
+					}
+					if string(*r.UnmatchedReason) != want {
+						t.Fatal(*r.UnmatchedReason)
+					}
+				}
+			}
+			for _, sameSize := range []bool{true, false} {
+				size := fmt.Sprint(len("song0.flac"))
+				if !sameSize {
+					size = "1"
+				}
+				entry := api.MtpEntry{EntryId: "existing", StorageId: storageID, Name: "song0.flac", Kind: "file", ByteSize: &size}
+				if target == "folder" {
+					entry.ParentEntryId = ptr("folder")
+				} else if target == "default" {
+					f.b.tree["music"] = api.MtpEntry{EntryId: "music", StorageId: "s1", Name: "Music", Kind: "directory"}
+					entry.ParentEntryId = ptr("music")
+				}
+				f.b.tree[entry.EntryId] = entry
+				j = f.plan(t, q)
+				it = f.items(t, j.JobId)
+				r, e := it[0].Result.AsMtpPlanItemResult()
+				if e != nil {
+					t.Fatal(e)
+				}
+				valid(t, "MtpPlanItemResult", r)
+				want := "nameConflict"
+				if sameSize {
+					want = "alreadyOnDevice"
+				}
+				if r.DuplicateReason == nil || string(*r.DuplicateReason) != want || it[0].Status != "skipped" {
+					t.Fatalf("duplicate reason: %+v", r)
+				}
+			}
+		})
+	}
+	f := setup(t)
+	q := api.MtpTransferPlanCreate{SessionId: f.session.SessionId, Direction: "upload", DuplicatePolicy: "skip", TrackIds: ptr(make([]string, 5001))}
+	_, e := f.s.PlanMtpTransfer(ctx, f.caller("too-many"), api.PlanMtpTransferRequest{Body: q})
+	code(t, e, "invalid_request")
 }
