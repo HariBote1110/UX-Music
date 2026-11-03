@@ -5453,6 +5453,10 @@ paths:
   /v1/relays/{id}/stream:
     get:
       operationId: readRelay
+      description: >-
+        The primary receiver obtains a fresh 300-second lease by reading this descriptor
+        with media.read. There is no renew operation; each previous lease expires on its own.
+        A lease token authorises the stream, but does not authorise issuing a new lease.
       x-transports:
       - lan
       - bridge
@@ -6117,7 +6121,35 @@ paths:
         required: true
         schema:
           $ref: '#/components/schemas/SessionId'
-      x-input-schema: MtpSessionIdRequest
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/Cursor'
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 100
+      - name: snapshotRevision
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/Revision'
+      - name: filter
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+      x-input-schema: MtpStorageQuery
   /v1/local/mtp-sessions/{id}/entries:
     get:
       operationId: listMtpEntries
@@ -11605,6 +11637,16 @@ components:
     NetworkStatus:
       type: object
       properties:
+        spkiFingerprint:
+          $ref: '#/components/schemas/SPKIFingerprint'
+        interfaces:
+          type: array
+          items:
+            $ref: '#/components/schemas/NetworkInterface'
+        peers:
+          type: array
+          items:
+            $ref: '#/components/schemas/NetworkPeer'
         revision:
           $ref: '#/components/schemas/Revision'
         addresses:
@@ -12539,14 +12581,15 @@ components:
       - revision
     SidecarAssignmentSet:
       type: object
+      description: Omit primaryReceiverDeviceId to clear the primary receiver assignment.
       properties:
         expectedRevision:
           $ref: '#/components/schemas/Revision'
         primaryReceiverDeviceId:
+          x-go-type-skip-optional-pointer: true
           $ref: '#/components/schemas/DeviceId'
       required:
       - expectedRevision
-      - primaryReceiverDeviceId
     OfflineTargetKind:
       type: string
       enum:
@@ -13311,6 +13354,11 @@ components:
     SyncSnapshot:
       type: object
       properties:
+        originWatermarks:
+          type: array
+          description: Per-origin high-water marks included in this fixed snapshot. Import atomically before pulling subsequent deltas. Absent marks cannot be used for compacted-history recovery.
+          items:
+            $ref: '#/components/schemas/OriginWatermark'
         snapshotId:
           $ref: '#/components/schemas/SnapshotId'
         checkpoint:
@@ -14455,6 +14503,11 @@ components:
     Dependency:
       type: object
       properties:
+        problem:
+          type: string
+          enum: [notFound, notExecutable, versionUnsupported, probeFailed]
+          x-enum-varnames: [DependencyNotFound, DependencyNotExecutable, DependencyVersionUnsupported, DependencyProbeFailed]
+          description: Sanitised probe outcome; never a filesystem path.
         name:
           type: string
         available:
@@ -14587,6 +14640,14 @@ components:
     MtpTransferPlanCreate:
       type: object
       properties:
+        trackIds:
+          type: array
+          maxItems: 5000
+          description: Library tracks to upload; resolve local files through the library catalogue.
+          items:
+            $ref: '#/components/schemas/TrackId'
+        target:
+          $ref: '#/components/schemas/MtpTransferTarget'
         sessionId:
           $ref: '#/components/schemas/SessionId'
         direction:
@@ -14653,6 +14714,8 @@ components:
     DiscTrack:
       type: object
       properties:
+        title:
+          type: string
         trackNumber:
           type: integer
           minimum: 0
@@ -14706,6 +14769,8 @@ components:
     DiscMetadata:
       type: object
       properties:
+        revision:
+          $ref: '#/components/schemas/Revision'
         releaseId:
           type: string
         title:
@@ -14836,8 +14901,6 @@ components:
     FileSelection:
       type: object
       properties:
-        cancelled:
-          type: boolean
         grants:
           type: array
           items:
@@ -14847,8 +14910,8 @@ components:
           enum:
           - selected
           - cancelled
+          - timedOut
       required:
-      - cancelled
       - grants
       - status
     ShutdownRequest:
@@ -15049,7 +15112,7 @@ components:
           enum:
           - syncRunResult
         pauseReason:
-          type: string
+          $ref: '#/components/schemas/SyncPauseReason'
         resumable:
           type: boolean
         transfersRef:
@@ -15095,6 +15158,12 @@ components:
     YouTubeResolutionResult:
       type: object
       properties:
+        thumbnails:
+          type: array
+          maxItems: 8
+          description: Official HTTPS thumbnail URLs displayed as provided; these are not imported artwork.
+          items:
+            $ref: '#/components/schemas/YouTubeThumbnail'
         kind:
           type: string
           enum:
@@ -15358,8 +15427,11 @@ components:
           type: string
           enum:
           - discMetadataSearchResult
-        releasesPageRef:
-          $ref: '#/components/schemas/PageRef'
+        releases:
+          type: array
+          maxItems: 25
+          items:
+            $ref: '#/components/schemas/DiscRelease'
         providers:
           type: array
           items:
@@ -15370,7 +15442,7 @@ components:
             $ref: '#/components/schemas/ApiError'
       required:
       - kind
-      - releasesPageRef
+      - releases
       - providers
       - errors
     MtpDeletionResult:
@@ -15578,6 +15650,10 @@ components:
         each planned item; trackId or entryId identifies its source when available.
         Unmatched items carry unmatchedReason without inventing an AssetId; errors use JobItem.error.
       properties:
+        duplicateReason:
+          type: string
+          enum: [alreadyOnDevice, nameConflict]
+          x-enum-varnames: [MtpPlanAlreadyOnDevice, MtpPlanNameConflict]
         kind:
           type: string
           enum: [mtpPlanItemResult]
@@ -15643,6 +15719,8 @@ components:
       required: [collection, entityId, deletedAt, revision]
     JobItemResult:
       oneOf:
+      - $ref: '#/components/schemas/SyncTransferItemResult'
+      - $ref: '#/components/schemas/SyncProposalItemResult'
       - $ref: '#/components/schemas/NormalisationItemResult'
       - $ref: '#/components/schemas/LoudnessAnalysisItemResult'
       - $ref: '#/components/schemas/MetadataUpdateItemResult'
@@ -15658,6 +15736,8 @@ components:
       discriminator:
         propertyName: kind
         mapping:
+          syncTransferItemResult: '#/components/schemas/SyncTransferItemResult'
+          syncProposalItemResult: '#/components/schemas/SyncProposalItemResult'
           normalisationItemResult: '#/components/schemas/NormalisationItemResult'
           loudnessAnalysisItemResult: '#/components/schemas/LoudnessAnalysisItemResult'
           metadataUpdateItemResult: '#/components/schemas/MetadataUpdateItemResult'
@@ -17352,6 +17432,11 @@ components:
     SyncSnapshotPage:
       type: object
       properties:
+        originWatermarks:
+          type: array
+          description: Per-origin high-water marks included in this fixed snapshot. Import atomically before pulling subsequent deltas. Absent marks cannot be used for compacted-history recovery.
+          items:
+            $ref: '#/components/schemas/OriginWatermark'
         items:
           type: array
           items:
@@ -22939,6 +23024,8 @@ components:
     ListMtpStoragesRequest:
       type: object
       properties:
+        query:
+          $ref: '#/components/schemas/ListMtpStoragesQuery'
         path:
           $ref: '#/components/schemas/ListMtpStoragesPath'
       required:
@@ -24152,6 +24239,8 @@ components:
       - generation
       - contentType
       properties:
+        lease:
+          $ref: '#/components/schemas/MediaLease'
         relayId:
           $ref: '#/components/schemas/RelayId'
         generation:
@@ -24647,6 +24736,18 @@ components:
     SyncCheckpointRecord:
       type: object
       properties:
+        kind:
+          type: string
+          enum: [snapshot, pullCursor, pushCursor]
+          x-enum-varnames: [SyncCheckpointSnapshot, SyncCheckpointPullCursor, SyncCheckpointPushCursor]
+        cursor:
+          type: string
+          minLength: 1
+          description: Opaque traversal cursor; do not encode its direction in checkpointId.
+        direction:
+          type: string
+          enum: [pull, push]
+          x-enum-varnames: [SyncCheckpointPull, SyncCheckpointPush]
         checkpointId:
           type: string
         peerDeviceId:
@@ -24664,6 +24765,7 @@ components:
           minimum: 0
           maximum: 9007199254740991
       required:
+      - kind
       - checkpointId
       - peerDeviceId
       - revision
@@ -24765,3 +24867,178 @@ components:
       required:
       - revision
       x-internal: true
+    ListMtpStoragesQuery:
+      type: object
+      properties:
+        cursor:
+          $ref: '#/components/schemas/Cursor'
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 100
+        snapshotRevision:
+          $ref: '#/components/schemas/Revision'
+        filter:
+          type: string
+        sort:
+          type: string
+      required: []
+    MtpStorageQuery:
+      type: object
+      properties:
+        cursor:
+          $ref: '#/components/schemas/Cursor'
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 100
+        snapshotRevision:
+          $ref: '#/components/schemas/Revision'
+        filter:
+          type: string
+        sort:
+          type: string
+      required: []
+    NetworkInterface:
+      type: object
+      properties:
+        name:
+          type: string
+        addresses:
+          type: array
+          items:
+            type: string
+      required: [name, addresses]
+    NetworkPeer:
+      type: object
+      description: Public reachability projection without credentials, secret references or filesystem paths.
+      properties:
+        deviceId:
+          $ref: '#/components/schemas/DeviceId'
+        addresses:
+          type: array
+          items:
+            type: string
+        spkiFingerprint:
+          $ref: '#/components/schemas/SPKIFingerprint'
+        reachable:
+          type: boolean
+        lastSeenAt:
+          type: string
+          format: date-time
+      required: [deviceId, addresses, spkiFingerprint, reachable]
+    YouTubeThumbnail:
+      type: object
+      properties:
+        url:
+          type: string
+          format: uri
+          pattern: ^https://[^/?#\s]+(?:[/?#][^\s]*)?$
+        width:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        height:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+      required: [url, width, height]
+    MtpTransferTarget:
+      type: object
+      description: Upload destination; omitting folderEntryId selects the storage root.
+      properties:
+        storageId:
+          $ref: '#/components/schemas/MtpStorageId'
+        folderEntryId:
+          $ref: '#/components/schemas/MtpEntryId'
+      required: [storageId]
+    DiscRelease:
+      type: object
+      properties:
+        releaseId:
+          type: string
+        title:
+          type: string
+        artist:
+          type: string
+        year:
+          type: integer
+          minimum: 0
+          maximum: 9999
+        trackCount:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        provider:
+          type: string
+      required: [releaseId, title, artist, trackCount, provider]
+    OriginWatermark:
+      type: object
+      properties:
+        originDeviceId:
+          $ref: '#/components/schemas/DeviceId'
+        sequence:
+          $ref: '#/components/schemas/Sequence'
+      required: [originDeviceId, sequence]
+    SyncPauseReason:
+      type: string
+      enum: [peerUnreachable, insufficientStorage, cancelled]
+      x-enum-varnames: [SyncPausePeerUnreachable, SyncPauseInsufficientStorage, SyncPauseCancelled]
+      x-go-type: string
+    SyncTransferItemResult:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [syncTransferItemResult]
+        peerDeviceId:
+          $ref: '#/components/schemas/DeviceId'
+        direction:
+          type: string
+          enum: [pull, push]
+          x-enum-varnames: [SyncTransferPull, SyncTransferPush]
+        imported:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        deferred:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        rejected:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        pauseReason:
+          $ref: '#/components/schemas/SyncPauseReason'
+        rejections:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            properties:
+              entityId:
+                type: string
+                minLength: 1
+              code:
+                $ref: '#/components/schemas/ErrorCode'
+            required: [entityId, code]
+      required: [kind, peerDeviceId, direction, imported, deferred, rejected]
+    SyncProposalItemResult:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [syncProposalItemResult]
+        entityId:
+          type: string
+          minLength: 1
+        appliedOwnerRevision:
+          $ref: '#/components/schemas/Revision'
+        cancelOutcome:
+          type: string
+          enum: [cancelled, tooLate, unsupported]
+          x-enum-varnames: [SyncProposalCancelled, SyncProposalTooLate, SyncProposalUnsupported]
+      required: [kind, entityId]

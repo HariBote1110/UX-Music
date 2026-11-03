@@ -19,7 +19,7 @@ const (
 	PairingSecrets            = "pairingSecrets"            // InvitationId → PairingSecretRecord (x-internal)
 	PeerAuthorisations        = "peerAuthorisations"        // DeviceId → PeerAuthorisationRecord (x-internal)
 	SyncPolicy                = "syncPolicy"                // SingletonID → SyncPolicyRecord (x-internal)
-	SyncCheckpoints           = "syncCheckpoints"           // peer DeviceId/checkpointId → SyncCheckpointRecord (x-internal)
+	SyncCheckpoints           = "syncCheckpoints"           // peer DeviceId/checkpointId → SyncCheckpointRecord (x-internal; kind identifies snapshot/pullCursor/pushCursor; cursor and direction are explicit)
 	SyncAcks                  = "syncAcks"                  // peer DeviceId → SyncAckRecord (x-internal)
 	CacheEntries              = "cacheEntries"              // AssetId → CacheEntryRecord (x-internal)
 	Uploads                   = "uploads"                   // UploadId → UploadRecord (x-internal)

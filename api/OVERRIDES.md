@@ -157,3 +157,41 @@ PairingSecrets の ChangeLog には非公開 hash がある。公開イベント
 `internal/jobs.Service.AcceptInCommit(ctx, AcceptRequest, CommitExtras)` を追加する。extras は任意の `ExpectedRevision *string`、追加 Entities、ChangeLog、`Receipt *repository.Receipt`。JobDefinition と JobRecord を含め1回の repository.Commit で確定する。期待 revision 指定時の ErrRevisionConflict は再試行せず、そのエラーのまま返す。呼出し側が snapshot・認可・冪等性を再検証する。省略時の競合再試行と既存 Accept の挙動は維持する。Receipt.Response は加工せず保存する。Start は成功後に呼ぶ。Round B の各サービスは今回変更せず、P3-16 と各 unit が後続で採用する。
 
 生成器本体と go.mod / go.sum は変更しない。Go / TypeScript / registry / C fingerprint / Swift 入力を再生成する。Swift の生成・ビルド・実機確認はホスト側で行う。
+
+## Phase 3 追補（P3-C3）
+
+Round C・D・E の契約不足を次表で確定する。操作の追加・削除、scope・transport の変更はない。既存 Go 型名を維持し、廃止フィールドの互換コピーは残さない。新情報の取得・保存・利用は P3-RF2、依存注入とイベント合成は P3-16 が担当する。
+
+| 対象 | 追補・理由 | 採用単位 |
+|---|---|---|
+| `NetworkStatus.spkiFingerprint` | 自ホストの TLS SPKI SHA-256 を既存 SPKIFingerprint（padding なし base64url）で返す任意欄。別の pin 形式を作らない。 | P3-17 / deviceservice、P3-RF2 |
+| `NetworkStatus.interfaces` / `NetworkInterface` | name / addresses の公開射影を任意配列で返す。OS の私有情報を丸ごと返さない。 | P3-17 / deviceservice、P3-RF2 |
+| `NetworkStatus.peers` / `NetworkPeer` | deviceId / addresses / spkiFingerprint / reachable、任意 lastSeenAt の任意配列。PeerAuthorisationRecord の token・secret 参照・ファイルパスは公開しない。 | P3-17 / deviceservice、P3-RF2 |
+| `SidecarAssignmentSet` | primaryReceiverDeviceId を任意化し、省略を解除とする。x-go-type-skip-optional-pointer により既存 Go の DeviceId 型を維持し、空値を JSON から省略する。読取 SidecarAssignment と保存 SidecarAssignmentRecord は既に任意であり維持。 | P3-17 / deviceservice、P3-RF2 |
+| mDNS TXT | schema 変更なし。deviceservice は `spki=<fingerprint>` を広告し、QR / pairing から得た pin と照合する。phase3-plan の `spkiFingerprint=` 案より今回の確定キーを優先。 | P3-17 / deviceservice、P3-RF2 |
+| `YouTubeThumbnail` / `YouTubeResolutionResult.thumbnails` | HTTPS URL / 正整数 width / height、任意配列は最大8件。公式 URL をそのまま表示し、artwork として取得・保存しない。 | P3-12 / officialyoutube、P3-RF2 |
+| `FileSelection` | cancelled boolean を削除し、status を selected / cancelled / timedOut にする。取消しと timeout を別の状態で表す。 | P3-11 / platformservice、P3-RF2 |
+| `Dependency.problem` | notFound / notExecutable / versionUnsupported / probeFailed の任意 enum。実行ファイルのパスや生 probe エラーは含めない。 | P3-11 / platformservice、P3-RF2 |
+| `listMtpStorages` | entries と同じ cursor / limit（既定100、最大200）/ snapshotRevision / filter / sort を operation・論理入力・request envelope に追加。 | P3-09 / mtpservice、P3-RF2 |
+| `MtpTransferPlanCreate.trackIds` | library track の upload 用に最大5000件の任意配列を追加。 | P3-09 / mtpservice、P3-RF2 |
+| `MtpTransferPlanCreate.target` / `MtpTransferTarget` | 任意 target に必須 storageId / 任意 folderEntryId。folderEntryId の省略は storage root。 | P3-09 / mtpservice、P3-RF2 |
+| MTP の重複・未一致 | duplicatePolicy の skip / overwrite / rename と unmatchedReason の既存4値は既に型付きなので維持。MtpPlanItemResult に duplicateReason（alreadyOnDevice / nameConflict）の任意 enum を追加。汎用 ConflictErrorDetails.reason を MTP 専用に狭めない。 | P3-09 / mtpservice、P3-RF2 |
+| `DiscMetadataSearchResult` / `DiscRelease` | releasesPageRef を削除し、必須 releases（最大25件）に置換。候補は releaseId / title / artist / trackCount / provider、任意 year。存在しない取得操作への参照をなくす。 | P3-10 / discservice、P3-RF2 |
+| `DiscMetadata.revision` | 任意 Revision を追加。選択 revision を捏造せず、サービスが保有する revision を採用時に設定する。 | P3-10 / discservice、P3-RF2 |
+| `DiscTrack.title` | TrackMetadata に title がないため任意欄を追加。TrackMetadata 側へ重複追加しない。 | P3-10 / discservice、P3-RF2 |
+| `SyncCheckpointRecord` / `syncCheckpoints` | x-internal の既存保存型に必須 kind（snapshot / pullCursor / pushCursor）、任意 cursor / direction（pull / push）を追加。同じ collection を使い、ID 接頭辞と永久 Receipt による cursor の代用を P3-RF2 で廃止する。 | P3-08 / syncrunner、P3-18 / syncprotocol、P3-RF2 |
+| `SyncSnapshot` / `SyncSnapshotPage` / `OriginWatermark` | 両方に任意 originWatermarks（originDeviceId / sequence）を追加。固定 snapshot に含む origin ごとの上限を渡す。省略された snapshot から圧縮済み履歴を復旧できるとは扱わない。 | P3-18 / syncprotocol、P3-08 / syncrunner、P3-RF2 |
+| snapshot import | 新規公開操作なし。syncprotocol のローカル method で snapshot と origin marks を原子的に取り込み、その後の delta を取得する。SyncEntity に changeId / payloadHash は足さない。 | P3-18 / syncprotocol、P3-08 / syncrunner、P3-RF2 |
+| `SyncTransferItemResult` | JobItemResult に peerDeviceId / direction / imported / deferred / rejected、任意 pauseReason / rejections（最大50件、entityId / ErrorCode）の variant を追加。拒否全件の私有 archive と公開要約を区別する。 | P3-08 / syncrunner、P3-RF2 |
+| `SyncProposalItemResult` | JobItemResult に entityId、任意 appliedOwnerRevision / cancelOutcome の variant を追加。cancelOutcome は Job と同じ cancelled / tooLate / unsupported。 | P3-08 / syncrunner、P3-RF2 |
+| `SyncPauseReason` | 指示が参照する「既存 pause enum」は HEAD になく、SyncRunResult.pauseReason は自由文字列だった。現 runner の peerUnreachable / insufficientStorage / cancelled を共通 enum にし、転送項目でも使用する。x-go-type: string により既存 Go の文字列代入を維持。 | P3-08 / syncrunner、P3-RF2 |
+| asset 未着の新規 track | schema 変更なし。syncprotocol は locator のない catalogue replica と provenance を即時に import し、媒体を別に download する。SyncImportItemResult に asset 不足専用の理由 enum は存在しない。observation の参照 track 不足などに必要な deferred 状態は維持。 | P3-18 / syncprotocol、P3-08 / syncrunner、P3-13 / mediadownloads、P3-RF2 |
+| relay の TTL・再取得 | RelayCreate に LeaseTTL 入力は存在しないので削除なし。MediaLease.ttlSeconds=300 を維持。readRelay の説明に media.read を持つ primary receiver が descriptor 読取で新しい lease を取得し、古い lease は自然失効すると明記。RelayStreamDescriptor に任意 lease を追加。renew 操作は作らない。サービス内部 LeaseTTL 設定の固定化と再取得実装は P3-RF2。 | P3-14 / relayservice、P3-RF2 |
+| eventWatermark | 正本は repository ChangeLog sequence。Broker の採番を P3-16 が合わせる。別 schema / 別 watermark は作らない。 | P3-14、P3-16 |
+| JobDefinition / JobItems の ChangeLog | schema 変更なし。全 entity 変更の記録は P3-INF が jobs 基盤で補い、P3-16 が合成確認する。private jobDefinitions を公開イベントにそのまま流さず、jobs.progress / completed を公開射影する。 | P3-INF、P3-16 |
+| SecretStore・grant・実機 adapter | schema 変更なし。pairingservice / deviceservice で保存場所・権限・バックアップを揃える。GrantIssuer、複数 MTP 機器、Runtime / Instance / Visualisation / Shutdown、実 FreeSpace は合成で接続する。 | P3-09・10・11・17、P3-16 |
+| FileBlobStore の削除と競合 | schema 変更なし。DeleteBlob と Promote / 排除のロックは P3-INF の media 基盤で補い、evicting の起動時照合・孤立 blob 回収を接続する。 | P3-INF、P3-13・15、P3-16 |
+| relay / sync / 横断の接続 | schema 変更なし。LeaseChecker / WithLeaseGuard / Touch / queue 認可、RelaySource / LeaseVerifier の readRelay 振分けと終了・失効 hook、RunAuto の定期・発見時起動、Notifier / Cancel と適用後取消し hook、共通 PinningClient を接続する。 | P3-08・13・14・17、P3-16 |
+| Phase 4 の継続事項 | push 前 transcoding、playlist entry 転送、期限切れ upload 再作成、relay registry / Receipt の保持上限は今回の schema 変更に含めない。 | P3-08・14・18、Phase 4 |
+
+新しい公開情報は採用前の欠落を虚偽の値で埋めないため任意とした。NetworkPeer / DiscRelease / YouTubeThumbnail / OriginWatermark 自体の識別・必須値は必須。既存保存型の discriminator kind は必須化し、現 producer の保存値も snapshot / pullCursor / pushCursor に追従する。collection の追加は不要で、internal/storage.Schemas の SyncCheckpoints → SyncCheckpointRecord と SidecarAssignment → SidecarAssignmentRecord の対応を維持する。
