@@ -101,7 +101,7 @@ func TestAcceptInCommitAtomic(t *testing.T) {
 					t.Errorf("receipt response changed: %s", receipt.Response)
 				}
 				changes, _ := snap.ChangeLog("0", 100)
-				if len(changes) != 1 {
+				if len(changes) != len(attempted.ChangeLog) || len(changes) != 2 {
 					t.Errorf("change log: %v", changes)
 				}
 				if err := snap.Err(); err != nil {
