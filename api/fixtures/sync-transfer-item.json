@@ -1,0 +1,15 @@
+{
+  "kind": "syncTransferItemResult",
+  "peerDeviceId": "dev_peer",
+  "direction": "pull",
+  "imported": 2,
+  "deferred": 1,
+  "rejected": 1,
+  "pauseReason": "peerUnreachable",
+  "rejections": [
+    {
+      "entityId": "trk_test",
+      "code": "permission_denied"
+    }
+  ]
+}

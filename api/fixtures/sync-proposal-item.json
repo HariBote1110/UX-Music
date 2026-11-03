@@ -1,0 +1,6 @@
+{
+  "kind": "syncProposalItemResult",
+  "entityId": "trk_test",
+  "appliedOwnerRevision": "2",
+  "cancelOutcome": "tooLate"
+}

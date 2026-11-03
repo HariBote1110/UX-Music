@@ -90,7 +90,7 @@ const typedFixtures: Record<string, unknown> = {
 "union-JobResult-18.json": {"kind": "cacheEvictionResult", "freedBytes": "9007199254740993"} satisfies Schemas["JobResult"],
 "union-JobResult-19.json": {"kind": "loudnessAnalysisResult", "measurementsPageRef": {"cursor": "x", "resource": "x", "snapshotRevision": "9007199254740993"}} satisfies Schemas["JobResult"],
 "union-JobResult-20.json": {"kind": "tagReloadResult", "updatedTracksRef": {"cursor": "x", "resource": "x", "snapshotRevision": "9007199254740993"}} satisfies Schemas["JobResult"],
-"union-JobResult-21.json": {"kind": "discMetadataSearchResult", "releasesPageRef": {"cursor": "x", "resource": "x", "snapshotRevision": "9007199254740993"}, "providers": [], "errors": []} satisfies Schemas["JobResult"],
+"union-JobResult-21.json": {"kind": "discMetadataSearchResult", "releases": [], "providers": [], "errors": []} satisfies Schemas["JobResult"],
 "union-JobResult-22.json": {"kind": "mtpDeletionResult", "deletedEntryIdsRef": {"cursor": "x", "resource": "x", "snapshotRevision": "9007199254740993"}} satisfies Schemas["JobResult"],
 "union-JobItemResult-0.json": {"kind": "normalisationItemResult", "trackId": "x", "gainDb": 0} satisfies Schemas["JobItemResult"],
 "union-JobItemResult-1.json": {"kind": "loudnessAnalysisItemResult", "measurement": {"trackId": "x", "metric": "integratedLufs", "value": 0, "algorithmVersion": "x", "assetHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}} satisfies Schemas["JobItemResult"],

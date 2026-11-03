@@ -120,7 +120,7 @@ type fixtureRow struct {
 func manifest(t *testing.T) []fixtureRow {
 	t.Helper()
 	var rows []fixtureRow
-	for _, name := range []string{"manifest.json", "manifest-p3-c2.json"} {
+	for _, name := range []string{"manifest.json", "manifest-p3-c2.json", "manifest-p3-c3.json"} {
 		var part []fixtureRow
 		if e := json.Unmarshal(read(t, "api/fixtures/"+name), &part); e != nil {
 			t.Fatal(e)
@@ -408,6 +408,8 @@ func TestFixtureRoundTrip(t *testing.T) {
 	run(t, "ts", "npx", "--no-install", "tsx", "test/fixtures.ts")
 	run(t, "ts", "npx", "--no-install", "tsc", "--noEmit", "--strict", "--target", "ES2022", "--module", "NodeNext", "--skipLibCheck", "test/node.d.ts", "../../../api/fixtures/p3-c2.ts")
 	run(t, "ts", "npx", "--no-install", "tsx", "../../../api/fixtures/p3-c2.ts")
+	run(t, "ts", "npx", "--no-install", "tsc", "--noEmit", "--strict", "--target", "ES2022", "--module", "NodeNext", "--skipLibCheck", "test/node.d.ts", "../../../api/fixtures/p3-c3.ts")
+	run(t, "ts", "npx", "--no-install", "tsx", "../../../api/fixtures/p3-c3.ts")
 	run(t, root, "go", "test", "./api/fixtures", "-count=1")
 }
 func TestABILayout(t *testing.T) {

@@ -124,6 +124,11 @@ func TestP1StorageValues(t *testing.T) {
 
 func TestP1InternalExposure(t *testing.T) {
 	d := document(t)
+	for _, field := range []string{"kind", "cursor", "direction"} {
+		if d.Components.Schemas["SyncCheckpointRecord"].Value.Properties[field] == nil {
+			t.Errorf("internal checkpoint missing %s", field)
+		}
+	}
 	for _, name := range append([]string{"TombstoneRecord", "JobDefinition", "LegacyDeviceRecord", "MigrationIdMapping", "TlsIdentityRecord", "PairingSecretRecord", "PeerAuthorisationRecord", "SyncPolicyRecord", "SyncCheckpointRecord", "SyncAckRecord", "CacheEntryRecord", "UploadRecord", "SidecarAssignmentRecord"}, phase2StorageSchemas...) {
 		r := d.Components.Schemas[name]
 		if r == nil || r.Value.Extensions["x-internal"] != true {
@@ -233,6 +238,9 @@ var phase2StorageSchemas = []string{
 
 func TestStorageCollectionSchemas(t *testing.T) {
 	d := document(t)
+	if !slices.Contains(d.Components.Schemas["SyncCheckpointRecord"].Value.Required, "kind") {
+		t.Error("stored checkpoints must identify their kind")
+	}
 	f, err := parser.ParseFile(token.NewFileSet(), "layout.go", read(t, "internal/storage/layout.go"), 0)
 	if err != nil {
 		t.Fatal(err)

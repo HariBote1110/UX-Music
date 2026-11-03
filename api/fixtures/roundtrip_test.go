@@ -163,7 +163,7 @@ func semantic(t *testing.T, b []byte) any {
 }
 func TestGeneratedFixtureRoundTrip(t *testing.T) {
 	var rows []row
-	for _, name := range []string{"manifest.json", "manifest-p3-c2.json"} {
+	for _, name := range []string{"manifest.json", "manifest-p3-c2.json", "manifest-p3-c3.json"} {
 		b, e := os.ReadFile(name)
 		if e != nil {
 			t.Fatal(e)

@@ -1,0 +1,12 @@
+[
+  {
+    "file": "sync-transfer-item.json",
+    "schema": "JobItemResult",
+    "expectation": "roundTrip"
+  },
+  {
+    "file": "sync-proposal-item.json",
+    "schema": "JobItemResult",
+    "expectation": "roundTrip"
+  }
+]
