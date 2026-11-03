@@ -140,7 +140,7 @@ func (s *Service) AcceptInCommit(ctx context.Context, request AcceptRequest, ext
 	commit := repository.CommitRequest{
 		Jobs:      []repository.JobRecord{{ID: job.JobId, Value: raw}},
 		Entities:  entities,
-		ChangeLog: extras.ChangeLog,
+		ChangeLog: append(append([]repository.ChangeLogEntry(nil), extras.ChangeLog...), jobChanges(entities[len(extras.Entities):])...),
 	}
 	if extras.Receipt != nil {
 		commit.Receipts = []repository.Receipt{*extras.Receipt}
@@ -285,7 +285,7 @@ func (s *Service) updateWithRetryLimitLocked(ctx context.Context, id string, cha
 			return apitypes.Job{}, err
 		}
 		entities = append(entities, repository.EntityChange{Collection: storage.JobDefinitions, ID: id, Value: meta})
-		_, err = s.repo.Commit(ctx, repository.CommitRequest{ExpectedRevision: revision, Jobs: []repository.JobRecord{{ID: id, Value: raw}}, Entities: entities})
+		_, err = s.repo.Commit(ctx, repository.CommitRequest{ExpectedRevision: revision, Jobs: []repository.JobRecord{{ID: id, Value: raw}}, Entities: entities, ChangeLog: jobChanges(entities)})
 		if errors.Is(err, repository.ErrRevisionConflict) && (maxRetries < 0 || attempt < maxRetries) {
 			continue
 		}
@@ -371,12 +371,13 @@ func (s *Service) recoverJobs(ctx context.Context) ([]apitypes.Job, error) {
 		}
 		revision := snap.Revision()
 		var records []repository.JobRecord
+		var definitions []repository.EntityChange
 		var changed []apitypes.Job
 		after := ""
 		for {
 			entries, next := snap.List(storage.JobDefinitions, repository.ListOptions{After: after, Limit: 200})
 			for _, e := range entries {
-				j, _, e := load(snap, e.ID)
+				j, d, e := load(snap, e.ID)
 				if e != nil {
 					err = e
 					break
@@ -393,6 +394,12 @@ func (s *Service) recoverJobs(ctx context.Context) ([]apitypes.Job, error) {
 						err = e
 						break
 					}
+					meta, marshalErr := json.Marshal(d)
+					if marshalErr != nil {
+						err = marshalErr
+						break
+					}
+					definitions = append(definitions, repository.EntityChange{Collection: storage.JobDefinitions, ID: j.JobId, Value: meta})
 					records = append(records, repository.JobRecord{ID: j.JobId, Value: raw})
 					changed = append(changed, j)
 				}
@@ -412,7 +419,7 @@ func (s *Service) recoverJobs(ctx context.Context) ([]apitypes.Job, error) {
 		if len(records) == 0 {
 			return nil, nil
 		}
-		_, err = s.repo.Commit(ctx, repository.CommitRequest{ExpectedRevision: revision, Jobs: records})
+		_, err = s.repo.Commit(ctx, repository.CommitRequest{ExpectedRevision: revision, Jobs: records, Entities: definitions, ChangeLog: jobChanges(definitions)})
 		if errors.Is(err, repository.ErrRevisionConflict) {
 			continue
 		}
@@ -433,4 +440,15 @@ func (s *Service) Close() {
 	}
 	s.mu.Unlock()
 	s.workers.Wait()
+}
+
+// jobChanges records the exact durable entity mutations in their commit order.
+func jobChanges(entities []repository.EntityChange) []repository.ChangeLogEntry {
+	var changes []repository.ChangeLogEntry
+	for _, entity := range entities {
+		if entity.Collection == storage.JobDefinitions || entity.Collection == storage.JobItems {
+			changes = append(changes, repository.ChangeLogEntry{Collection: entity.Collection, ID: entity.ID, Value: entity.Value, Delete: entity.Delete})
+		}
+	}
+	return changes
 }
