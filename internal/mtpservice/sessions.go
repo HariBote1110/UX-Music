@@ -66,6 +66,13 @@ func command[T any](ctx context.Context, s *Service, c application.Caller, op st
 			}
 			prepared = true
 		}
+		if _, ok := any(out).(api.MutationReceipt); ok {
+			accepted, err := next(rev)
+			if err != nil {
+				return zero, err
+			}
+			out = any(api.MutationReceipt{RequestId: c.RequestID, AcceptedRevision: accepted, CommitId: "cmt_" + accepted}).(T)
+		}
 		_, e = s.options.Repository.Commit(ctx, repository.CommitRequest{ExpectedRevision: rev, Receipts: []repository.Receipt{{Key: key, Response: raw(receipt{hash, raw(out)}), ExpiresAt: s.options.Clock().Add(24 * time.Hour)}}})
 		if errors.Is(e, repository.ErrRevisionConflict) {
 			continue
@@ -148,23 +155,29 @@ func (s *Service) end(ctx context.Context, c application.Caller, id string, ejec
 	s.mu.Unlock()
 	return out, nil
 }
-func (s *Service) CloseMtpSession(ctx context.Context, c application.Caller, q api.CloseMtpSessionRequest) (api.MtpSession, error) {
+func (s *Service) CloseMtpSession(ctx context.Context, c application.Caller, q api.CloseMtpSessionRequest) (api.MutationReceipt, error) {
 	if e := s.check(ctx, c, "CloseMtpSessionRequest", q); e != nil {
-		return api.MtpSession{}, e
+		return api.MutationReceipt{}, e
 	}
 	if q.Body.Id != q.Path.Id {
-		return api.MtpSession{}, apicore.InvalidRequest()
+		return api.MutationReceipt{}, apicore.InvalidRequest()
 	}
-	return command(ctx, s, c, "closeMtpSession", q, func() (api.MtpSession, error) { return s.end(ctx, c, q.Path.Id, false) })
+	return command(ctx, s, c, "closeMtpSession", q, func() (api.MutationReceipt, error) {
+		_, e := s.end(ctx, c, q.Path.Id, false)
+		return api.MutationReceipt{}, e
+	})
 }
-func (s *Service) EjectMtpDevice(ctx context.Context, c application.Caller, q api.EjectMtpDeviceRequest) (api.MtpSession, error) {
+func (s *Service) EjectMtpDevice(ctx context.Context, c application.Caller, q api.EjectMtpDeviceRequest) (api.MutationReceipt, error) {
 	if e := s.check(ctx, c, "EjectMtpDeviceRequest", q); e != nil {
-		return api.MtpSession{}, e
+		return api.MutationReceipt{}, e
 	}
 	if q.Body.Id != q.Path.Id {
-		return api.MtpSession{}, apicore.InvalidRequest()
+		return api.MutationReceipt{}, apicore.InvalidRequest()
 	}
-	return command(ctx, s, c, "ejectMtpDevice", q, func() (api.MtpSession, error) { return s.end(ctx, c, q.Path.Id, true) })
+	return command(ctx, s, c, "ejectMtpDevice", q, func() (api.MutationReceipt, error) {
+		_, e := s.end(ctx, c, q.Path.Id, true)
+		return api.MutationReceipt{}, e
+	})
 }
 func safeName(v string) bool {
 	return v != "" && v != "." && v != ".." && !strings.ContainsAny(v, "/\\\x00") && path.Base(v) == v
