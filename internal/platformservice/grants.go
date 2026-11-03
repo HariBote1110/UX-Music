@@ -1,0 +1,226 @@
+package platformservice
+
+import (
+	"context"
+	"errors"
+	"path/filepath"
+	"strings"
+	"time"
+
+	api "ux-music-sidecar/api/generated/go"
+	"ux-music-sidecar/internal/apicore"
+	"ux-music-sidecar/internal/application"
+)
+
+type grant struct {
+	dto         api.FileGrant
+	paths       []string
+	ownerKind   apicore.PrincipalKind
+	ownerDevice string
+}
+
+func (s *Service) ResolveGrant(ctx context.Context, c application.Caller, id api.GrantId) (paths []string, kind api.FileGrantKind, err error) {
+	if e := ctx.Err(); e != nil {
+		return nil, "", failure(e)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	g, ok := s.grants[id]
+	if !ok || g.ownerKind != c.Principal.Kind || g.ownerDevice != c.Principal.DeviceID {
+		return nil, "", apicore.NotFound()
+	}
+	if !s.options.Clock().Before(g.dto.ExpiresAt) {
+		return nil, "", apicore.PreconditionFailed()
+	}
+	return append([]string{}, g.paths...), g.dto.Kind, nil
+}
+
+// ContainsPath checks live grants after lexical and symlink containment checks.
+// It is a containment helper; consumers must first call ResolveGrant for ownership.
+func (s *Service) ContainsPath(id api.GrantId, path string) bool {
+	s.mu.Lock()
+	g, ok := s.grants[id]
+	live := ok && s.options.Clock().Before(g.dto.ExpiresAt)
+	s.mu.Unlock()
+	if !live || !filepath.IsAbs(path) {
+		return false
+	}
+	path = filepath.Clean(path)
+	resolved, e := filepath.EvalSymlinks(path)
+	if e != nil {
+		return false
+	}
+	for _, root := range g.paths {
+		canonical, e := filepath.EvalSymlinks(root)
+		if e != nil {
+			continue
+		}
+		if g.dto.Kind == "file" {
+			if path == root && resolved == canonical {
+				return true
+			}
+			continue
+		}
+		if within(root, path) && within(canonical, resolved) {
+			return true
+		}
+	}
+	return false
+}
+func within(root, path string) bool {
+	rel, e := filepath.Rel(root, path)
+	return e == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) && !filepath.IsAbs(rel)
+}
+func cancelledSelection() api.FileSelection {
+	return api.FileSelection{Cancelled: true, Status: "cancelled", Grants: []api.FileGrant{}}
+}
+func (s *Service) SelectLocalFiles(ctx context.Context, c application.Caller, r api.SelectLocalFilesRequest) (api.FileSelection, error) {
+	var zero api.FileSelection
+	if e := local(c); e != nil {
+		return zero, e
+	}
+	if c.RequestID == "" {
+		return zero, apicore.InvalidRequest()
+	}
+	if e := ctx.Err(); e != nil {
+		return zero, failure(e)
+	}
+	switch r.Body.Kind {
+	case "file", "files", "folder":
+	default:
+		return zero, apicore.InvalidRequest()
+	}
+	switch r.Body.Purpose {
+	case "import", "export", "libraryRoot", "artwork", "lyrics":
+	default:
+		return zero, apicore.InvalidRequest()
+	}
+	timeout := 5 * time.Minute
+	if r.Body.TimeoutMilliseconds != nil {
+		n := *r.Body.TimeoutMilliseconds
+		if n < 1 || n > 900000 {
+			return zero, apicore.InvalidRequest()
+		}
+		if d := time.Duration(n) * time.Millisecond; d < timeout {
+			timeout = d
+		}
+	}
+	// Copy filters before dispatching work beyond this call's lifetime.
+	if r.Body.Filters != nil {
+		filters := append([]string{}, (*r.Body.Filters)...)
+		r.Body.Filters = &filters
+	}
+	key, hash := requestKey(c, "selectLocalFiles"), digest(r)
+	s.mu.Lock()
+	if old, ok := s.selections[key]; ok {
+		s.mu.Unlock()
+		if old.Hash != hash {
+			return zero, apicore.PreconditionFailed()
+		}
+		return cloneSelection(old.Result), nil
+	}
+	if s.shutdownDone != nil {
+		s.mu.Unlock()
+		return zero, apicore.PreconditionFailed()
+	}
+	if s.options.Headless || s.options.Dialogs == nil {
+		s.mu.Unlock()
+		return zero, apicore.CapabilityUnavailable()
+	}
+	if s.dialogOpen {
+		s.mu.Unlock()
+		return zero, apicore.ResourceBusy()
+	}
+	s.dialogOpen = true
+	dialogCtx, cancel := context.WithTimeout(ctx, timeout)
+	s.dialogCancel = cancel
+	s.mu.Unlock()
+	// Keep the gate until both the presenter and this interaction have finished.
+	// A presenter ignoring cancellation must not allow a second native panel.
+	presenterDone, callerDone := false, false
+	release := func(presenter bool) {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if presenter {
+			presenterDone = true
+		} else {
+			callerDone = true
+		}
+		if presenterDone && callerDone {
+			s.dialogOpen = false
+			s.dialogCancel = nil
+		}
+	}
+	defer release(false)
+	defer cancel()
+	type answer struct {
+		paths []string
+		err   error
+	}
+	answers := make(chan answer, 1)
+	go func() {
+		paths, e := s.options.Dialogs.Select(dialogCtx, r.Body)
+		paths = append([]string{}, paths...)
+		release(true)
+		answers <- answer{paths, e}
+	}()
+	var a answer
+	select {
+	case a = <-answers:
+	case <-dialogCtx.Done():
+		a.err = dialogCtx.Err()
+	}
+	if dialogCtx.Err() != nil {
+		a.err = dialogCtx.Err()
+	}
+	if a.err != nil && !errors.Is(a.err, context.Canceled) && !errors.Is(a.err, context.DeadlineExceeded) {
+		return zero, failure(a.err)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.shutdownDone != nil {
+		return zero, apicore.PreconditionFailed()
+	}
+	// Only completed interactions are replayable; errors never create a grant.
+	out := cancelledSelection()
+	if a.err == nil && len(a.paths) > 0 {
+		if r.Body.Kind != "files" && len(a.paths) != 1 {
+			return zero, apicore.InvalidRequest()
+		}
+		pending := make(map[api.GrantId]grant, len(a.paths))
+		out = api.FileSelection{Status: "selected", Grants: []api.FileGrant{}}
+		expires := s.options.Clock().Add(12 * time.Hour)
+		for _, path := range a.paths {
+			if path == "" || strings.ContainsRune(path, 0) {
+				return zero, apicore.InvalidRequest()
+			}
+			absolute, e := filepath.Abs(path)
+			if e != nil {
+				return zero, apicore.InternalError()
+			}
+			absolute = filepath.Clean(absolute)
+			id, e := s.randomID("grant_")
+			if e != nil {
+				return zero, e
+			}
+			if _, ok := s.grants[id]; ok {
+				return zero, apicore.InternalError()
+			}
+			if _, ok := pending[id]; ok {
+				return zero, apicore.InternalError()
+			}
+			kind := api.FileGrantKind("file")
+			if r.Body.Kind == "folder" {
+				kind = "directory"
+			}
+			dto := api.FileGrant{GrantId: id, DisplayName: filepath.Base(absolute), Kind: kind, ExpiresAt: expires}
+			pending[id] = grant{dto, []string{absolute}, c.Principal.Kind, c.Principal.DeviceID}
+			out.Grants = append(out.Grants, dto)
+		}
+		for id, g := range pending {
+			s.grants[id] = g
+		}
+	}
+	s.selections[key] = selectionReceipt{hash, cloneSelection(out)}
+	return out, nil
+}
