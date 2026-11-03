@@ -1,0 +1,6 @@
+--- FAIL: TestChangePaging (1.43s)
+    protocol_test.go:328: error=<nil> want=cursor_expired
+FAIL
+FAIL	ux-music-sidecar/internal/syncprotocol	9.922s
+ok  	ux-music-sidecar/internal/syncrunner	25.127s
+FAIL

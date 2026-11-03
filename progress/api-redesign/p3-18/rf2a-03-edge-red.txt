@@ -1,0 +1,7 @@
+--- FAIL: TestSnapshotMarksDoNotDiscardNewEntity (0.16s)
+    recovery_test.go:201: statuses=[duplicate] want=[applied] result={Ack:{AppliedThrough:100 Checkpoint:eyJLaW5kIjoicmVjZWl2ZSIsIlN1YmplY3QiOiJlYWMwNDI2MzVkYWU3MmQ2ODE2MjdlZDlkYjYwMTMxOTk1NWRjMWQ3MzM0ZGE2NGIyZjdiZDdlZjA0ZGNiMjQwIiwiUmVzb3VyY2UiOiJkZXZfYSIsIlJldmlzaW9uIjoiMiIsIkFmdGVyIjoiMTAwIiwiSXNzdWVkIjoxNzkzNjY0MDAwfQ.2T7o7WtJ_MZ7f0QCzM2K3t0xxOu5EwttvICYsSORYzg MissingRanges:[] OriginDeviceId:dev_a ReceivedThrough:100 RejectedRanges:[] StreamId:sync} Items:[{ChangeId:chg_dev_a_2 Error:<nil> OriginSequence:2 Status:duplicate}]}
+--- FAIL: TestSnapshotCannotReplaceLocalTombstone (0.07s)
+    recovery_test.go:217: error=<nil> want=permission_denied
+FAIL
+FAIL	ux-music-sidecar/internal/syncprotocol	0.642s
+FAIL

@@ -1,0 +1,12 @@
+--- FAIL: TestSyncItemResults (4.14s)
+    --- FAIL: TestSyncItemResults/transfer (1.05s)
+        item_results_test.go:26: transfer item result absent
+    --- FAIL: TestSyncItemResults/rejections (1.47s)
+        item_results_test.go:40: rejection item result absent
+    --- FAIL: TestSyncItemResults/pause (0.78s)
+        item_results_test.go:51: paused item result absent
+    --- FAIL: TestSyncItemResults/proposal (0.84s)
+        item_results_test.go:63: proposal item result absent
+FAIL
+FAIL	ux-music-sidecar/internal/syncrunner	4.532s
+FAIL

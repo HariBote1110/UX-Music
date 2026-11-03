@@ -1,0 +1,202 @@
+=== RUN   TestDeferredAssetResendAndResume
+=== RUN   TestDeferredAssetResendAndResume/resend
+=== RUN   TestDeferredAssetResendAndResume/resume
+--- PASS: TestDeferredAssetResendAndResume (10.63s)
+    --- PASS: TestDeferredAssetResendAndResume/resend (6.28s)
+    --- PASS: TestDeferredAssetResendAndResume/resume (4.35s)
+=== RUN   TestOwnerProposalCancellation
+--- PASS: TestOwnerProposalCancellation (8.08s)
+=== RUN   TestAtomicSettingsAndAcceptance
+--- PASS: TestAtomicSettingsAndAcceptance (4.08s)
+=== RUN   TestPullDownloadsImportedReplica
+--- PASS: TestPullDownloadsImportedReplica (4.14s)
+=== RUN   TestCatalogueBeforeMedia
+=== RUN   TestCatalogueBeforeMedia/download
+=== RUN   TestCatalogueBeforeMedia/catalogueOnly
+--- PASS: TestCatalogueBeforeMedia (8.08s)
+    --- PASS: TestCatalogueBeforeMedia/download (4.06s)
+    --- PASS: TestCatalogueBeforeMedia/catalogueOnly (4.02s)
+=== RUN   TestJobsChangeLog
+--- PASS: TestJobsChangeLog (4.96s)
+=== RUN   TestSyncHistoryConvergence
+=== RUN   TestSyncHistoryConvergence/pullfalse
+=== RUN   TestSyncHistoryConvergence/pulltrue
+=== RUN   TestSyncHistoryConvergence/pushfalse
+=== RUN   TestSyncHistoryConvergence/pushtrue
+=== RUN   TestSyncHistoryConvergence/bothfalse
+=== RUN   TestSyncHistoryConvergence/bothtrue
+--- PASS: TestSyncHistoryConvergence (25.05s)
+    --- PASS: TestSyncHistoryConvergence/pullfalse (4.17s)
+    --- PASS: TestSyncHistoryConvergence/pulltrue (4.19s)
+    --- PASS: TestSyncHistoryConvergence/pushfalse (4.09s)
+    --- PASS: TestSyncHistoryConvergence/pushtrue (4.11s)
+    --- PASS: TestSyncHistoryConvergence/bothfalse (4.27s)
+    --- PASS: TestSyncHistoryConvergence/bothtrue (4.22s)
+=== RUN   TestSyncProgressAndRunDeduplication
+--- PASS: TestSyncProgressAndRunDeduplication (5.03s)
+=== RUN   TestOriginBatchLimit
+--- PASS: TestOriginBatchLimit (0.00s)
+=== RUN   TestRejectedOnlyPartial
+--- PASS: TestRejectedOnlyPartial (4.01s)
+=== RUN   TestOwnerProposalTypesAndStoredDTOs
+=== RUN   TestOwnerProposalTypesAndStoredDTOs/album
+=== RUN   TestOwnerProposalTypesAndStoredDTOs/playlist
+--- PASS: TestOwnerProposalTypesAndStoredDTOs (8.05s)
+    --- PASS: TestOwnerProposalTypesAndStoredDTOs/album (4.00s)
+    --- PASS: TestOwnerProposalTypesAndStoredDTOs/playlist (4.05s)
+=== RUN   TestRunCancellationResult
+--- PASS: TestRunCancellationResult (4.00s)
+=== RUN   TestProposalCancelAgainstCommit
+--- PASS: TestProposalCancelAgainstCommit (4.06s)
+=== RUN   TestSnapshotCannotSilentlySkipMissingLog
+--- PASS: TestSnapshotCannotSilentlySkipMissingLog (4.02s)
+=== RUN   TestCursorRecords
+--- PASS: TestCursorRecords (5.21s)
+=== RUN   TestSyncItemResults
+=== RUN   TestSyncItemResults/transfer
+=== RUN   TestSyncItemResults/rejections
+=== RUN   TestSyncItemResults/pause
+=== RUN   TestSyncItemResults/proposal
+--- PASS: TestSyncItemResults (16.76s)
+    --- PASS: TestSyncItemResults/transfer (4.09s)
+    --- PASS: TestSyncItemResults/rejections (4.46s)
+    --- PASS: TestSyncItemResults/pause (4.16s)
+    --- PASS: TestSyncItemResults/proposal (4.04s)
+=== RUN   TestSnapshotRecoveryWithWatermarks
+--- PASS: TestSnapshotRecoveryWithWatermarks (4.37s)
+=== RUN   TestSyncModes
+=== RUN   TestSyncModes/pullfalse
+=== RUN   TestSyncModes/pulltrue
+=== RUN   TestSyncModes/pushfalse
+=== RUN   TestSyncModes/pushtrue
+=== RUN   TestSyncModes/bothfalse
+=== RUN   TestSyncModes/bothtrue
+--- PASS: TestSyncModes (28.02s)
+    --- PASS: TestSyncModes/pullfalse (4.10s)
+    --- PASS: TestSyncModes/pulltrue (4.22s)
+    --- PASS: TestSyncModes/pushfalse (4.22s)
+    --- PASS: TestSyncModes/pushtrue (4.85s)
+    --- PASS: TestSyncModes/bothfalse (5.60s)
+    --- PASS: TestSyncModes/bothtrue (5.02s)
+=== RUN   TestPolicyAndAuthorisation
+--- PASS: TestPolicyAndAuthorisation (4.52s)
+=== RUN   TestSyncResume
+--- PASS: TestSyncResume (4.49s)
+=== RUN   TestSnapshotFallback
+--- PASS: TestSnapshotFallback (4.34s)
+=== RUN   TestDeferredAndRejected
+--- PASS: TestDeferredAndRejected (4.21s)
+=== RUN   TestNoDuplicateTransfer
+--- PASS: TestNoDuplicateTransfer (4.38s)
+=== RUN   TestOwnerProposal
+--- PASS: TestOwnerProposal (4.08s)
+=== RUN   TestAutoSync
+--- PASS: TestAutoSync (4.26s)
+=== RUN   TestPeerSyncPinning
+panic: test timed out after 3m0s
+	running tests:
+		TestPeerSyncPinning (1s)
+
+goroutine 25218 [running]:
+testing.(*M).startAlarm.func1()
+	/usr/local/go/src/testing/testing.go:2682 +0x490
+created by time.goFunc
+	/usr/local/go/src/time/sleep.go:215 +0x44
+
+goroutine 1 [chan receive]:
+testing.(*T).Run(0xc000103180, {0x103828871, 0x13}, 0x103ae4e88)
+	/usr/local/go/src/testing/testing.go:2005 +0x700
+testing.runTests.func1(0xc000103180)
+	/usr/local/go/src/testing/testing.go:2477 +0x78
+testing.tRunner(0xc000103180, 0xc00003fad8)
+	/usr/local/go/src/testing/testing.go:1934 +0x168
+testing.runTests(0xc00000ec60, {0x1040cd960, 0x1a, 0x1a}, {0xe2a9df077e2aad43?, 0x0?, 0x1040dc3c0?})
+	/usr/local/go/src/testing/testing.go:2475 +0x738
+testing.(*M).Run(0xc0000932c0)
+	/usr/local/go/src/testing/testing.go:2337 +0xaf8
+main.main()
+	_testmain.go:95 +0x104
+
+goroutine 25208 [runnable]:
+github.com/oasdiff/yaml3.yaml_parser_fetch_plain_scalar(0xc0015ba008)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/scannerc.go:1516 +0xc8
+github.com/oasdiff/yaml3.yaml_parser_fetch_next_token(0xc0015ba008)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/scannerc.go:874 +0x1634
+github.com/oasdiff/yaml3.yaml_parser_fetch_more_tokens(0xc0015ba008)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/scannerc.go:677 +0x304
+github.com/oasdiff/yaml3.peek_token(0xc0015ba008)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/parserc.go:69 +0x44
+github.com/oasdiff/yaml3.yaml_parser_parse_block_mapping_key(0xc0015ba008, 0xc0015ba2b8, 0x0)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/parserc.go:847 +0x4b8
+github.com/oasdiff/yaml3.yaml_parser_state_machine(0xc0015ba008, 0xc0015ba2b8)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/parserc.go:191 +0x210
+github.com/oasdiff/yaml3.yaml_parser_parse(0xc0015ba008, 0xc0015ba2b8)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/parserc.go:129 +0xcc
+github.com/oasdiff/yaml3.(*parser).peek(0xc0015ba008)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:107 +0x50
+github.com/oasdiff/yaml3.(*parser).mapping(0xc0015ba008)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:321 +0x580
+github.com/oasdiff/yaml3.(*parser).parse(0xc0015ba008)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:156 +0x190
+github.com/oasdiff/yaml3.(*parser).parseChild(...)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:205
+github.com/oasdiff/yaml3.(*parser).sequence(0xc0015ba008)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:270 +0x1e4
+github.com/oasdiff/yaml3.(*parser).parse(0xc0015ba008)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:158 +0x164
+github.com/oasdiff/yaml3.(*parser).parseChild(...)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:205
+github.com/oasdiff/yaml3.(*parser).mapping(0xc0015ba008)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:316 +0x3e8
+github.com/oasdiff/yaml3.(*parser).parse(0xc0015ba008)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:156 +0x190
+github.com/oasdiff/yaml3.(*parser).parseChild(...)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:205
+github.com/oasdiff/yaml3.(*parser).mapping(0xc0015ba008)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:316 +0x3e8
+github.com/oasdiff/yaml3.(*parser).parse(0xc0015ba008)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:156 +0x190
+github.com/oasdiff/yaml3.(*parser).parseChild(...)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:205
+github.com/oasdiff/yaml3.(*parser).mapping(0xc0015ba008)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:316 +0x3e8
+github.com/oasdiff/yaml3.(*parser).parse(0xc0015ba008)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:156 +0x190
+github.com/oasdiff/yaml3.(*parser).parseChild(...)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:205
+github.com/oasdiff/yaml3.(*parser).mapping(0xc0015ba008)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:316 +0x3e8
+github.com/oasdiff/yaml3.(*parser).parse(0xc0015ba008)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:156 +0x190
+github.com/oasdiff/yaml3.(*parser).parseChild(...)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:205
+github.com/oasdiff/yaml3.(*parser).document(0xc0015ba008)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:214 +0xa4
+github.com/oasdiff/yaml3.(*parser).parse(0xc0015ba008)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:160 +0xfc
+github.com/oasdiff/yaml3.(*Decoder).Decode(0xc002db3378, {0x1039c5740, 0xc001b45e50})
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/yaml.go:151 +0x32c
+github.com/oasdiff/yaml.Unmarshal({0x103ffef60, 0xa4579, 0xa4579}, {0x103ad5480, 0xc000d1fba0}, {{0xa0?, {0x0?, 0x102c66dac?}}, 0xe4?}, {0x0, ...})
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml@v0.1.1/yaml.go:96 +0x32c
+github.com/getkin/kin-openapi/openapi3.unmarshal({0x103ffef60, 0xa4579, 0xa4579}, {0x103ad5480, 0xc000d1fba0}, 0x0, 0x0)
+	/Users/yuki/go/pkg/mod/github.com/getkin/kin-openapi@v0.142.0/openapi3/marsh.go:33 +0xbc
+github.com/getkin/kin-openapi/openapi3.(*Loader).LoadFromData(0xc0033b8a00, {0x103ffef60, 0xa4579, 0xa4579})
+	/Users/yuki/go/pkg/mod/github.com/getkin/kin-openapi@v0.142.0/openapi3/loader.go:172 +0x1b0
+ux-music-sidecar/internal/syncrunner.New({{0x103af1f58, 0xc00180f310}, 0x103ae4ff8, {0x103aee260, 0xc00003a170}, {0x103aeef08, 0xc002301b00}, {0x103af2960, 0xc0027d7080}, {0x0, ...}, ...})
+	/Users/yuki/GitHub/UX-Music-native-bridge/internal/syncrunner/service.go:85 +0x1e8
+ux-music-sidecar/internal/syncrunner.newHost(0xc0008d41c0, {0x1038205f9, 0x5})
+	/Users/yuki/GitHub/UX-Music-native-bridge/internal/syncrunner/service_test.go:104 +0x56c
+ux-music-sidecar/internal/syncrunner.TestPeerSyncPinning(0xc0008d41c0)
+	/Users/yuki/GitHub/UX-Music-native-bridge/internal/syncrunner/service_test.go:549 +0x40
+testing.tRunner(0xc0008d41c0, 0x103ae4e88)
+	/usr/local/go/src/testing/testing.go:1934 +0x168
+created by testing.(*T).Run in goroutine 1
+	/usr/local/go/src/testing/testing.go:1997 +0x6e4
+
+goroutine 25209 [select]:
+database/sql.(*DB).connectionOpener(0xc0024265b0, {0x103af1e40, 0xc002418be0})
+	/usr/local/go/src/database/sql/sql.go:1261 +0xb8
+created by database/sql.OpenDB in goroutine 25208
+	/usr/local/go/src/database/sql/sql.go:841 +0x244
+FAIL	ux-music-sidecar/internal/syncrunner	180.504s
+FAIL

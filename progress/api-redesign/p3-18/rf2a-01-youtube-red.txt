@@ -1,0 +1,8 @@
+--- FAIL: TestCataloguePreservesYouTubeSource (0.23s)
+    --- FAIL: TestCataloguePreservesYouTubeSource/delta (0.16s)
+        protocol_test.go:990: catalogue import changed the YouTube source or availability
+    --- FAIL: TestCataloguePreservesYouTubeSource/snapshot (0.07s)
+        protocol_test.go:990: catalogue import changed the YouTube source or availability
+FAIL
+FAIL	ux-music-sidecar/internal/syncprotocol	0.637s
+FAIL

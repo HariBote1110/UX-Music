@@ -1,0 +1,6 @@
+# ux-music-sidecar/internal/syncprotocol [ux-music-sidecar/internal/syncprotocol.test]
+internal/syncprotocol/recovery_test.go:72:27: sink.service.ImportSyncSnapshot undefined (type *Service has no field or method ImportSyncSnapshot)
+internal/syncprotocol/recovery_test.go:81:27: sink.service.ImportSyncSnapshot undefined (type *Service has no field or method ImportSyncSnapshot)
+internal/syncprotocol/recovery_test.go:83:27: sink.service.ImportSyncSnapshot undefined (type *Service has no field or method ImportSyncSnapshot)
+FAIL	ux-music-sidecar/internal/syncprotocol [build failed]
+FAIL

@@ -57,36 +57,36 @@ P3-16 は起動時の jobs.Recover の後、公開受付を開始する。RunAut
 - 設定変更は entity、同内容の ChangeLog、Receipt を一回の Commit にまとめる。ExpectedRevision 競合だけ、新しい Snapshot から最大8回再試行し、上限は resource_busy。
 - 冪等キーは Caller.RequestID を principal kind／device ID／credential generation に結合する。操作と入力も保存する。同じキー・入力は保存結果を返し、異なる操作・入力は precondition_failed、空キーは invalid_request。
 - Job 受理は AcceptInCommit。Receipt、JobDefinition、JobRecord と run の encoding 記録を同じ受理 Commit にまとめる。再送は受理時の queued DTO を復元する。Start は受理後、共通 jobs 基盤に委譲する。
-- jobs 基盤自身が追加する受理・進捗の JobDefinition ChangeLog がない点は P3-17 と同じ既存差異。P3-16 で jobs 側の共通処理に追加すること。runner 自身の変更には全 entity の ChangeLog を付けている。
+- P3-INF の jobs 基盤が受理・進捗の JobDefinition ChangeLog を同一 Commit に追加する。runner 独自の原子的な Job 更新は従来どおり entity と同内容の ChangeLog を付ける。基盤不足を補う回避策は存在せず、削除対象はなかった。TestJobsChangeLog で両経路とも各 entity に一致する entry が一つだけあることを確認する。
 
 ## pull・push・媒体・再開
 
 run は peer と direction の組ごとに JobItem を保存する。both は pull→push。preparing、transferring、verifying、committing の SyncTransferProgress を ReportProgress する。媒体のない準備段階は renditionId=original を使う。
 
-pull のローカル import は、保存された peer の scopes と credential generation を使う DevicePrincipal として Protocol を呼ぶ。local principal に昇格しない。最初の pull と cursor_expired では相手に snapshot を作らせ、固定ページを検証・走査した後、保持中の実 delta を最初から再生する。snapshot の entity identity／owner revision を保持し、対応する真正な delta が不足していれば cursor を進めず resync_required とする。集合のメモリは snapshot の entity 数に比例する。snapshot の不足については下記を参照。
+pull のローカル import は、保存された peer の scopes と credential generation を使う DevicePrincipal として Protocol を呼ぶ。local principal に昇格しない。初回と cursor_expired（履歴圧縮を含む）では snapshot を作成し、全ページを検証した後、Protocol のローカル ImportSyncSnapshot(ctx, caller, pages, watermarks) を呼ぶ。entity・provenance をページ相当の最大200件ずつ保存し、originWatermarks は最後の Commit だけで反映する。その後 snapshot.checkpoint から delta を取得する。marks が省略された snapshot は resync_required とする。全ページを収集するため、回復中のメモリ使用量は snapshot 全体に比例する。
 
 push は相手の DevicePrincipal としてローカル Protocol.ListSyncChanges を呼び、その変更を PeerSync.ImportSyncChanges に送る。batch は origin ごと、最大200件。同じ制約で pull も import する。受信結果の ack は送信元 host の origin に一致する場合だけ、送信側の changes cursor を checkpoint に入れて AckSyncChanges へ渡す。relay origin の ack を送信元 host の stream の ack に読み替えない。疎な sequence の prefix を推測で進めない。
 
-pull cursor の保存先は `syncCheckpoints[peerId+"/pull:"+peerId]`、checkpointId は `pull:<peerId>`。revision は peer の page.Revision。cursor 本文の専用欄がないので、同じ Commit の永久 Receipt `syncrunner:cursor:pull:<peerId>` に `{Cursor, Revision}` を保持する。push も `push:<peerId>` の同じ方式。checkpoint だけを cursor 本体とみなさない。復元時は repository 全体を一緒に扱う。
+pull／push cursor は SyncCheckpointRecord の kind=pullCursor／pushCursor、direction=pull／push、cursor=不透明な文字列に保存する。peer と direction の組を hash 化した ID で各1件を上書きし、revision は page.Revision を使う。再起動時はこの record だけから復元し、cursor 用の永久 Receipt と pull:<peer>／push:<peer> の ID 規約は使わない。ExpiresAt は保存型の必須欄として設定するが、runner はそれを復元可否の判定には使わず、実際の期限は Protocol に判定させる。
 
 ページに未解決 deferred がある間はそのページ以降の保存 cursor を進めない。次の run で再読込みしても P3-18 の origin／sequence の Receipt が二重適用を防ぐ。解決済みページは cursor から再開し、再 import しない。
 
 catalogueOnly=false の媒体処理:
 
-- pull は import 済みの file track にローカル FileLocator がなければ、host を target、pin=false にして DownloadTracks の子 Job を起動し、終端まで待つ。rejected な track をダウンロードしない。
-- push は相手が deferred とした track の不足 asset を原本で送る。CreateUpload の offset から最大1 MiBずつ WriteUpload、最後に CommitUpload。Upload の戻り値は Upload、CommitUpload は契約どおり **Asset** である。
+- pull は snapshot／delta で import 済み（duplicate を含む）の file track の媒体を確認する。FileLocator も、利用可能な Asset descriptor（cache がある場合は ready）もなければ、host を target、pin=false にして DownloadTracks の子 Job を起動し、終端まで待つ。catalogueOnly では起動しない。rejected な track は対象にしない。
+- push は相手が rejected としていない track の asset を、カタログ適用後に原本で送る。CreateUpload の offset から最大1 MiBずつ WriteUpload、最後に CommitUpload。Upload の戻り値は Upload、CommitUpload は契約どおり **Asset** である。
 - upload ID、受理済み offset、完了を既存永久 Receipt に保存する。各 chunk の RequestID は peer／upload／offset／length に結合し、ローカル保存前に切断されても同じ chunk を冪等に再送できる。原本と受領 asset の ID／sha256／サイズを照合する。
-- deferred は依存 track／asset の補完後、新しい RequestID で一度再送する。まだ deferred なら次回へ残す。非空 playlist は entries が転送できないので完了扱いにしない。
+- deferred は参照 entity の補完後、新しい RequestID で一度再送する。asset 未着だけでは track を deferred にしない。まだ deferred なら次回へ残す。非空 playlist は entries が転送できないので完了扱いにしない。
 
 ## pause・拒否・取消し・owner proposal
 
-pauseReason は現契約では enum のない文字列であり、peerUnreachable、insufficientStorage、cancelled を使う。前二者は部分成功、resumable=true。deferred だけの場合も部分成功・resumable=true で、pauseReason は省略する。永久拒否だけの場合は部分成功で、再開可能とはしない。transfersRef はその Job の items を指す。
+pauseReason は P3-C3 の SyncPauseReason enum（peerUnreachable／insufficientStorage／cancelled）を使う。前二者は部分成功、resumable=true。deferred だけの場合も部分成功・resumable=true で、pauseReason は省略する。永久拒否だけの場合は部分成功で、再開可能とはしない。transfersRef はその Job の items を指す。
 
-拒否の changeId／originSequence／ApiError、applied／duplicate／deferred の件数、停止理由を JobDefinition.input.archive に保存する。親 JobItem の itemId は `peerId:direction`、拒否時の先頭エラーは JobItem.error にも残す。TransferArchive(ctx, principal, jobId) で全拒否記録を読める。JobItemResult に Sync 用の型がないので、無関係な assetId や trackId を捏造して result に入れる代用はしていない。
+拒否の changeId／originSequence／ApiError、applied／duplicate／deferred の件数、停止理由を JobDefinition.input.archive に保存する。親 JobItem の itemId は `peerId:direction`、拒否時の先頭エラーは JobItem.error にも残す。TransferArchive(ctx, principal, jobId) で全拒否記録を読める。各項目の result は SyncTransferItemResult とし、peerDeviceId／direction／imported（applied 件数）／deferred／rejected、任意 pauseReason と拒否の entityId／code を最大50件返す。全件の私有 archive は切り詰めない。
 
 ProposeSyncMutation は owner 側のみ。ownerDeviceId は HostDeviceID、caller はペア済み DevicePrincipal、authorisation.allowedOriginIds に caller 自身が必要。非 owner 指定や observation は Job 受理前に invalid_request、未認可 origin は permission_denied。track／album／playlist の full payload を同型 entity に適用する。entity の不存在、別 owner、owner revision の不一致は Job failed＋revision_conflict を保存する。公開 status に conflicted はないので、この組合せで表す。
 
-track の source／availability／statistics／loudness／availableActions と、別 collection の file locator／asset／統計は保存前の値を保持する。playlist の entryCount／entriesPageRef も既存 entry の実体と矛盾しないよう保持する。新しい entity revision は適用 Commit の repository revision。entity、ChangeLog、JobItemPage、JobDefinition、終端 JobRecord、Receipt を一回の Commit に入れる。Cancel が先に確定すると、その revision と running 状態の再検査で適用しない。
+track の source／availability／statistics／loudness／availableActions と、別 collection の file locator／asset／統計は保存前の値を保持する。playlist の entryCount／entriesPageRef も既存 entry の実体と矛盾しないよう保持する。新しい entity revision は適用 Commit の repository revision。entity、ChangeLog、JobItemPage、JobDefinition、終端 JobRecord、Receipt を一回の Commit に入れる。Cancel が先に確定すると、その revision と running 状態の再検査で適用しない。proposal の項目は SyncProposalItemResult に entityId と、適用成功時の appliedOwnerRevision を保存する。適用後取消しでは Job と項目の両方に cancelOutcome=tooLate を同じ Commit で記録する。
 
 P3-16 の cancelJob 接続には以下が必要:
 
@@ -97,12 +97,9 @@ P3-16 の cancelJob 接続には以下が必要:
 
 | 担当 | 必要な追補・確認 |
 |---|---|
-| P3-C／P3-18 | **snapshot からの直接復旧**。SyncEntity は originSequence、changeId、payloadHash／元 provenance を持たない。これらを捏造して ImportSyncChanges へ送ると dedup と ack を壊す。現実装は固定ページ走査後に真正な delta を再生するため、保持中 log が必要。全履歴が圧縮済みなら resync_required で停止する。元 SyncChange を取得できる snapshot または専用の原子的 snapshot import 契約を追加すること |
-| P3-C | SyncCheckpointRecord に cursor と direction を追加する。現在は固定 checkpointId＋永久 Receipt で補っている。upload の進捗も将来は型付き保存欄へ移す |
-| P3-C | SyncTransferItemResult を JobItemResult に追加し、件数、未解決項目、拒否履歴、停止理由を公開する。proposal 用 result も追加する。現在の proposal 結果は最も近い SyncRunResult＋items で返す |
-| P3-C／P3-13／P3-18 | **asset 未着の新規 track の pull**。P3-18 は参照 asset 不在の track 自体を deferred にする一方、現在の P3-13 DownloadTracks は既存 Track と ReplicaProvenance を要求する。狭い Downloader ポートだけでは未 import の track を download できない。catalogue と媒体 readiness を分離するか、検証済み未適用 replica を入力できる download 契約が必要。現実装は偽の Track／provenance を先に書かず、deferred を残す。catalogueOnly でも asset 参照のある新規 track は同じ制約がある |
+| P3-C／P3-18 | P3-C3 の snapshot 回復・cursor record・JobItem result・カタログ先行は採用済み。次の追補では origin sequence の空間統一、圧縮後も残る ChangeLog head／floor、SyncCheckpointRecord の originWatermarks 保存欄を検討する。詳細は [RF2a報告](RF2A_REPORT.md) |
 | P3-C／P3-18 | 非空 playlist の固定 entry 転送、relay origin の送信 ack、private ChangeLog による sequence 欠番の表現は P3-18 の既報どおり。host 所有 entity の通常 import は拒否し、編集要求は明示的な owner proposal 操作を使う。SyncChange から expectedOwnerRevision を推測して提案へ変換しない |
-| P3-16 | 上記5操作の委譲、RunAuto の定期・発見時起動、Notifier／Cancel を持つ Jobs ラッパー、late cancel の補助フック、private record を公開イベントへ流さない射影、JobDefinition ChangeLog を接続する |
+| P3-16 | 上記5操作の委譲、RunAuto の定期・発見時起動、Notifier／Cancel を持つ Jobs ラッパー、late cancel の補助フック、private record を公開イベントへ流さない射影を接続する。JobDefinition ChangeLog は P3-INF 採用済み |
 | P3-11 | 安定したホスト ID、共通 SecretStore と spool／blob root の配置、実 FreeSpace probe を構成へ提供する。file grant の追加は不要 |
 | Phase 4 | encoding は policy に記録するだけで、push 前の transcoding は実装しない。playlist entry 転送、upload 期限切れ時の再作成、peer 側で削除された完了 asset の再送方針も継続課題 |
 
@@ -110,6 +107,6 @@ README §1.1 の簡素化を優先し、旧 C05 の署名は実装しない。un
 
 ## 検証とオーケストレーター側の確認
 
-21個のトップレベルテストとその subtest が、実 repository、固定時計、別 repository の実 syncprotocol.Service、実 uploadservice、fake Downloader、httptest の TLS サーバーで通った。最終の race テストは133.338秒で成功し、vet／build も exit 0。返却 DTO と主要な保存 DTO を OpenAPI schema で検証する。TDD のコマンド、実出力、変更ファイル、コミット案は [REPORT.md](REPORT.md)。
+P3-RF2a の受入コマンド・実出力・TDD 履歴・日本語コミット案は [RF2A_REPORT.md](RF2A_REPORT.md)。従来の [REPORT.md](REPORT.md) は初回実装の履歴として保持する。返却 DTO と主要な保存 DTO は OpenAPI schema で検証する。
 
-P3-16 合成後は全体 build/test、実 LAN の bearer／pin／失効、イベント配送、実 P3-13 の子 Job、実 FreeSpace とディスク不足、再起動 Recover、実媒体の offset 再開を確認する。Swift／Xcode／Simulator は本 unit の検証対象外。既知の server の赤テストと他 worker の編集中 package は実行していない。git commit、go.mod／go.sum の変更、指定範囲外の編集は行っていない。
+P3-16 合成後は実 LAN の bearer／pin／失効、イベント配送、実 P3-13 の子 Job、実 FreeSpace とディスク不足、再起動 Recover、実媒体の offset 再開を確認する。Swift／Xcode／Simulator と server の単体テストは実行していない。git commit、go.mod／go.sum の変更、指定範囲外の編集は行っていない。

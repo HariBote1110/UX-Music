@@ -1,0 +1,5 @@
+--- FAIL: TestSnapshotRecoveryWithWatermarks (0.76s)
+    recovery_test.go:54: {"error":{"code":"resync_required","message":"resync required","retryable":false},"jobId":"09150d2a-2677-4c11-be38-997c57de1d11","operationId":"runSync","ownerDeviceId":"dev_a","progress":{"itemsDone":0,"stage":"transferring"},"resultKind":"syncRunResult","resumeCapability":"none","revision":"5","status":"failed"}
+FAIL
+FAIL	ux-music-sidecar/internal/syncrunner	1.215s
+FAIL

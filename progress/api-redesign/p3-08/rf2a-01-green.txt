@@ -1,0 +1,2 @@
+ok  	ux-music-sidecar/internal/syncprotocol	0.574s
+ok  	ux-music-sidecar/internal/syncrunner	4.653s

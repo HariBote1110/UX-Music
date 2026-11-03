@@ -1,0 +1,21 @@
+--- FAIL: TestCatalogueBeforeMedia (0.16s)
+    protocol_test.go:931: statuses=[deferred] want=[applied] result={Ack:{AppliedThrough:0 Checkpoint:eyJLaW5kIjoicmVjZWl2ZSIsIlN1YmplY3QiOiJlYWMwNDI2MzVkYWU3MmQ2ODE2MjdlZDlkYjYwMTMxOTk1NWRjMWQ3MzM0ZGE2NGIyZjdiZDdlZjA0ZGNiMjQwIiwiUmVzb3VyY2UiOiJkZXZfYSIsIlJldmlzaW9uIjoiMSIsIkFmdGVyIjoiMCIsIklzc3VlZCI6MTc5MzY2NDAwMH0.raU4Gmkb6zFLcUkxMCPTIVRTqh5mC6wOrpvEuPg84Pw MissingRanges:[] OriginDeviceId:dev_a ReceivedThrough:0 RejectedRanges:[] StreamId:sync} Items:[{ChangeId:chg_dev_a_1 Error:<nil> OriginSequence:1 Status:deferred}]}
+FAIL
+FAIL	ux-music-sidecar/internal/syncprotocol	0.549s
+--- FAIL: TestDeferredAssetResendAndResume (1.52s)
+    --- FAIL: TestDeferredAssetResendAndResume/resend (0.88s)
+        assets_test.go:125: catalogue imports=2 want=1
+    --- FAIL: TestDeferredAssetResendAndResume/resume (0.64s)
+        assets_test.go:109: paused upload lost its applied catalogue disposition [{dev_b push 0 0 1 [] peerUnreachable}]
+--- FAIL: TestCatalogueBeforeMedia (1.14s)
+    --- FAIL: TestCatalogueBeforeMedia/download (0.57s)
+        assets_test.go:343: {"itemsPageRef":{"cursor":"0fbd382f-11c6-4eeb-9cd6-bfaf442b2ebf","resource":"/jobs/0fbd382f-11c6-4eeb-9cd6-bfaf442b2ebf/items","snapshotRevision":"8"},"jobId":"0fbd382f-11c6-4eeb-9cd6-bfaf442b2ebf","operationId":"runSync","ownerDeviceId":"dev_a","progress":{"itemsDone":0,"stage":"committing"},"result":{"kind":"syncRunResult","resumable":true,"transfersRef":{"cursor":"0fbd382f-11c6-4eeb-9cd6-bfaf442b2ebf","resource":"/jobs/0fbd382f-11c6-4eeb-9cd6-bfaf442b2ebf/items","snapshotRevision":"8"}},"resultKind":"syncRunResult","resumeCapability":"none","revision":"8","status":"partiallySucceeded"}
+    --- FAIL: TestCatalogueBeforeMedia/catalogueOnly (0.57s)
+        assets_test.go:343: {"itemsPageRef":{"cursor":"d74d1c3c-c95f-45d7-97a3-d85f52558297","resource":"/jobs/d74d1c3c-c95f-45d7-97a3-d85f52558297/items","snapshotRevision":"8"},"jobId":"d74d1c3c-c95f-45d7-97a3-d85f52558297","operationId":"runSync","ownerDeviceId":"dev_a","progress":{"itemsDone":0,"stage":"committing"},"result":{"kind":"syncRunResult","resumable":true,"transfersRef":{"cursor":"d74d1c3c-c95f-45d7-97a3-d85f52558297","resource":"/jobs/d74d1c3c-c95f-45d7-97a3-d85f52558297/items","snapshotRevision":"8"}},"resultKind":"syncRunResult","resumeCapability":"none","revision":"8","status":"partiallySucceeded"}
+--- FAIL: TestDeferredAndRejected (0.55s)
+    service_test.go:437: [{dev_b push 0 0 2 [] }]
+--- FAIL: TestNoDuplicateTransfer (0.64s)
+    service_test.go:450: 2
+FAIL
+FAIL	ux-music-sidecar/internal/syncrunner	4.557s
+FAIL

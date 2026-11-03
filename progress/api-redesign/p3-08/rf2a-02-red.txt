@@ -1,0 +1,5 @@
+--- FAIL: TestCursorRecords (0.85s)
+    cursors_test.go:30: cursor not stored in checkpoint {pull:dev_b 2026-11-03 00:00:00 +0000 UTC <nil> <nil> 2026-11-03 00:15:00 +0000 UTC pullCursor 0 dev_b 4}
+FAIL
+FAIL	ux-music-sidecar/internal/syncrunner	1.524s
+FAIL
