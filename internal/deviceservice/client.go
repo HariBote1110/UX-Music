@@ -1,0 +1,189 @@
+package deviceservice
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"crypto/tls"
+	"crypto/x509"
+	"encoding/base64"
+	"encoding/json"
+	"io"
+	"net"
+	"net/http"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/grandcat/zeroconf"
+
+	api "ux-music-sidecar/api/generated/go"
+	"ux-music-sidecar/internal/apicore"
+	"ux-music-sidecar/internal/uxsync"
+)
+
+// PinningClient never follows redirects or uses environment HTTP proxies.
+// The initial certificate fetch sends no application data. Every HTTP request
+// then verifies the supplied SPKI pin, including on newly opened connections.
+type PinningClient struct{}
+
+func NewPinningClient() *PinningClient { return &PinningClient{} }
+func fingerprint(cert *x509.Certificate) string {
+	h := sha256.Sum256(cert.RawSubjectPublicKeyInfo)
+	return base64.RawURLEncoding.EncodeToString(h[:])
+}
+func (p *PinningClient) Fingerprint(ctx context.Context, address string) (string, error) {
+	address, e := normalAddress(address)
+	if e != nil {
+		return "", e
+	}
+	d := tls.Dialer{NetDialer: &net.Dialer{Timeout: 5 * time.Second}, Config: &tls.Config{MinVersion: tls.VersionTLS13, InsecureSkipVerify: true}}
+	conn, e := d.DialContext(ctx, "tcp", address)
+	if e != nil {
+		return "", apicore.DependencyUnavailable()
+	}
+	defer conn.Close()
+	state := conn.(*tls.Conn).ConnectionState()
+	if len(state.PeerCertificates) == 0 {
+		return "", apicore.PreconditionFailed()
+	}
+	return fingerprint(state.PeerCertificates[0]), nil
+}
+func (p *PinningClient) request(ctx context.Context, address, pin, method, path string, input, output any) error {
+	address, e := normalAddress(address)
+	if e != nil {
+		return e
+	}
+	if len(pin) != 43 {
+		return apicore.InvalidRequest()
+	}
+	transport := &http.Transport{DialContext: (&net.Dialer{Timeout: 5 * time.Second}).DialContext, TLSHandshakeTimeout: 5 * time.Second, ResponseHeaderTimeout: 5 * time.Second, TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS13, InsecureSkipVerify: true, VerifyConnection: func(state tls.ConnectionState) error {
+		if len(state.PeerCertificates) == 0 || fingerprint(state.PeerCertificates[0]) != pin {
+			return apicore.PreconditionFailed()
+		}
+		return nil
+	}}}
+	defer transport.CloseIdleConnections()
+	client := http.Client{Transport: transport, Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	var body io.Reader
+	if input != nil {
+		body = bytes.NewReader(raw(input))
+	}
+	req, e := http.NewRequestWithContext(ctx, method, "https://"+address+path, body)
+	if e != nil {
+		return failure(e)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	nonce := sha256.Sum256([]byte(pin + path + string(raw(input))))
+	req.Header.Set("X-Request-ID", "peer_"+base64.RawURLEncoding.EncodeToString(nonce[:]))
+	resp, e := client.Do(req)
+	if e != nil {
+		return failure(e)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return apicore.DependencyUnavailable()
+	}
+	data, e := io.ReadAll(io.LimitReader(resp.Body, 1<<20+1))
+	if e != nil || len(data) > 1<<20 {
+		return apicore.DependencyUnavailable()
+	}
+	if json.Unmarshal(data, output) != nil {
+		return apicore.DependencyUnavailable()
+	}
+	return nil
+}
+func (p *PinningClient) Identity(ctx context.Context, address, pin string) (api.Identity, error) {
+	var out api.GetIdentityResponse
+	e := p.request(ctx, address, pin, http.MethodGet, "/v1/identity", nil, &out)
+	return out.Result, e
+}
+func (p *PinningClient) Redeem(ctx context.Context, address, pin string, r api.PairingRedeem) (Peer, error) {
+	identity, e := p.Identity(ctx, address, pin)
+	if e != nil {
+		return Peer{}, e
+	}
+	var credential api.DeviceCredential
+	if isCode(r.Secret) {
+		var session api.StartPairingSessionResponse
+		e = p.request(ctx, address, pin, http.MethodPost, "/v1/pairing/sessions", api.PairingStart{InvitationId: r.InvitationId, Candidate: r.Candidate, Nonce: r.Nonce}, &session)
+		if e != nil {
+			return Peer{}, e
+		}
+		var result api.ConfirmPairingSessionResponse
+		e = p.request(ctx, address, pin, http.MethodPost, "/v1/pairing/sessions/"+session.Result.SessionId+"/confirm", api.PairingConfirm{SessionId: session.Result.SessionId, Code: r.Secret, ReplacementToken: r.ReplacementToken}, &result)
+		credential = result.Result
+	} else {
+		var result api.RedeemPairingInvitationResponse
+		e = p.request(ctx, address, pin, http.MethodPost, "/v1/pairing/redeem", r, &result)
+		credential = result.Result
+	}
+	return Peer{Identity: identity, Credential: credential}, e
+}
+func isCode(s string) bool {
+	if len(s) != 6 {
+		return false
+	}
+	for _, r := range s {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+// MDNSDiscoverer uses the public uxsync normaliser and the same service type,
+// without the legacy fallback browser that can outlive the requested deadline.
+type MDNSDiscoverer struct{}
+
+func (MDNSDiscoverer) Discover(ctx context.Context, timeout time.Duration) ([]Host, error) {
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	resolver, e := zeroconf.NewResolver(nil)
+	if e != nil {
+		return nil, e
+	}
+	entries := make(chan *zeroconf.ServiceEntry)
+	if e = resolver.Browse(ctx, uxsync.MDNSServiceType, uxsync.MDNSDomain, entries); e != nil {
+		return nil, e
+	}
+	found := map[string]Host{}
+	for {
+		select {
+		case <-ctx.Done():
+			out := make([]Host, 0, len(found))
+			for _, h := range found {
+				out = append(out, h)
+			}
+			sort.Slice(out, func(i, j int) bool { return out[i].DeviceID < out[j].DeviceID })
+			return out, ctx.Err()
+		case entry, ok := <-entries:
+			if !ok {
+				entries = nil
+				continue
+			}
+			if entry == nil {
+				continue
+			}
+			wire := uxsync.MDNSServiceEntry{Instance: entry.Instance, HostName: entry.HostName, Port: entry.Port, Text: entry.Text}
+			for _, ip := range entry.AddrIPv4 {
+				wire.AddrIPv4 = append(wire.AddrIPv4, ip.String())
+			}
+			for _, ip := range entry.AddrIPv6 {
+				wire.AddrIPv6 = append(wire.AddrIPv6, ip.String())
+			}
+			peer := uxsync.NormaliseMDNSPeer(wire)
+			if peer.DeviceID == "" || peer.Host == "" {
+				continue
+			}
+			pin := ""
+			for _, txt := range entry.Text {
+				if value, ok := strings.CutPrefix(txt, "spkiFingerprint="); ok {
+					pin = value
+				}
+			}
+			found[peer.DeviceID] = Host{DeviceID: peer.DeviceID, DisplayName: peer.DisplayName, Address: net.JoinHostPort(peer.Host, strconv.Itoa(peer.Port)), Fingerprint: pin, Roles: append([]string{}, peer.Roles...)}
+		}
+	}
+}
