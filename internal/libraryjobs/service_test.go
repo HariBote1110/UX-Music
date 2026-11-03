@@ -78,7 +78,7 @@ func (r *observed) Commit(c context.Context, q repository.CommitRequest) (reposi
 		}
 	}
 	v, e := r.Repository.Commit(c, q)
-	if e == nil && len(q.Receipts) > 0 && len(q.Jobs) > 0 {
+	if e == nil && isBatch(q) {
 		r.mu.Lock()
 		r.batches = append(r.batches, q)
 		r.mu.Unlock()
@@ -425,7 +425,15 @@ func TestDeleteModes(t *testing.T) {
 	}
 }
 func isBatch(q repository.CommitRequest) bool {
-	return len(q.Jobs) > 0 && len(q.Receipts) > 0 && len(q.Entities) > 0
+	if len(q.Jobs) == 0 || len(q.Receipts) == 0 {
+		return false
+	}
+	for _, entity := range q.Entities {
+		if entity.Collection == storage.JobItems {
+			return true
+		}
+	}
+	return false
 }
 func TestJobCancellation(t *testing.T) {
 	f := setup(t, 201)
