@@ -194,7 +194,7 @@ func TestHTTPProviders(t *testing.T) {
 					if q.URL.Path == "/api/albums" {
 						body = `{"items":[{"id":42}]}`
 					} else {
-						body = `{"id":42,"name":"Album","artistString":"Artist","tracks":[{"trackNumber":1,"discNumber":1,"song":{"name":"One"}},{"trackNumber":2,"discNumber":1,"song":{"name":"Two"}}]}`
+						body = `{"id":42,"name":"Album","artistString":"Artist","releaseDate":{"year":2020},"tracks":[{"trackNumber":1,"discNumber":1,"song":{"name":"One"}},{"trackNumber":2,"discNumber":1,"song":{"name":"Two"}}]}`
 					}
 				} else {
 					switch {
@@ -207,7 +207,7 @@ func TestHTTPProviders(t *testing.T) {
 						}
 						body = `{"releases":[{"id":"mb1","score":98}]}`
 					default:
-						body = `{"id":"mb1","title":"Album","media":[{"tracks":[{"position":1,"title":"One"},{"position":2,"title":"Two"}]}]}`
+						body = `{"id":"mb1","title":"Album","date":"2020-04-05","artist-credit":[{"name":"Artist"}],"media":[{"tracks":[{"position":1,"title":"One"},{"position":2,"title":"Two"}]}]}`
 					}
 				}
 				return &http.Response{StatusCode: status, Body: io.NopCloser(strings.NewReader(body)), Header: http.Header{}}, nil
@@ -222,6 +222,9 @@ func TestHTTPProviders(t *testing.T) {
 				t.Fatalf("%+v %v", found, e)
 			}
 			schema(t, "DiscMetadata", found[0].Metadata)
+			if found[0].Artist != "Artist" || found[0].Year == nil || *found[0].Year != 2020 {
+				t.Fatal("provider release fields missing")
+			}
 			if !validMetadata(f.drive.disc, found[0].Metadata) || requests < 2 {
 				t.Fatal(found)
 			}

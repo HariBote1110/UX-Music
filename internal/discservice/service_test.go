@@ -482,3 +482,130 @@ func TestArtworkWarning(t *testing.T) {
 		t.Fatal(r)
 	}
 }
+
+func TestDiscReleasesInline(t *testing.T) {
+	f := setup(t)
+	f.drive.disc.CDText.Year = 2020
+	f.drive.disc.CDText.Artist = "CD Artist"
+	base := request(t, f, "secure").Body.Metadata
+	candidates := []Candidate{}
+	for i := 0; i < 30; i++ {
+		m := clone(base)
+		m.ReleaseId = fmt.Sprintf("release_%03d", i)
+		m.Title = fmt.Sprintf("Album %d", i)
+		for n := range m.Tracks {
+			m.Tracks[n].Metadata.AlbumArtistText = "Release Artist"
+		}
+		candidates = append(candidates, Candidate{Metadata: m, Score: float64(i)})
+	}
+	f.s.options.Metadata = []MetadataSource{source{name: "musicbrainz", candidates: candidates}, source{name: "vocadb", candidates: []Candidate{candidates[len(candidates)-1]}}}
+	j, e := f.s.SearchDiscMetadata(bg, f.caller, api.SearchDiscMetadataRequest{Body: api.DiscMetadataSearch{Provider: "all"}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	schema(t, "Job", j)
+	j = wait(t, f, j.JobId)
+	r, e := j.Result.AsDiscMetadataSearchResult()
+	if e != nil {
+		t.Fatal(e)
+	}
+	schema(t, "DiscMetadataSearchResult", r)
+	expected := []string{"cdtext"}
+	for i := len(candidates) - 1; i >= 0; i-- {
+		expected = append(expected, candidates[i].Metadata.ReleaseId)
+	}
+	expected = expected[:25]
+	if len(r.Releases) != len(expected) {
+		t.Fatalf("releases count=%d want=%d", len(r.Releases), len(expected))
+	}
+	for i, release := range r.Releases {
+		schema(t, "DiscRelease", release)
+		if release.ReleaseId != expected[i] {
+			t.Fatalf("order at %d", i)
+		}
+		provider := "musicbrainz"
+		if i == 0 {
+			provider = "cdtext"
+		}
+		if release.Provider != provider || release.TrackCount != len(base.Tracks) {
+			t.Fatalf("summary %+v", release)
+		}
+		if i == 0 && (release.Year == nil || *release.Year != f.drive.disc.CDText.Year || release.Artist != f.drive.disc.CDText.Artist) {
+			t.Fatal("CD-Text summary")
+		}
+		if i > 0 && (release.Year != nil || release.Artist != "Release Artist") {
+			t.Fatal("artist")
+		}
+	}
+	// Duplicates remain suppressed even when the full unique list fits inline.
+	f.s.options.Metadata = []MetadataSource{source{name: "musicbrainz", candidates: candidates[:1]}, source{name: "vocadb", candidates: candidates[:1]}}
+	c := f.caller
+	c.RequestID = "small-search"
+	j, e = f.s.SearchDiscMetadata(bg, c, api.SearchDiscMetadataRequest{Body: api.DiscMetadataSearch{Provider: "all"}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	schema(t, "Job", j)
+	j = wait(t, f, j.JobId)
+	r, e = j.Result.AsDiscMetadataSearchResult()
+	if e != nil {
+		t.Fatal(e)
+	}
+	schema(t, "DiscMetadataSearchResult", r)
+	if len(r.Releases) != 2 || r.Releases[1].Provider != "musicbrainz" {
+		t.Fatal("duplicate release")
+	}
+}
+
+func TestDiscMetadataRevisionAndTitles(t *testing.T) {
+	f := setup(t)
+	base := request(t, f, "secure").Body.Metadata
+	titles := []string{}
+	for _, track := range base.Tracks {
+		titles = append(titles, fmt.Sprintf("Candidate title %d", track.TrackNumber))
+	}
+	base.ReleaseId = "titles"
+	f.s.options.Metadata = []MetadataSource{source{name: "musicbrainz", candidates: []Candidate{{Metadata: base, Titles: titles}}}}
+	j, e := f.s.SearchDiscMetadata(bg, f.caller, api.SearchDiscMetadataRequest{Body: api.DiscMetadataSearch{Provider: "all"}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	schema(t, "Job", j)
+	wait(t, f, j.JobId)
+	selection := api.SelectDiscMetadataRequest{Body: api.DiscMetadataSelect{SearchJobId: j.JobId, ReleaseId: base.ReleaseId}}
+	for revision := 1; revision <= 2; revision++ {
+		c := f.caller
+		c.RequestID = fmt.Sprintf("select-titles-%d", revision)
+		selected, e := f.s.SelectDiscMetadata(bg, c, selection)
+		if e != nil {
+			t.Fatal(e)
+		}
+		schema(t, "DiscMetadata", selected)
+		if selected.Revision == nil || *selected.Revision != fmt.Sprint(revision) {
+			t.Fatalf("selection revision=%v want=%d", selected.Revision, revision)
+		}
+		for i, track := range selected.Tracks {
+			if track.Title == nil || *track.Title != titles[i] {
+				t.Fatal("candidate title missing")
+			}
+		}
+		replay, e := f.s.SelectDiscMetadata(bg, c, selection)
+		if e != nil {
+			t.Fatal(e)
+		}
+		schema(t, "DiscMetadata", replay)
+		if string(raw(replay)) != string(raw(selected)) {
+			t.Fatal("replay changed")
+		}
+		read, e := f.s.MetadataCandidates(bg, f.caller, j.JobId)
+		if e != nil {
+			t.Fatal(e)
+		}
+		for _, m := range read {
+			schema(t, "DiscMetadata", m)
+			if m.ReleaseId == base.ReleaseId && string(raw(m)) != string(raw(selected)) {
+				t.Fatal("read differs from selection")
+			}
+		}
+	}
+}
