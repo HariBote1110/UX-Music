@@ -3,6 +3,7 @@ package syncrunner
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 
 	api "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/internal/apicore"
@@ -146,6 +147,13 @@ func (s *Service) applyProposal(ctx context.Context, c application.Caller, r api
 			put(q, col, r.Body.EntityId, replacement)
 			j.Status = "succeeded"
 		}
+		value := api.SyncProposalItemResult{Kind: "syncProposalItemResult", EntityId: r.Body.EntityId}
+		if item.Status == "succeeded" {
+			value.AppliedOwnerRevision = &revision
+		}
+		var itemResult api.JobItemResult
+		_ = itemResult.FromSyncProposalItemResult(value)
+		item.Result = &itemResult
 		if e := appendItem(q, j, d, revision, item, nil); e != nil {
 			return e
 		}
@@ -158,7 +166,7 @@ func (s *Service) applyProposal(ctx context.Context, c application.Caller, r api
 // CancelAppliedProposal records a late cancellation after the atomic apply
 // barrier. P3-16 calls it when jobs.Cancel reports a terminal proposal.
 func (s *Service) CancelAppliedProposal(ctx context.Context, c application.Caller, id string) (api.Job, error) {
-	return mutate(ctx, s, c, "cancelAppliedProposal", id, func(snap repository.Snapshot, _ string, q *repository.CommitRequest) (api.Job, error) {
+	return mutate(ctx, s, c, "cancelAppliedProposal", id, func(snap repository.Snapshot, revision string, q *repository.CommitRequest) (api.Job, error) {
 		j, d, e := loadJob(snap, id)
 		if e != nil {
 			return j, e
@@ -190,6 +198,31 @@ func (s *Service) CancelAppliedProposal(ctx context.Context, c application.Calle
 		if j.Result != nil {
 			result := resultFor(j, false, "")
 			j.Result = &result
+		}
+		for index := 0; index < d.ItemPages; index++ {
+			pageID := fmt.Sprintf("%s/%020d", id, index)
+			page, ok, e := read[api.JobItemPage](snap, storage.JobItems, pageID)
+			if e != nil {
+				return api.Job{}, e
+			}
+			if !ok {
+				return api.Job{}, apicore.InternalError()
+			}
+			for i := range page.Items {
+				if page.Items[i].Result == nil {
+					return api.Job{}, apicore.InternalError()
+				}
+				value, e := page.Items[i].Result.AsSyncProposalItemResult()
+				if e != nil {
+					return api.Job{}, apicore.InternalError()
+				}
+				value.CancelOutcome = ptr(api.SyncProposalItemResultCancelOutcome("tooLate"))
+				var result api.JobItemResult
+				_ = result.FromSyncProposalItemResult(value)
+				page.Items[i].Result = &result
+			}
+			page.Revision, page.EventWatermark = j.Revision, revision
+			put(q, storage.JobItems, pageID, page)
 		}
 		put(q, storage.JobDefinitions, id, d)
 		q.Jobs = append(q.Jobs, repository.JobRecord{ID: id, Value: raw(j)})

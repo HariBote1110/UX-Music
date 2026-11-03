@@ -44,7 +44,17 @@ func trackAsset(tr api.Track) string {
 func (s *Service) assets(ctx context.Context, id, peer, direction string, c application.Caller, changes []api.SyncChange, result api.SyncImportResult) error {
 	if direction == "push" {
 		seen := map[string]bool{}
-		for _, ch := range selectChanges(changes, result, "deferred") {
+		for _, ch := range changes {
+			accepted := false
+			for _, item := range result.Items {
+				if item.ChangeId == ch.ChangeId && item.Status != "rejected" {
+					accepted = true
+					break
+				}
+			}
+			if !accepted {
+				continue
+			}
 			tr, ok := changeTrack(ch)
 			if !ok {
 				continue
@@ -67,26 +77,54 @@ func (s *Service) assets(ctx context.Context, id, peer, direction string, c appl
 			importedIDs[item.ChangeId] = true
 		}
 	}
+	for _, ch := range changes {
+		if !importedIDs[ch.ChangeId] {
+			continue
+		}
+		if tr, ok := changeTrack(ch); ok {
+			ids = append(ids, tr.Id)
+		}
+	}
+	return s.downloadReplicas(ctx, ids)
+}
+
+func (s *Service) downloadReplicas(ctx context.Context, candidates []string) error {
+	ids := []string{}
 	seen := map[string]bool{}
 	snap, e := s.options.Repository.Snapshot(ctx)
 	if e != nil {
 		return failure(e)
 	}
-	for _, ch := range changes {
-		if !importedIDs[ch.ChangeId] {
+	for _, id := range candidates {
+		if seen[id] {
 			continue
 		}
-		tr, ok := changeTrack(ch)
-		if !ok || seen[tr.Id] {
-			continue
+		seen[id] = true
+		tr, imported, err := read[api.Track](snap, storage.Tracks, id)
+		if err != nil {
+			snap.Close()
+			return err
 		}
-		seen[tr.Id] = true
-		_, hasFile := snap.Get(storage.FileLocators, tr.Id)
-		_, imported := snap.Get(storage.Tracks, tr.Id)
 		kind, _ := tr.Source.Discriminator()
-		if !hasFile && imported && kind == "file" {
-			ids = append(ids, tr.Id)
+		if !imported || kind != "file" {
+			continue
 		}
+		if _, local := snap.Get(storage.FileLocators, id); local {
+			continue
+		}
+		asset := trackAsset(tr)
+		if asset != "" {
+			_, hasAsset := snap.Get(storage.Assets, asset)
+			cache, hasCache, err := read[api.CacheEntryRecord](snap, storage.CacheEntries, asset)
+			if err != nil {
+				snap.Close()
+				return err
+			}
+			if hasAsset && (!hasCache || cache.State == "ready") {
+				continue
+			}
+		}
+		ids = append(ids, id)
 	}
 	e = snap.Err()
 	snap.Close()

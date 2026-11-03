@@ -25,15 +25,16 @@ type jobInput struct {
 	Archive    []TransferArchive `json:"archive,omitempty"`
 }
 
-// TransferArchive preserves dispositions until the public Sync item DTO exists.
+// TransferArchive retains the complete private rejection archive.
 type TransferArchive struct {
-	PeerID      string                     `json:"peerId"`
-	Direction   string                     `json:"direction"`
-	Applied     int                        `json:"applied"`
-	Duplicates  int                        `json:"duplicates"`
-	Deferred    int                        `json:"deferred"`
-	Rejected    []api.SyncImportItemResult `json:"rejected"`
-	PauseReason string                     `json:"pauseReason,omitempty"`
+	PeerID           string                     `json:"peerId"`
+	Direction        string                     `json:"direction"`
+	Applied          int                        `json:"applied"`
+	Duplicates       int                        `json:"duplicates"`
+	Deferred         int                        `json:"deferred"`
+	Rejected         []api.SyncImportItemResult `json:"rejected"`
+	PauseReason      api.SyncPauseReason        `json:"pauseReason,omitempty"`
+	RejectedEntities map[string]string          `json:"rejectedEntities,omitempty"`
 }
 
 func acceptedJob(snap repository.Snapshot, key string) (api.Job, error) {
@@ -229,7 +230,7 @@ func appendItem(q *repository.CommitRequest, j *api.Job, d *api.JobDefinition, r
 	}
 	return nil
 }
-func resultFor(j api.Job, resumable bool, reason string) api.JobResult {
+func resultFor(j api.Job, resumable bool, reason api.SyncPauseReason) api.JobResult {
 	ref := api.PageRef{Resource: "/jobs/" + j.JobId + "/items", Cursor: j.JobId, SnapshotRevision: j.Revision}
 	var out api.JobResult
 	r := api.SyncRunResult{Kind: "syncRunResult", Resumable: resumable, TransfersRef: ref}
@@ -274,4 +275,31 @@ func (s *Service) notifyCommitted(j api.Job) {
 	if notifier, ok := s.options.Jobs.(jobs.Notifier); ok {
 		notifier.Notify(jobs.Notification{Job: j, Lane: "invalidation"})
 	}
+}
+
+func transferResult(archive TransferArchive) api.JobItemResult {
+	value := api.SyncTransferItemResult{Kind: "syncTransferItemResult", PeerDeviceId: archive.PeerID, Direction: api.SyncTransferItemResultDirection(archive.Direction), Imported: archive.Applied, Deferred: archive.Deferred, Rejected: len(archive.Rejected)}
+	if archive.PauseReason != "" {
+		value.PauseReason = ptr(archive.PauseReason)
+	}
+	if len(archive.Rejected) > 0 {
+		summary := make([]struct {
+			Code     api.ErrorCode `json:"code"`
+			EntityId string        `json:"entityId"`
+		}, 0, min(len(archive.Rejected), 50))
+		for _, r := range archive.Rejected[:min(len(archive.Rejected), 50)] {
+			code := api.ErrorCode("internal_error")
+			if r.Error != nil {
+				code = r.Error.Code
+			}
+			summary = append(summary, struct {
+				Code     api.ErrorCode `json:"code"`
+				EntityId string        `json:"entityId"`
+			}{Code: code, EntityId: archive.RejectedEntities[r.ChangeId]})
+		}
+		value.Rejections = &summary
+	}
+	var out api.JobItemResult
+	_ = out.FromSyncTransferItemResult(value)
+	return out
 }

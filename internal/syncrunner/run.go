@@ -104,7 +104,7 @@ func (s *Service) run(ctx context.Context, h jobs.JobHandle, id string, r api.Sy
 	progress := uint64(0)
 	for _, peerID := range r.PeerIds {
 		for _, direction := range directions {
-			archive := TransferArchive{PeerID: peerID, Direction: direction, Rejected: []api.SyncImportItemResult{}}
+			archive := TransferArchive{PeerID: peerID, Direction: direction, Rejected: []api.SyncImportItemResult{}, RejectedEntities: map[string]string{}}
 			for _, stage := range []string{"preparing", "transferring", "verifying", "committing"} {
 				progress++
 				var payload api.JobProgressPayload
@@ -142,7 +142,8 @@ func (s *Service) run(ctx context.Context, h jobs.JobHandle, id string, r api.Sy
 			if archive.Deferred > 0 {
 				resumable = true
 			}
-			item := api.JobItem{ItemId: peerID + ":" + direction, Status: "succeeded"}
+			itemResult := transferResult(archive)
+			item := api.JobItem{ItemId: peerID + ":" + direction, Status: "succeeded", Result: &itemResult}
 			if archive.PauseReason != "" || archive.Deferred > 0 {
 				item.Status = "skipped"
 			}
@@ -212,20 +213,45 @@ func (s *Service) loadCursor(ctx context.Context, peer, direction string) (saved
 		return savedCursor{}, failure(e)
 	}
 	defer snap.Close()
-	r, ok := snap.Receipt("syncrunner:cursor:" + direction + ":" + peer)
-	var c savedCursor
-	if ok && json.Unmarshal(r.Response, &c) != nil {
-		return c, apicore.InternalError()
+	cp, ok, err := read[api.SyncCheckpointRecord](snap, storage.SyncCheckpoints, cursorKey(peer, direction))
+	if err != nil {
+		return savedCursor{}, err
 	}
-	return c, failure(snap.Err())
+	if !ok {
+		return savedCursor{}, nil
+	}
+	if cp.PeerDeviceId != peer || cp.Direction == nil || string(*cp.Direction) != direction || string(cp.Kind) != direction+"Cursor" || cp.Cursor == nil {
+		return savedCursor{}, apicore.InternalError()
+	}
+	return savedCursor{Cursor: *cp.Cursor, Revision: cp.Revision}, nil
 }
-func (s *Service) saveCursor(ctx context.Context, id, peer, direction string, c savedCursor) error {
-	return s.jobCommit(ctx, id, "cursor:"+direction+":"+peer+":"+digest(c), func(_ repository.Snapshot, _ string, q *repository.CommitRequest, _ *api.Job, _ *api.JobDefinition) error {
-		checkpoint := direction + ":" + peer
-		put(q, storage.SyncCheckpoints, peer+"/"+checkpoint, api.SyncCheckpointRecord{Kind: api.SyncCheckpointRecordKind(direction + "Cursor"), CheckpointId: checkpoint, PeerDeviceId: peer, Revision: c.Revision, CreatedAt: s.options.Clock(), ExpiresAt: s.options.Clock().Add(15 * time.Minute), PageCount: 0})
-		q.Receipts = append(q.Receipts, repository.Receipt{Key: "syncrunner:cursor:" + direction + ":" + peer, Response: raw(c)})
-		return nil
-	})
+func cursorKey(peer, direction string) string { return peer + "/" + digest([]string{peer, direction}) }
+
+func (s *Service) saveCursor(ctx context.Context, _ string, peer, direction string, c savedCursor) error {
+	for attempt := 0; attempt < 8; attempt++ {
+		snap, err := s.options.Repository.Snapshot(ctx)
+		if err != nil {
+			return failure(err)
+		}
+		q := repository.CommitRequest{ExpectedRevision: snap.Revision()}
+		err = failure(snap.Err())
+		snap.Close()
+		if err != nil {
+			return err
+		}
+		key := cursorKey(peer, direction)
+		put(&q, storage.SyncCheckpoints, key, api.SyncCheckpointRecord{
+			Kind: api.SyncCheckpointRecordKind(direction + "Cursor"), CheckpointId: digest([]string{peer, direction}), PeerDeviceId: peer,
+			Cursor: &c.Cursor, Direction: ptr(api.SyncCheckpointRecordDirection(direction)), Revision: c.Revision,
+			CreatedAt: s.options.Clock(), ExpiresAt: s.options.Clock().Add(15 * time.Minute), PageCount: 0,
+		})
+		_, err = s.options.Repository.Commit(ctx, q)
+		if errors.Is(err, repository.ErrRevisionConflict) {
+			continue
+		}
+		return failure(err)
+	}
+	return apicore.ResourceBusy()
 }
 func (s *Service) command(c application.Caller) (application.Caller, error) {
 	id, e := s.id()
@@ -233,48 +259,72 @@ func (s *Service) command(c application.Caller) (application.Caller, error) {
 	return c, e
 }
 
-// Snapshot entities omit originSequence and changeId. Validate the fixed pages,
-// then replay authentic changes rather than manufacture owner provenance. If
-// the retained log cannot cover the snapshot, require a protocol extension.
-type entityKey struct{ Owner, ID, Kind string }
+type snapshotImporter interface {
+	ImportSyncSnapshot(context.Context, application.Caller, []api.SyncSnapshotPage, []api.OriginWatermark) (int, error)
+}
 
-func (s *Service) bootstrap(ctx context.Context, peer string, c application.Caller, pending map[entityKey]string) error {
-	command, e := s.command(c)
-	if e != nil {
-		return e
+func (s *Service) bootstrap(ctx context.Context, id, peer string, c application.Caller, catalogue bool, archive *TransferArchive) (savedCursor, error) {
+	command, err := s.command(c)
+	if err != nil {
+		return savedCursor{}, err
 	}
-	snapshot, e := s.options.Peers.CreateSyncSnapshot(ctx, peer, command, api.CreateSyncSnapshotRequest{Body: api.SyncSnapshotCreate{}})
-	if e != nil {
-		return e
+	view, err := s.options.Peers.CreateSyncSnapshot(ctx, peer, command, api.CreateSyncSnapshotRequest{Body: api.SyncSnapshotCreate{}})
+	if err != nil {
+		return savedCursor{}, err
 	}
-	if e = s.validate("SyncSnapshot", snapshot); e != nil {
-		return apicore.DependencyUnavailable()
+	if s.validate("SyncSnapshot", view) != nil {
+		return savedCursor{}, apicore.DependencyUnavailable()
 	}
+	if view.OriginWatermarks == nil {
+		return savedCursor{}, apicore.ResyncRequired()
+	}
+	importer, ok := s.options.Protocol.(snapshotImporter)
+	if !ok {
+		return savedCursor{}, apicore.ResyncRequired()
+	}
+	pages := []api.SyncSnapshotPage{}
 	var cursor *string
+	seen := map[string]bool{}
 	for {
-		if e = ctx.Err(); e != nil {
-			return failure(e)
+		page, err := s.options.Peers.ReadSyncSnapshot(ctx, peer, c, api.ReadSyncSnapshotRequest{Path: api.ReadSyncSnapshotPath{Id: view.SnapshotId}, Query: &api.ReadSyncSnapshotQuery{Cursor: cursor}})
+		if err != nil {
+			return savedCursor{}, err
 		}
-		page, e := s.options.Peers.ReadSyncSnapshot(ctx, peer, c, api.ReadSyncSnapshotRequest{Path: api.ReadSyncSnapshotPath{Id: snapshot.SnapshotId}, Query: &api.ReadSyncSnapshotQuery{Cursor: cursor}})
-		if e != nil {
-			return e
+		if s.validate("SyncSnapshotPage", page) != nil || page.SnapshotId != view.SnapshotId || page.Checkpoint != view.Checkpoint {
+			return savedCursor{}, apicore.DependencyUnavailable()
 		}
-		if e = s.validate("SyncSnapshotPage", page); e != nil {
-			return apicore.DependencyUnavailable()
+		if page.OriginWatermarks == nil {
+			return savedCursor{}, apicore.ResyncRequired()
 		}
-		for _, entity := range page.Items {
-			if entity.OwnerDeviceId != s.options.HostDeviceID() {
-				pending[entityKey{entity.OwnerDeviceId, entity.EntityId, string(entity.EntityType)}] = entity.OwnerRevision
-			}
-		}
+		pages = append(pages, page)
 		if page.NextCursor == nil {
-			return nil
+			break
 		}
-		if cursor != nil && *cursor == *page.NextCursor {
-			return apicore.DependencyUnavailable()
+		if seen[*page.NextCursor] {
+			return savedCursor{}, apicore.DependencyUnavailable()
 		}
+		seen[*page.NextCursor] = true
 		cursor = page.NextCursor
 	}
+	count, err := importer.ImportSyncSnapshot(ctx, command, pages, *view.OriginWatermarks)
+	archive.Applied += count
+	if err != nil {
+		return savedCursor{}, err
+	}
+	if !catalogue {
+		ids := []string{}
+		for _, page := range pages {
+			for _, v := range page.Items {
+				if v.EntityType == "track" && !v.Deleted && v.OwnerDeviceId != s.options.HostDeviceID() {
+					ids = append(ids, v.EntityId)
+				}
+			}
+		}
+		if err = s.downloadReplicas(ctx, ids); err != nil {
+			return savedCursor{}, err
+		}
+	}
+	return savedCursor{Cursor: view.Checkpoint, Revision: pages[0].Revision}, nil
 }
 func (s *Service) transfer(ctx context.Context, id, peer, direction string, catalogue bool, archive *TransferArchive) error {
 	c, e := s.prepare(ctx, peer)
@@ -285,9 +335,8 @@ func (s *Service) transfer(ctx context.Context, id, peer, direction string, cata
 	if e != nil {
 		return e
 	}
-	pending := map[entityKey]string{}
 	if direction == "pull" && saved.Cursor == "" {
-		if e = s.bootstrap(ctx, peer, c, pending); e != nil {
+		if saved, e = s.bootstrap(ctx, id, peer, c, catalogue, archive); e != nil {
 			return e
 		}
 	}
@@ -312,11 +361,10 @@ func (s *Service) transfer(ctx context.Context, id, peer, direction string, cata
 			var a *apicore.APIError
 			if direction == "pull" && !fallback && errors.As(e, &a) && a.Code == "cursor_expired" {
 				fallback = true
-				pending = map[entityKey]string{}
-				if e = s.bootstrap(ctx, peer, c, pending); e != nil {
+				if saved, e = s.bootstrap(ctx, id, peer, c, catalogue, archive); e != nil {
 					return e
 				}
-				cursor = nil
+				cursor = &saved.Cursor
 				continue
 			}
 			if fallback && errors.As(e, &a) && a.Code == "cursor_expired" {
@@ -327,7 +375,6 @@ func (s *Service) transfer(ctx context.Context, id, peer, direction string, cata
 		if e = s.validate("SyncChangePage", page); e != nil {
 			return apicore.DependencyUnavailable()
 		}
-		coverSnapshot(pending, page.Items)
 		for _, batch := range splitChanges(page.Items) {
 			result, e := s.processBatch(ctx, id, peer, direction, c, catalogue, batch)
 			for _, item := range result.Items {
@@ -341,6 +388,15 @@ func (s *Service) transfer(ctx context.Context, id, peer, direction string, cata
 					incomplete = true
 				case "rejected":
 					archive.Rejected = append(archive.Rejected, item)
+					if archive.RejectedEntities == nil {
+						archive.RejectedEntities = map[string]string{}
+					}
+					for _, ch := range batch {
+						if ch.ChangeId == item.ChangeId {
+							archive.RejectedEntities[item.ChangeId] = ch.EntityId
+							break
+						}
+					}
 				}
 			}
 			if e != nil {
@@ -367,15 +423,12 @@ func (s *Service) transfer(ctx context.Context, id, peer, direction string, cata
 				}
 			}
 		}
-		if !incomplete && len(pending) == 0 {
+		if !incomplete {
 			if e = s.saveCursor(ctx, id, peer, direction, savedCursor{page.SnapshotCursor, page.Revision}); e != nil {
 				return e
 			}
 		}
 		if page.NextCursor == nil {
-			if len(pending) > 0 {
-				return apicore.ResyncRequired()
-			}
 			return nil
 		}
 		if cursor != nil && *cursor == *page.NextCursor {
@@ -495,41 +548,4 @@ func (s *Service) processBatch(ctx context.Context, id, peer, direction string, 
 		result = mergeResults(result, retry)
 	}
 	return result, nil
-}
-
-func coverSnapshot(pending map[entityKey]string, changes []api.SyncChange) {
-	for _, ch := range changes {
-		kind := ""
-		if ch.Payload != nil {
-			kind, _ = ch.Payload.Discriminator()
-		}
-		revision, e := strconv.ParseUint(ch.OwnerRevision, 10, 64)
-		if e != nil {
-			continue
-		}
-		if kind != "" {
-			key := entityKey{ch.OwnerDeviceId, ch.EntityId, kind}
-			if expected, ok := pending[key]; ok {
-				n, e := strconv.ParseUint(expected, 10, 64)
-				if e == nil && revision >= n {
-					delete(pending, key)
-				}
-			}
-		} else if ch.Kind == "tombstone" {
-			var candidate entityKey
-			count := 0
-			for key, expected := range pending {
-				if key.Owner == ch.OwnerDeviceId && key.ID == ch.EntityId {
-					n, e := strconv.ParseUint(expected, 10, 64)
-					if e == nil && revision >= n {
-						candidate = key
-						count++
-					}
-				}
-			}
-			if count == 1 {
-				delete(pending, candidate)
-			}
-		}
-	}
 }
