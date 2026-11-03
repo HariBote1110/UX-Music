@@ -408,6 +408,12 @@ func TestArtworkAssignment(t *testing.T) {
 		f.c.RequestID = fmt.Sprint("album-", i)
 		req := api.SetAlbumArtworkRequest{Path: api.SetAlbumArtworkPath{Id: "a1"}, Body: api.ArtworkAssignment{ExpectedRevision: a.Revision, ArtworkId: decode[api.IdPatch](t, patch)}}
 		job, e := f.s.SetAlbumArtwork(testCtx, f.c, req)
+		if i == 0 {
+			if e == nil {
+				t.Fatal("omitted artworkId accepted")
+			}
+			continue
+		}
 		if e != nil {
 			t.Fatal(e)
 		}
