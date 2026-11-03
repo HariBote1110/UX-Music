@@ -20,7 +20,7 @@ import (
 )
 
 type PlaylistTracks interface {
-	PlaylistTrackIds(context.Context, application.Caller, api.PlaylistId) ([]api.TrackId, error)
+	PlaylistTrackIds(context.Context, application.Caller, api.PlaylistId) ([]api.TrackId, api.Revision, error)
 }
 type RecommendationTracks interface {
 	RecommendationTrackIds(context.Context, application.Caller, api.CollectionRef) ([]api.TrackId, error)

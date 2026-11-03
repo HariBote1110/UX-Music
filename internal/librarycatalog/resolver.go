@@ -24,7 +24,11 @@ func (c *Catalog) ResolveCollection(ctx context.Context, caller application.Call
 		if c.options.Playlists == nil {
 			return nil, apicore.CapabilityUnavailable()
 		}
-		ids, err = c.options.Playlists.PlaylistTrackIds(ctx, caller, *ref.Id)
+		var revision api.Revision
+		ids, revision, err = c.options.Playlists.PlaylistTrackIds(ctx, caller, *ref.Id)
+		if err == nil && ref.Revision != revision {
+			return nil, stale(revision)
+		}
 	case "recommendation":
 		if ref.Id == nil || *ref.Id == "" {
 			return nil, apicore.InvalidRequest()

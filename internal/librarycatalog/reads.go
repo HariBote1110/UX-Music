@@ -162,7 +162,7 @@ func (c *Catalog) tracks(ctx context.Context, s repository.Snapshot, caller appl
 		if c.options.Playlists == nil {
 			return nil, apicore.CapabilityUnavailable()
 		}
-		ids, e := c.options.Playlists.PlaylistTrackIds(ctx, caller, *q.PlaylistId)
+		ids, _, e := c.options.Playlists.PlaylistTrackIds(ctx, caller, *q.PlaylistId)
 		if e != nil {
 			return nil, failure(e)
 		}
