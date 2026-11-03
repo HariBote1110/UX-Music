@@ -67,7 +67,7 @@ Codex の使用上限を考え、同時に走らせるのは 4 本までとす�
   - YouTube のサムネイル（外部画像 URL）を表す schema がなく、artwork は unavailable で返している（P3-12）。
   - `FileSelection` は取消しと timeout を区別できない。`Dependency` は path と probe エラーを wire に出せない（P3-11）。
   - pairingservice と deviceservice が共有する SecretStore の保存場所・権限・バックアップを合成時に決める（P3-17 → P3-16）。
-  - **jobs 基盤**: `AcceptInCommit` と Start・SetResult・Finish の commit が JobDefinition / JobItems の ChangeLog を書かない。呼出側は JobId を事前に知らないので補えず、`jobs.progress` や item のイベントが出ない（P3-17・P3-09・P3-10）。internal/jobs 側で直す。
+  - **jobs 基盤**: `AcceptInCommit` と Start・SetResult・Finish の commit が JobDefinition / JobItems の ChangeLog を書かない。呼出側は JobId を事前に知らないので補えず、`jobs.progress` や item のイベントが出ない（P3-17・P3-09・P3-10）。Job の公開イベントは jobs の Notifier から出ており、各 service は自分の item commit に ChangeLog を付けているので、実害は「全 entity 変更に ChangeLog」の規則との不整合だけ。P3-16 が internal/jobs に JobDefinition の ChangeLog を足し、jobDefinitions は公開イベントへ射影しない。
   - MTP: storage 一覧の cursor/limit、計画の TrackId 配列と転送先 storage/folder の指定、重複理由の enum（P3-09）。`pkg/mtp.Manager` は最初の 1 台しか扱えない。
   - CD: `releasesPageRef` に対応するページ型と取得 operation がない。DiscMetadata の revision と DiscTrack の title がない（P3-10）。
   - grant をプログラムから発行する口（GrantIssuer）が platformservice にない。P3-09・P3-10 は fallback の署名で宣言している（P3-16 が実装を足す）。

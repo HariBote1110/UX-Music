@@ -1,0 +1,9 @@
+--- FAIL: TestAcceptInCommitAtomicLyricsservice (0.43s)
+    accept_refit_test.go:62: acceptance must include Job and Receipt: {ExpectedRevision: Entities:[] ChangeLog:[] Receipts:[] Outbox:[] Jobs:[] Appends:[]}
+FAIL
+FAIL	ux-music-sidecar/internal/lyricsservice	1.167s
+ok  	ux-music-sidecar/internal/libraryjobs	1.220s
+ok  	ux-music-sidecar/internal/librarymetadata	1.458s
+ok  	ux-music-sidecar/internal/loudnessjobs	1.791s
+ok  	ux-music-sidecar/internal/pairingservice	1.805s
+FAIL

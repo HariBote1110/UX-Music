@@ -1,0 +1,27 @@
+--- FAIL: TestLibraryItemResults (0.43s)
+    refit_test.go:28: missing LibraryItemResult
+--- FAIL: TestDeleteWritesTombstones (0.57s)
+    --- FAIL: TestDeleteWritesTombstones/removeMembership (0.28s)
+        refit_test.go:53: missing LibraryItemResult
+    --- FAIL: TestDeleteWritesTombstones/trashLocalFile (0.29s)
+        refit_test.go:53: missing LibraryItemResult
+FAIL
+FAIL	ux-music-sidecar/internal/libraryjobs	1.390s
+--- FAIL: TestLibraryOnlyReasonMapping (1.25s)
+    --- FAIL: TestLibraryOnlyReasonMapping/unsupported_formatunsupported_format (0.45s)
+        refit_test.go:23: reason=<nil> want=unsupported format
+    --- FAIL: TestLibraryOnlyReasonMapping/permission_deniedaudio_format_or_file_permissions_do_not_permit_tag_writeback (0.27s)
+        refit_test.go:23: reason=<nil> want=audio format or file permissions do not permit tag writeback
+    --- FAIL: TestLibraryOnlyReasonMapping/adapter_private_errorfile_tags_are_not_writable (0.26s)
+        refit_test.go:23: reason=<nil> want=file tags are not writable
+    --- FAIL: TestLibraryOnlyReasonMapping/unsupported_formatwriteTagsDisabled (0.26s)
+        refit_test.go:23: reason=<nil> want=writeTagsDisabled
+--- FAIL: TestFileTitleComparison (0.27s)
+    refit_test.go:33: invalid_request: invalid request
+--- FAIL: TestArtworkImportItemResult (0.27s)
+    refit_test.go:45: missing artwork result
+--- FAIL: TestArtworkClearResult (0.26s)
+    refit_test.go:53: omitted artworkId accepted
+FAIL
+FAIL	ux-music-sidecar/internal/librarymetadata	2.636s
+FAIL

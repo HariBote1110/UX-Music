@@ -1,0 +1,9 @@
+--- FAIL: TestLyricsIdempotencyRequiresRequestID (0.35s)
+    refit_test.go:15: got <nil>, want invalid_request
+FAIL
+FAIL	ux-music-sidecar/internal/lyricsservice	0.722s
+--- FAIL: TestPairingHostWideLimit (0.06s)
+    refit_test.go:19: got <nil> want rate_limited
+FAIL
+FAIL	ux-music-sidecar/internal/pairingservice	0.776s
+FAIL

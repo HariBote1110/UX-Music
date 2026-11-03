@@ -1,0 +1,12 @@
+--- FAIL: TestDeleteWritesTombstones (0.73s)
+    --- FAIL: TestDeleteWritesTombstones/removeMembership (0.45s)
+        refit_test.go:53: tombstones=0 want=3
+    --- FAIL: TestDeleteWritesTombstones/trashLocalFile (0.28s)
+        refit_test.go:53: tombstones=0 want=3
+FAIL
+FAIL	ux-music-sidecar/internal/libraryjobs	1.101s
+--- FAIL: TestFileTitleComparison (0.43s)
+    refit_test.go:35: {0x14001c307d0 0x14001c307d8 <nil> 0x14001c307c8 0x14001c306e0 <nil> {Artist Artist  [] <nil> <nil>  [] {<nil> <nil> flac FLAC <nil>} <nil> 0x140022d7180 <nil>} 0x1400000e8d0 [] 0x140022d7268 t1 <nil> [title albumId artistText albumArtistText composerText composers genreText genres releaseDate trackNumber trackTotal discNumber discTotal artworkId]}
+FAIL
+FAIL	ux-music-sidecar/internal/librarymetadata	1.083s
+FAIL

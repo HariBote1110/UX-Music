@@ -1,0 +1,5 @@
+ok  	ux-music-sidecar/internal/lyricsservice	3.498s
+ok  	ux-music-sidecar/internal/libraryjobs	10.065s
+ok  	ux-music-sidecar/internal/librarymetadata	12.585s
+ok  	ux-music-sidecar/internal/loudnessjobs	9.890s
+ok  	ux-music-sidecar/internal/pairingservice	5.704s
