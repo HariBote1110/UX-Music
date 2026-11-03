@@ -59,3 +59,11 @@ Codex の使用上限を考え、同時に走らせるのは 4 本までとす�
   - Sync の tombstone を保存する collection がない。今は ChangeLog の Delete だけで表している。P3-18 で保持場所を決める（P3-02）。
   - `PairingInvitation` の説明には「host 全体で 60 回/分」とある。実装は送信元ごとに 10 回/分だけなので、どちらに揃えるか決める（P3-07）。
   - `PairingSecrets` の ChangeLog には非公開の hash が入る。生の JSON を公開イベントへ流さないこと（P3-07 → P3-16）。
+- **Round C で出た契約・基盤への依頼**（Round D の追補単位で扱う）
+  - `NetworkStatus` に自ホストの SPKI pin・interface・peer の到達情報（PeerAuthorisationRecord の公開射影）を返す欄がない（P3-17）。
+  - `SidecarAssignmentSet.primaryReceiverDeviceId` が必須なので、割当ての解除を表せない（P3-17）。
+  - mDNS の TXT が SPKI pin を広告しない。広告側に `spkiFingerprint=` を足すか、QR から pin を渡す（P3-17 → P3-16）。
+  - `AcceptInCommit` は JobDefinition の ChangeLog を書かない。必要なら jobs 側で足す（P3-17）。
+  - YouTube のサムネイル（外部画像 URL）を表す schema がなく、artwork は unavailable で返している（P3-12）。
+  - `FileSelection` は取消しと timeout を区別できない。`Dependency` は path と probe エラーを wire に出せない（P3-11）。
+  - pairingservice と deviceservice が共有する SecretStore の保存場所・権限・バックアップを合成時に決める（P3-17 → P3-16）。
