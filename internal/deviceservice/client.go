@@ -58,14 +58,8 @@ func (p *PinningClient) request(ctx context.Context, address, pin, method, path 
 	if len(pin) != 43 {
 		return apicore.InvalidRequest()
 	}
-	transport := &http.Transport{DialContext: (&net.Dialer{Timeout: 5 * time.Second}).DialContext, TLSHandshakeTimeout: 5 * time.Second, ResponseHeaderTimeout: 5 * time.Second, TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS13, InsecureSkipVerify: true, VerifyConnection: func(state tls.ConnectionState) error {
-		if len(state.PeerCertificates) == 0 || fingerprint(state.PeerCertificates[0]) != pin {
-			return apicore.PreconditionFailed()
-		}
-		return nil
-	}}}
-	defer transport.CloseIdleConnections()
-	client := http.Client{Transport: transport, Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
 	var body io.Reader
 	if input != nil {
 		body = bytes.NewReader(raw(input))
@@ -77,7 +71,7 @@ func (p *PinningClient) request(ctx context.Context, address, pin, method, path 
 	req.Header.Set("Content-Type", "application/json")
 	nonce := sha256.Sum256([]byte(pin + path + string(raw(input))))
 	req.Header.Set("X-Request-ID", "peer_"+base64.RawURLEncoding.EncodeToString(nonce[:]))
-	resp, e := client.Do(req)
+	resp, e := p.DoPinned(req, pin)
 	if e != nil {
 		return failure(e)
 	}
@@ -94,6 +88,43 @@ func (p *PinningClient) request(ctx context.Context, address, pin, method, path 
 	}
 	return nil
 }
+
+// DoPinned sends a request with per-peer SPKI verification and no redirects or proxies.
+// The returned body owns the transport and must be closed by the caller.
+func (p *PinningClient) DoPinned(req *http.Request, pin string) (*http.Response, error) {
+	if req.URL.Scheme != "https" || req.URL.User != nil || len(pin) != 43 {
+		return nil, apicore.InvalidRequest()
+	}
+	if _, err := normalAddress(req.URL.Host); err != nil {
+		return nil, err
+	}
+	transport := &http.Transport{DialContext: (&net.Dialer{Timeout: 5 * time.Second}).DialContext, TLSHandshakeTimeout: 5 * time.Second, ResponseHeaderTimeout: 5 * time.Second, TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS13, InsecureSkipVerify: true, VerifyConnection: func(state tls.ConnectionState) error {
+		if len(state.PeerCertificates) == 0 || fingerprint(state.PeerCertificates[0]) != pin {
+			return apicore.PreconditionFailed()
+		}
+		return nil
+	}}}
+	client := http.Client{Transport: transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	response, err := client.Do(req)
+	if err != nil {
+		transport.CloseIdleConnections()
+		return nil, err
+	}
+	response.Body = &pinnedBody{ReadCloser: response.Body, transport: transport}
+	return response, nil
+}
+
+type pinnedBody struct {
+	io.ReadCloser
+	transport *http.Transport
+}
+
+func (b *pinnedBody) Close() error {
+	err := b.ReadCloser.Close()
+	b.transport.CloseIdleConnections()
+	return err
+}
+
 func (p *PinningClient) Identity(ctx context.Context, address, pin string) (api.Identity, error) {
 	var out api.GetIdentityResponse
 	e := p.request(ctx, address, pin, http.MethodGet, "/v1/identity", nil, &out)

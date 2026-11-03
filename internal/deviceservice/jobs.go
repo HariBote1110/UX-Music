@@ -203,6 +203,9 @@ func (s *Service) DiscoverDevices(ctx context.Context, c application.Caller, r a
 					s.memoryMu.Unlock()
 					continue
 				}
+				if e = s.observePeer(ctx, host); e != nil {
+					return e
+				}
 				s.remember(host)
 				var result api.JobItemResult
 				if e = result.FromDiscoveryItemResult(api.DiscoveryItemResult{Kind: "discoveryItemResult", Candidate: candidate}); e != nil {
@@ -361,7 +364,13 @@ func (s *Service) PairPeer(ctx context.Context, c application.Caller, r api.Pair
 				return failure(e)
 			}
 			item := api.JobItem{ItemId: d.DeviceId, Status: "succeeded", Result: &itemResult}
+			becameReachable := false
 			e = s.commitItems(ctx, id, 0, []api.JobItem{item}, func(snap repository.Snapshot, rev string, q *repository.CommitRequest) error {
+				previous, _, err := read[api.PeerAuthorisationRecord](snap, storage.PeerAuthorisations, d.DeviceId)
+				if err != nil {
+					return err
+				}
+				becameReachable = !peerReachable(previous, now)
 				old, exists, err := read[api.CredentialRecord](snap, storage.Credentials, d.DeviceId)
 				if err != nil {
 					return err
@@ -388,6 +397,9 @@ func (s *Service) PairPeer(ctx context.Context, c application.Caller, r api.Pair
 			})
 			if e != nil {
 				return e
+			}
+			if becameReachable && s.options.OnPeerReachable != nil {
+				s.options.OnPeerReachable(d.DeviceId)
 			}
 			var result api.JobResult
 			e = result.FromPeerPairingResult(api.PeerPairingResult{Kind: "peerPairingResult", DeviceId: d.DeviceId})

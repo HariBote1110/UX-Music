@@ -50,18 +50,19 @@ type NetworkProbe interface {
 	Status(context.Context) (api.NetworkStatus, error)
 }
 type Options struct {
-	Repository   repository.Repository
-	Clock        func() time.Time
-	Random       io.Reader
-	Jobs         Jobs
-	Discoverer   Discoverer
-	Peers        PeerClient
-	Secrets      SecretStore
-	Network      NetworkProbe
-	TLSIdentity  TLSIdentity
-	Interfaces   InterfaceLister
-	TLSPin       func(context.Context) (string, error)
-	HostDeviceID func() string
+	OnPeerReachable func(deviceID string)
+	Repository      repository.Repository
+	Clock           func() time.Time
+	Random          io.Reader
+	Jobs            Jobs
+	Discoverer      Discoverer
+	Peers           PeerClient
+	Secrets         SecretStore
+	Network         NetworkProbe
+	TLSIdentity     TLSIdentity
+	Interfaces      InterfaceLister
+	TLSPin          func(context.Context) (string, error)
+	HostDeviceID    func() string
 }
 type remembered struct {
 	host Host
