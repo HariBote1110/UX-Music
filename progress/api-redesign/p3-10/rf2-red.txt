@@ -1,0 +1,7 @@
+--- FAIL: TestDiscReleasesInline (0.42s)
+    service_test.go:517: releases count=0 want=25
+--- FAIL: TestDiscMetadataRevisionAndTitles (0.26s)
+    service_test.go:580: selection revision=<nil> want=1
+FAIL
+FAIL	ux-music-sidecar/internal/discservice	1.070s
+FAIL

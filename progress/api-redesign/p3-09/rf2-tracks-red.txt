@@ -1,0 +1,10 @@
+--- FAIL: TestMtpPlanTrackIds (1.24s)
+    --- FAIL: TestMtpPlanTrackIds/default (0.46s)
+        service_test.go:1128: invalid_request: invalid request
+    --- FAIL: TestMtpPlanTrackIds/root (0.27s)
+        service_test.go:1128: invalid_request: invalid request
+    --- FAIL: TestMtpPlanTrackIds/folder (0.27s)
+        service_test.go:1128: invalid_request: invalid request
+FAIL
+FAIL	ux-music-sidecar/internal/mtpservice	1.631s
+FAIL

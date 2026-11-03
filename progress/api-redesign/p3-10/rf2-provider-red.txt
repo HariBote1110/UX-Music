@@ -1,0 +1,8 @@
+--- FAIL: TestHTTPProviders (2.67s)
+    --- FAIL: TestHTTPProviders/musicbrainz (2.40s)
+        edge_test.go:226: provider release fields missing
+    --- FAIL: TestHTTPProviders/vocadb (0.27s)
+        edge_test.go:226: provider release fields missing
+FAIL
+FAIL	ux-music-sidecar/internal/discservice	3.054s
+FAIL

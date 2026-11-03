@@ -1,0 +1,6 @@
+# ux-music-sidecar/internal/mtpservice.test
+ld: warning: '[一時パス省略]' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+# ux-music-sidecar/internal/discservice.test
+ld: warning: '[一時パス省略]' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+ok  	ux-music-sidecar/internal/mtpservice	64.967s
+ok  	ux-music-sidecar/internal/discservice	40.516s

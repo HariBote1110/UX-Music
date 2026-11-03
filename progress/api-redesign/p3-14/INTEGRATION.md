@@ -2,7 +2,7 @@
 
 ## コンストラクターとポート
 
-`relayservice.New(Options{Repository, Clock, Random, Sessions, Devices, HostAudio, EmbedAudio, Encoder, Headless, RingFrames, SubscriberBuffer, Grace, LeaseTTL})` は `*Service` を返す。
+`relayservice.New(Options{Repository, Clock, Random, Sessions, Devices, HostAudio, EmbedAudio, Encoder, Headless, RingFrames, SubscriberBuffer, Grace})` は `*Service` を返す。
 
 - Repository は必須。list と stop の応答 revision を Snapshot から取得する。relay 自体は永続化せず、Commit・session 書換え・Job 受付を行わない。
 - Clock は `func() time.Time`、既定は `time.Now`。Random は `io.Reader`、既定は `crypto/rand.Reader`。起動時の暗号鍵にも使用する。
@@ -12,7 +12,7 @@
 - Encoder は `Open(context.Context, PCMSource) (apihttp.FrameReader, error)`。Next は完全な ADTS フレームを1個返す。Close は Next を解除し、内部 worker を回収する。
 - `FFmpegEncoder{Path: func() (string, error)}` が製品用 adapter。256 kbps AAC-LC／ADTS、低遅延出力、注入した実行ファイルの解決を使用する。stdin は PCMSource、Close で tap／stdout を閉じ、子プロセスを取消して Wait する。
 - RingFrames は既定512、SubscriberBuffer は64、Grace は10秒。ring は完全フレームだけを保持する。購読待ちキューは購読者ごとに上限があり、過去の ring を新規購読者へ再生しない。
-- LeaseTTL は既定300秒。現在の MediaLease schema は ttlSeconds を300だけに制限するため、正の値で300秒以外を指定した構成は create 時に `invalid_request`。0以下は既定値を選ぶ。乱数初期化失敗は `internal_error`。
+- lease は300秒固定。Options.LeaseTTL は削除した。乱数初期化失敗は internal_error。
 
 P3-16 が追加する4メソッドは以下。`api` は `ux-music-sidecar/api/generated/go`。
 
@@ -23,11 +23,11 @@ ListRelays(context.Context, application.Caller, api.ListRelaysRequest) (api.Rela
 StopRelay(context.Context, application.Caller, api.StopRelayRequest) (api.MutationReceipt, error)
 ```
 
-dispatch が playback.control／playback.read／media.read を検査する。relay は create の所有者を principal kind・device ID・credential generation に束縛する。stop と既存 relay の lease 再発行はその所有者だけ。list は所有者、または主受信端末の relay を返す。SessionReader の resource-level 検査は注入先が担当する。
+dispatch が playback.control／playback.read／media.read を検査する。relay は create の所有者を principal kind・device ID・credential generation に束縛する。stop と create による既存 relay の lease 再発行はその所有者だけ。主受信端末は media.read と現在の credential generation が一致する認証済み Device caller として ReadRelay を呼ぶと、descriptor.lease に新しい300秒 lease を取得する。旧 lease は自然失効する。list は所有者、または主受信端末の relay を返す。SessionReader の resource-level 検査は注入先が担当する。
 
 ## P3-16 の接続
 
-HTTP の `RelaySource` と `LeaseVerifier` を実装する。Router の Relay に Service を渡す。既存 media の LeaseVerifier と共用する際は operation ID で readRelay を本サービスへ振り分ける。ReadRelay は descriptor の照会、OpenRelay は実際の購読を開始する。
+HTTP の `RelaySource` と `LeaseVerifier` を実装する。Router の Relay に Service を渡す。既存 media の LeaseVerifier と共用する際は operation ID で readRelay を本サービスへ振り分ける。ReadRelay は認証済み主受信端末への descriptor と新 lease の発行、OpenRelay は lease による実際の購読を開始する。ReadRelay の再取得は lease query を付けず、端末の bearer credential を使う。HTTP は lease query があれば lease 認証を優先するため、ReadRelay は lease query の存在を拒否する。VerifyLease で得た principal だけを再取得へ流用しない。
 
 - playback の終了イベントから `SessionClosed(sessionID)` を呼ぶ。stop と同様に全 stream と tap／encoder を終了し、lease を失効させる。
 - 公式 embed の Begin／End、authority epoch の変更、tap の交換は `SourceChanged(sessionID)` に接続する。古い stream を終了し、次回読取りで新しい tap／encoder を開いて generation を増やす。Begin は新しい公式音声が利用可能になった時点で通知する。
@@ -62,8 +62,8 @@ revision と eventWatermark は同じ repository Snapshot から取得する。S
 
 P3-C への確認依頼:
 
-- relay 専用の renewLeaseId／ETag 条件付き更新操作が現契約にはない。現状は作成者の create による再発行のみ。主受信端末が media.read だけで自動更新する公開経路は契約側の判断が必要。
-- 任意 LeaseTTL と ttlSeconds=300 の固定 schema の不一致。現在は契約優先で300秒以外を拒否する。
+- P3-C3 の descriptor.lease を採用した。独立 renew 操作は追加せず、認証済み主受信端末の ReadRelay ごとに新 lease を発行する。lease secret だけの caller、別端末、scope 不足、旧 credential generation は拒否する。
+- Options.LeaseTTL を削除し、発行期限・timer・ttlSeconds を同じ300秒定数へ統一した。
 - repository Snapshot と Broker の eventWatermark を対応付ける情報。ChangeLog.Sequence をイベント再生の cursor と同一視しないこと。
 - relay.receiverLagged は追加不要。phase3-plan の遅延通知不足という記述より、OVERRIDES の追加しない決定を優先した。
 
@@ -75,6 +75,6 @@ P3-11 は host output と公式プレイヤーの実 PCM tap、録音権限、�
 
 registry、停止済み relay、Receipt、期限切れ lease の保持数はプロセス寿命に比例する。cursor は期限処理で削除する。長期運用の上限／掃除は、冪等再送と credential_expired の保持期間を決めてから追加する必要がある。
 
-検証コマンド、実出力とコミット案は [VALIDATION.md](VALIDATION.md) に記録した。コミットは作成していない。共通 INDEX、ポート、schema、module、他 unit のコードは変更していない。
+今回の検証コマンド、実出力とコミット案は [RF2D-REPORT.md](RF2D-REPORT.md)、初回実装の履歴は [VALIDATION.md](VALIDATION.md) に記録した。コミットは作成していない。共通 INDEX、ポート、schema、module、他 unit のコードは変更していない。
 
 読取り資料との相違として、現 HEAD の `internal/application/ports.go` に relay の4操作はまだない。既存 port の呼出規約に合わせた plain method として実装した。P3-16 が interface／facade を追加する。Job 操作はこの unit に存在しないため、Jobs 依存は追加していない。

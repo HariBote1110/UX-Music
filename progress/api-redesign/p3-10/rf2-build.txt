@@ -1,0 +1,8 @@
+# ux-music-sidecar/cmd/spike-processtap
+ld: warning: ignoring duplicate libraries: '-lobjc'
+# ux-music-sidecar/cmd/synctest
+ld: warning: ignoring duplicate libraries: '-lobjc'
+# ux-music-sidecar
+ld: warning: ignoring duplicate libraries: '-lobjc'
+# ux-music-sidecar/cmd/uxcore
+ld: warning: ignoring duplicate libraries: '-lobjc'

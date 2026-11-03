@@ -1,6 +1,6 @@
 # P3-10 CD metadata・リッピングの引継ぎ
 
-編集対象は `internal/discservice/**` と本ディレクトリのみ。別 worker の未追跡ファイルには触れていない。コミット、依存追加、go.mod / go.sum の直接編集は行っていない。終了時の共有ツリーには go.sum の追加 checksum 差分が存在する。途中の status にはなかった差分で、並行作業があるため発生元は断定せず、所有範囲外として変更・復元していない。
+編集対象は `internal/discservice/**` と本ディレクトリのみ。別 worker の未追跡ファイルには触れていない。コミット、依存追加、go.mod / go.sum の直接編集は行っていない。P3-RF2cでもgo.mod / go.sumを変更していない。
 
 ## 構築とポート
 
@@ -49,10 +49,12 @@ artwork は選択候補の URL または legacy の data:image を取得し、�
 
 1. P3-16 は同じ repository と jobs.Service、platformservice の GrantResolver、GrantIssuer、libraryjobs.Service、librarymetadata.Service、ホストの DiscBackend と metadata source を渡し、5操作を配線する。先に jobs.Recover を実行し、終了時は jobs.Close の後に repository.Close とする。
 2. P3-11 / P3-16 はプログラムから完成ファイルと artwork の file grant を発行する経路を追加する。テストに用いた発行器は製品用ではない。
-3. P3-C は候補ページの契約を確定する。現 releasesPageRef に対応する生成ページ型・取得 operation がない。暫定参照は `/discs/metadata/searches/{jobId}/releases`、cursor は search Job ID、snapshotRevision はメモリ結果の `1`。`MetadataCandidates(ctx, caller, searchJobId) ([]DiscMetadata, error)` で読み出せるが、この URL は既存 dispatcher に未登録。新 operation を増やさない方針なら search 結果への任意候補配列の追加を検討すること。
-4. P3-C は DiscMetadata の revision と DiscTrack の title を検討する。現 schema にないため選択 revision は内部のみ、曲名は Candidate.Titles に保持する。手動編集は Select の schema にない。rip の inline metadata にも曲名がなく、未選択時の曲名は Track N となる。search の明示的 discId 追加も候補。
-5. P3-C / jobs 基盤は AcceptInCommit と Start / ReportProgress の ChangeLog を補う必要がある。現在の AcceptInCommit は内部採番した JobDefinition ID を呼出側に渡さず、同レコードの ChangeLog を自動追加もしない。呼出側でその ID を予測することはしない。自前の曲・最終結果 commit は全レコードを記録するが、基盤の受付・進捗 commit の ChangeLog はこのままでは不足する。さらに実際の server/apiruntime_events.go は説明文と異なり、library entity の snapshot 差分と jobs.Notifier を使う。自前の原子的な終端 commit は JobHandle.Finish を経由しないため、P3-16 はその ChangeLog / Job 更新から jobs.completed を通知する配線を追加する必要がある。
+3. P3-C3のreleases配列を採用済み。search結果は既存のCD-Text優先・provider順・score降順／releaseId昇順と重複排除を維持し、先頭25件をDiscReleaseへ射影する。artistと任意yearは元のreleaseから保持し、注入Candidateでartist省略時は先頭曲のalbumArtistText、次にartistTextを使う。providerは検索したMetadataSource.Nameを使う。MusicBrainzのdate、VocaDBのreleaseDate.year、CD-TextのYearを取得する。年不明は省略する。
+4. DiscMetadata.revisionは実際の選択revisionをReceipt保存前に設定する。同一要求の再送は当初のrevisionを維持する。DiscTrack.titleはCandidate.Titlesから設定する。MetadataCandidatesも選択済みreleaseについて現在の選択metadataを返す。現HEADのOpenAPI・生成Request・サービスにgetDiscMetadata操作が存在しないため、その公開操作の検証は次の契約追補が必要。操作は追加していない。手動編集とsearchの明示的discIdも未追補。
+5. P3-INFでAcceptInCommit / Start / ReportProgress / SetResult / FinishのJobDefinition ChangeLogは基盤側で補完済み。P3-16は私有JobDefinitionをそのまま公開せず、Notifierと公開progress/completedの配線を確認する。
 6. P3-16 は候補の公開方法、選択 revision の表示、画像の埋込み・曲への割当て、子 import 受付後のクラッシュ／取消し時の照合を合成テストで確認する。
+
+今回のP3-RF2cのTDD出力・コミット案・残る確認は [RF2_REPORT.md](RF2_REPORT.md)。以下は初回構築時の記録。
 
 ## TDD の証拠
 

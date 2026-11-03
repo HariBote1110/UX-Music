@@ -1,0 +1,2 @@
+ok  	ux-music-sidecar/internal/mtpservice	9.048s
+ok  	ux-music-sidecar/internal/discservice	9.558s

@@ -23,7 +23,7 @@ Provider 未指定時は `HTTPProvider` を使う。oEmbed から曲名と投稿
 
 APIKey が非空なら公式 Data API の videos、captions、playlists、playlistItems を利用する。captions の権限不足などは captionTracks の unavailable とし、キャンセルは伝播する。videos の失敗は型付きの Job エラーにする。音量は Data API 経由でも unavailable。captionPreference は caption ID または言語コードの優先順として並べ替える。字幕本文の取得は実装しない。
 
-**契約上の不足:** oEmbed は thumbnail_url を返すが、既存 ArtworkDescriptor は asset ID・ハッシュ・サイズを持つ rendition の参照であり、外部URLを保持できない。本実装は画像を取得・保管する dependency を持たないため artwork を省略し、unavailableFields に artwork を載せる。架空の asset／rendition は作らない。APIキーの有無にかかわらずこの制限がある。P3-C／P3-16 は公式サムネイルを取り込む asset adapter、または公式外部画像参照の契約を決める必要がある。
+**P3-C3 採用済み:** oEmbed の thumbnail_url / thumbnail_width / thumbnail_height と Data API snippet.thumbnails を `YouTubeResolutionResult.thumbnails` へ返す。HTTPS、正整数の寸法、重複URL除去、最大8件を適用する。oEmbed を先にし、Data API はキー昇順で追加する。欠けた寸法は推定せず候補を除外する。画像自体は取得・保存せず、artwork は従来どおり省略し unavailableFields に残す。
 
 動画URLは watch、youtu.be、shorts、embed、music.youtube.com、および11文字の動画IDを受け付ける。playlist は YouTube の `/playlist?list=` のみ。別ホスト、userinfo、明示ポート、不正ID、重複 v/list パラメーターを拒否する。大文字ホストは正規化する。
 
@@ -63,7 +63,7 @@ Begin adapter は playbackSessionId の所有者・現在の queue entry・動�
 
 - P3-11: headless／公式プレイヤーの可用性とローカル document の lifecycle を adapter 側で扱う。未接続 Playback は capability_unavailable。OS の録音権限や音声タップの可用性を metadata の取得成功と混同しない。
 - P3-14: PC 上の公式プレイヤーが実際に出した音声だけを tap／relay に接続する。Begin／End とセッション終了、epoch の変化、tap の失敗を関連付け、失敗時には型付き unavailable を返す。metadata から再生URLを作る経路は設けない。PCM、tap handle、relay lifecycle は本 package の責務外で、次曲の判断は core に残す。
-- P3-C: 上記のサムネイル参照と resolution item.result の不足を確認する。現状は既存 schema の省略／unavailable を利用し、新規 collection／schema／module は追加していない。
+- P3-C3: サムネイル参照は採用済み。resolution item.result の専用 variant は引き続きなく、JobResult を使う。新規 collection／schema／module は追加していない。
 - P3-16: 6操作の facade 接続、EmbedPlayback adapter、PlaylistWriter、APIキー設定、公式プレイヤー能力広告、OS上の実再生とイベント配送を検証する。
 
 ## TDD と検証記録
@@ -156,3 +156,7 @@ GOCACHE=$PWD/.gocache GOPROXY=off GOFLAGS=-mod=mod go build ./internal/officialy
 ## この環境で実施しない検証
 
 実際の oEmbed／Data API、OAuth が必要な字幕一覧の権限、OS公式プレイヤー／document handle、画面・音声収録権限、PCM relay、native bridge・HTTP・Wails の実配線、Swift／Xcode／Simulator は、P3-16 と実機で確認する。ルート全体のテストと既知の server テストの扱いは統合担当が行う。go.mod／go.sum は変更していない。
+
+## P3-RF2b の検証
+
+TestYouTubeThumbnails は fake 公式 HTTP から resolve JobResult まで、oEmbed / Data API、HTTPS 除外、寸法、最大8件、artwork 未取込みを OpenAPI とともに検証する。実 API の応答・表示は P3-16 で確認する。TDD と受入出力、コミット案は [RF2-REPORT.md](../p3-17/RF2-REPORT.md)。

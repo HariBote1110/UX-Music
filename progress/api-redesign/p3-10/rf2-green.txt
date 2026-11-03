@@ -1,0 +1,1 @@
+ok  	ux-music-sidecar/internal/discservice	1.155s

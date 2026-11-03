@@ -2,7 +2,7 @@
 
 ## 接続
 
-`deviceservice.New(deviceservice.Options{Repository, Clock, Random, Jobs, Discoverer, Peers, Secrets, Network, TLSPin, HostDeviceID})` は `*Service` を返す。
+`deviceservice.New(deviceservice.Options{Repository, Clock, Random, Jobs, Discoverer, Peers, Secrets, Network, TLSIdentity, Interfaces, HostDeviceID})` は `*Service` を返す。
 
 - `Repository` は全サービス共通の repository。寿命は組立側で管理する。
 - `Clock` と `Random` は省略時に `time.Now` と `crypto/rand.Reader`。乱数 reader へのアクセスはサービス内で直列化する。
@@ -11,7 +11,8 @@
 - `Peers` は `Fingerprint(context.Context, address)` と `Redeem(context.Context, address, pin, api.PairingRedeem)`。本番には `deviceservice.NewPinningClient()` を渡す。
 - `Secrets` は Put/Get/Delete の interface。pairingservice と同じメソッド集合で、`*pairingservice.FileSecretStore` が適合することをテスト内でコンパイル時に検査する。
 - `Network` は `Status(context.Context) (api.NetworkStatus, error)`。P3-16 が実際の待受アドレス・port・portMoveReason を返す probe を渡す。package 内に待受サーバーは作らない。
-- `TLSPin` は `func(context.Context) (string, error)`。P3-16 は pairingservice.TLSIdentity の第2戻り値を取り出す関数を渡す。
+- `TLSIdentity` は `SPKIFingerprint() string`。P3-16 はホスト TLS identity の adapter を渡す。既存 `TLSPin` callback は既存利用側のため残し、TLSIdentity を優先する。
+- `Interfaces` は `List(context.Context) ([]api.NetworkInterface, error)`。既定 `SystemInterfaces` は net.Interfaces から up かつ非 loopback の name / addresses を列挙する。
 - `HostDeviceID` は runtime が所有する永続ホスト ID を返す関数。未設定・不正 ID の Job は dependency_unavailable とし、代用 ID を生成しない。
 
 P3-16 は次のメソッドを委譲する。すべて `Method(context.Context, application.Caller, api.<Operation>Request) (api.<Result>, error)` の規約に従う。
@@ -58,6 +59,8 @@ listDevices は local kind または devices.manage 保持者。全 Device を I
 
 一覧の既定件数100、上限200。cursor は HMAC 付きで query/revision/principal（scope・generation を含む）に束縛し、15分で失効する。limit 変更は許可する。非空 filter/sort は未定義のため invalid_request。改変・条件/主体/revision/期限の不一致は playback と同様 cursor_expired。cursor 署名鍵はメモリのみ。ページ内 eventWatermark は repository revision、実際の envelope watermark は runtime が処理する。
 
+primaryReceiverDeviceId を生成要求型で省略すると解除し、応答・保存値とも nil にする。同じ RequestID の解除再送は保存済み結果を返す。
+
 sidecar は既存 storage.SidecarAssignment の singleton に生成 SidecarAssignmentRecord を保存する。未作成は revision 0・primaryReceiverDeviceId なし。設定先は Device が存在し、未失効で credential が有効期限内であることを要求する。存在しない・失効済み・期限切れは not_found。expectedRevision は singleton の revision と比較する。
 
 ## P3-08 が使う情報
@@ -68,11 +71,12 @@ roles は権限に読み替えない。詳細な owner/origin allowlist の auth
 
 ## 契約差異・他単位への依頼
 
-- **P3-C:** 現 NetworkStatus には addresses/port/portMoveReason/tlsRequired/revision しかなく、interfaces・自ホスト pin・peer 到達情報の返却欄がない。現実装は probe の既存項目を返し、TLSPin を取得・検証するが応答には追加できない。任意の spkiFingerprint/interfaces/peers（PeerAuthorisationRecord の公開射影）の追加を依頼する。既存 addresses に peer のアドレスを混ぜる代用はしていない。
-- **P3-C:** SidecarAssignmentSet.primaryReceiverDeviceId は必須 DeviceId で空文字も無効。設定解除を公開 API で可能にするなら、省略または明示 clear を表せる契約への変更が必要。現在の未割当参照と割当設定は動作するが、解除要求は schema 検証で拒否する。
-- **P3-C/P3-16:** AcceptInCommit は JobDefinition を追加するが、その既存処理には JobDefinition の ChangeLog がない。項目・device 反映では本サービスが全 entity の ChangeLog を書く。受理時の JobDefinition ChangeLog が必要な場合は jobs 側で JobId の決定と同じ箇所へ追加すること。
-- **P3-16:** 上記依存を共有インスタンスで配線し、Jobs の Recover/Close と repository の寿命を管理する。TLSIdentity 取得関数、実 NetworkProbe、変更イベントへの公開射影を接続する。PeerAuthorisations/Credentials の生 JSON や秘密参照を公開イベントへ流さない。実 Router 経由の scope と envelope を確認する。
-- **P3-16:** mDNS の既存 BuildMDNSText は SPKI pin を広告しない。本 Discoverer は任意の TXT `spkiFingerprint=` を読む。広告側で pin を追加するか、必須 request.spkiFingerprint を QR から供給する。受信側 package 以外は変更していない。
+- **P3-C3 採用済み:** NetworkStatus はホスト pin、interface 一覧、PeerAuthorisationRecord の公開 peers を返す。token / secretRef / path を JSON へ出さない。1回の Snapshot を使う。pin のない保存 peer は必須 SPKI を捏造できないため省略する。
+- **到達性:** lastSeenAt が現在から10分未満、または保存 pin と一致する候補を10分未満に発見した場合 reachable=true。期限境界と未来の接触日時は到達確認に使わない。発見情報は信頼を発行せず、保存 pin を変更しない。
+- **P3-INF 採用済み:** jobs.AcceptInCommit による JobDefinition の ChangeLog は基盤側が付加する。今回独自の二重追加は行っていない。
+- **P3-16:** 依存を共有インスタンスで配線し、Jobs の Recover/Close と repository の寿命を管理する。実 NetworkProbe と公開イベント射影、TLSIdentity adapter を接続する。PeerAuthorisations/Credentials の生 JSON や秘密参照を公開イベントへ流さない。
+- **mDNS 採用済み:** `deviceservice.AdvertiseMDNS(info uxsync.MDNSAdvertiseInfo, port int, identity TLSIdentity) (*zeroconf.Server, error)` は `MDNSText` の `spki=<fingerprint>` を広告する。終了時は戻り値の Shutdown を呼ぶ。P3-16 は旧 uxsync.AdvertiseMDNS からこちらへ切り替える。発見側も spki を解析する。QR / pairing の pin 照合は維持する。
+- **契約差異:** DeviceCandidate に pinMismatch 欄はない。不一致候補は ItemId=DeviceId、status=failed、error.code=precondition_failed の JobItem とし、記憶へ採用しない。専用の公開理由が必要なら次の契約追補で扱う。
 - **P3-11:** pairingservice と共通の永続 SecretStore の保存場所・権限・バックアップを組み込む。repository と秘密領域を一緒に保全する。
 
 新規 module・collection は追加していない。P3-00 に残る localIdentity/settings への書込み案より、今回の decisions と既存の PeerAuthorisations/SidecarAssignment 配置を優先した。
@@ -82,3 +86,7 @@ roles は権限に読み替えない。詳細な owner/origin allowlist の auth
 14テストで指定の6項目と network、ページ、scope の同時保存、競合再試行、再ペアリング、取消し、不確かな Commit、host identity 不在を検証する。テストは実 repository・fake clock・fake discovery/peer/probe と1台の httptest TLS server のみ。DTO は api/openapi.yaml を kin-openapi で読み検証し、pin は証明書から計算する。
 
 TDD のコマンド・実出力・コミット案は [REPORT.md](REPORT.md) に記載する。統合担当は実 mDNS/LAN、実 Router/イベント、ホスト間の QR/コード pairing、Swift/Apple pinning と port 合成を確認する。本 worker ではそれらと既知失敗を含む server テストを実行していない。
+
+## P3-RF2b の検証
+
+新テストは TestNetworkStatusProjection、TestSidecarClear、TestMDNSPinMismatch。sidecar の解除分岐は HEAD で実装済みであり、本ラウンドでは生成要求型の省略から永続読取り・冪等再送までの回帰検証を追加した。テスト先行の Red/Green、受入出力とコミット案は [RF2-REPORT.md](RF2-REPORT.md)。

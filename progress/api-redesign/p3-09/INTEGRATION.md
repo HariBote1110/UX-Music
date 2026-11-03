@@ -25,15 +25,16 @@
 - sessionとUSB handleはメモリ内。close/ejectは `closed` を返す。後続利用は `not_found` とConflictErrorDetails。切断を検出した呼出しは `deviceDisconnected`、終了済みセッションは `sessionEnded`。
 - 古いセッションの遅延した切断通知が再接続後のセッション索引を削除しない。Job受付からrunner終了まで機器を予約し、eject/closeは転送完了を待たず `resource_busy` を返す。mkdirと他の転送・削除Jobも実行中は拒否する。
 - entriesは既定100件、最大200件。cursorは乱数で、principal・query・session・parent/storage・世代に束縛し、15分で失効する。mkdir/delete/transferで世代を進め、古いcursorは `cursor_expired`。一覧途中の世代変更も検出する。
-- storageの現行Requestにはqueryがないため、全storageを1ページとして返す。存在しないページ引数やschemaは追加していない。
+- storageもentriesと同じページングに対応した。既定100件・最大200件、principal・session・世代・queryに結合したopaque cursorとsnapshotRevisionを使う。未対応filter/sortはinvalid_request。キャッシュページでも切断・世代変更を検査する。
 - 機器一覧にはmanufacturer/model/deviceVersion/serialNumber/productを保持する。失敗を空配列へ変換しない。
 
 ## 計画・転送・削除
 
 - uploadはfile/directory grantを解決し、そのファイルを同一SnapshotのFileLocator/Trackへ照合する。完全パス一致を優先し、次にNFC・全半角・大小文字を正規化したファイル名で照合する。directory grantは再帰列挙し、symlinkファイルは辿らない。
-- 現契約にはTrackId配列・転送先storage/folderがないため、先頭storageの `/Music` を既定先とした。hierarchyありはartist/albumのフォルダーを作る。albumは同じSnapshotから参照し、不明な名前は `Unknown Artist` / `Unknown Album`。
+- P3-C3のtrackIds（最大5000件）は同一SnapshotのTrackと生きたFileLocatorから直接解決する。locatorなし・ファイル消失はmissingLocalFile、存在しないtrackはnoLibraryMatch。grantIds経路も維持し、uploadではtrackIdsかgrantIdsのいずれか一方を指定する。
+- target指定時はstorageIdとfolderEntryIdの所属・directory種別を検査し、folder省略はroot。target全体を省略したときは従来どおりbackend先頭storageの `/Music` を使う。hierarchyありはその下にartist/albumを作る。解決後のstorage・destinationを私有計画に保存し、再実行時に既定先を再選択しない。albumは同じSnapshotから参照する。
 - 計画の各項目は `MtpPlanItemResult`。`noLibraryMatch`、`ambiguousLibraryMatch`、`missingLocalFile`、`unsupportedFormat` を設定する。架空のAssetIdは作らず、読めるローカル音声は実バイトのSHA-256からasset IDとbyte sizeを計算する。
-- duplicateはskip/overwrite/rename。skipの理由は `JobItem.error` のConflictErrorDetailsに `alreadyOnDevice` または `nameConflict` を設定する。同名・同サイズを既存扱いにするため、機器上の同サイズ別内容は区別できない。renameは拡張子前に連番を付ける。
+- duplicateはskip/overwrite/rename。衝突時は `MtpPlanItemResult.duplicateReason` に `alreadyOnDevice` または `nameConflict` を設定する。skipは従来の `JobItem.error` のConflictErrorDetailsも保持する。同名・同サイズを既存扱いにするため、機器上の同サイズ別内容は区別できない。renameは拡張子前に連番を付ける。
 - 計画はJobDefinition.Inputへ保存し、実行側は所有者・計画Jobの成功・session世代を再検査する。世代が変わった計画は `precondition_failed` / `planStale`。upload直前にも元ファイルの内容hashとサイズを照合する。
 - downloadは選択したentryと子孫ファイルを対象にする。出力directory grantを解決し、private stagingへ取得後に `os.Root` のhandleを通して公開する。overwrite以外は排他的なLinkを使用し、後から現れた同名ファイルを上書きしない。symlinkによる許可先外への書込みを拒否する。一時ファイル・staging directoryは取消し・切断・失敗時にも除去する。
 - 完了したdownloadはfile grantをIssuerへ登録し、Importerをpurpose `track`、RequestID `mtp-import:<JobId>` で受理させる。取消し時も完了済みファイルの登録・import受付を試みる。この後処理には取消された転送contextを引き継がない。importのJob完了待ちは行わない。
@@ -53,10 +54,12 @@ USB操作・ファイル公開とrepositoryは分散transactionではない。US
 
 - **P3-16:** 10操作を接続し、同一Repository/Jobs/LocalIdentityを渡す。旧Appと本番adapterでManagerを共有しない。Jobs.Recoverをrunner起動前に実行し、終了時はJobs.CloseをRepository.Closeより先に行う。Start前に停止したqueued Jobは再受付で実行を再開しない。
 - **P3-11/P3-16:** fallback署名どおりのIssuerを接続する。発行したfile grantは元のCallerに束縛し、platformserviceのResolveGrantから解決できること。実装済みResolverの署名には差分がない。
-- **P3-C:** storage一覧にcursor/limitを追加するか、常に単一ページでよいことを明示する。計画にTrackId配列・target storage/folderを追加するか、今回の既定先とgrant経由照合を確定する。重複理由をMtpPlanItemResultにも直接載せたい場合は理由enumを追補する。
-- **Jobs/P3-C:** 現在のAcceptInCommitは自分で採番したJobDefinitionのChangeLogを付けない。呼出側はJobIdを事前に知らないためextrasで正しいentryを補えない。Start/SetResult/Finishも基盤側のcommitはChangeLogを付けない。この差分は担当外なので変更していない。本package自身のbatchは全entityのChangeLogを付けている。
 - **P3-16:** 現在のserver/apiruntime_events.goのruntimeCollectionsにはJobDefinition/JobItemsがなく、共通JobsのNotifierはJobHandleからの通知しか配信しない。batchで保存したprogress/itemsをcommit後に安全に射影して `jobs.progress` / itemイベントへ接続する。local.mtp.changedもメモリ上のsession/device変化から配信する。JobDefinition.Input内のローカルパス・principal情報をイベントへそのまま出さない。
 - **Jobs/P3-16:** 結果内のPageRefは、SetResultとFinishがそれぞれ1回revisionを進める現行Jobsに合わせて終端revisionを設定する。基盤側の更新回数を変える際はTestPlanRevisionAndPageRefも確認する。
+
+P3-INFによりAcceptInCommit / Start / SetResult / FinishのJobDefinition ChangeLogは基盤側で補完済み。本サービスの項目commitは従来どおり全entityのChangeLogを保持する。
+
+今回のP3-RF2cのTDD出力・コミット案・残る確認は [RF2_REPORT.md](RF2_REPORT.md)。以下は初回構築時の記録。
 
 ## TDDの証拠
 
@@ -144,4 +147,4 @@ ok  	ux-music-sidecar/internal/mtpservice	50.417s
 - 取消し後の完了済みdownloadのgrant発行/import受付が失敗した場合、Jobのcancelled状態は保持される。ファイルは残るため、再取込みのUI/運用を合成側で用意する。
 - 再接続・デバイス外部操作の変化はbackendへのprobeで検知する。session/receiptとUSBの永続的な整合・外部操作の完全追跡を保証しない。
 - Swift/Xcode/Simulator、実機、facade/event配線、全体buildは今回実行していない。既知失敗を持つserver packageも変更・実行していない。
-- 共有作業ツリーにgo.sumのgo.mod checksum追記139行を検出した。`go doc os.Root` のモジュール索引作成による自動更新の可能性がある。手動の依存追加・go.mod編集はしていない。他workerも動作する共有ファイルなのでこちらから復元せず、統合担当へgo.sum差分の確認・復元判断を依頼する。
+- 初回構築時のgo.sum差分は前ラウンドで処理済み。P3-RF2cではgo.mod / go.sumを変更していない。

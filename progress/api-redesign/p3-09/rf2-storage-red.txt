@@ -1,0 +1,5 @@
+--- FAIL: TestMtpStoragePaging (0.43s)
+    service_test.go:1050: first page count=205 next=<nil>
+FAIL
+FAIL	ux-music-sidecar/internal/mtpservice	0.808s
+FAIL
