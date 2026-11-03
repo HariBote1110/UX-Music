@@ -45,13 +45,13 @@ Codex の使用上限を考え、同時に走らせるのは 4 本までとす�
 ラウンドごとに見つかった、合成時に片付けるべき事項を書き足す。
 
 - **Round A**
-  - 冪等キーの扱いが揃っていない。librarycatalog は RequestID が空なら invalid_request、lyricsservice は入力 hash で代用する。Round B 以降は前者に揃えたので、lyricsservice も合わせる。
+  - （P3-RF で解消）冪等キーの扱いが揃っていない。librarycatalog は RequestID が空なら invalid_request、lyricsservice は入力 hash で代用する。Round B 以降は前者に揃えたので、lyricsservice も合わせる。
   - playlist の変更が `library.changed` に変換されている（`server/apiruntime_events.go` の runtimeInvalidation）。`library.playlistChanged` への専用変換が要る（p3-06/INTEGRATION.md）。
   - librarycatalog に注入する PlaylistTracks は revision を受け取らないため、playlist 参照の revision を照合できない（p3-01/INTEGRATION.md）。
 - **既存テスト**
   - `go test ./server` の TestMetadataLibrarySaveFailureRestoresFiles は Round A より前から赤い。旧 store では、この test が想定する保存失敗が起きなくなった。同じ保証は P3-03 が新しい保存層で持つので、旧 test は旧 App の撤去とあわせて削除する。
   - `go test ./server` を実行すると、package 直下に `server/repository.sqlite` が残る。相対パスの DataDir を使う test があるので、t.TempDir() に直す。
-- **Round B で出た契約・基盤への依頼**（Round C の契約追補単位 P3-C2 でまとめて扱う）
+- **Round B で出た契約・基盤への依頼**（P3-C2 が契約と基盤を足し、P3-RF が各 service に採用した。tombstone の保持と回収は P3-18。残るのは PairingSecrets を公開イベントへ流さないことだけで、P3-16 が扱う）
   - internal/jobs: `Accept` が独立した commit で、Receipt と期待 revision を一緒に確定できない。受付・冪等 Receipt・revision 検査を一つの commit にする API を足す（P3-02・P3-04）。
   - JobItemResult に scan・import・delete 用の結果型がない（P3-02）。artwork import の結果型もない（P3-03）。`MetadataUpdateItemResult` には libraryOnly の理由を載せる欄がない（P3-03）。
   - `ArtworkAssignment.artworkId` が必須なので keep を表せない。clear 後の結果も表せないので、`ArtworkAssignmentResult.artworkId` を任意にする（P3-03）。
