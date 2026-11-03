@@ -22,7 +22,7 @@ import (
 )
 
 type JobAcceptor interface {
-	Accept(context.Context, jobs.AcceptRequest) (api.Job, error)
+	AcceptInCommit(context.Context, jobs.AcceptRequest, jobs.CommitExtras) (api.Job, error)
 	Start(string, jobs.Runner) error
 }
 type Analyser interface {
@@ -202,150 +202,124 @@ func (s *Service) accept(ctx context.Context, c application.Caller, op string, q
 	defer s.acceptMu.Unlock()
 	key := "loudness:accept:" + digest(jsonBytes([]string{string(c.Principal.Kind), c.Principal.DeviceID, c.Principal.CredentialGeneration, op, c.RequestID}))
 	input := acceptedInput{Key: key, Hash: digest(jsonBytes(q)), Request: jsonBytes(q)}
-	snap, e := s.options.Repository.Snapshot(ctx)
-	if e != nil {
-		return api.Job{}, publicError(e)
-	}
-	var replay *api.Job
-	var existing *api.Job
-	if rec, ok := snap.Receipt(key); ok {
-		var stored acceptedReceipt
-		e = json.Unmarshal(rec.Response, &stored)
-		readErr := snap.Err()
-		if e != nil || readErr != nil {
-			snap.Close()
-			return api.Job{}, apicore.InternalError()
+	for attempt := 0; attempt < 8; attempt++ {
+		snap, e := s.options.Repository.Snapshot(ctx)
+		if e != nil {
+			return api.Job{}, publicError(e)
 		}
-		if stored.Hash != input.Hash {
-			snap.Close()
-			return api.Job{}, apicore.PreconditionFailed()
-		}
-		record, ok := snap.Job(stored.Job.JobId)
-		var current api.Job
-		if !ok || json.Unmarshal(record.Value, &current) != nil || snap.Err() != nil {
-			snap.Close()
-			return api.Job{}, apicore.InternalError()
-		}
-		if current.Status != "queued" {
-			snap.Close()
-			return stored.Job, nil
-		}
-		replay = &stored.Job
-		existing = &current
-	}
-	// The durable input also covers an interrupted receipt write after Accept.
-	after := ""
-	for replay == nil {
-		entries, cursor := snap.List(storage.JobDefinitions, repository.ListOptions{After: after, Limit: 200})
-		for _, entry := range entries {
-			var def api.JobDefinition
-			if json.Unmarshal(entry.Value, &def) != nil {
+		if rec, ok := snap.Receipt(key); ok {
+			var stored acceptedReceipt
+			if json.Unmarshal(rec.Response, &stored) != nil {
 				snap.Close()
 				return api.Job{}, apicore.InternalError()
 			}
-			var previous acceptedInput
-			if json.Unmarshal(jsonBytes(def.Input), &previous) == nil && previous.Key == key {
-				if previous.Hash != input.Hash {
-					snap.Close()
-					return api.Job{}, apicore.PreconditionFailed()
+			if stored.Hash != input.Hash {
+				snap.Close()
+				return api.Job{}, apicore.PreconditionFailed()
+			}
+			for after := ""; ; {
+				rows, more := snap.List(storage.JobDefinitions, repository.ListOptions{After: after, Limit: 200})
+				for _, row := range rows {
+					var d api.JobDefinition
+					if json.Unmarshal(row.Value, &d) != nil {
+						snap.Close()
+						return api.Job{}, apicore.InternalError()
+					}
+					var saved acceptedInput
+					if json.Unmarshal(jsonBytes(d.Input), &saved) == nil && saved.Key == key {
+						record, ok := snap.Job(d.JobId)
+						var j api.Job
+						if !ok || json.Unmarshal(record.Value, &j) != nil || snap.Err() != nil {
+							snap.Close()
+							return api.Job{}, apicore.InternalError()
+						}
+						snap.Close()
+						initial := api.Job{JobId: j.JobId, OperationId: j.OperationId, OwnerDeviceId: j.OwnerDeviceId, Status: "queued", Revision: "1", Progress: api.JobProgress{Stage: "queued"}, ResumeCapability: j.ResumeCapability, ResultKind: j.ResultKind}
+						if j.Status == "queued" {
+							output, e := s.outputPath(ctx, c, n)
+							if e != nil {
+								return initial, e
+							}
+							return initial, s.startJob(initial, ids, metric, n, output)
+						}
+						return initial, nil
+					}
 				}
-				record, ok := snap.Job(def.JobId)
-				var j api.Job
-				if !ok || json.Unmarshal(record.Value, &j) != nil {
+				if snap.Err() != nil || more == "" {
 					snap.Close()
 					return api.Job{}, apicore.InternalError()
 				}
-				existing = &j
+				after = more
 			}
 		}
-		if cursor == "" {
-			break
+		revision := snap.Revision()
+		owner := c.Principal
+		scopes := apicore.ScopeSet{}
+		for scope := range owner.Scopes {
+			scopes[scope] = struct{}{}
 		}
-		after = cursor
-	}
-	owner := c.Principal
-	scopes := apicore.ScopeSet{}
-	for scope := range owner.Scopes {
-		scopes[scope] = struct{}{}
-	}
-	owner.Scopes = scopes
-	if owner.Kind == apicore.Local {
-		identity, err := read[api.LocalIdentity](snap, storage.LocalIdentity, storage.SingletonID)
-		if err != nil {
-			snap.Close()
-			return api.Job{}, apicore.DependencyUnavailable()
+		owner.Scopes = scopes
+		if owner.Kind == apicore.Local {
+			identity, err := read[api.LocalIdentity](snap, storage.LocalIdentity, storage.SingletonID)
+			if err != nil {
+				snap.Close()
+				return api.Job{}, apicore.DependencyUnavailable()
+			}
+			owner.DeviceID = identity.DeviceId
 		}
-		owner.DeviceID = identity.DeviceId
-	}
-	readErr := snap.Err()
-	snap.Close()
-	if readErr != nil {
-		return api.Job{}, publicError(readErr)
-	}
-	output := ""
-	if n != nil && n.OutputMode == "separate" {
-		if s.options.Grants == nil {
-			return api.Job{}, apicore.DependencyUnavailable()
+		readErr := snap.Err()
+		snap.Close()
+		if readErr != nil {
+			return api.Job{}, publicError(readErr)
 		}
-		paths, kind, err := s.options.Grants.ResolveGrant(ctx, c, *n.OutputGrantId)
-		if err != nil {
-			return api.Job{}, publicError(err)
-		}
-		if kind != "directory" || len(paths) != 1 {
-			return api.Job{}, apicore.InvalidRequest()
-		}
-		output = paths[0]
-		if e = checkDirectory(output); e != nil {
-			return api.Job{}, publicError(e)
-		}
-	}
-	resultKind := "loudnessAnalysisResult"
-	if n != nil {
-		resultKind = "normalisationResult"
-	}
-	var j api.Job
-	if existing != nil {
-		j = *existing
-	} else {
-		j, e = s.options.Jobs.Accept(ctx, jobs.AcceptRequest{OperationID: op, Owner: owner, Input: jsonBytes(input), ResultKind: resultKind})
+		output, e := s.outputPath(ctx, c, n)
 		if e != nil {
-			return j, publicError(e)
+			return api.Job{}, e
 		}
-	}
-	if replay == nil {
-		for attempt := 0; attempt < 8; attempt++ {
-			snap, e = s.options.Repository.Snapshot(ctx)
-			if e != nil {
-				return j, publicError(e)
-			}
-			rev := snap.Revision()
-			readErr = snap.Err()
-			snap.Close()
-			if readErr != nil {
-				return j, publicError(readErr)
-			}
-			_, e = s.options.Repository.Commit(ctx, repository.CommitRequest{ExpectedRevision: rev, Receipts: []repository.Receipt{{Key: key, Response: jsonBytes(acceptedReceipt{input.Hash, j}), ExpiresAt: s.options.Clock().Add(24 * time.Hour)}}})
-			if errors.Is(e, repository.ErrRevisionConflict) {
-				continue
-			}
-			break
+		resultKind := "loudnessAnalysisResult"
+		if n != nil {
+			resultKind = "normalisationResult"
+		}
+		j, e := s.options.Jobs.AcceptInCommit(ctx, jobs.AcceptRequest{OperationID: op, Owner: owner, Input: jsonBytes(input), ResultKind: resultKind}, jobs.CommitExtras{ExpectedRevision: &revision, Receipt: &repository.Receipt{Key: key, Response: jsonBytes(acceptedReceipt{Hash: input.Hash})}})
+		if errors.Is(e, repository.ErrRevisionConflict) {
+			continue
 		}
 		if e != nil {
 			return j, publicError(e)
 		}
+		return j, s.startJob(j, ids, metric, n, output)
 	}
-	if j.Status != "queued" {
-		return j, nil
+	return api.Job{}, apicore.ResourceBusy()
+}
+func (s *Service) outputPath(ctx context.Context, c application.Caller, n *api.NormalisationCreate) (string, error) {
+	if n == nil || n.OutputMode != "separate" {
+		return "", nil
 	}
-	// Own all request memory before starting the background runner.
+	if s.options.Grants == nil {
+		return "", apicore.DependencyUnavailable()
+	}
+	paths, kind, e := s.options.Grants.ResolveGrant(ctx, c, *n.OutputGrantId)
+	if e != nil {
+		return "", publicError(e)
+	}
+	if kind != "directory" || len(paths) != 1 {
+		return "", apicore.InvalidRequest()
+	}
+	if e = checkDirectory(paths[0]); e != nil {
+		return "", publicError(e)
+	}
+	return paths[0], nil
+}
+func (s *Service) startJob(j api.Job, ids []string, metric string, n *api.NormalisationCreate, output string) error {
 	ids = append([]string(nil), ids...)
 	if n != nil {
 		var owned api.NormalisationCreate
-		json.Unmarshal(jsonBytes(n), &owned)
+		if json.Unmarshal(jsonBytes(n), &owned) != nil {
+			return apicore.InternalError()
+		}
 		n = &owned
 	}
-	e = s.options.Jobs.Start(j.JobId, &runner{s: s, id: j.JobId, ids: ids, metric: metric, normal: n, output: output})
-	return j, publicError(e)
+	return publicError(s.options.Jobs.Start(j.JobId, &runner{s: s, id: j.JobId, ids: ids, metric: metric, normal: n, output: output}))
 }
 func (s *Service) PlaybackGainDiagnostics(ctx context.Context, _ application.Caller) (PlaybackDiagnostics, error) {
 	var d PlaybackDiagnostics

@@ -1,5 +1,8 @@
 # P3-04 loudness・normalise 統合報告
 
+P3-RF更新済み。今回の変更・Red/Green・受入結果は [P3-RFレポート](../p3-rf/REPORT.md) を参照。以下の初回TDD出力は過去の記録として保持する。
+
+
 変更範囲は `internal/loudnessjobs/**` と本書のみ。コミット、依存追加、go.mod/go.sum、契約、storage、server の変更は行っていない。他 worker の変更は対象外として扱った。スキルの progress/INDEX.md 更新規則は今回の所有範囲制限に従い、本書で代替した。
 
 ## コンストラクターとポート
@@ -11,7 +14,7 @@
 
 引数・戻り値は application.LibraryService の該当メソッドに一致する。他の LibraryService メソッドは実装していないため、P3-16 の合成サービスから直接委譲する。
 
-Jobs は `Accept(context.Context, jobs.AcceptRequest) (api.Job, error)` と `Start(string, jobs.Runner) error`。既存 `*jobs.Service` を直接渡せる。受理後は Jobs 所有の context を使用する。終了順は Jobs.Close、Repository.Close とする。
+Jobs は `AcceptInCommit(context.Context, jobs.AcceptRequest, jobs.CommitExtras) (api.Job, error)` と `Start(string, jobs.Runner) error`。既存 `*jobs.Service` を直接渡せる。受理後は Jobs 所有の context を使用する。終了順は Jobs.Close、Repository.Close とする。
 
 Analyser は `Measure(context.Context, string, api.LoudnessMeasurementMetric) (float64, error)`、Encoder は `Encode(context.Context, string, string, float64, api.DiscEncoding) error`。Encoder のパス引数は入力・一時出力の順で、一時出力だけを書き換えること。入力の変更、原本の置換、backup は Service が管理する。
 
@@ -52,9 +55,9 @@ JobResult の PageRef はその Job の items を指す。各 item の型付き 
 
 空の RequestID は invalid_request。キーは principal kind/device/generation・operation・RequestID に束縛し、要求 hash を比較する。同じ入力は保存済み応答を返し commit しない。異なる入力は precondition_failed。Service 内の並行受理も直列化する。
 
-**現行 jobs.AcceptRequest は Receipt や追加 entity を同じ commit に渡せないため、受理の完全な1 commit 化は達成していない。** Accept の commit、受理 Receipt の commit、Start の commit は別になる。バッチ内の業務更新は上記のとおり1 commit。受理の耐久 Input にもキーと要求 hash を持たせ、Receipt 書込失敗後の再送では JobDefinition から既存 Job を再発見する。Start が失敗した queued Job は同じ JobId で再試行する。
+受付は `AcceptInCommit(ctx, AcceptRequest, CommitExtras)` で Job・JobDefinition・要求 Receipt を1回の commit に保存し、同じ Snapshot の revision を ExpectedRevision に渡す。競合時は新しい Snapshot から認可・入力・冪等性を再検査し、最大8回で `resource_busy`。成功後だけ `Start` する。Receipt は principal kind/device/generation・operation・RequestID と入力 hash に束縛し、同一入力の再送は JobDefinition と JobRecord から初回 queued 応答を復元する。異なる入力は `precondition_failed`、空の RequestID は `invalid_request`。
 
-P3-16／Jobs 担当へ、Accept に principal 束縛の冪等キー・入力 hash・Receipt と ChangeLog を一括確定できる口の追加を依頼する。既存 API のみでは複数 Service インスタンス／プロセス間で同時受理した場合の Job 重複を排除できない。今回、jobs package の変更は担当外なので行っていない。
+旧Receipt単独commitは削除した。受付Receiptは期限なしに統一した。Start失敗後のqueued Jobを同じJobIdで開始し直す既存保証は維持する。この再送に限りStartのlifecycle commitが発生し、受付commitは増えない。running・終端Jobの再送は無commit。
 
 ## playback と診断の接続
 
@@ -76,7 +79,7 @@ getDiagnostics は `MergePlaybackGainDiagnostics(ctx, caller, snapshot)` で統�
 
 P3-C への追加 schema／collection 依頼はない。無名診断型は alias、hash は既存 Asset、unavailable は既存 unavailableSources で対応した。結果の出力パスを公開する必要があれば、NormalisationItemResult の任意フィールド追加を別途検討する。
 
-## TDD の証拠
+## 初回実装時のTDD記録（P3-RFの検証は別レポート）
 
 全コマンドは repository root で実行した。コミットの代わりに日本語メッセージを提案する。
 
