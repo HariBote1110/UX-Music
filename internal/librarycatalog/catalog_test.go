@@ -79,12 +79,13 @@ func (r *observedRepo) Snapshot(c context.Context) (repository.Snapshot, error) 
 }
 
 type delegated struct {
-	ids []api.TrackId
-	err error
+	revision api.Revision
+	ids      []api.TrackId
+	err      error
 }
 
-func (d *delegated) PlaylistTrackIds(context.Context, application.Caller, api.PlaylistId) ([]api.TrackId, error) {
-	return d.ids, d.err
+func (d *delegated) PlaylistTrackIds(context.Context, application.Caller, api.PlaylistId) ([]api.TrackId, api.Revision, error) {
+	return d.ids, d.revision, d.err
 }
 func (d *delegated) RecommendationTrackIds(context.Context, application.Caller, api.CollectionRef) ([]api.TrackId, error) {
 	return d.ids, d.err
@@ -97,7 +98,7 @@ func fixture(t *testing.T) (*Catalog, *observedRepo, application.Caller, *delega
 	}
 	t.Cleanup(func() { r.Close() })
 	o := &observedRepo{Repository: r}
-	d := &delegated{ids: []api.TrackId{"t2", "t1"}}
+	d := &delegated{revision: "1", ids: []api.TrackId{"t2", "t1"}}
 	c := New(Options{Repository: o, Clock: func() time.Time { return time.Unix(1800000000, 0) }, Playlists: d, Recommendations: d, Stat: func(string) (os.FileInfo, error) { return nil, os.ErrNotExist }, ResolveGrant: func(_ context.Context, _ application.Caller, g api.GrantId) (string, error) {
 		return "/music/" + g, nil
 	}})
@@ -313,4 +314,21 @@ func TestCatalogWrites(t *testing.T) {
 	if len(r.commits) != 3 || len(r.commits[2].ChangeLog) != 1 {
 		t.Fatal("preference commit")
 	}
+}
+
+func TestPlaylistCollectionRevision(t *testing.T) {
+	c, _, caller, d := fixture(t)
+	d.revision = "1"
+	id := "playlist_test"
+	ref := api.CollectionRef{Kind: "playlist", Id: &id, Revision: d.revision}
+	ids, err := c.ResolveCollection(ctx, caller, ref)
+	if err != nil || !reflect.DeepEqual(ids, d.ids) {
+		t.Fatalf("current: %v %v", ids, err)
+	}
+	d.revision, err = nextRevision(d.revision)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = c.ResolveCollection(ctx, caller, ref)
+	code(t, err, "precondition_failed")
 }
