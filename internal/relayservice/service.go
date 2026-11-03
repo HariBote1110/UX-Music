@@ -53,8 +53,11 @@ type Options struct {
 	Encoder                      Encoder
 	Headless                     bool
 	RingFrames, SubscriberBuffer int
-	Grace, LeaseTTL              time.Duration
+	Grace                        time.Duration
 }
+
+const relayLeaseTTL = 300 * time.Second
+
 type receipt struct {
 	input  [32]byte
 	result []byte
@@ -113,9 +116,6 @@ func New(o Options) *Service {
 	if o.Grace <= 0 {
 		o.Grace = 10 * time.Second
 	}
-	if o.LeaseTTL <= 0 {
-		o.LeaseTTL = 300 * time.Second
-	}
 	if o.SubscriberBuffer <= 0 {
 		o.SubscriberBuffer = 64
 	}
@@ -124,9 +124,6 @@ func New(o Options) *Service {
 	}
 	service := &Service{options: o, relays: map[string]*relay{}, sessions: map[string]*relay{}, leases: map[[32]byte]*lease{}, receipts: map[string]receipt{}, cursors: map[string]cursor{}}
 	service.initialiseSealing()
-	if o.LeaseTTL != 300*time.Second {
-		service.initialError = apicore.InvalidRequest()
-	}
 	return service
 }
 func failure(e error) *apicore.APIError {
@@ -184,12 +181,12 @@ func (s *Service) issue(r *relay, generation string) (api.MediaLease, error) {
 	if s.leases[hash] != nil {
 		return api.MediaLease{}, apicore.InternalError()
 	}
-	v := api.MediaLease{LeaseId: "lse_" + base64.RawURLEncoding.EncodeToString(hash[:16]), AssetId: r.value.RelayId, RenditionId: "live", SubjectDeviceId: r.value.PrimaryReceiverDeviceId, CredentialGeneration: generation, ExpiresAt: s.options.Clock().Add(s.options.LeaseTTL), TtlSeconds: api.MediaLeaseTtlSeconds(s.options.LeaseTTL / time.Second), Renewable: true, Etag: `"` + strconv.FormatUint(r.generation, 10) + `"`, Url: "/v1/relays/" + r.value.RelayId + "/stream?lease=" + secret}
+	v := api.MediaLease{LeaseId: "lse_" + base64.RawURLEncoding.EncodeToString(hash[:16]), AssetId: r.value.RelayId, RenditionId: "live", SubjectDeviceId: r.value.PrimaryReceiverDeviceId, CredentialGeneration: generation, ExpiresAt: s.options.Clock().Add(relayLeaseTTL), TtlSeconds: api.MediaLeaseTtlSeconds(relayLeaseTTL / time.Second), Renewable: true, Etag: `"` + strconv.FormatUint(r.generation, 10) + `"`, Url: "/v1/relays/" + r.value.RelayId + "/stream?lease=" + secret}
 	stored := v
 	stored.Url = ""
 	l := &lease{value: stored, done: make(chan struct{})}
 	s.leases[hash] = l
-	l.timer = time.AfterFunc(s.options.LeaseTTL, s.Sweep)
+	l.timer = time.AfterFunc(relayLeaseTTL, s.Sweep)
 	return v, nil
 }
 func (s *Service) CreateRelay(ctx context.Context, c application.Caller, q api.CreateRelayRequest) (api.Relay, error) {

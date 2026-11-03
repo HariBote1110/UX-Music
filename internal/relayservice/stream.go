@@ -177,11 +177,50 @@ func (s *Service) prepareLocked(q api.ReadRelayRequest, p apicore.Principal) (*r
 func (s *Service) ReadRelay(ctx context.Context, c application.Caller, q api.ReadRelayRequest) (api.RelayStreamDescriptor, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	r, _, e := s.prepareLocked(q, c.Principal)
+
+	// HTTP selects lease authentication whenever the lease query is present.
+	if q.Query != nil && q.Query.Lease != nil {
+		return api.RelayStreamDescriptor{}, apicore.PermissionDenied()
+	}
+	p := c.Principal
+	if p.Kind != apicore.Device {
+		return api.RelayStreamDescriptor{}, apicore.Unauthenticated()
+	}
+	if !p.Scopes.Has("media.read") {
+		return api.RelayStreamDescriptor{}, apicore.PermissionDenied()
+	}
+	r := s.relays[q.Path.Id]
+	if r == nil {
+		return api.RelayStreamDescriptor{}, apicore.NotFound()
+	}
+	if s.closed || r.value.State == "stopped" {
+		return api.RelayStreamDescriptor{}, apicore.Unauthenticated()
+	}
+	if p.DeviceID != r.value.PrimaryReceiverDeviceId {
+		return api.RelayStreamDescriptor{}, apicore.PermissionDenied()
+	}
+	generation, paired, e := s.options.Devices.Paired(ctx, p.DeviceID)
+	if e != nil {
+		return api.RelayStreamDescriptor{}, failure(e)
+	}
+	if !paired || generation != p.CredentialGeneration {
+		return api.RelayStreamDescriptor{}, apicore.PermissionDenied()
+	}
+	if r.failure != nil {
+		return api.RelayStreamDescriptor{}, r.failure
+	}
+	if r.run == nil {
+		if e := s.startLocked(r); e != nil {
+			r.value.State = "failed"
+			r.failure = failure(e)
+			return api.RelayStreamDescriptor{}, r.failure
+		}
+	}
+	lease, e := s.issue(r, generation)
 	if e != nil {
 		return api.RelayStreamDescriptor{}, e
 	}
-	return api.RelayStreamDescriptor{RelayId: r.value.RelayId, Generation: strconv.FormatUint(r.generation, 10), ContentType: "audio/aac"}, nil
+	return api.RelayStreamDescriptor{RelayId: r.value.RelayId, Generation: strconv.FormatUint(r.generation, 10), ContentType: "audio/aac", Lease: &lease}, nil
 }
 func (s *Service) OpenRelay(ctx context.Context, req *apicore.Request) (apihttp.FrameReader, error) {
 	q, e := decode(req)
