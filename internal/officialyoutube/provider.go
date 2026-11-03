@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"sort"
 	"strconv"
 	"time"
 
@@ -107,11 +108,15 @@ func (p *HTTPProvider) Video(ctx context.Context, id string) (api.YouTubeResolut
 		Title     string `json:"title"`
 		Author    string `json:"author_name"`
 		Thumbnail string `json:"thumbnail_url"`
+		Width     int    `json:"thumbnail_width"`
+		Height    int    `json:"thumbnail_height"`
 	}
 	e := p.get(ctx, "https://www.youtube.com/oembed", url.Values{"url": {canonical(id)}, "format": {"json"}}, &v)
 	if e != nil {
 		return r, e
 	}
+	r.Thumbnails = &[]api.YouTubeThumbnail{}
+	addThumbnail(&r, api.YouTubeThumbnail{Url: v.Thumbnail, Width: v.Width, Height: v.Height})
 	r.Title = v.Title
 	r.Author = &v.Author
 	key := p.key()
@@ -122,6 +127,7 @@ func (p *HTTPProvider) Video(ctx context.Context, id string) (api.YouTubeResolut
 					Title        string
 					Description  string
 					ChannelTitle string
+					Thumbnails   map[string]api.YouTubeThumbnail
 				}
 				ContentDetails struct{ Duration string }
 			}
@@ -134,6 +140,14 @@ func (p *HTTPProvider) Video(ctx context.Context, id string) (api.YouTubeResolut
 			return r, apicore.NotFound()
 		}
 		item := data.Items[0]
+		names := make([]string, 0, len(item.Snippet.Thumbnails))
+		for name := range item.Snippet.Thumbnails {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		for _, name := range names {
+			addThumbnail(&r, item.Snippet.Thumbnails[name])
+		}
 		r.Title = item.Snippet.Title
 		r.Author = &item.Snippet.ChannelTitle
 		r.Description = &item.Snippet.Description
@@ -244,4 +258,23 @@ func (p *HTTPProvider) Playlist(ctx context.Context, id string) (PlaylistMetadat
 		token = page.NextPageToken
 	}
 	return result, nil
+}
+
+func addThumbnail(r *api.YouTubeResolutionResult, thumbnail api.YouTubeThumbnail) {
+	u, e := url.Parse(thumbnail.Url)
+	if e != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || thumbnail.Width <= 0 || thumbnail.Height <= 0 {
+		return
+	}
+	if r.Thumbnails == nil {
+		r.Thumbnails = &[]api.YouTubeThumbnail{}
+	}
+	if len(*r.Thumbnails) >= 8 {
+		return
+	}
+	for _, existing := range *r.Thumbnails {
+		if existing.Url == thumbnail.Url {
+			return
+		}
+	}
+	*r.Thumbnails = append(*r.Thumbnails, thumbnail)
 }
