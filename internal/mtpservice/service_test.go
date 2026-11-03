@@ -435,11 +435,11 @@ func TestSessionLifecycle(t *testing.T) {
 	v, e = f.s.OpenMtpSession(ctx, f.caller("reopen"), api.OpenMtpSessionRequest{Body: api.MtpSessionCreate{DeviceId: "dev_mtp"}})
 	v = must(t, v, e)
 	closed, e := f.s.CloseMtpSession(ctx, f.caller("close"), api.CloseMtpSessionRequest{Path: api.CloseMtpSessionPath{Id: v.SessionId}, Body: api.MtpSessionIdRequest{Id: v.SessionId}})
-	valid(t, "MtpSession", must(t, closed, e))
+	valid(t, "MutationReceipt", must(t, closed, e))
 	v, e = f.s.OpenMtpSession(ctx, f.caller("reopen2"), api.OpenMtpSessionRequest{Body: api.MtpSessionCreate{DeviceId: "dev_mtp"}})
 	v = must(t, v, e)
 	out, e := f.s.EjectMtpDevice(ctx, f.caller("eject"), api.EjectMtpDeviceRequest{Path: api.EjectMtpDevicePath{Id: v.SessionId}, Body: api.MtpSessionIdRequest{Id: v.SessionId}})
-	valid(t, "MtpSession", must(t, out, e))
+	valid(t, "MutationReceipt", must(t, out, e))
 }
 func TestTransferPlan(t *testing.T) {
 	f := setup(t)
@@ -1211,4 +1211,58 @@ func TestMtpPlanTrackIds(t *testing.T) {
 	q := api.MtpTransferPlanCreate{SessionId: f.session.SessionId, Direction: "upload", DuplicatePolicy: "skip", TrackIds: ptr(make([]string, 5001))}
 	_, e := f.s.PlanMtpTransfer(ctx, f.caller("too-many"), api.PlanMtpTransferRequest{Body: q})
 	code(t, e, "invalid_request")
+}
+
+func TestEndCommandReceiptReplay(t *testing.T) {
+	for _, eject := range []bool{false, true} {
+		t.Run(fmt.Sprint(eject), func(t *testing.T) {
+			f := setup(t)
+			caller := f.caller("end-receipt")
+			id := f.session.SessionId
+			invoke := func() (api.MutationReceipt, error) {
+				if eject {
+					return f.s.EjectMtpDevice(ctx, caller, api.EjectMtpDeviceRequest{Path: api.EjectMtpDevicePath{Id: id}, Body: api.MtpSessionIdRequest{Id: id}})
+				}
+				return f.s.CloseMtpSession(ctx, caller, api.CloseMtpSessionRequest{Path: api.CloseMtpSessionPath{Id: id}, Body: api.MtpSessionIdRequest{Id: id}})
+			}
+			snap, err := f.s.options.Repository.Snapshot(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			before := snap.Revision()
+			snap.Close()
+			expected, err := next(before)
+			if err != nil {
+				t.Fatal(err)
+			}
+			out, err := invoke()
+			if err != nil {
+				t.Fatal(err)
+			}
+			valid(t, "MutationReceipt", out)
+			snap, err = f.s.options.Repository.Snapshot(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			after := snap.Revision()
+			snap.Close()
+			if after != expected || out.AcceptedRevision != after || out.CommitId != "cmt_"+after || out.RequestId != caller.RequestID {
+				t.Fatalf("receipt: %+v, commit: %s", out, after)
+			}
+			// A new service has no session state and can succeed only by replaying the stored receipt.
+			f.s = New(f.s.options)
+			replay, err := invoke()
+			if err != nil || replay != out {
+				t.Fatalf("replay: %+v %v", replay, err)
+			}
+			snap, err = f.s.options.Repository.Snapshot(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer snap.Close()
+			if snap.Revision() != after {
+				t.Fatal("replay committed twice")
+			}
+		})
+	}
 }
