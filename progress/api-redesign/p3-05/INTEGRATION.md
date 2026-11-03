@@ -1,6 +1,9 @@
 # P3-05 歌詞サービスの統合報告
 
-本書は `progress/api-redesign/p3-05/INTEGRATION.md` 向けの報告である。担当ファイルを `internal/lyricsservice/**` に限定する指示を優先し、この場所に保存した。統合担当者に指定先への移動を依頼する。コミット、他 unit の変更、依存の追加、go.mod/go.sum の編集はしていない。
+P3-RF更新済み。今回の変更・Red/Green・受入結果は [P3-RFレポート](../p3-rf/REPORT.md) を参照。以下の初回TDD出力は過去の記録として保持する。
+
+
+P3-RFでP3-C2の受付基盤とRequestID規則を採用した。変更は担当packageと本書・P3-RFレポートに限定し、コミットは実行していない。
 
 ## 接続方法
 
@@ -8,7 +11,7 @@
 
 - `Repository` は必須。寿命は呼出側で管理する。
 - `Clock` は省略時 `time.Now`。テストでは固定時刻を注入する。
-- `Jobs` は `Accept(context.Context, jobs.AcceptRequest)` と `Start(string, jobs.Runner)` の狭い interface。`*jobs.Service` を直接渡せる。受理後は Jobs 所有の context で実行する。
+- `Jobs` は `AcceptInCommit(context.Context, jobs.AcceptRequest, jobs.CommitExtras)` と `Start(string, jobs.Runner)` の狭い interface。`*jobs.Service` を直接渡せる。受理後は Jobs 所有の context で実行する。
 - `Files.Read(ctx, caller, kind, id)` は `upload` または `grant` を解決し、ファイル名と UTF-8 内容を返す。アップロードの所有者、用途、grant の期限と権限を実装側で検査する。呼出者のパスを渡さない。
 - `Tracks` は任意。既定は呼出ごとの同一 Snapshot から `storage.Tracks` を読む。
 - `Assets.Prepare(ctx, caller, asset, bytes)` は不変の本文を保存し、本物の principal に束縛した MediaLease を発行する。内容アドレスによる同一 asset の再準備を許容すること。`Assets` 未接続の export は `dependency_unavailable`。
@@ -24,9 +27,13 @@
 - 成功したファイルの JobItem status は契約 enum の `succeeded`（意味は applied）。読込・解析・指定 TrackId の失敗は `failed` と ApiError。itemId の連番から元の入力順を特定できる。
 - 最大200ファイルを1 batch とする。同じ曲への変更は入力順に反映して1 entity にまとめる。歌詞、JobItemPage、JobDefinition、JobRecord、各 entity の ChangeLog、Receipt を同一 commit で確定する。Receipt の batch 番号により二重反映を防ぐ。
 - 取消し前に確定した batch とその JobItems は残る。準備中の batch は破棄し、その未確定ファイルの JobItems は作らない。Job の running 状態と repository revision を commit の条件にするため、Cancel の commit が先なら歌詞だけが後から確定しない。
-- put/export は entity、対応する ChangeLog、Receipt を1 commit に入れる。repository の revision 競合だけ fresh Snapshot から再試行する。再送は principal kind/device/generation・operation・RequestID に束縛する。同じ RequestID に異なる入力は `precondition_failed`。RequestID が空の場合は入力 hash を代用する。
+- put/export は entity、対応する ChangeLog、Receipt を1 commit に入れる。repository の revision 競合だけ fresh Snapshot から再試行する。再送は principal kind/device/generation・operation・RequestID に束縛する。同じ RequestID に異なる入力は `precondition_failed`。RequestID が空の場合は `invalid_request`。入力 hash の代用は廃止した。
 - export は SHA-256 から `ast_` + 32桁の prefix を作り、Asset DTO を `storage.Assets` に保存する。本文の元の書式を保持し、本文がない既存文書は cues から描画する。本文と lease の保存・配信は Assets adapter が担う。lease の AssetId と ETag の一致を検査する。
 - export の Receipt 有効期限は lease の期限。期限切れの download authority を24時間再送しない。
+
+## P3-RFの受付更新
+
+受付は `AcceptInCommit(ctx, AcceptRequest, CommitExtras)` で Job・JobDefinition・要求 Receipt を1回の commit に保存し、同じ Snapshot の revision を ExpectedRevision に渡す。競合時は新しい Snapshot から認可・入力・冪等性を再検査し、最大8回で `resource_busy`。成功後だけ `Start` する。Receipt は principal kind/device/generation・operation・RequestID と入力 hash に束縛し、同一入力の再送は JobDefinition と JobRecord から初回 queued 応答を復元する。異なる入力は `precondition_failed`、空の RequestID は `invalid_request`。歌詞の同期更新も競合再試行を8回に揃えた。export Receiptのlease期限は維持する。importの受付Receiptは期限なし。
 
 ## 契約との差分判断・依頼
 
@@ -34,9 +41,9 @@
 - P3-11/P3-16: FileReader の認可付き upload/grant 解決を接続する。grant は local のみ許可する。device が grantIds を指定すると `permission_denied`。
 - media/P3-16: TextAssets adapter を接続する。既存 Asset schema は本文を保持せず descriptor のみなので、本文保管と principal に束縛した実際の300秒 lease 発行にこの追加 dependency が必要。架空のダウンロード URL は発行していない。
 - P3-01: FileLocator を TrackId キーで提供する既存配置を使用する。曲名または locator の stem に一致する曲が複数あれば誤適用を避けて skip する。
-- orchestrator: 本書を指定の progress パスへ移す。追加 module、collection、schema の依頼はない。
+- 本書は指定の progress パスに配置済み。追加 module、collection、schema の依頼はない。
 
-## TDD の証拠
+## 初回実装時のTDD記録（P3-RFの検証は別レポート）
 
 ### Red
 
@@ -138,7 +145,7 @@ GOCACHE=$PWD/.gocache GOPROXY=off GOFLAGS=-mod=mod go vet ./internal/lyricsservi
 
 ## ホストでの検証・残るリスク
 
-- 全 unit の生成完了後に指定の race テスト、vet とルート全体の build/test を再実行する。今回の範囲では他 package のテスト、Swift、シミュレーターは実行していない。
+- 全 unit の生成完了後に指定の race テスト、vet とルート全体の build/test を再実行する。P3-RFでは指定5packageとcontracttest・全体buildを検証済み。Swiftとシミュレーターは未実行。
 - P3-16 の composition に4メソッドを直接接続し、HTTP/bridge/Wails の envelope と errors、認可、イベントを検証する。
 - 実 FileReader で grant の期限、device の upload 所有者、用途、巨大ファイルの上限、I/O 中の取消しを確認する。サービスは最大200ファイル分の本文を batch ごとに保持する。外部 Reader が context を無視すれば、その I/O の終了は待つが取消し後の batch は確定しない。
 - 実 TextAssets で本文取得、SHA-256/ETag、300秒 lease、credential rotation/revoke、principal 束縛、再送と期限切れ後の再発行を確認する。準備後に repository commit が失敗すると未参照の不変 asset が残り得るため、adapter 側の cleanup 方針も確認する。

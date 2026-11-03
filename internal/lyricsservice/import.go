@@ -17,7 +17,16 @@ import (
 	"ux-music-sidecar/internal/storage"
 )
 
+type importInput struct {
+	RequestKey string                  `json:"requestKey"`
+	InputHash  string                  `json:"inputHash"`
+	Request    api.ImportLyricsRequest `json:"request"`
+}
+
 func (s *Service) ImportLyrics(ctx context.Context, c application.Caller, q api.ImportLyricsRequest) (api.Job, error) {
+	if c.RequestID == "" {
+		return api.Job{}, apicore.InvalidRequest()
+	}
 	if e := s.validate("ImportLyricsRequest", q); e != nil {
 		return api.Job{}, e
 	}
@@ -27,46 +36,94 @@ func (s *Service) ImportLyrics(ctx context.Context, c application.Caller, q api.
 	if s.options.Jobs == nil || s.options.Files == nil {
 		return api.Job{}, apicore.DependencyUnavailable()
 	}
-	// Local callers have no transport device ID. Jobs still require the durable
-	// host identity so their ownerDeviceId satisfies the public DeviceId schema.
-	if c.Principal.Kind == apicore.Local {
+	raw, _ := json.Marshal(q)
+	key := receiptKey(c, "importLyrics")
+	hash := digest(raw)
+	for attempt := 0; attempt < 8; attempt++ {
 		snap, e := s.options.Repository.Snapshot(ctx)
 		if e != nil {
 			return api.Job{}, publicError(e)
 		}
-		var identity api.LocalIdentity
-		raw, ok := snap.Get(storage.LocalIdentity, storage.SingletonID)
-		readErr := snap.Err()
+		if receipt, ok := snap.Receipt(key); ok {
+			var saved mutationReceipt
+			if json.Unmarshal(receipt.Response, &saved) != nil {
+				snap.Close()
+				return api.Job{}, apicore.InternalError()
+			}
+			if saved.InputHash != hash {
+				snap.Close()
+				return api.Job{}, apicore.PreconditionFailed()
+			}
+			for after := ""; ; {
+				rows, more := snap.List(storage.JobDefinitions, repository.ListOptions{After: after, Limit: 200})
+				for _, row := range rows {
+					var d api.JobDefinition
+					if json.Unmarshal(row.Value, &d) != nil {
+						snap.Close()
+						return api.Job{}, apicore.InternalError()
+					}
+					var input importInput
+					if json.Unmarshal(mustMarshal(d.Input), &input) == nil && input.RequestKey == key {
+						record, ok := snap.Job(d.JobId)
+						var j api.Job
+						if !ok || json.Unmarshal(record.Value, &j) != nil || snap.Err() != nil {
+							snap.Close()
+							return api.Job{}, apicore.InternalError()
+						}
+						snap.Close()
+						return api.Job{JobId: j.JobId, OperationId: j.OperationId, OwnerDeviceId: j.OwnerDeviceId, Status: "queued", Revision: "1", Progress: api.JobProgress{Stage: "queued"}, ResumeCapability: j.ResumeCapability, ResultKind: j.ResultKind}, nil
+					}
+				}
+				if snap.Err() != nil || more == "" {
+					snap.Close()
+					return api.Job{}, apicore.InternalError()
+				}
+				after = more
+			}
+		}
+		owner := c.Principal
+		if owner.Kind == apicore.Local {
+			var identity api.LocalIdentity
+			b, ok := snap.Get(storage.LocalIdentity, storage.SingletonID)
+			if !ok {
+				snap.Close()
+				return api.Job{}, apicore.DependencyUnavailable()
+			}
+			if json.Unmarshal(b, &identity) != nil || s.validate("LocalIdentity", identity) != nil {
+				snap.Close()
+				return api.Job{}, apicore.InternalError()
+			}
+			owner.DeviceID = identity.DeviceId
+		}
+		revision := snap.Revision()
+		e = snap.Err()
 		snap.Close()
-		if readErr != nil {
-			return api.Job{}, publicError(readErr)
+		if e != nil {
+			return api.Job{}, publicError(e)
 		}
-		if !ok {
-			return api.Job{}, apicore.DependencyUnavailable()
-		}
-		if json.Unmarshal(raw, &identity) != nil || s.validate("LocalIdentity", identity) != nil {
+		var owned api.ImportLyricsRequest
+		if json.Unmarshal(raw, &owned) != nil {
 			return api.Job{}, apicore.InternalError()
 		}
-		c.Principal.DeviceID = identity.DeviceId
-	}
-	raw, _ := json.Marshal(q)
-	j, e := s.options.Jobs.Accept(ctx, jobs.AcceptRequest{OperationID: "importLyrics", Owner: c.Principal, Input: raw, ResultKind: "lyricsImportResult"})
-	if e != nil {
+		j, e := s.options.Jobs.AcceptInCommit(ctx, jobs.AcceptRequest{OperationID: "importLyrics", Owner: owner, Input: mustMarshal(importInput{key, hash, owned}), ResultKind: "lyricsImportResult"}, jobs.CommitExtras{ExpectedRevision: &revision, Receipt: &repository.Receipt{Key: key, Response: mustMarshal(mutationReceipt{InputHash: hash})}})
+		if errors.Is(e, repository.ErrRevisionConflict) {
+			continue
+		}
+		if e != nil {
+			return j, publicError(e)
+		}
+		c.Principal = owner
+		scopes := apicore.ScopeSet{}
+		for scope := range owner.Scopes {
+			scopes[scope] = struct{}{}
+		}
+		c.Principal.Scopes = scopes
+		e = s.options.Jobs.Start(j.JobId, &importRunner{service: s, caller: c, request: owned, id: j.JobId})
 		return j, publicError(e)
 	}
-	// Decode an owned copy before returning; callers may reuse request slices.
-	var owned api.ImportLyricsRequest
-	if json.Unmarshal(raw, &owned) != nil {
-		return j, apicore.InternalError()
-	}
-	scopes := apicore.ScopeSet{}
-	for scope := range c.Principal.Scopes {
-		scopes[scope] = struct{}{}
-	}
-	c.Principal.Scopes = scopes
-	e = s.options.Jobs.Start(j.JobId, &importRunner{service: s, caller: c, request: owned, id: j.JobId})
-	return j, publicError(e)
+	return api.Job{}, apicore.ResourceBusy()
 }
+func mustMarshal(v any) []byte { b, _ := json.Marshal(v); return b }
 
 type importSource struct{ kind, id, track string }
 type preparedFile struct {

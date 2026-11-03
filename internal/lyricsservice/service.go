@@ -21,7 +21,7 @@ import (
 )
 
 type JobAcceptor interface {
-	Accept(context.Context, jobs.AcceptRequest) (api.Job, error)
+	AcceptInCommit(context.Context, jobs.AcceptRequest, jobs.CommitExtras) (api.Job, error)
 	Start(string, jobs.Runner) error
 }
 
@@ -244,11 +244,8 @@ type mutationReceipt struct {
 }
 
 func digest(b []byte) string { sum := sha256.Sum256(b); return hex.EncodeToString(sum[:]) }
-func receiptKey(c application.Caller, op, hash string) string {
+func receiptKey(c application.Caller, op string) string {
 	identity := c.RequestID
-	if identity == "" {
-		identity = hash
-	}
 	raw, _ := json.Marshal([]string{string(c.Principal.Kind), c.Principal.DeviceID, c.Principal.CredentialGeneration, op, identity})
 	return "lyrics:" + digest(raw)
 }
@@ -259,13 +256,16 @@ func addChanges(commit *repository.CommitRequest, changes []repository.EntityCha
 	}
 }
 func (s *Service) mutate(ctx context.Context, c application.Caller, op string, q any, fn func(repository.Snapshot) (any, []repository.EntityChange, error)) (json.RawMessage, error) {
+	if c.RequestID == "" {
+		return nil, apicore.InvalidRequest()
+	}
 	b, e := json.Marshal(q)
 	if e != nil {
 		return nil, apicore.InvalidRequest()
 	}
 	hash := digest(b)
-	key := receiptKey(c, op, hash)
-	for {
+	key := receiptKey(c, op)
+	for attempt := 0; attempt < 8; attempt++ {
 		snap, e := s.options.Repository.Snapshot(ctx)
 		if e != nil {
 			return nil, publicError(e)
@@ -314,6 +314,7 @@ func (s *Service) mutate(ctx context.Context, c application.Caller, op string, q
 		}
 		return raw, publicError(e)
 	}
+	return nil, apicore.ResourceBusy()
 }
 func (s *Service) ExportLyrics(ctx context.Context, c application.Caller, q api.ExportLyricsRequest) (api.TextAssetDescriptor, error) {
 	var out api.TextAssetDescriptor
