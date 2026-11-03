@@ -1,0 +1,259 @@
+package syncrunner
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"strconv"
+	"time"
+
+	api "ux-music-sidecar/api/generated/go"
+	"ux-music-sidecar/internal/apicore"
+	"ux-music-sidecar/internal/application"
+	"ux-music-sidecar/internal/repository"
+	"ux-music-sidecar/internal/storage"
+)
+
+func changeTrack(ch api.SyncChange) (api.Track, bool) {
+	if ch.Payload == nil {
+		return api.Track{}, false
+	}
+	kind, b, e := payload(*ch.Payload)
+	if e != nil || kind != "track" {
+		return api.Track{}, false
+	}
+	var tr api.Track
+	if json.Unmarshal(b, &tr) != nil {
+		return tr, false
+	}
+	return tr, true
+}
+func trackAsset(tr api.Track) string {
+	var src struct {
+		AssetId string `json:"assetId"`
+	}
+	_ = json.Unmarshal(raw(tr.Source), &src)
+	if src.AssetId != "" {
+		return src.AssetId
+	}
+	if tr.Availability.AssetId != nil {
+		return *tr.Availability.AssetId
+	}
+	return ""
+}
+func (s *Service) assets(ctx context.Context, id, peer, direction string, c application.Caller, changes []api.SyncChange, result api.SyncImportResult) error {
+	if direction == "push" {
+		seen := map[string]bool{}
+		for _, ch := range selectChanges(changes, result, "deferred") {
+			tr, ok := changeTrack(ch)
+			if !ok {
+				continue
+			}
+			asset := trackAsset(tr)
+			if asset == "" || seen[asset] {
+				continue
+			}
+			seen[asset] = true
+			if e := s.pushAsset(ctx, id, peer, c, asset); e != nil {
+				return e
+			}
+		}
+		return nil
+	}
+	ids := []string{}
+	importedIDs := map[string]bool{}
+	for _, item := range result.Items {
+		if item.Status == "applied" || item.Status == "duplicate" {
+			importedIDs[item.ChangeId] = true
+		}
+	}
+	seen := map[string]bool{}
+	snap, e := s.options.Repository.Snapshot(ctx)
+	if e != nil {
+		return failure(e)
+	}
+	for _, ch := range changes {
+		if !importedIDs[ch.ChangeId] {
+			continue
+		}
+		tr, ok := changeTrack(ch)
+		if !ok || seen[tr.Id] {
+			continue
+		}
+		seen[tr.Id] = true
+		_, hasFile := snap.Get(storage.FileLocators, tr.Id)
+		_, imported := snap.Get(storage.Tracks, tr.Id)
+		kind, _ := tr.Source.Discriminator()
+		if !hasFile && imported && kind == "file" {
+			ids = append(ids, tr.Id)
+		}
+	}
+	e = snap.Err()
+	snap.Close()
+	if e != nil {
+		return failure(e)
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	if s.options.Downloader == nil {
+		return apicore.DependencyUnavailable()
+	}
+	caller, e := s.command(application.Caller{Principal: apicore.LocalPrincipal()})
+	if e != nil {
+		return e
+	}
+	job, e := s.options.Downloader.DownloadTracks(ctx, caller, api.DownloadTracksRequest{Body: api.DownloadCreate{TrackIds: ids, TargetDeviceId: s.options.HostDeviceID(), Pin: false}})
+	if e != nil {
+		return e
+	}
+	if e = s.validate("Job", job); e != nil {
+		return apicore.DependencyUnavailable()
+	}
+	return s.awaitChild(ctx, job.JobId)
+}
+func (s *Service) awaitChild(ctx context.Context, id string) error {
+	ticker := time.NewTicker(10 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		snap, e := s.options.Repository.Snapshot(ctx)
+		if e != nil {
+			return failure(e)
+		}
+		j, _, e := loadJob(snap, id)
+		snap.Close()
+		if e != nil {
+			return e
+		}
+		switch j.Status {
+		case "succeeded":
+			return nil
+		case "failed", "partiallySucceeded", "interrupted":
+			if j.Error != nil {
+				return &apicore.APIError{Code: string(j.Error.Code), Message: j.Error.Message, Retryable: j.Error.Retryable}
+			}
+			return apicore.DependencyUnavailable()
+		case "cancelled":
+			return apicore.Cancelled()
+		}
+		select {
+		case <-ctx.Done():
+			if canceller, ok := s.options.Jobs.(interface {
+				Cancel(context.Context, apicore.Principal, string) (api.Job, error)
+			}); ok {
+				cancelCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+				_, _ = canceller.Cancel(cancelCtx, apicore.LocalPrincipal(), id)
+				cancel()
+			}
+			return failure(ctx.Err())
+		case <-ticker.C:
+		}
+	}
+}
+func (s *Service) pushAsset(ctx context.Context, jobID, peer string, c application.Caller, assetID string) error {
+	if s.options.Uploader == nil {
+		return apicore.DependencyUnavailable()
+	}
+	file, asset, e := s.options.Uploader.OpenAsset(ctx, assetID)
+	if e != nil {
+		return failure(e)
+	}
+	if file == nil {
+		return apicore.InternalError()
+	}
+	defer file.Close()
+	if asset.AssetId != assetID || s.validate("Asset", asset) != nil {
+		return apicore.InternalError()
+	}
+	size, e := strconv.ParseUint(asset.ByteSize, 10, 63)
+	if e != nil {
+		return apicore.InternalError()
+	}
+	key := "syncrunner:upload:" + digest([]string{peer, assetID, asset.Sha256, c.Principal.CredentialGeneration})
+	state, found, e := s.uploadState(ctx, key)
+	if e != nil {
+		return e
+	}
+	if found && state.Complete {
+		return nil
+	}
+	if !found {
+		c.RequestID = "sync_upload_" + digest(key)
+		upload, e := s.options.Peers.CreateUpload(ctx, peer, c, api.CreateUploadRequest{Body: api.UploadCreate{ByteSize: asset.ByteSize, Sha256: asset.Sha256, ContentType: asset.ContentType, Purpose: "sync"}})
+		if e != nil {
+			return e
+		}
+		if s.validate("Upload", upload) != nil {
+			return apicore.DependencyUnavailable()
+		}
+		state.Upload = upload
+		if e = s.saveUpload(ctx, jobID, key, state); e != nil {
+			return e
+		}
+	}
+	upload := state.Upload
+	offset, e := strconv.ParseUint(upload.Offset, 10, 63)
+	if e != nil || offset > size {
+		return apicore.DependencyUnavailable()
+	}
+	for offset < size {
+		if _, e = s.prepare(ctx, peer); e != nil {
+			return e
+		}
+		if _, e = file.Seek(int64(offset), io.SeekStart); e != nil {
+			return failure(e)
+		}
+		length := size - offset
+		if length > 1<<20 {
+			length = 1 << 20
+		}
+		c.RequestID = "sync_bytes_" + digest([]string{peer, upload.UploadId, number(offset), number(length)})
+		response, e := s.options.Peers.WriteUpload(ctx, peer, c, api.WriteUploadRequest{Path: api.WriteUploadPath{Id: upload.UploadId}, Headers: api.WriteUploadHeaders{UploadOffset: number(offset)}, Transfer: api.UploadBytes{Offset: number(offset), ByteSize: number(length)}}, io.LimitReader(file, int64(length)))
+		if e != nil {
+			return e
+		}
+		if response.Offset != number(offset+length) {
+			return apicore.DependencyUnavailable()
+		}
+		offset += length
+		state.Upload.Offset = number(offset)
+		if e = s.saveUpload(ctx, jobID, key, state); e != nil {
+			return e
+		}
+	}
+	c.RequestID = "sync_commit_" + digest([]string{peer, upload.UploadId})
+	receipt, e := s.options.Peers.CommitUpload(ctx, peer, c, api.CommitUploadRequest{Path: api.CommitUploadPath{Id: upload.UploadId}, Body: api.UploadCommit{ExpectedByteSize: asset.ByteSize, Sha256: asset.Sha256}})
+	if e != nil {
+		return e
+	}
+	if s.validate("Asset", receipt) != nil || receipt.AssetId != assetID || receipt.Sha256 != asset.Sha256 || receipt.ByteSize != asset.ByteSize {
+		return apicore.DependencyUnavailable()
+	}
+	state.Complete = true
+	return s.saveUpload(ctx, jobID, key, state)
+}
+
+type uploadState struct {
+	Upload   api.Upload
+	Complete bool
+}
+
+func (s *Service) uploadState(ctx context.Context, key string) (uploadState, bool, error) {
+	snap, e := s.options.Repository.Snapshot(ctx)
+	if e != nil {
+		return uploadState{}, false, failure(e)
+	}
+	defer snap.Close()
+	r, ok := snap.Receipt(key)
+	var state uploadState
+	if ok && json.Unmarshal(r.Response, &state) != nil {
+		return state, false, apicore.InternalError()
+	}
+	return state, ok, failure(snap.Err())
+}
+func (s *Service) saveUpload(ctx context.Context, id, key string, state uploadState) error {
+	return s.jobCommit(ctx, id, key+":"+digest(state), func(_ repository.Snapshot, _ string, q *repository.CommitRequest, _ *api.Job, _ *api.JobDefinition) error {
+		q.Receipts = append(q.Receipts, repository.Receipt{Key: key, Response: raw(state)})
+		return nil
+	})
+}
