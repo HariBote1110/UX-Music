@@ -132,27 +132,29 @@ func (s *Service) ListMtpStorages(ctx context.Context, c application.Caller, q a
 	if e != nil {
 		return api.MtpStoragePage{}, e
 	}
-	// The current request schema exposes no pagination arguments for storages.
-	snap, e := s.snapshot(ctx)
-	if e != nil {
-		return api.MtpStoragePage{}, e
+	query := api.MtpEntryQuery{}
+	if q.Query != nil {
+		query = api.MtpEntryQuery{Cursor: q.Query.Cursor, Limit: q.Query.Limit, Filter: q.Query.Filter, Sort: q.Query.Sort, SnapshotRevision: q.Query.SnapshotRevision}
 	}
-	rev := snap.Revision()
-	readErr := snap.Err()
-	snap.Close()
-	if readErr != nil {
-		return api.MtpStoragePage{}, failure(readErr)
-	}
-	items, e := s.options.Backend.Storages(ctx, v.dto.DeviceId)
+	// Probe cached pages as well to detect disconnected devices.
+	storages, e := s.options.Backend.Storages(ctx, v.dto.DeviceId)
 	if e != nil {
 		return api.MtpStoragePage{}, s.backendError(q.Path.Id, e)
 	}
-	if items == nil {
-		items = []api.MtpStorage{}
+	items, p, n, e := page(ctx, s, c, "storages/"+q.Path.Id, query, v.generation, func() ([]api.MtpStorage, error) {
+		sort.Slice(storages, func(i, j int) bool { return storages[i].StorageId < storages[j].StorageId })
+		return storages, nil
+	})
+	if e == nil {
+		current, checkErr := s.get(c, q.Path.Id)
+		if checkErr != nil {
+			return api.MtpStoragePage{}, checkErr
+		}
+		if current.generation != v.generation {
+			return api.MtpStoragePage{}, apicore.CursorExpired()
+		}
 	}
-	sort.Slice(items, func(i, j int) bool { return items[i].StorageId < items[j].StorageId })
-	token, e := s.token("mtpc_")
-	return api.MtpStoragePage{Items: items, Revision: fmtRevision(v.generation), EventWatermark: rev, SnapshotCursor: token}, e
+	return api.MtpStoragePage{Items: items, Revision: p.Revision, EventWatermark: p.Watermark, SnapshotCursor: p.Snapshot, NextCursor: n}, e
 }
 func (s *Service) ListMtpEntries(ctx context.Context, c application.Caller, q api.ListMtpEntriesRequest) (api.MtpEntryPage, error) {
 	if e := s.check(ctx, c, "ListMtpEntriesRequest", q); e != nil {

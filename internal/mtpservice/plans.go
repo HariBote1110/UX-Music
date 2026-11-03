@@ -203,7 +203,7 @@ func (s *Service) buildPlan(ctx context.Context, c application.Caller, q api.Mtp
 		return in, e
 	}
 	if q.Direction == "download" {
-		if q.EntryIds == nil || len(*q.EntryIds) == 0 || q.GrantIds != nil {
+		if q.EntryIds == nil || len(*q.EntryIds) == 0 || q.GrantIds != nil || q.TrackIds != nil || q.Target != nil {
 			return in, apicore.InvalidRequest()
 		}
 		ids := []string{}
@@ -259,16 +259,27 @@ func (s *Service) buildPlan(ctx context.Context, c application.Caller, q api.Mtp
 	if q.EntryIds != nil {
 		return in, apicore.InvalidRequest()
 	}
-	paths, e := s.grantFiles(ctx, c, q.GrantIds)
-	if e != nil {
-		return in, e
+	if (q.GrantIds == nil) == (q.TrackIds == nil) {
+		return in, apicore.InvalidRequest()
+	}
+	var paths []string
+	if q.GrantIds != nil {
+		paths, e = s.grantFiles(ctx, c, q.GrantIds)
+		if e != nil {
+			return in, e
+		}
+	}
+	if q.TrackIds != nil && len(*q.TrackIds) == 0 {
+		return in, apicore.InvalidRequest()
 	}
 	tracks, e := readAll[api.Track](snap, storage.Tracks)
 	if e != nil {
 		return in, e
 	}
 	locators := map[string]string{}
+	tracksByID := map[string]api.Track{}
 	for _, t := range tracks {
+		tracksByID[t.Id] = t
 		b, ok := snap.Get(storage.FileLocators, t.Id)
 		if ok {
 			var l api.FileLocator
@@ -276,6 +287,11 @@ func (s *Service) buildPlan(ctx context.Context, c application.Caller, q api.Mtp
 				return in, apicore.InternalError()
 			}
 			locators[t.Id] = l.Path
+		}
+	}
+	if q.TrackIds != nil {
+		for _, id := range *q.TrackIds {
+			paths = append(paths, locators[id])
 		}
 	}
 	storages, e := s.options.Backend.Storages(ctx, v.dto.DeviceId)
@@ -286,6 +302,27 @@ func (s *Service) buildPlan(ctx context.Context, c application.Caller, q api.Mtp
 		return in, apicore.NotFound()
 	}
 	storageID := storages[0].StorageId
+	folderRoot := "/Music"
+	if q.Target != nil {
+		storageID = q.Target.StorageId
+		found := false
+		for _, st := range storages {
+			if st.StorageId == storageID {
+				found = true
+			}
+		}
+		if !found {
+			return in, apicore.NotFound()
+		}
+		folderRoot = "/"
+		if q.Target.FolderEntryId != nil {
+			folder, ok := tree[*q.Target.FolderEntryId]
+			if !ok || folder.Kind != "directory" || folder.StorageId != storageID {
+				return in, apicore.NotFound()
+			}
+			folderRoot = entryPath(tree, folder.EntryId)
+		}
+	}
 	occupied := map[string]string{}
 	for id, x := range tree {
 		if x.StorageId == storageID {
@@ -299,19 +336,28 @@ func (s *Service) buildPlan(ctx context.Context, c application.Caller, q api.Mtp
 		unmatched := ""
 		asset, size, fe := fileAsset(p)
 		var matches []api.Track
-		for _, t := range tracks {
-			if filepath.Clean(locators[t.Id]) == filepath.Clean(p) {
-				matches = append(matches, t)
+		if q.TrackIds != nil {
+			if track, ok := tracksByID[(*q.TrackIds)[i]]; ok {
+				matches = append(matches, track)
+			}
+		} else {
+			for _, t := range tracks {
+				if filepath.Clean(locators[t.Id]) == filepath.Clean(p) {
+					matches = append(matches, t)
+				}
 			}
 		}
-		if len(matches) == 0 {
+
+		if len(matches) == 0 && q.TrackIds == nil {
 			for _, t := range tracks {
 				if locators[t.Id] != "" && normalise(filepath.Base(locators[t.Id])) == normalise(filepath.Base(p)) {
 					matches = append(matches, t)
 				}
 			}
 		}
-		if fe != nil {
+		if q.TrackIds != nil && len(matches) == 0 {
+			unmatched = "noLibraryMatch"
+		} else if fe != nil {
 			unmatched = "missingLocalFile"
 		} else if !supported(p) {
 			unmatched = "unsupportedFormat"
@@ -319,6 +365,10 @@ func (s *Service) buildPlan(ctx context.Context, c application.Caller, q api.Mtp
 			unmatched = "noLibraryMatch"
 		} else if len(matches) > 1 {
 			unmatched = "ambiguousLibraryMatch"
+		}
+		if q.TrackIds != nil {
+			id := (*q.TrackIds)[i]
+			r.TrackId = &id
 		}
 		if len(matches) == 1 {
 			r.TrackId = &matches[0].Id
@@ -333,7 +383,7 @@ func (s *Service) buildPlan(ctx context.Context, c application.Caller, q api.Mtp
 			r.ByteSize = &size
 			pf.Asset = asset
 			pf.Size = size
-			folder := "/Music"
+			folder := folderRoot
 			if q.PreserveHierarchy {
 				artist := cleanComponent(t.Metadata.ArtistText, "Unknown Artist")
 				album := "Unknown Album"
@@ -352,13 +402,14 @@ func (s *Service) buildPlan(ctx context.Context, c application.Caller, q api.Mtp
 			destination := path.Join(folder, cleanComponent(filepath.Base(p), "track"))
 			existing := occupied[normalise(destination)]
 			if existing != "" {
+				why := api.MtpPlanItemResultDuplicateReason("nameConflict")
+				if entry, ok := tree[existing]; ok && entry.ByteSize != nil && *entry.ByteSize == size {
+					why = "alreadyOnDevice"
+				}
+				r.DuplicateReason = &why
 				switch q.DuplicatePolicy {
 				case "skip":
-					why := "nameConflict"
-					if entry, ok := tree[existing]; ok && entry.ByteSize != nil && *entry.ByteSize == size {
-						why = "alreadyOnDevice"
-					}
-					itemError(&pf.Item, "skipped", reason(apicore.PreconditionFailed(), why))
+					itemError(&pf.Item, "skipped", reason(apicore.PreconditionFailed(), string(why)))
 				case "overwrite":
 					pf.Overwrite = existing
 				case "rename":
