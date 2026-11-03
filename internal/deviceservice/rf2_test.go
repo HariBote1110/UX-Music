@@ -126,3 +126,57 @@ func TestMDNSPinMismatch(t *testing.T) {
 	_, e = f.s.target("peer.local:8765")
 	code(t, e, "invalid_request")
 }
+
+func TestPeerReachableAfterCommit(t *testing.T) {
+	f := setup(t)
+	pin := f.p.pin
+	p := api.PeerAuthorisationRecord{DeviceId: "dev_peer", Roles: []string{}, UpdatedAt: time.Unix(f.now.Load(), 0)}
+	p.Reachability.SpkiFingerprint = &pin
+	_, e := f.r.Commit(ctx, repository.CommitRequest{Entities: []repository.EntityChange{{Collection: storage.PeerAuthorisations, ID: p.DeviceId, Value: raw(p)}}})
+	must(t, e)
+	calls := make(chan string, 4)
+	f.s.options.OnPeerReachable = func(id string) {
+		if !f.s.mu.TryLock() {
+			t.Error("callback holds command lock")
+			return
+		}
+		f.s.mu.Unlock()
+		if !f.s.memoryMu.TryLock() {
+			t.Error("callback holds memory lock")
+			return
+		}
+		f.s.memoryMu.Unlock()
+		snap, err := f.r.Snapshot(ctx)
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		defer snap.Close()
+		saved, _, err := read[api.PeerAuthorisationRecord](snap, storage.PeerAuthorisations, id)
+		if err != nil || saved.Reachability.LastSeenAt == nil || saved.Reachability.LastSeenAt.Unix() != f.now.Load() {
+			t.Error("callback before durable reachability")
+		}
+		calls <- id
+	}
+	f.s.options.Discoverer = discoverFunc(func(context.Context, time.Duration) ([]Host, error) {
+		return []Host{{DeviceID: p.DeviceId, DisplayName: "Peer", Address: "peer.local:8765", Fingerprint: pin}}, nil
+	})
+	discover := func(id string) {
+		j, err := f.s.DiscoverDevices(ctx, caller(id), api.DiscoverDevicesRequest{})
+		must(t, err)
+		wait(t, f, j)
+	}
+	discover("first")
+	if len(calls) != 1 {
+		t.Fatalf("first transition: %d", len(calls))
+	}
+	discover("again")
+	if len(calls) != 1 {
+		t.Fatal("duplicate reachable callback")
+	}
+	f.now.Add(int64((10 * time.Minute) / time.Second))
+	discover("return")
+	if len(calls) != 2 {
+		t.Fatal("missing reachable transition")
+	}
+}
