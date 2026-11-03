@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -204,7 +205,7 @@ func TestDialogOutcomes(t *testing.T) {
 		ms := 1
 		r.Body.TimeoutMilliseconds = &ms
 		v, e := s.SelectLocalFiles(context.Background(), local, r)
-		if e != nil || v.Status != "cancelled" {
+		if e != nil || v.Status != "timedOut" {
 			t.Fatalf("%+v %v", v, e)
 		}
 		validate(t, "FileSelection", v)
@@ -650,4 +651,130 @@ func TestProductionAdapters(t *testing.T) {
 		t.Fatal(e)
 	}
 	validate(t, "DiagnosticSnapshot", v)
+}
+
+func TestFileSelectionTimeout(t *testing.T) {
+	s := p.New(p.Options{Dialogs: dialogFunc(func(ctx context.Context, _ api.FileSelectionRequest) ([]string, error) {
+		<-ctx.Done()
+		return nil, ctx.Err()
+	})})
+	r := selection("file")
+	ms := 1
+	r.Body.TimeoutMilliseconds = &ms
+	v, e := s.SelectLocalFiles(context.Background(), local, r)
+	if e != nil || v.Status != "timedOut" {
+		t.Fatalf("%+v %v", v, e)
+	}
+	validate(t, "FileSelection", v)
+	again, e := s.SelectLocalFiles(context.Background(), local, r)
+	if e != nil || !reflect.DeepEqual(v, again) {
+		t.Fatal("timeout replay")
+	}
+}
+func TestDependencyProblem(t *testing.T) {
+	for _, problem := range []api.DependencyProblem{"notFound", "notExecutable", "versionUnsupported", "probeFailed"} {
+		t.Run(string(problem), func(t *testing.T) {
+			s := p.New(p.Options{Dependencies: probeFunc(func(context.Context, string) (p.DependencyInfo, error) {
+				return p.DependencyInfo{Problem: problem, Path: "/private/tool"}, errors.New("/private/raw error")
+			})})
+			v, e := s.GetDependencies(context.Background(), local, api.GetDependenciesRequest{})
+			if e != nil {
+				t.Fatal(e)
+			}
+			validate(t, "DependencyStatus", v)
+			for _, d := range v.Dependencies {
+				if d.Problem == nil || *d.Problem != problem {
+					t.Fatalf("%+v", d)
+				}
+			}
+			b, _ := json.Marshal(v)
+			if strings.Contains(string(b), "/private") {
+				t.Fatal("private data exposed")
+			}
+		})
+	}
+}
+func TestIssueGrant(t *testing.T) {
+	root := t.TempDir()
+	outside := t.TempDir()
+	appData := t.TempDir()
+	now := time.Now()
+	s := p.New(p.Options{LibraryRoots: []string{root}, AppDataDirs: []string{appData}, Clock: func() time.Time { return now }})
+	g, e := s.IssueGrant(context.Background(), "directory", root)
+	if e != nil {
+		t.Fatal(e)
+	}
+	validate(t, "FileGrant", g)
+	paths, kind, e := s.ResolveGrant(context.Background(), local, g.GrantId)
+	if e != nil || kind != "directory" || !reflect.DeepEqual(paths, []string{root}) {
+		t.Fatalf("resolution %v %s %v", paths, kind, e)
+	}
+	_, e = s.IssueGrant(context.Background(), "directory", outside)
+	code(t, e, "permission_denied")
+	link := filepath.Join(root, "escape")
+	if e = os.Symlink(outside, link); e != nil {
+		t.Fatal(e)
+	}
+	_, e = s.IssueGrant(context.Background(), "directory", link)
+	code(t, e, "permission_denied")
+	output, e := s.IssueGrant(context.Background(), "file", filepath.Join(appData, "new", "output.flac"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	validate(t, "FileGrant", output)
+	if !s.ContainsPath(g.GrantId, root) {
+		t.Fatal("live directory grant missing")
+	}
+	now = g.ExpiresAt
+	if s.ContainsPath(g.GrantId, root) {
+		t.Fatal("expired grant contains path")
+	}
+	_, _, e = s.ResolveGrant(context.Background(), local, g.GrantId)
+	code(t, e, "precondition_failed")
+}
+
+func TestDependencyProblemExec(t *testing.T) {
+	dir := t.TempDir()
+	if e := os.WriteFile(filepath.Join(dir, "ffmpeg"), []byte("fixture"), 0600); e != nil {
+		t.Fatal(e)
+	}
+	t.Setenv("PATH", dir)
+	s := p.New(p.Options{})
+	v, e := s.GetDependencies(context.Background(), local, api.GetDependenciesRequest{})
+	if e != nil {
+		t.Fatal(e)
+	}
+	validate(t, "DependencyStatus", v)
+	for _, d := range v.Dependencies {
+		want := api.DependencyProblem("notFound")
+		if d.Name == "ffmpeg" {
+			want = "notExecutable"
+		}
+		if d.Problem == nil || *d.Problem != want {
+			t.Fatalf("%s: problem=%v want %s", d.Name, d.Problem, want)
+		}
+	}
+}
+
+func TestIssueGrantConcurrent(t *testing.T) {
+	root := t.TempDir()
+	s := p.New(p.Options{LibraryRoots: []string{root}})
+	var workers sync.WaitGroup
+	for range 16 {
+		workers.Add(1)
+		go func() {
+			defer workers.Done()
+			g, e := s.IssueGrant(context.Background(), "directory", root)
+			if e != nil {
+				t.Error(e)
+				return
+			}
+			validate(t, "FileGrant", g)
+			_, _, e = s.ResolveGrant(context.Background(), local, g.GrantId)
+			if e != nil {
+				t.Error(e)
+			}
+		}()
+	}
+	workers.Wait()
 }
