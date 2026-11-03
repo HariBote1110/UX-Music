@@ -3,10 +3,14 @@ package media
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strconv"
 	"sync/atomic"
@@ -14,6 +18,7 @@ import (
 	"time"
 
 	api "ux-music-sidecar/api/generated/go"
+	"ux-music-sidecar/internal/apicore"
 	"ux-music-sidecar/internal/repository"
 	"ux-music-sidecar/internal/storage"
 	"ux-music-sidecar/internal/uploadservice"
@@ -217,5 +222,60 @@ func TestBlobFallback(t *testing.T) {
 				t.Fatal("evicting blob served", err)
 			}
 		})
+	}
+}
+
+func TestPublishBlobAsset(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	data := []byte("exported lyrics")
+	hash := sha256.Sum256(data)
+	digest := hex.EncodeToString(hash[:])
+	asset := api.Asset{AssetId: "ast_" + digest[:32], Sha256: digest, ByteSize: strconv.Itoa(len(data)), ContentType: "text/plain; charset=utf-8"}
+	store := uploadservice.NewFileBlobStore(t.TempDir())
+	ref, err := store.Create(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = store.Append(ctx, ref, 0, bytes.NewReader(data), int64(len(data))); err != nil {
+		t.Fatal(err)
+	}
+	if err = store.Promote(ctx, ref, digest); err != nil {
+		t.Fatal(err)
+	}
+	f.s.options.Blobs = store
+	lease, err := f.s.PublishBlobAsset(ctx, f.caller, asset)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := api.MediaReady{AssetId: asset.AssetId, RenditionId: "original", Lease: lease}
+	request := apiRequest(a)
+	leaseURL, _ := url.Parse(lease.Url)
+	token := leaseURL.Query().Get("lease")
+	request.Input, _ = json.Marshal(api.ReadMediaRequest{Path: api.ReadMediaPath{Id: asset.AssetId, RenditionId: "original"}, Query: &api.ReadMediaQuery{Lease: &token}})
+	opened, err := f.s.Open(ctx, request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := io.ReadAll(opened.Content)
+	opened.Close()
+	if err != nil || !bytes.Equal(b, data) {
+		t.Fatal("export bytes differ")
+	}
+	foreignValue := *request
+	foreign := &foreignValue
+	foreign.Principal.Kind = apicore.Device
+	foreign.Principal.DeviceID = "dev_other"
+	if _, err = f.s.Open(ctx, foreign); err == nil {
+		t.Fatal("lease ownership bypass")
+	}
+	broken := asset
+	broken.ByteSize = strconv.Itoa(len(data) + 1)
+	if _, err = f.s.PublishBlobAsset(ctx, f.caller, broken); err == nil {
+		t.Fatal("invalid asset accepted")
+	}
+	f.s.RevokeSubject(f.caller.Principal.DeviceID)
+	if _, err = f.s.Open(ctx, request); err == nil {
+		t.Fatal("revoked export lease accepted")
 	}
 }
