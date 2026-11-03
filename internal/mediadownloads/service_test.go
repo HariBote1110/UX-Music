@@ -213,8 +213,8 @@ func TestEvictionPolicies(t *testing.T) {
 			}
 			snap, _ = f.repo.Snapshot(f.ctx)
 			defer snap.Close()
-			if _, ok := snap.Get(storage.Assets, assetID(f.peer.hash)); !ok {
-				t.Fatal("locator asset removed")
+			if _, ok := snap.Get(storage.Assets, assetID(f.peer.hash)); ok {
+				t.Fatal("unreferenced cache asset retained")
 			}
 			if _, ok := snap.Get(storage.CacheEntries, assetID(f.peer.hash)); ok {
 				t.Fatal("cache retained")
@@ -416,8 +416,6 @@ func (q queueFake) ReadQueue(context.Context, application.Caller, repository.Sna
 	return q.q, nil
 }
 
-var _ BlobStore = (*uploadservice.FileBlobStore)(nil)
-
 func TestDownloadReadyCacheAndReplay(t *testing.T) {
 	f := setup(t)
 	f.seedReplica("trk_remote")
@@ -480,11 +478,17 @@ func TestEvictionOrderingAndProtection(t *testing.T) {
 				f.check(e)
 				f.check(f.blobs.Append(f.ctx, ref, 0, bytes.NewReader(data), int64(len(data))))
 				f.check(f.blobs.Promote(f.ctx, ref, hash))
-				p, e := f.blobs.BlobPath(f.ctx, hash)
-				f.check(e)
 				track := "trk_" + v.id
 				f.seedReplica(track)
-				f.put(storage.FileLocators, track, api.FileLocator{Path: p})
+				var source api.TrackSource
+				f.check(source.FromFileTrackSource(api.FileTrackSource{Kind: "file", AssetId: &id}))
+				snap, e := f.repo.Snapshot(f.ctx)
+				f.check(e)
+				tr, _, e := read[api.Track](snap, storage.Tracks, track)
+				f.check(e)
+				snap.Close()
+				tr.Source = source
+				f.put(storage.Tracks, track, tr)
 				f.put(storage.Assets, id, api.Asset{AssetId: id, Sha256: hash, ByteSize: strconv.Itoa(len(data)), ContentType: "audio/mpeg"})
 				f.put(storage.CacheEntries, id, api.CacheEntryRecord{AssetId: id, ByteSize: strconv.Itoa(len(data)), Pinned: v.pin, LastAccessedAt: f.s.o.Clock().Add(-time.Duration(v.age) * time.Hour), State: "ready"})
 				f.put(storage.TrackStatistics, track, api.TrackStatistics{PlayCount: strconv.Itoa(v.plays)})
@@ -755,8 +759,11 @@ func TestDownloadAtomicCommit(t *testing.T) {
 			collections[change.Collection] = true
 		}
 		if collections[storage.Assets] {
+			if collections[storage.FileLocators] {
+				t.Fatal("cached replica wrote a locator")
+			}
 			count++
-			for _, collection := range []string{storage.CacheEntries, storage.FileLocators, storage.Tracks, storage.JobItems, storage.JobDefinitions} {
+			for _, collection := range []string{storage.CacheEntries, storage.Tracks, storage.JobItems, storage.JobDefinitions} {
 				if !collections[collection] {
 					t.Fatal("missing atomic collection", collection)
 				}
@@ -951,4 +958,271 @@ func TestAssetReferenceSurvivesMissingLocatorFile(t *testing.T) {
 	if _, ok := snap.Get(storage.Assets, id); !ok {
 		t.Fatal("descriptor removed while a file locator still references it")
 	}
+	if _, e := f.blobs.BlobPath(f.ctx, f.peer.hash); e != nil {
+		t.Fatal("locator-referenced bytes removed")
+	}
+}
+
+func TestDownloadNoLocator(t *testing.T) {
+	f := setup(t)
+	f.seedReplica("trk_remote")
+	f.download([]string{"trk_remote"})
+	snap, e := f.repo.Snapshot(f.ctx)
+	f.check(e)
+	defer snap.Close()
+	if _, ok := snap.Get(storage.FileLocators, "trk_remote"); ok {
+		t.Fatal("cached replica created a locator")
+	}
+	track, ok, e := read[api.Track](snap, storage.Tracks, "trk_remote")
+	f.check(e)
+	source, e := track.Source.AsFileTrackSource()
+	f.check(e)
+	if !ok || source.AssetId == nil || *source.AssetId != assetID(f.peer.hash) {
+		t.Fatal("missing track asset association")
+	}
+	for _, collection := range []string{storage.Assets, storage.CacheEntries} {
+		if _, ok := snap.Get(collection, *source.AssetId); !ok {
+			t.Fatalf("missing %s", collection)
+		}
+	}
+	f.validateStored()
+}
+
+type evictionLockStore struct {
+	*uploadservice.FileBlobStore
+	enter   func()
+	calls   atomic.Int32
+	guarded atomic.Bool
+	deletes atomic.Int32
+}
+
+func (b *evictionLockStore) WithBlobLock(ctx context.Context, hash string, fn func() error) error {
+	b.calls.Add(1)
+	return b.FileBlobStore.WithBlobLock(ctx, hash, func() error { b.guarded.Store(true); defer b.guarded.Store(false); b.enter(); return fn() })
+}
+
+func (b *evictionLockStore) DeleteBlob(ctx context.Context, hash string) error {
+	if !b.guarded.Load() {
+		return fmt.Errorf("deletion outside blob guard")
+	}
+	b.deletes.Add(1)
+	return b.FileBlobStore.DeleteBlob(ctx, hash)
+}
+
+func TestEvictionUsesBlobLock(t *testing.T) {
+	f := setup(t)
+	f.seedReplica("trk_remote")
+	f.download([]string{"trk_remote"})
+	ref, e := f.blobs.Create(f.ctx)
+	f.check(e)
+	f.check(f.blobs.Append(f.ctx, ref, 0, bytes.NewReader(f.peer.data), int64(len(f.peer.data))))
+	attempted, promoted := make(chan struct{}), make(chan error, 1)
+	store := &evictionLockStore{FileBlobStore: f.blobs}
+	store.enter = func() {
+		go func() {
+			close(attempted)
+			promoted <- f.blobs.Promote(f.ctx, ref, f.peer.hash)
+		}()
+		<-attempted
+		select {
+		case <-promoted:
+			t.Error("promotion escaped blob guard")
+		case <-time.After(20 * time.Millisecond):
+		}
+	}
+	f.s.o.Blobs = store
+	snap, e := f.repo.Snapshot(f.ctx)
+	f.check(e)
+	rev := snap.Revision()
+	snap.Close()
+	f.c.RequestID = "locked-eviction"
+	j, e := f.s.EvictCache(f.ctx, f.c, api.EvictCacheRequest{Body: api.CacheEviction{ExpectedRevision: rev, TargetFreeBytes: "0", TrackIds: &[]string{"trk_remote"}}})
+	f.check(e)
+	f.wait(j.JobId)
+	if store.calls.Load() == 0 || store.deletes.Load() == 0 {
+		t.Fatal("eviction bypassed shared blob lock")
+	}
+	select {
+	case e := <-promoted:
+		f.check(e)
+	case <-time.After(5 * time.Second):
+		t.Fatal("promotion did not finish")
+	}
+	a := api.Asset{AssetId: assetID(f.peer.hash), Sha256: f.peer.hash, ByteSize: strconv.Itoa(len(f.peer.data)), ContentType: "audio/mpeg"}
+	f.put(storage.Assets, a.AssetId, a)
+	path, e := f.blobs.BlobPath(f.ctx, a.Sha256)
+	f.check(e)
+	f.put(storage.FileLocators, "trk_uploaded", api.FileLocator{Path: path})
+	data, e := os.ReadFile(path)
+	f.check(e)
+	if digest(data) != a.Sha256 {
+		t.Fatal("referenced asset lost its bytes")
+	}
+}
+
+func TestReconcile(t *testing.T) {
+	f := setup(t)
+	expected := ReconcileReport{}
+	hashes := map[string]string{}
+	for _, name := range []string{"present", "missing", "orphan", "asset", "locator"} {
+		data := []byte(name)
+		hash := digest(data)
+		hashes[name] = hash
+		if name != "missing" {
+			ref, e := f.blobs.Create(f.ctx)
+			f.check(e)
+			f.check(f.blobs.Append(f.ctx, ref, 0, bytes.NewReader(data), int64(len(data))))
+			f.check(f.blobs.Promote(f.ctx, ref, hash))
+		}
+		a := api.Asset{AssetId: assetID(hash), Sha256: hash, ByteSize: strconv.Itoa(len(data)), ContentType: "audio/mpeg"}
+		if name == "present" || name == "missing" || name == "asset" {
+			f.put(storage.Assets, a.AssetId, a)
+		}
+		if name == "present" || name == "missing" {
+			if name == "present" {
+				expected.RestoredEntries++
+			} else {
+				expected.DeletedEntries++
+			}
+			f.put(storage.CacheEntries, a.AssetId, api.CacheEntryRecord{AssetId: a.AssetId, ByteSize: a.ByteSize, LastAccessedAt: f.s.o.Clock(), State: "evicting"})
+		}
+		if name == "orphan" {
+			expected.DeletedBlobs++
+		}
+		if name == "locator" {
+			path, e := f.blobs.BlobPath(f.ctx, hash)
+			f.check(e)
+			f.put(storage.FileLocators, "trk_locator", api.FileLocator{Path: path})
+		}
+	}
+	staging, e := f.blobs.Create(f.ctx)
+	f.check(e)
+	data := []byte("pending upload")
+	f.check(f.blobs.Append(f.ctx, staging, 0, bytes.NewReader(data), int64(len(data))))
+	report, e := f.s.Reconcile(f.ctx)
+	f.check(e)
+	if report != expected {
+		t.Fatal(report)
+	}
+	snap, e := f.repo.Snapshot(f.ctx)
+	f.check(e)
+	defer snap.Close()
+	entry, ok, e := read[api.CacheEntryRecord](snap, storage.CacheEntries, assetID(hashes["present"]))
+	f.check(e)
+	if !ok || entry.State != "ready" {
+		t.Fatal("present blob not restored")
+	}
+	if _, ok := snap.Get(storage.CacheEntries, assetID(hashes["missing"])); ok {
+		t.Fatal("missing blob entry retained")
+	}
+	changes, _ := snap.ChangeLog("", 200)
+	found := map[string]bool{}
+	for _, c := range changes {
+		if c.Collection == storage.CacheEntries {
+			found[c.ID] = c.Delete
+		}
+	}
+	if deleted, ok := found[assetID(hashes["present"])]; !ok || deleted {
+		t.Fatal("missing ready change")
+	}
+	if !found[assetID(hashes["missing"])] {
+		t.Fatal("missing deletion change")
+	}
+	for _, name := range []string{"present", "asset", "locator"} {
+		_, e := f.blobs.StatBlob(f.ctx, hashes[name])
+		f.check(e)
+	}
+	if _, e := f.blobs.StatBlob(f.ctx, hashes["orphan"]); e == nil {
+		t.Fatal("orphan retained")
+	}
+	file, e := f.blobs.OpenStaging(f.ctx, staging)
+	f.check(e)
+	got, e := io.ReadAll(file)
+	file.Close()
+	f.check(e)
+	if !bytes.Equal(got, data) {
+		t.Fatal("staging changed")
+	}
+	f.validateStored()
+	again, e := f.s.Reconcile(f.ctx)
+	f.check(e)
+	if again != (ReconcileReport{}) {
+		t.Fatal("reconcile not stable", again)
+	}
+}
+
+func TestEvictionRechecksReferencesUnderLock(t *testing.T) {
+	for _, kind := range []string{"ready", "locator", "lease"} {
+		t.Run(kind, func(t *testing.T) {
+			f := setup(t)
+			f.seedReplica("trk_remote")
+			f.download([]string{"trk_remote"})
+			a := f.asset()
+			store := &evictionLockStore{FileBlobStore: f.blobs}
+			lease := &guardedLease{}
+			f.s.o.Leases = lease
+			store.enter = func() {
+				switch kind {
+				case "ready":
+					f.put(storage.CacheEntries, a.AssetId, api.CacheEntryRecord{AssetId: a.AssetId, ByteSize: a.ByteSize, LastAccessedAt: f.s.o.Clock(), State: "ready"})
+				case "locator":
+					path, e := f.blobs.BlobPath(f.ctx, a.Sha256)
+					f.check(e)
+					f.put(storage.FileLocators, "trk_uploaded", api.FileLocator{Path: path})
+				case "lease":
+					lease.active.Store(true)
+				}
+			}
+			f.s.o.Blobs = store
+			snap, e := f.repo.Snapshot(f.ctx)
+			f.check(e)
+			rev := snap.Revision()
+			snap.Close()
+			f.c.RequestID = "recheck-" + kind
+			j, e := f.s.EvictCache(f.ctx, f.c, api.EvictCacheRequest{Body: api.CacheEviction{ExpectedRevision: rev, TargetFreeBytes: "0", TrackIds: &[]string{"trk_remote"}}})
+			f.check(e)
+			f.wait(j.JobId)
+			items := f.items(j.JobId)
+			if len(items) != 1 || items[0].Status != "skipped" || store.deletes.Load() != 0 {
+				t.Fatal("reference was not rechecked", items)
+			}
+			if _, e := f.blobs.BlobPath(f.ctx, a.Sha256); e != nil {
+				t.Fatal("referenced bytes removed")
+			}
+		})
+	}
+}
+
+func TestReconcileBatches(t *testing.T) {
+	f := setup(t)
+	const count = 201
+	snap, e := f.repo.Snapshot(f.ctx)
+	f.check(e)
+	commit := repository.CommitRequest{ExpectedRevision: snap.Revision()}
+	snap.Close()
+	for i := range count {
+		hash := digest([]byte(strconv.Itoa(i)))
+		a := api.Asset{AssetId: assetID(hash), Sha256: hash, ByteSize: "0", ContentType: "audio/mpeg"}
+		add(&commit, entity(storage.Assets, a.AssetId, a), entity(storage.CacheEntries, a.AssetId, api.CacheEntryRecord{AssetId: a.AssetId, ByteSize: a.ByteSize, State: "evicting", LastAccessedAt: f.s.o.Clock()}))
+	}
+	_, e = f.repo.Commit(f.ctx, commit)
+	f.check(e)
+	r := &recordingRepository{Repository: f.repo}
+	f.s.o.Repository = r
+	report, e := f.s.Reconcile(f.ctx)
+	f.check(e)
+	if report.DeletedEntries != count {
+		t.Fatal(report)
+	}
+	total := 0
+	for _, q := range r.writes {
+		if len(q.Entities) > 200 || len(q.Entities) == 0 || len(q.ChangeLog) != len(q.Entities) || len(q.Receipts) != 1 {
+			t.Fatal("invalid recovery batch")
+		}
+		total += len(q.Entities)
+	}
+	if len(r.writes) != (count+199)/200 || total != count {
+		t.Fatal("incorrect batch count", len(r.writes), total)
+	}
+	f.validateStored()
 }
