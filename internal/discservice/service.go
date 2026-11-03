@@ -50,6 +50,9 @@ type Drive struct {
 	CDText *cdrip.ReleaseInfo
 }
 type Candidate struct {
+	Artist         string
+	Year           *int
+	Provider       string
 	Metadata       api.DiscMetadata
 	Score          float64
 	Titles         []string
@@ -283,8 +286,7 @@ func (s *Service) ListDiscs(ctx context.Context, c application.Caller, q api.Lis
 	return out, e
 }
 
-// MetadataCandidates exposes the in-memory target of releasesPageRef until a
-// generated metadata page route is available to the composition layer.
+// MetadataCandidates returns private search details for the composition layer.
 func (s *Service) MetadataCandidates(ctx context.Context, c application.Caller, id api.JobId) ([]api.DiscMetadata, error) {
 	if e := local(c, false); e != nil {
 		return nil, e
@@ -303,12 +305,19 @@ func (s *Service) MetadataCandidates(ctx context.Context, c application.Caller, 
 	}
 	out := []api.DiscMetadata{}
 	for _, m := range v.candidates {
+		if state := s.discs[v.discID]; state != nil && state.selected != nil && state.selected.Metadata.ReleaseId == m.Metadata.ReleaseId {
+			m = *state.selected
+		}
 		out = append(out, clone(m.Metadata))
 	}
 	return out, nil
 }
 func fromRelease(d Drive, r cdrip.ReleaseInfo) Candidate {
-	m := Candidate{Metadata: api.DiscMetadata{ReleaseId: r.ID, Title: r.Title, Tracks: []api.DiscTrack{}}, Titles: []string{}, ArtworkURL: r.Artwork}
+	m := Candidate{Metadata: api.DiscMetadata{ReleaseId: r.ID, Title: r.Title, Tracks: []api.DiscTrack{}}, Titles: []string{}, ArtworkURL: r.Artwork, Artist: r.Artist}
+	if r.Year > 0 && r.Year <= 9999 {
+		year := r.Year
+		m.Year = &year
+	}
 	for _, t := range d.TOC.Tracks {
 		if !t.Audio {
 			continue
@@ -321,7 +330,7 @@ func fromRelease(d Drive, r cdrip.ReleaseInfo) Candidate {
 			}
 		}
 		md := api.TrackMetadata{ArtistText: track.Artist, AlbumArtistText: r.Artist, Composers: []api.Credit{}, Genres: []string{}, TrackNumber: &track.Number, OriginalTechnicalMetadata: api.OriginalTechnicalMetadata{Format: "wav", FormatLabel: "CD-DA"}}
-		m.Metadata.Tracks = append(m.Metadata.Tracks, api.DiscTrack{TrackNumber: t.Number, DurationSeconds: float64(t.Length) / 75, Metadata: md})
+		m.Metadata.Tracks = append(m.Metadata.Tracks, api.DiscTrack{TrackNumber: t.Number, DurationSeconds: float64(t.Length) / 75, Metadata: md, Title: &track.Title})
 		m.Titles = append(m.Titles, track.Title)
 	}
 	return m

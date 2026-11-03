@@ -219,6 +219,13 @@ func (r *runner) runSearch(ctx context.Context, h jobs.JobHandle) error {
 			return found[i].Metadata.ReleaseId < found[j].Metadata.ReleaseId
 		})
 		for _, m := range found {
+			m.Provider = p.Name()
+			for i := range m.Metadata.Tracks {
+				if i < len(m.Titles) && m.Titles[i] != "" {
+					title := m.Titles[i]
+					m.Metadata.Tracks[i].Title = &title
+				}
+			}
 			if e = r.s.validate("DiscMetadata", m.Metadata); e != nil {
 				failures = append(failures, e.(*apicore.APIError).ErrorDTO())
 				continue
@@ -247,8 +254,15 @@ func (r *runner) runSearch(ctx context.Context, h jobs.JobHandle) error {
 	}
 	r.s.searches[r.id] = searchState{discID: r.discID, candidates: clone(unique), expires: r.s.options.Clock().Add(15 * time.Minute)}
 	r.s.mu.Unlock()
+	releases := []api.DiscRelease{}
+	for _, m := range unique {
+		if len(releases) == 25 {
+			break
+		}
+		releases = append(releases, releaseSummary(m))
+	}
 	var result api.JobResult
-	_ = result.FromDiscMetadataSearchResult(api.DiscMetadataSearchResult{Kind: "discMetadataSearchResult", Providers: providers, Errors: failures, Releases: []api.DiscRelease{}})
+	_ = result.FromDiscMetadataSearchResult(api.DiscMetadataSearchResult{Kind: "discMetadataSearchResult", Providers: providers, Errors: failures, Releases: releases})
 	return failure(h.SetResult(ctx, result))
 }
 func validMetadata(d Drive, m api.DiscMetadata) bool {
@@ -326,6 +340,8 @@ func (s *Service) SelectDiscMetadata(ctx context.Context, c application.Caller, 
 			s.mu.Unlock()
 			return out, apicore.InvalidRequest()
 		}
+		nextRevision := strconv.FormatUint(state.revision+1, 10)
+		chosen.Metadata.Revision = &nextRevision
 		s.mu.Unlock()
 		out = clone(chosen.Metadata)
 		_, e = s.options.Repository.Commit(ctx, repository.CommitRequest{ExpectedRevision: rev, Receipts: []repository.Receipt{{Key: key, Response: raw(receipt{Hash: hash, Response: raw(out)})}}})
@@ -483,4 +499,15 @@ func trackName(c Candidate, number int) string {
 		}
 	}
 	return fmt.Sprintf("Track %d", number)
+}
+
+func releaseSummary(m Candidate) api.DiscRelease {
+	artist := m.Artist
+	if artist == "" && len(m.Metadata.Tracks) > 0 {
+		artist = m.Metadata.Tracks[0].Metadata.AlbumArtistText
+		if artist == "" {
+			artist = m.Metadata.Tracks[0].Metadata.ArtistText
+		}
+	}
+	return api.DiscRelease{ReleaseId: m.Metadata.ReleaseId, Title: m.Metadata.Title, Artist: artist, Year: m.Year, TrackCount: len(m.Metadata.Tracks), Provider: m.Provider}
 }

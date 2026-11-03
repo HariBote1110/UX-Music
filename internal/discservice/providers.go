@@ -94,6 +94,7 @@ type mbTrack struct {
 	} `json:"recording"`
 }
 type mbRelease struct {
+	Date         string      `json:"date"`
 	ID           string      `json:"id"`
 	Title        string      `json:"title"`
 	Score        json.Number `json:"score"`
@@ -133,7 +134,7 @@ func (p *HTTPMetadataSource) musicbrainz(ctx context.Context, d Drive, q api.Dis
 		if len(detail.ArtistCredit) > 0 {
 			artist = detail.ArtistCredit[0].Name
 		}
-		release := cdrip.ReleaseInfo{ID: detail.ID, Title: detail.Title, Artist: artist, Tracks: []cdrip.Track{}}
+		release := cdrip.ReleaseInfo{ID: detail.ID, Title: detail.Title, Artist: artist, Year: metadataYear(detail.Date), Tracks: []cdrip.Track{}}
 		if len(detail.Media) > 0 {
 			for _, t := range detail.Media[0].Tracks {
 				performer := artist
@@ -173,6 +174,9 @@ func (p *HTTPMetadataSource) musicbrainz(ctx context.Context, d Drive, q api.Dis
 }
 
 type vocaAlbum struct {
+	ReleaseDate *struct {
+		Year int `json:"year"`
+	} `json:"releaseDate"`
 	ID           int    `json:"id"`
 	Name         string `json:"name"`
 	ArtistString string `json:"artistString"`
@@ -211,6 +215,9 @@ func (p *HTTPMetadataSource) vocadb(ctx context.Context, d Drive, q api.DiscMeta
 			return nil, e
 		}
 		release := cdrip.ReleaseInfo{ID: "vocadb:" + strconv.Itoa(detail.ID), Title: detail.Name, Artist: detail.ArtistString, Tracks: []cdrip.Track{}}
+		if detail.ReleaseDate != nil {
+			release.Year = detail.ReleaseDate.Year
+		}
 		if detail.MainPicture != nil {
 			release.Artwork = detail.MainPicture.URLOriginal
 		}
@@ -259,4 +266,15 @@ func (CDTextSource) Search(ctx context.Context, d Drive, _ api.DiscMetadataSearc
 		m.Metadata.ReleaseId = "cdtext:" + DiscID(d.TOC)
 	}
 	return []Candidate{m}, nil
+}
+
+func metadataYear(date string) int {
+	if len(date) < 4 {
+		return 0
+	}
+	year, e := strconv.Atoi(date[:4])
+	if e != nil || year < 1 {
+		return 0
+	}
+	return year
 }
