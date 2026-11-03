@@ -36,7 +36,9 @@ SSoT は [README.md](README.md)。完了条件（README §3）は「旧機能す
 | C | P3-09 MTP、P3-10 CD、P3-11 platform、P3-12 YouTube 公式、P3-17 device | P3-C、P3-02（CD の取込み）、P3-07（device） |
 | D | P3-15 upload、P3-18 Sync protocol、P3-14 relay | P3-C、P3-07 |
 | E | P3-13 download と cache、P3-08 Sync runner | P3-15、P3-18 |
-| F | P3-16 合成・全 fixture の照合・strict 台帳 | すべて |
+| F | P3-C3 契約追補（Round C〜E の依頼）、P3-INF 基盤追補（jobs の JobDefinition ChangeLog、FileBlobStore.DeleteBlob、GrantIssuer、media の LeaseChecker / Touch hook） | A〜E |
+| G | P3-RF2 各 service が P3-C3・P3-INF を採用（syncrunner・syncprotocol・mediadownloads・relayservice・deviceservice・mtpservice・discservice・officialyoutube・platformservice） | F |
+| H | P3-16 合成・全 fixture の照合・strict 台帳 | すべて |
 
 Codex の使用上限を考え、同時に走らせるのは 4 本までとする。
 
@@ -71,3 +73,25 @@ Codex の使用上限を考え、同時に走らせるのは 4 本までとす�
   - MTP: storage 一覧の cursor/limit、計画の TrackId 配列と転送先 storage/folder の指定、重複理由の enum（P3-09）。`pkg/mtp.Manager` は最初の 1 台しか扱えない。
   - CD: `releasesPageRef` に対応するページ型と取得 operation がない。DiscMetadata の revision と DiscTrack の title がない（P3-10）。
   - grant をプログラムから発行する口（GrantIssuer）が platformservice にない。P3-09・P3-10 は fallback の署名で宣言している（P3-16 が実装を足す）。
+- **Round D・E で出た契約・基盤への依頼**（P3-14・P3-13・P3-08。契約の追補は P3-16 の前に追補単位で扱う）
+  - **asset が未着の新規 track の pull ができない**: P3-18 は参照 asset のない track を deferred にする。一方 P3-13 の `DownloadTracks` は、既存の Track と ReplicaProvenance を前提にしている。このため P3-08 は deferred を残したまま止まる。catalogue と媒体の readiness を分けるか、検証済みで未適用の replica を入力に取れる download 契約が要る（P3-08・P3-13・P3-18 → P3-C）。
+  - 全履歴が圧縮済みのときに、snapshot から直接復旧できない。SyncEntity は originSequence・changeId・payloadHash を持たないので、現状は resync_required で止まる。元の SyncChange を返す snapshot か、原子的な snapshot import の契約が要る（P3-08 → P3-C・P3-18）。
+  - SyncCheckpointRecord に cursor と direction の欄がない。pull cursor は `pull:<peer>` の checkpoint と永久 Receipt で代用している（P3-08 → P3-C）。
+  - JobItemResult に、Sync の転送結果（件数・未解決・拒否履歴・停止理由）を表す型がない。owner proposal の結果型もない（P3-08 → P3-C）。
+  - relay の lease 更新操作がない。LeaseTTL（任意）と ttlSeconds=300（固定）が食い違っている。eventWatermark は ChangeLog.Sequence で代用しており、Broker の採番とは一致しない（P3-14 → P3-C・P3-16）。
+  - FileBlobStore に DeleteBlob がない。P3-13 は BlobPath と os.Remove で消している。Promote と排除が並行したときのロックも共有ストア側で揃える（P3-13 → P3-15・P3-16）。
+  - P3-16 が接続するもの:
+    - media
+      - lease の照会（LeaseChecker）、`WithLeaseGuard`、`Touch`、queue の認可 adapter（P3-13）
+      - evicting のまま残った entry の起動時の照合と、参照のない blob の回収（P3-13）
+      - relay の RelaySource / LeaseVerifier を readRelay に振り分ける。SessionClosed・SourceChanged・RevokeSubject・RevokeGeneration・Close の hook（P3-14）
+    - sync
+      - RunAuto を定期処理と peer 発見時に呼ぶ（P3-08）
+    - 横断
+      - Notifier と Cancel を持つ Jobs ラッパー、適用後の取消しの hook（P3-08）
+      - PinningClient の重複を共通 client にまとめる（P3-13・P3-17）
+  - Phase 4 に送るもの:
+    - push 前の transcoding（policy の encoding は記録だけしている）
+    - playlist entry の転送
+    - upload が期限切れになったときの再作成
+    - relay の registry・Receipt の保持上限
