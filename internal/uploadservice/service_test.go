@@ -567,3 +567,34 @@ func TestLocalOwnerAndBodyLengths(t *testing.T) {
 		}
 	}
 }
+
+func TestOpenCommittedUpload(t *testing.T) {
+	f := setup(t, nil)
+	data := []byte("lyrics text")
+	c := f.caller()
+	u, e := f.s.CreateUpload(ctx, c, api.CreateUploadRequest{Body: api.UploadCreate{Purpose: "lyrics", ContentType: "text/plain", ByteSize: size(len(data)), Sha256: sum(data)}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	_, _, e = f.s.OpenCommittedUpload(ctx, c, u.UploadId, "lyrics")
+	code(t, e, "precondition_failed")
+	if _, e = f.write(t, u.UploadId, 0, data); e != nil {
+		t.Fatal(e)
+	}
+	a := f.commit(t, u.UploadId, data)
+	r, got, e := f.s.OpenCommittedUpload(ctx, c, u.UploadId, "lyrics")
+	if e != nil {
+		t.Fatal(e)
+	}
+	b, e := io.ReadAll(r)
+	r.Close()
+	if e != nil || !bytes.Equal(b, data) || got != a {
+		t.Fatal("committed bytes differ")
+	}
+	other := c
+	other.Principal.DeviceID = "dev_other"
+	_, _, e = f.s.OpenCommittedUpload(ctx, other, u.UploadId, "lyrics")
+	code(t, e, "not_found")
+	_, _, e = f.s.OpenCommittedUpload(ctx, c, u.UploadId, "library")
+	code(t, e, "permission_denied")
+}
