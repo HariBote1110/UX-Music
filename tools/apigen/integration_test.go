@@ -124,7 +124,7 @@ func TestP1StorageValues(t *testing.T) {
 
 func TestP1InternalExposure(t *testing.T) {
 	d := document(t)
-	for _, name := range append([]string{"JobDefinition", "LegacyDeviceRecord", "MigrationIdMapping", "TlsIdentityRecord", "PairingSecretRecord", "PeerAuthorisationRecord", "SyncPolicyRecord", "SyncCheckpointRecord", "SyncAckRecord", "CacheEntryRecord", "UploadRecord", "SidecarAssignmentRecord"}, phase2StorageSchemas...) {
+	for _, name := range append([]string{"TombstoneRecord", "JobDefinition", "LegacyDeviceRecord", "MigrationIdMapping", "TlsIdentityRecord", "PairingSecretRecord", "PeerAuthorisationRecord", "SyncPolicyRecord", "SyncCheckpointRecord", "SyncAckRecord", "CacheEntryRecord", "UploadRecord", "SidecarAssignmentRecord"}, phase2StorageSchemas...) {
 		r := d.Components.Schemas[name]
 		if r == nil || r.Value.Extensions["x-internal"] != true {
 			t.Errorf("%s must exist and be x-internal", name)
@@ -285,6 +285,7 @@ func TestStorageCollectionSchemas(t *testing.T) {
 		}
 	}
 	for constant, want := range map[string][2]string{
+		"Tombstones":             {"tombstones", "TombstoneRecord"},
 		"TlsIdentity":            {"tlsIdentity", "TlsIdentityRecord"},
 		"PairingSecrets":         {"pairingSecrets", "PairingSecretRecord"},
 		"PeerAuthorisations":     {"peerAuthorisations", "PeerAuthorisationRecord"},
@@ -383,6 +384,87 @@ func TestPublicEngineAttachmentEnumNames(t *testing.T) {
 	for name, found := range want {
 		if !found {
 			t.Errorf("public EngineAttachmentState constant %s must be preserved", name)
+		}
+	}
+}
+
+func TestP3C2Contract(t *testing.T) {
+	d := document(t)
+	for name, value := range map[string]map[string]any{
+		"LibraryItemResult":       {"kind": "libraryItemResult", "trackId": "track_test", "action": "locatorRemoved"},
+		"ArtworkImportItemResult": {"kind": "artworkImportItemResult", "artworkId": "art_test", "assetId": "asset_test", "sha256": strings.Repeat("a", 64), "byteSize": "12", "mediaType": "image/png"},
+		"DiscTrackItemResult":     {"kind": "discTrackItemResult", "trackNumber": float64(1)},
+		"MtpPlanItemResult":       {"kind": "mtpPlanItemResult", "entryId": "entry_test", "unmatchedReason": "noLibraryMatch"},
+		"MtpEntryItemResult":      {"kind": "mtpEntryItemResult", "entryId": "entry_test"},
+		"DiscoveryItemResult":     {"kind": "discoveryItemResult", "candidate": map[string]any{"deviceId": "dev_test", "displayName": "Test", "roles": []any{"host"}}},
+		"PeerPairingItemResult":   {"kind": "peerPairingItemResult", "deviceId": "dev_test"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			ref := d.Components.Schemas[name]
+			if ref == nil {
+				t.Fatalf("missing schema %s", name)
+			}
+			if err := ref.Value.VisitJSON(value); err != nil {
+				t.Fatal(err)
+			}
+			union := d.Components.Schemas["JobItemResult"].Value
+			if union.Discriminator.Mapping[value["kind"].(string)].Ref != "#/components/schemas/"+name {
+				t.Error("missing discriminator mapping")
+			}
+			if err := union.VisitJSON(value); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+	for name, fields := range map[string][]string{"TrackMetadataItem": {"fileTitle", "fileAlbumTitle"}, "MetadataUpdateItemResult": {"libraryOnlyReason"}} {
+		for _, field := range fields {
+			schema := d.Components.Schemas[name].Value
+			if schema.Properties[field] == nil {
+				t.Errorf("missing %s.%s", name, field)
+			}
+			if slices.Contains(schema.Required, field) {
+				t.Errorf("%s.%s must be optional", name, field)
+			}
+		}
+	}
+	reason := d.Components.Schemas["MetadataLibraryOnlyReason"]
+	if reason == nil {
+		t.Error("missing shared metadata reason")
+	} else {
+		for _, value := range []string{"no readable local file", "file tags could not be read", "file tags are not writable", "audio format or file permissions do not permit tag writeback", "unsupported format", "tag writeback was not requested", "writeTagsDisabled"} {
+			if err := reason.Value.VisitJSON(value); err != nil {
+				t.Error(err)
+			}
+		}
+		if err := reason.Value.VisitJSON("arbitrary reason"); err == nil {
+			t.Error("untyped reason accepted")
+		}
+	}
+	for _, pair := range [][2]string{{"TrackMetadataItem", "unwritableReason"}, {"MetadataUpdateItemResult", "libraryOnlyReason"}} {
+		field := d.Components.Schemas[pair[0]].Value.Properties[pair[1]]
+		if field == nil || field.Ref != "#/components/schemas/MetadataLibraryOnlyReason" {
+			t.Errorf("%s.%s must use shared enum", pair[0], pair[1])
+		}
+	}
+	if slices.Contains(d.Components.Schemas["ArtworkAssignmentResult"].Value.Required, "artworkId") {
+		t.Error("clear result must omit artworkId")
+	}
+	if !slices.Contains(d.Components.Schemas["ArtworkAssignment"].Value.Required, "artworkId") {
+		t.Error("assignment must specify set or clear")
+	}
+	if ref := d.Components.Schemas["DiscTrackItemResult"]; ref != nil {
+		if err := ref.Value.VisitJSON(map[string]any{"kind": "discTrackItemResult", "trackNumber": float64(0)}); err == nil {
+			t.Error("track zero accepted")
+		}
+	}
+	if ref := d.Components.Schemas["TombstoneRecord"]; ref != nil {
+		for _, field := range []string{"collection", "entityId", "deletedAt", "revision"} {
+			if !slices.Contains(ref.Value.Required, field) {
+				t.Errorf("tombstone requires %s", field)
+			}
+		}
+		if ref.Value.Properties["revision"].Ref != "#/components/schemas/Revision" || ref.Value.Properties["deletedAt"].Value.Format != "date-time" {
+			t.Error("tombstone types")
 		}
 	}
 }
