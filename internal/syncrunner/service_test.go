@@ -22,6 +22,7 @@ import (
 	api "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/internal/apicore"
 	"ux-music-sidecar/internal/application"
+	"ux-music-sidecar/internal/deviceservice"
 	"ux-music-sidecar/internal/jobs"
 	"ux-music-sidecar/internal/repository"
 	"ux-music-sidecar/internal/storage"
@@ -546,6 +547,11 @@ type secret string
 
 func (s secret) Get(string) ([]byte, error) { return []byte(s), nil }
 func TestPeerSyncPinning(t *testing.T) {
+	for _, shared := range []bool{false, true} {
+		t.Run(fmt.Sprint(shared), func(t *testing.T) { testPeerSyncPinning(t, shared) })
+	}
+}
+func testPeerSyncPinning(t *testing.T, shared bool) {
 	h := newHost(t, "dev_a")
 	var bad atomic.Bool
 	var hits atomic.Int64
@@ -572,7 +578,11 @@ func TestPeerSyncPinning(t *testing.T) {
 	rec.Reachability.SpkiFingerprint = &pin
 	seed(t, h, storage.PeerAuthorisations, rec.DeviceId, rec)
 	seed(t, h, storage.Credentials, rec.DeviceId, api.CredentialRecord{DeviceId: rec.DeviceId, CredentialGeneration: "1", CreatedAt: now, ExpiresAt: now.Add(time.Hour), Scopes: []api.FeatureScope{"sync.read", "sync.write"}, SecretRef: "private", TokenHash: strings.Repeat("0", 64)})
-	client := NewPeerClient(PeerClientOptions{Repository: h.repo, Secrets: secret("private-token"), Clock: func() time.Time { return now }})
+	opts := PeerClientOptions{Repository: h.repo, Secrets: secret("private-token"), Clock: func() time.Time { return now }}
+	if shared {
+		opts.Client = deviceservice.NewPinningClient()
+	}
+	client := NewPeerClient(opts)
 	out, e := client.ListSyncChanges(background, rec.DeviceId, local("request"), api.ListSyncChangesRequest{})
 	require(t, e)
 	validate(t, "SyncChangePage", out)
