@@ -445,3 +445,64 @@ func TestOfficialProviderRejectsRedirect(t *testing.T) {
 		t.Fatalf("followed redirect: %d requests", calls)
 	}
 }
+
+func TestYouTubeThumbnails(t *testing.T) {
+	for _, key := range []string{"", "key"} {
+		t.Run(key, func(t *testing.T) {
+			provider := &HTTPProvider{APIKey: func() string { return key }, Client: &http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
+				body := `{"title":"Title","author_name":"Author","thumbnail_url":"https://i.ytimg.com/image.jpg","thumbnail_width":120,"thumbnail_height":90}`
+				if r.URL.Path == "/youtube/v3/videos" {
+					thumbnails := map[string]api.YouTubeThumbnail{}
+					for i := 0; i < 10; i++ {
+						name := fmt.Sprintf("size%d", i)
+						thumbnails[name] = api.YouTubeThumbnail{Url: "https://i.ytimg.com/" + name + ".jpg", Width: 120 + i, Height: 90 + i}
+					}
+					thumbnails["bad"] = api.YouTubeThumbnail{Url: "http://i.ytimg.com/bad.jpg", Width: 120, Height: 90}
+					thumbnails["empty"] = api.YouTubeThumbnail{Url: "https://i.ytimg.com/empty.jpg"}
+					body = string(raw(map[string]any{"items": []any{map[string]any{"snippet": map[string]any{"title": "Title", "thumbnails": thumbnails}}}}))
+				}
+				if r.URL.Path == "/youtube/v3/captions" {
+					body = `{"items":[]}`
+				}
+				return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body)), Header: http.Header{}}, nil
+			})}}
+			v, e := provider.Video(context.Background(), "dQw4w9WgXcQ")
+			if e != nil {
+				t.Fatal(e)
+			}
+			s := setup(t)
+			j := withJobs(t, s)
+			s.options.Provider = provider
+			accepted, e := s.ResolveYouTube(context.Background(), caller("thumbnails"), api.ResolveYouTubeRequest{Body: api.YouTubeResolve{Url: "https://youtu.be/dQw4w9WgXcQ"}})
+			if e != nil {
+				t.Fatal(e)
+			}
+			valid(t, "Job", accepted)
+			done := await(t, j, accepted.JobId)
+			if done.Status != "succeeded" {
+				t.Fatal("resolution failed")
+			}
+			v, e = done.Result.AsYouTubeResolutionResult()
+			if e != nil {
+				t.Fatal(e)
+			}
+			if key != "" && len(*v.Thumbnails) != min(1+10, 8) {
+				t.Fatal("thumbnail limit")
+			}
+			if e = s.validate("YouTubeResolutionResult", v); e != nil {
+				t.Fatal(e)
+			}
+			if v.Thumbnails == nil || len(*v.Thumbnails) == 0 || len(*v.Thumbnails) > 8 {
+				t.Fatal("missing thumbnails")
+			}
+			for _, thumbnail := range *v.Thumbnails {
+				if !strings.HasPrefix(thumbnail.Url, "https://") || thumbnail.Width <= 0 || thumbnail.Height <= 0 {
+					t.Fatal(thumbnail)
+				}
+			}
+			if v.Artwork != nil {
+				t.Fatal("thumbnail imported as artwork")
+			}
+		})
+	}
+}
