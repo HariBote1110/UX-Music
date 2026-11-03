@@ -38,7 +38,8 @@ SSoT は [README.md](README.md)。完了条件（README §3）は「旧機能す
 | E | P3-13 download と cache、P3-08 Sync runner | P3-15、P3-18 |
 | F | P3-C3 契約追補（Round C〜E の依頼）、P3-INF 基盤追補（jobs の JobDefinition ChangeLog、FileBlobStore.DeleteBlob、GrantIssuer、media の LeaseChecker / Touch hook） | A〜E |
 | G | P3-RF2 各 service が P3-C3・P3-INF を採用（syncrunner・syncprotocol・mediadownloads・relayservice・deviceservice・mtpservice・discservice・officialyoutube・platformservice） | F |
-| H | P3-16 合成・全 fixture の照合・strict 台帳 | すべて |
+| H1 | P3-16a 合成の骨格：application の port と facade を全 operation に広げ、`internal/phase3adapters` で全 service を組み立てる（composite・共有資源・定期処理・hook・importLegacyDevicePreferences） | G |
+| H2 | P3-16b 接続：`server/apiruntime*` を phase3adapters に切り替える。公開イベントの射影と非公開記録の除外、eventWatermark、特殊な body の operation、全 transport の fixture、strict 台帳 | H1 |
 
 Codex の使用上限を考え、同時に走らせるのは 4 本までとする。
 
@@ -90,6 +91,12 @@ Codex の使用上限を考え、同時に走らせるのは 4 本までとす�
     - 横断
       - Notifier と Cancel を持つ Jobs ラッパー、適用後の取消しの hook（P3-08）
       - PinningClient の重複を共通 client にまとめる（P3-13・P3-17）
+- **Round G で出た契約・基盤への依頼**（P3-RF2a。次の追補か Phase 4 で扱う）
+  - SyncCheckpointRecord に originWatermarks の型付き欄がない。固定 marks は SnapshotMetadata と command Receipt に置いている。
+  - 再生記録の deviceSequence とカタログの ChangeLog sequence が、同じ origin の中で混ざる。marks だけでは未知 entity の重複を判定できず、ownerRevision と observation identity で判定している。
+  - repository Snapshot は、全件を圧縮したあとの head と floor を返さない。圧縮の完全な検出と、消えた履歴の厳密な水位には基盤 API が要る。
+  - snapshot import は全件をメモリに載せる。大規模データでの性能と、永久 Receipt の保持量は未検証。
+  - 全件圧縮で保持墓標まで失ったあとの、削除済み replica の掃除方針。
   - Phase 4 に送るもの:
     - push 前の transcoding（policy の encoding は記録だけしている）
     - playlist entry の転送
