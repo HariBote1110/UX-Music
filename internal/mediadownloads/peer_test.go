@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -16,6 +17,7 @@ import (
 	"testing"
 	"time"
 	api "ux-music-sidecar/api/generated/go"
+	"ux-music-sidecar/internal/deviceservice"
 	"ux-music-sidecar/internal/storage"
 )
 
@@ -23,6 +25,11 @@ type testSecrets struct{}
 
 func (testSecrets) Get(string) ([]byte, error) { return []byte("test-token"), nil }
 func TestPeerMediaPinning(t *testing.T) {
+	for _, shared := range []bool{false, true} {
+		t.Run(fmt.Sprint(shared), func(t *testing.T) { testPeerMediaPinning(t, shared) })
+	}
+}
+func testPeerMediaPinning(t *testing.T, shared bool) {
 	f := setup(t)
 	var reads atomic.Int32
 	data := f.peer.data
@@ -73,7 +80,11 @@ func TestPeerMediaPinning(t *testing.T) {
 	record.Reachability.SpkiFingerprint = &pin
 	f.put(storage.PeerAuthorisations, "dev_peer", record)
 	f.put(storage.Credentials, "dev_peer", api.CredentialRecord{SecretRef: "secret"})
-	peer := NewHTTPSPeerMedia(PeerOptions{Repository: f.repo, Secrets: testSecrets{}})
+	opts := PeerOptions{Repository: f.repo, Secrets: testSecrets{}}
+	if shared {
+		opts.Client = deviceservice.NewPinningClient()
+	}
+	peer := NewHTTPSPeerMedia(opts)
 	media, e := peer.Resolve(context.Background(), "dev_peer", "trk_remote")
 	f.check(e)
 	f.validate("MediaReady", media)
