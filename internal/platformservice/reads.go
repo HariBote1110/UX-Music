@@ -2,6 +2,9 @@ package platformservice
 
 import (
 	"context"
+	"errors"
+	"os"
+	"os/exec"
 	"strconv"
 	"time"
 
@@ -22,9 +25,29 @@ func (s *Service) GetDependencies(ctx context.Context, c application.Caller, _ a
 		return out, e
 	}
 	for _, name := range ExternalTools() {
-		info, _ := s.options.Dependencies.Probe(ctx, name)
+		info, err := s.options.Dependencies.Probe(ctx, name)
 		entry := api.Dependency{Name: name, Available: info.Available}
-		if info.Version != "" {
+		problem := info.Problem
+		if problem == "" && err != nil {
+			switch {
+			case errors.Is(err, exec.ErrNotFound), errors.Is(err, os.ErrNotExist):
+				problem = "notFound"
+			case errors.Is(err, os.ErrPermission):
+				problem = "notExecutable"
+			default:
+				problem = "probeFailed"
+			}
+		}
+		switch problem {
+		case "notFound", "notExecutable", "versionUnsupported", "probeFailed":
+			entry.Problem = &problem
+		case "":
+		default:
+			problem = "probeFailed"
+			entry.Problem = &problem
+		}
+
+		if info.Version != "" && entry.Problem == nil {
 			v := info.Version
 			entry.Version = &v
 		}

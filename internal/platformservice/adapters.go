@@ -3,7 +3,9 @@ package platformservice
 import (
 	"context"
 	"errors"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"time"
@@ -30,7 +32,20 @@ type ExecDependencyProbe struct{}
 func (ExecDependencyProbe) Probe(ctx context.Context, name string) (DependencyInfo, error) {
 	path, e := exec.LookPath(name)
 	if e != nil {
-		return DependencyInfo{}, e
+		problem := api.DependencyProblem("probeFailed")
+		switch {
+		case errors.Is(e, os.ErrPermission):
+			problem = "notExecutable"
+		case errors.Is(e, exec.ErrNotFound), errors.Is(e, os.ErrNotExist):
+			problem = "notFound"
+			for _, dir := range filepath.SplitList(os.Getenv("PATH")) {
+				if info, err := os.Stat(filepath.Join(dir, name)); err == nil && (info.IsDir() || info.Mode().Perm()&0111 == 0) {
+					problem = "notExecutable"
+					break
+				}
+			}
+		}
+		return DependencyInfo{Problem: problem}, e
 	}
 	info := DependencyInfo{Available: true, Path: path}
 	args := []string{"--version"}
@@ -46,6 +61,10 @@ func (ExecDependencyProbe) Probe(ctx context.Context, name string) (DependencyIn
 	defer cancel()
 	output, e := exec.CommandContext(probeCtx, path, args...).CombinedOutput()
 	if e != nil {
+		info.Problem = "probeFailed"
+		if errors.Is(e, os.ErrPermission) {
+			info.Problem = "notExecutable"
+		}
 		return info, e
 	}
 	line, _, _ := strings.Cut(strings.TrimSpace(string(output)), "\n")

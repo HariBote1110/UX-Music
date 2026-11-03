@@ -3,6 +3,7 @@ package platformservice
 import (
 	"context"
 	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -183,6 +184,9 @@ func (s *Service) SelectLocalFiles(ctx context.Context, c application.Caller, r 
 	}
 	// Only completed interactions are replayable; errors never create a grant.
 	out := cancelledSelection()
+	if errors.Is(a.err, context.DeadlineExceeded) {
+		out.Status = "timedOut"
+	}
 	if a.err == nil && len(a.paths) > 0 {
 		if r.Body.Kind != "files" && len(a.paths) != 1 {
 			return zero, apicore.InvalidRequest()
@@ -223,4 +227,76 @@ func (s *Service) SelectLocalFiles(ctx context.Context, c application.Caller, r 
 	}
 	s.selections[key] = selectionReceipt{hash, cloneSelection(out)}
 	return out, nil
+}
+
+// IssueGrant issues local grants for internal outputs under configured platform roots.
+func (s *Service) IssueGrant(ctx context.Context, kind api.FileGrantKind, path string) (api.FileGrant, error) {
+	var zero api.FileGrant
+	if e := ctx.Err(); e != nil {
+		return zero, failure(e)
+	}
+	if kind != "file" && kind != "directory" {
+		return zero, apicore.InvalidRequest()
+	}
+	if !filepath.IsAbs(path) || strings.ContainsRune(path, 0) {
+		return zero, apicore.PermissionDenied()
+	}
+	path = filepath.Clean(path)
+	resolved, e := resolveOutputPath(path)
+	if e != nil {
+		return zero, apicore.PermissionDenied()
+	}
+	allowed := false
+	for _, root := range append(append([]string{}, s.options.LibraryRoots...), s.options.AppDataDirs...) {
+		if !filepath.IsAbs(root) {
+			continue
+		}
+		canonical, e := filepath.EvalSymlinks(root)
+		if e == nil && within(filepath.Clean(root), path) && within(canonical, resolved) {
+			allowed = true
+			break
+		}
+	}
+	if !allowed {
+		return zero, apicore.PermissionDenied()
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.shutdownDone != nil {
+		return zero, apicore.PreconditionFailed()
+	}
+	id, e := s.randomID("grant_")
+	if e != nil {
+		return zero, e
+	}
+	if _, ok := s.grants[id]; ok {
+		return zero, apicore.InternalError()
+	}
+	dto := api.FileGrant{GrantId: id, Kind: kind, DisplayName: filepath.Base(path), ExpiresAt: s.options.Clock().Add(12 * time.Hour)}
+	s.grants[id] = grant{dto, []string{path}, apicore.Local, ""}
+	return dto, nil
+}
+
+// Resolve the nearest existing ancestor so new output paths also retain symlink boundaries.
+func resolveOutputPath(path string) (string, error) {
+	resolved, e := filepath.EvalSymlinks(path)
+	if e == nil {
+		return resolved, nil
+	}
+	if !errors.Is(e, os.ErrNotExist) {
+		return "", e
+	}
+	// A dangling symlink must not be treated as a new output directory.
+	if _, statErr := os.Lstat(path); statErr == nil {
+		return "", e
+	}
+	parent := filepath.Dir(path)
+	if parent == path {
+		return "", e
+	}
+	resolved, e = resolveOutputPath(parent)
+	if e != nil {
+		return "", e
+	}
+	return filepath.Join(resolved, filepath.Base(path)), nil
 }

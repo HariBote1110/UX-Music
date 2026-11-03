@@ -23,6 +23,7 @@ type DialogPresenter interface {
 	Select(context.Context, api.FileSelectionRequest) ([]string, error)
 }
 type DependencyInfo struct {
+	Problem       api.DependencyProblem
 	Available     bool
 	Path, Version string
 }
@@ -59,6 +60,8 @@ type InstanceStatus interface {
 // The transport must deliver the receipt before bootstrap terminates the process.
 type ShutdownController interface{ Drain(context.Context) error }
 type Options struct {
+	LibraryRoots  []string
+	AppDataDirs   []string
 	Repository    repository.Repository
 	Clock         func() time.Time
 	Random        io.Reader
@@ -101,6 +104,8 @@ func New(o Options) *Service {
 	if o.Dependencies == nil {
 		o.Dependencies = ExecDependencyProbe{}
 	}
+	o.LibraryRoots = append([]string{}, o.LibraryRoots...)
+	o.AppDataDirs = append([]string{}, o.AppDataDirs...)
 	return &Service{options: o, grants: map[api.GrantId]grant{}, selections: map[string]selectionReceipt{}, shutdownInputs: map[string]string{}}
 }
 func local(c application.Caller) error {
