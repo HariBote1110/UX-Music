@@ -20,9 +20,15 @@ import (
 	"ux-music-sidecar/internal/storage"
 )
 
+// PinnedClient verifies the supplied peer SPKI pin for every connection.
+type PinnedClient interface {
+	DoPinned(*http.Request, string) (*http.Response, error)
+}
+
 type SecretStore interface{ Get(string) ([]byte, error) }
 type PeerOptions struct {
 	Repository repository.Repository
+	Client     PinnedClient
 	Secrets    SecretStore
 }
 type HTTPSPeerMedia struct{ o PeerOptions }
@@ -67,20 +73,26 @@ func (p *HTTPSPeerMedia) request(ctx context.Context, device, method, path strin
 	if e != nil || len(token) == 0 {
 		return nil, apicore.DependencyUnavailable()
 	}
-	transport := &http.Transport{DialContext: (&net.Dialer{Timeout: 5 * time.Second}).DialContext, TLSHandshakeTimeout: 5 * time.Second, ResponseHeaderTimeout: 10 * time.Second, TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS13, InsecureSkipVerify: true, VerifyConnection: func(state tls.ConnectionState) error {
-		if len(state.PeerCertificates) == 0 {
-			return apicore.PreconditionFailed()
-		}
-		sum := sha256.Sum256(state.PeerCertificates[0].RawSubjectPublicKeyInfo)
-		if base64.RawURLEncoding.EncodeToString(sum[:]) != pin {
-			return apicore.PreconditionFailed()
-		}
-		return nil
-	}}}
-	client := &http.Client{Transport: transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	var transport *http.Transport
+	var client *http.Client
+	if p.o.Client == nil {
+		transport = &http.Transport{DialContext: (&net.Dialer{Timeout: 5 * time.Second}).DialContext, TLSHandshakeTimeout: 5 * time.Second, ResponseHeaderTimeout: 10 * time.Second, TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS13, InsecureSkipVerify: true, VerifyConnection: func(state tls.ConnectionState) error {
+			if len(state.PeerCertificates) == 0 {
+				return apicore.PreconditionFailed()
+			}
+			sum := sha256.Sum256(state.PeerCertificates[0].RawSubjectPublicKeyInfo)
+			if base64.RawURLEncoding.EncodeToString(sum[:]) != pin {
+				return apicore.PreconditionFailed()
+			}
+			return nil
+		}}}
+		client = &http.Client{Transport: transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	}
 	request, e := http.NewRequestWithContext(ctx, method, "https://"+address+path, bytes.NewReader(body))
 	if e != nil {
-		transport.CloseIdleConnections()
+		if transport != nil {
+			transport.CloseIdleConnections()
+		}
 		return nil, apicore.InvalidRequest()
 	}
 	request.Header.Set("Authorization", "Bearer "+string(token))
@@ -93,15 +105,24 @@ func (p *HTTPSPeerMedia) request(ctx context.Context, device, method, path strin
 		request.Header.Set("Range", "bytes="+strconv.FormatInt(offset, 10)+"-")
 		request.Header.Set("If-Range", etag)
 	}
-	response, e := client.Do(request)
+	var response *http.Response
+	if p.o.Client != nil {
+		response, e = p.o.Client.DoPinned(request, pin)
+	} else {
+		response, e = client.Do(request)
+	}
 	if e != nil {
-		transport.CloseIdleConnections()
+		if transport != nil {
+			transport.CloseIdleConnections()
+		}
 		if ctx.Err() != nil {
 			return nil, failure(ctx.Err())
 		}
 		return nil, apicore.DependencyUnavailable()
 	}
-	response.Body = &transportBody{ReadCloser: response.Body, transport: transport}
+	if transport != nil {
+		response.Body = &transportBody{ReadCloser: response.Body, transport: transport}
+	}
 	if response.StatusCode != http.StatusOK && response.StatusCode != http.StatusPartialContent {
 		response.Body.Close()
 		return nil, apicore.DependencyUnavailable()
