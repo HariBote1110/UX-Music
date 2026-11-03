@@ -1,0 +1,2 @@
+ok  	ux-music-sidecar/internal/media	5.363s
+ok  	ux-music-sidecar/internal/uploadservice	25.332s

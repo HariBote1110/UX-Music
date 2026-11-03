@@ -1,0 +1,12 @@
+# ux-music-sidecar/internal/discservice
+internal/discservice/operations.go:251:145: unknown field ReleasesPageRef in struct literal of type apitypes.DiscMetadataSearchResult
+# ux-music-sidecar/internal/platformservice
+internal/platformservice/grants.go:75:27: unknown field Cancelled in struct literal of type apitypes.FileSelection
+# ux-music-sidecar/cmd/spike-processtap
+ld: warning: ignoring duplicate libraries: '-lobjc'
+# ux-music-sidecar/cmd/synctest
+ld: warning: ignoring duplicate libraries: '-lobjc'
+# ux-music-sidecar
+ld: warning: ignoring duplicate libraries: '-lobjc'
+# ux-music-sidecar/cmd/uxcore
+ld: warning: ignoring duplicate libraries: '-lobjc'

@@ -1,0 +1,28 @@
+# ux-music-sidecar/internal/platformservice
+internal/platformservice/grants.go:75:27: unknown field Cancelled in struct literal of type apitypes.FileSelection
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestAtomicity (1.01s)
+    service_test.go:510: orphan changes
+--- FAIL: TestRepositoryRollback (1.81s)
+    --- FAIL: TestRepositoryRollback/after_entities (0.45s)
+        service_test.go:738: changes survived rollback
+    --- FAIL: TestRepositoryRollback/after_change_log (0.47s)
+        service_test.go:738: changes survived rollback
+    --- FAIL: TestRepositoryRollback/after_receipts (0.45s)
+        service_test.go:738: changes survived rollback
+    --- FAIL: TestRepositoryRollback/after_jobs (0.44s)
+        service_test.go:738: changes survived rollback
+FAIL
+FAIL	ux-music-sidecar/internal/libraryjobs	27.333s
+ok  	ux-music-sidecar/internal/librarymetadata	28.539s
+ok  	ux-music-sidecar/internal/loudnessjobs	24.439s
+ok  	ux-music-sidecar/internal/lyricsservice	9.194s
+ok  	ux-music-sidecar/internal/deviceservice	12.790s
+ok  	ux-music-sidecar/internal/officialyoutube	15.772s
+FAIL	ux-music-sidecar/internal/mtpservice [build failed]
+FAIL	ux-music-sidecar/internal/discservice [build failed]
+ok  	ux-music-sidecar/internal/syncrunner	41.420s
+ok  	ux-music-sidecar/internal/mediadownloads	32.462s
+ok  	ux-music-sidecar/internal/contracttest	62.597s
+FAIL

@@ -1,0 +1,14 @@
+--- FAIL: TestAtomicity (0.24s)
+    service_test.go:510: orphan changes
+--- FAIL: TestRepositoryRollback (1.00s)
+    --- FAIL: TestRepositoryRollback/after_entities (0.25s)
+        service_test.go:738: changes survived rollback
+    --- FAIL: TestRepositoryRollback/after_change_log (0.25s)
+        service_test.go:738: changes survived rollback
+    --- FAIL: TestRepositoryRollback/after_receipts (0.25s)
+        service_test.go:738: changes survived rollback
+    --- FAIL: TestRepositoryRollback/after_jobs (0.25s)
+        service_test.go:738: changes survived rollback
+FAIL
+FAIL	ux-music-sidecar/internal/libraryjobs	7.087s
+FAIL

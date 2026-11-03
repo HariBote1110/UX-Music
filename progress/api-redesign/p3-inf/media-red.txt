@@ -1,0 +1,12 @@
+# ux-music-sidecar/internal/media [ux-music-sidecar/internal/media.test]
+internal/media/supplement_test.go:23:27: cannot use (*Service)(nil) (value of type *Service) as localLeaseChecker value in variable declaration: *Service does not implement localLeaseChecker (missing method ActiveLease)
+internal/media/supplement_test.go:27:10: f.s.ActiveLease undefined (type *Service has no field or method ActiveLease)
+internal/media/supplement_test.go:29:9: f.s.ActiveLease undefined (type *Service has no field or method ActiveLease)
+internal/media/supplement_test.go:31:9: f.s.ActiveLease undefined (type *Service has no field or method ActiveLease)
+internal/media/supplement_test.go:35:14: f.s.options.LeaseGuard undefined (type Options has no field or method LeaseGuard)
+internal/media/supplement_test.go:42:14: f.s.options.LeaseGuard undefined (type Options has no field or method LeaseGuard)
+internal/media/supplement_test.go:49:14: f.s.options.OnLocalRead undefined (type Options has no field or method OnLocalRead)
+internal/media/supplement_test.go:66:14: f.s.options.Blobs undefined (type Options has no field or method Blobs)
+internal/media/supplement_test.go:72:42: f.s.options.OnLocalRead undefined (type Options has no field or method OnLocalRead)
+FAIL	ux-music-sidecar/internal/media [build failed]
+FAIL

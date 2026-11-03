@@ -1,0 +1,33 @@
+?   	ux-music-sidecar/internal/storage	[no test files]
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ok  	ux-music-sidecar/internal/contracttest	63.357s
+ok  	ux-music-sidecar/internal/platformservice	6.393s
+ok  	ux-music-sidecar/internal/deviceservice	12.544s
+ok  	ux-music-sidecar/internal/mtpservice	23.231s
+ok  	ux-music-sidecar/internal/discservice	17.733s
+ok  	ux-music-sidecar/internal/officialyoutube	13.668s
+ok  	ux-music-sidecar/internal/syncprotocol	28.206s
+ok  	ux-music-sidecar/internal/syncrunner	43.237s
+ok  	ux-music-sidecar/internal/relayservice	7.366s
+ok  	ux-music-sidecar/internal/mediadownloads	34.050s
+ok  	ux-music-sidecar/internal/librarycatalog	8.906s
+--- FAIL: TestAtomicity (0.57s)
+    service_test.go:510: orphan changes
+--- FAIL: TestRepositoryRollback (1.77s)
+    --- FAIL: TestRepositoryRollback/after_entities (0.42s)
+        service_test.go:738: changes survived rollback
+    --- FAIL: TestRepositoryRollback/after_change_log (0.46s)
+        service_test.go:738: changes survived rollback
+    --- FAIL: TestRepositoryRollback/after_receipts (0.45s)
+        service_test.go:738: changes survived rollback
+    --- FAIL: TestRepositoryRollback/after_jobs (0.44s)
+        service_test.go:738: changes survived rollback
+FAIL
+FAIL	ux-music-sidecar/internal/libraryjobs	25.017s
+ok  	ux-music-sidecar/internal/librarymetadata	21.643s
+ok  	ux-music-sidecar/internal/loudnessjobs	16.859s
+ok  	ux-music-sidecar/internal/lyricsservice	7.133s
+ok  	ux-music-sidecar/internal/playlistservice	2.916s
+ok  	ux-music-sidecar/internal/pairingservice	7.596s
+FAIL

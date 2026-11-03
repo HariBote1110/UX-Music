@@ -1,0 +1,12 @@
+# ux-music-sidecar/api/fixtures_test [ux-music-sidecar/api/fixtures.test]
+api/fixtures/p3_c3_test.go:35:62: undefined: api.NetworkInterface
+api/fixtures/p3_c3_test.go:36:52: undefined: api.NetworkPeer
+api/fixtures/p3_c3_test.go:40:55: undefined: api.YouTubeThumbnail
+api/fixtures/p3_c3_test.go:43:53: undefined: api.MtpTransferTarget
+api/fixtures/p3_c3_test.go:46:129: undefined: api.ListMtpStoragesQuery
+api/fixtures/p3_c3_test.go:48:48: undefined: api.DiscRelease
+api/fixtures/p3_c3_test.go:54:54: undefined: api.OriginWatermark
+api/fixtures/p3_c3_test.go:57:60: undefined: api.SyncTransferItemResult
+api/fixtures/p3_c3_test.go:58:60: undefined: api.SyncProposalItemResult
+FAIL	ux-music-sidecar/api/fixtures [build failed]
+FAIL

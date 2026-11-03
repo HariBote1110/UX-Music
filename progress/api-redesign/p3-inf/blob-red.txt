@@ -1,0 +1,14 @@
+# ux-music-sidecar/internal/uploadservice [ux-music-sidecar/internal/uploadservice.test]
+internal/uploadservice/blob_supplement_test.go:25:14: s.ListBlobs undefined (type *FileBlobStore has no field or method ListBlobs)
+internal/uploadservice/blob_supplement_test.go:26:11: s.WithBlobLock undefined (type *FileBlobStore has no field or method WithBlobLock)
+internal/uploadservice/blob_supplement_test.go:26:54: s.DeleteBlob undefined (type *FileBlobStore has no field or method DeleteBlob)
+internal/uploadservice/blob_supplement_test.go:29:11: s.DeleteBlob undefined (type *FileBlobStore has no field or method DeleteBlob)
+internal/uploadservice/blob_supplement_test.go:30:13: s.ListBlobs undefined (type *FileBlobStore has no field or method ListBlobs)
+internal/uploadservice/blob_supplement_test.go:31:11: s.DeleteBlob undefined (type *FileBlobStore has no field or method DeleteBlob)
+internal/uploadservice/blob_supplement_test.go:40:45: s.DeleteBlob undefined (type *FileBlobStore has no field or method DeleteBlob)
+internal/uploadservice/blob_supplement_test.go:44:24: s.DeleteBlob undefined (type *FileBlobStore has no field or method DeleteBlob)
+internal/uploadservice/blob_supplement_test.go:52:20: s.WithBlobLock undefined (type *FileBlobStore has no field or method WithBlobLock)
+internal/uploadservice/blob_supplement_test.go:54:12: s.WithBlobLock undefined (type *FileBlobStore has no field or method WithBlobLock)
+internal/uploadservice/blob_supplement_test.go:54:12: too many errors
+FAIL	ux-music-sidecar/internal/uploadservice [build failed]
+FAIL

@@ -1,0 +1,112 @@
+--- FAIL: TestP1InternalExposure (0.14s)
+    integration_test.go:128: internal checkpoint missing kind
+    integration_test.go:128: internal checkpoint missing cursor
+    integration_test.go:128: internal checkpoint missing direction
+--- FAIL: TestStorageCollectionSchemas (0.10s)
+    integration_test.go:239: stored checkpoints must identify their kind
+--- FAIL: TestP3C3Contract (0.10s)
+    --- FAIL: TestP3C3Contract/SyncProposalItemResult (0.00s)
+        p3_c3_test.go:38: missing schema SyncProposalItemResult
+    --- FAIL: TestP3C3Contract/RelayStreamDescriptor (0.00s)
+        p3_c3_test.go:39: missing RelayStreamDescriptor.lease
+    --- FAIL: TestP3C3Contract/Dependency (0.00s)
+        p3_c3_test.go:39: missing Dependency.problem
+    --- FAIL: TestP3C3Contract/DiscMetadataSearchResult (0.00s)
+        p3_c3_test.go:39: missing DiscMetadataSearchResult.releases
+    --- FAIL: TestP3C3Contract/DiscRelease (0.00s)
+        p3_c3_test.go:38: missing schema DiscRelease
+    --- FAIL: TestP3C3Contract/SyncSnapshotPage (0.00s)
+        p3_c3_test.go:39: missing SyncSnapshotPage.originWatermarks
+    --- FAIL: TestP3C3Contract/SyncTransferItemResult (0.00s)
+        p3_c3_test.go:38: missing schema SyncTransferItemResult
+    --- FAIL: TestP3C3Contract/NetworkStatus (0.00s)
+        p3_c3_test.go:39: missing NetworkStatus.spkiFingerprint
+        p3_c3_test.go:39: missing NetworkStatus.interfaces
+        p3_c3_test.go:39: missing NetworkStatus.peers
+    --- FAIL: TestP3C3Contract/NetworkPeer (0.00s)
+        p3_c3_test.go:38: missing schema NetworkPeer
+    --- FAIL: TestP3C3Contract/YouTubeResolutionResult (0.00s)
+        p3_c3_test.go:39: missing YouTubeResolutionResult.thumbnails
+    --- FAIL: TestP3C3Contract/MtpTransferTarget (0.00s)
+        p3_c3_test.go:38: missing schema MtpTransferTarget
+    --- FAIL: TestP3C3Contract/MtpPlanItemResult (0.00s)
+        p3_c3_test.go:39: missing MtpPlanItemResult.duplicateReason
+    --- FAIL: TestP3C3Contract/SyncSnapshot (0.00s)
+        p3_c3_test.go:39: missing SyncSnapshot.originWatermarks
+    --- FAIL: TestP3C3Contract/OriginWatermark (0.00s)
+        p3_c3_test.go:38: missing schema OriginWatermark
+    --- FAIL: TestP3C3Contract/ListMtpStoragesQuery (0.00s)
+        p3_c3_test.go:38: missing schema ListMtpStoragesQuery
+    --- FAIL: TestP3C3Contract/NetworkInterface (0.00s)
+        p3_c3_test.go:38: missing schema NetworkInterface
+    --- FAIL: TestP3C3Contract/YouTubeThumbnail (0.00s)
+        p3_c3_test.go:38: missing schema YouTubeThumbnail
+    --- FAIL: TestP3C3Contract/MtpTransferPlanCreate (0.00s)
+        p3_c3_test.go:39: missing MtpTransferPlanCreate.trackIds
+        p3_c3_test.go:39: missing MtpTransferPlanCreate.target
+    --- FAIL: TestP3C3Contract/DiscMetadata (0.00s)
+        p3_c3_test.go:39: missing DiscMetadata.revision
+    --- FAIL: TestP3C3Contract/DiscTrack (0.00s)
+        p3_c3_test.go:39: missing DiscTrack.title
+    --- FAIL: TestP3C3Contract/SyncCheckpointRecord (0.00s)
+        p3_c3_test.go:39: missing SyncCheckpointRecord.kind
+        p3_c3_test.go:39: missing SyncCheckpointRecord.cursor
+        p3_c3_test.go:39: missing SyncCheckpointRecord.direction
+    p3_c3_test.go:43: removed property FileSelection.cancelled
+    p3_c3_test.go:43: removed property DiscMetadataSearchResult.releasesPageRef
+    p3_c3_test.go:46: SidecarAssignmentSet must permit clearing
+    p3_c3_test.go:60: missing JobItemResult variant syncTransferItemResult
+    p3_c3_test.go:60: missing JobItemResult variant syncProposalItemResult
+    p3_c3_test.go:64: SyncRunResult must share SyncPauseReason
+    p3_c3_test.go:67: storage request must contain paging query
+    p3_c3_test.go:73: storage paging parameter cursor differs
+    p3_c3_test.go:73: storage paging parameter limit differs
+    p3_c3_test.go:73: storage paging parameter snapshotRevision differs
+    p3_c3_test.go:73: storage paging parameter filter differs
+    p3_c3_test.go:73: storage paging parameter sort differs
+    p3_c3_test.go:76: readRelay description missing "300"
+    p3_c3_test.go:76: readRelay description missing "media.read"
+    p3_c3_test.go:76: readRelay description missing "primary receiver"
+    p3_c3_test.go:76: readRelay description missing "expires"
+--- FAIL: TestP3C3SchemaValidation (0.10s)
+    --- FAIL: TestP3C3SchemaValidation/FileSelection.status (0.00s)
+        p3_c3_test.go:98: value is not one of the allowed values ["selected","cancelled"]
+            Schema:
+              {
+                "enum": [
+                  "selected",
+                  "cancelled"
+                ],
+                "type": "string"
+              }
+            
+            Value:
+              "timedOut"
+            
+    --- FAIL: TestP3C3SchemaValidation/Dependency.problem (0.00s)
+        p3_c3_test.go:96: missing property
+    --- FAIL: TestP3C3SchemaValidation/YouTubeThumbnail.url (0.00s)
+        p3_c3_test.go:96: missing property
+    --- FAIL: TestP3C3SchemaValidation/MtpPlanItemResult.duplicateReason (0.00s)
+        p3_c3_test.go:96: missing property
+    --- FAIL: TestP3C3SchemaValidation/SyncCheckpointRecord.kind (0.00s)
+        p3_c3_test.go:96: missing property
+    --- FAIL: TestP3C3SchemaValidation/SyncCheckpointRecord.direction (0.00s)
+        p3_c3_test.go:96: missing property
+    --- FAIL: TestP3C3SchemaValidation/SyncTransferItemResult.imported (0.00s)
+        p3_c3_test.go:96: missing property
+    --- FAIL: TestP3C3SchemaValidation/SyncTransferItemResult.pauseReason (0.00s)
+        p3_c3_test.go:96: missing property
+    --- FAIL: TestP3C3SchemaValidation/SyncProposalItemResult.cancelOutcome (0.00s)
+        p3_c3_test.go:96: missing property
+    --- FAIL: TestP3C3SchemaValidation/YouTubeResolutionResult.thumbnails (0.00s)
+        p3_c3_test.go:103: missing array
+    --- FAIL: TestP3C3SchemaValidation/DiscMetadataSearchResult.releases (0.00s)
+        p3_c3_test.go:103: missing array
+    --- FAIL: TestP3C3SchemaValidation/MtpTransferPlanCreate.trackIds (0.00s)
+        p3_c3_test.go:103: missing array
+    --- FAIL: TestP3C3SchemaValidation/SyncTransferItemResult.rejections (0.00s)
+        p3_c3_test.go:103: missing array
+FAIL
+exit status 1
+FAIL	ux-music/tools/apigen	0.847s

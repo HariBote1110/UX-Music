@@ -1,0 +1,30 @@
+--- FAIL: TestJobChangeLog (0.36s)
+    changelog_test.go:37: Accept: jobDefinitions/31e65e2f-0fb9-4aae-8dbb-f7a6567d8bb0: matching entries = 0
+    changelog_test.go:37: Accept: entries = 0, want 1
+    changelog_test.go:41: Start: jobDefinitions/31e65e2f-0fb9-4aae-8dbb-f7a6567d8bb0: matching entries = 0
+    changelog_test.go:41: Start: entries = 0, want 1
+    changelog_test.go:45: ReportProgress: jobDefinitions/31e65e2f-0fb9-4aae-8dbb-f7a6567d8bb0: matching entries = 0
+    changelog_test.go:45: ReportProgress: entries = 0, want 1
+    changelog_test.go:48: SetResult: jobDefinitions/31e65e2f-0fb9-4aae-8dbb-f7a6567d8bb0: matching entries = 0
+    changelog_test.go:48: SetResult: entries = 0, want 1
+    changelog_test.go:50: AppendItems: jobDefinitions/31e65e2f-0fb9-4aae-8dbb-f7a6567d8bb0: matching entries = 0
+    changelog_test.go:50: AppendItems: jobItems/31e65e2f-0fb9-4aae-8dbb-f7a6567d8bb0/00000000000000000000: matching entries = 0
+    changelog_test.go:50: AppendItems: jobItems/31e65e2f-0fb9-4aae-8dbb-f7a6567d8bb0/00000000000000000001: matching entries = 0
+    changelog_test.go:50: AppendItems: entries = 0, want 3
+    changelog_test.go:51: Finish: jobDefinitions/31e65e2f-0fb9-4aae-8dbb-f7a6567d8bb0: matching entries = 0
+    changelog_test.go:51: Finish: entries = 0, want 1
+    changelog_test.go:54: Accept: jobDefinitions/c4b3f4f7-d8c2-4d35-b958-7c194050d81f: matching entries = 0
+    changelog_test.go:54: Accept: entries = 0, want 1
+    changelog_test.go:57: Cancel: jobDefinitions/c4b3f4f7-d8c2-4d35-b958-7c194050d81f: matching entries = 0
+    changelog_test.go:57: Cancel: entries = 0, want 1
+    changelog_test.go:54: Accept: jobDefinitions/62cebeac-1fb4-459c-85ca-d3bea8971acc: matching entries = 0
+    changelog_test.go:54: Accept: entries = 0, want 1
+    changelog_test.go:57: Cancel: jobDefinitions/62cebeac-1fb4-459c-85ca-d3bea8971acc: matching entries = 0
+    changelog_test.go:57: Cancel: entries = 0, want 1
+    changelog_test.go:62: AcceptInCommit: jobDefinitions/07425913-b68d-4c53-a6bf-33b23b82567b: matching entries = 0
+    changelog_test.go:62: AcceptInCommit: entries = 1, want 2
+    changelog_test.go:63: Recover: jobDefinitions/07425913-b68d-4c53-a6bf-33b23b82567b: matching entries = 0
+    changelog_test.go:63: Recover: entries = 0, want 1
+FAIL
+FAIL	ux-music-sidecar/internal/jobs	0.762s
+FAIL

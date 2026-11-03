@@ -1,0 +1,5 @@
+--- FAIL: TestLeaseGuard (0.19s)
+    supplement_test.go:83: guard error retained issued lease
+FAIL
+FAIL	ux-music-sidecar/internal/media	0.570s
+FAIL

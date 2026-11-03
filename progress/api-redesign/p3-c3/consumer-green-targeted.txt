@@ -1,0 +1,9 @@
+?   	ux-music-sidecar/internal/storage	[no test files]
+ok  	ux-music-sidecar/internal/platformservice	3.477s
+ok  	ux-music-sidecar/internal/deviceservice	7.802s
+ok  	ux-music-sidecar/internal/mtpservice	15.190s
+ok  	ux-music-sidecar/internal/discservice	13.787s
+ok  	ux-music-sidecar/internal/officialyoutube	11.553s
+ok  	ux-music-sidecar/internal/syncprotocol	17.073s
+ok  	ux-music-sidecar/internal/syncrunner	29.337s
+ok  	ux-music-sidecar/internal/relayservice	5.970s
