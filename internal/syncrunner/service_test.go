@@ -139,17 +139,18 @@ func pair(t *testing.T, a, b *host) {
 }
 
 type fakePeer struct {
-	protocol    *syncprotocol.Service
-	caller      application.Caller
-	mu          sync.Mutex
-	unreachable bool
-	hideChanges bool
-	expired     bool
-	snapshots   int
-	imports     []string
-	changes     int
-	before      func(context.Context) error
-	rewrite     func(api.SyncImportResult) api.SyncImportResult
+	protocol       *syncprotocol.Service
+	caller         application.Caller
+	mu             sync.Mutex
+	unreachable    bool
+	hideChanges    bool
+	omitWatermarks bool
+	expired        bool
+	snapshots      int
+	imports        []string
+	changes        int
+	before         func(context.Context) error
+	rewrite        func(api.SyncImportResult) api.SyncImportResult
 }
 
 func (f *fakePeer) check(ctx context.Context) error {
@@ -179,10 +180,18 @@ func (f *fakePeer) CreateSyncSnapshot(ctx context.Context, _ string, c applicati
 	f.mu.Lock()
 	f.snapshots++
 	f.mu.Unlock()
-	return f.protocol.CreateSyncSnapshot(ctx, f.c(c), r)
+	view, err := f.protocol.CreateSyncSnapshot(ctx, f.c(c), r)
+	if f.omitWatermarks {
+		view.OriginWatermarks = nil
+	}
+	return view, err
 }
 func (f *fakePeer) ReadSyncSnapshot(ctx context.Context, _ string, c application.Caller, r api.ReadSyncSnapshotRequest) (api.SyncSnapshotPage, error) {
-	return f.protocol.ReadSyncSnapshot(ctx, f.c(c), r)
+	page, err := f.protocol.ReadSyncSnapshot(ctx, f.c(c), r)
+	if f.omitWatermarks {
+		page.OriginWatermarks = nil
+	}
+	return page, err
 }
 func (f *fakePeer) ListSyncChanges(ctx context.Context, _ string, c application.Caller, r api.ListSyncChangesRequest) (api.SyncChangePage, error) {
 	if e := f.check(ctx); e != nil {
@@ -415,7 +424,7 @@ func TestDeferredAndRejected(t *testing.T) {
 	pair(t, a, b)
 	pl := api.Playlist{Id: "playlist", Title: "playlist", Revision: "1", EntryCount: 1, EntriesPageRef: api.PageRef{Resource: "/playlists/playlist/entries", Cursor: "playlist", SnapshotRevision: "1"}}
 	seed(t, a, storage.Playlists, pl.Id, pl)
-	seed(t, a, storage.Tracks, "rejected", fixtureTrack("rejected"))
+	seed(t, a, storage.Tracks, "rejected", assetTrack(t, "rejected", "asset_absent"))
 	a.peer.rewrite = func(r api.SyncImportResult) api.SyncImportResult {
 		for i := range r.Items {
 			if r.Items[i].Status != "deferred" {
@@ -440,9 +449,9 @@ func TestDeferredAndRejected(t *testing.T) {
 func TestNoDuplicateTransfer(t *testing.T) {
 	a, b := newHost(t, "dev_a"), newHost(t, "dev_b")
 	pair(t, a, b)
-	seed(t, b, storage.Tracks, "remote", fixtureTrack("remote"))
-	targetRun(t, a, b.id, "pull", true, "first")
-	targetRun(t, a, b.id, "pull", true, "second")
+	seed(t, b, storage.Tracks, "remote", assetTrack(t, "remote", "asset_absent"))
+	targetRun(t, a, b.id, "pull", false, "first")
+	targetRun(t, a, b.id, "pull", false, "second")
 	a.peer.mu.Lock()
 	n := a.peer.snapshots
 	a.peer.mu.Unlock()

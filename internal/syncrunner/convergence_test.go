@@ -343,6 +343,7 @@ func TestSnapshotCannotSilentlySkipMissingLog(t *testing.T) {
 	pair(t, a, b)
 	seed(t, b, storage.Tracks, "retained", fixtureTrack("retained"))
 	a.peer.hideChanges = true
+	a.peer.omitWatermarks = true
 	j := targetRun(t, a, b.id, "pull", true, "missing-log")
 	if j.Status != "failed" || j.Error == nil || j.Error.Code != "resync_required" {
 		t.Fatal("snapshot entity without authentic delta was reported complete", string(raw(j)))

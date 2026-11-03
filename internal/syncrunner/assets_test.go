@@ -105,8 +105,8 @@ func TestDeferredAssetResendAndResume(t *testing.T) {
 				}
 				archived, e := a.service.TransferArchive(background, apicore.LocalPrincipal(), j.JobId)
 				require(t, e)
-				if len(archived) != 1 || archived[0].Deferred != 1 {
-					t.Fatal("paused transfer lost its deferred disposition", archived)
+				if len(archived) != 1 || archived[0].Applied != 1 || archived[0].Deferred != 0 {
+					t.Fatal("paused upload lost its applied catalogue disposition", archived)
 				}
 				j = targetRun(t, a, b.id, "push", false, "resumed")
 			}
@@ -120,8 +120,15 @@ func TestDeferredAssetResendAndResume(t *testing.T) {
 			a.peer.mu.Lock()
 			requests := append([]string{}, a.peer.imports...)
 			a.peer.mu.Unlock()
-			if len(requests) < 2 || requests[len(requests)-1] == requests[len(requests)-2] {
-				t.Fatal("deferred retry reused request ID")
+			wantImports := 1
+			if interrupt {
+				wantImports++
+			}
+			if len(requests) != wantImports {
+				t.Fatalf("catalogue imports=%d want=%d", len(requests), wantImports)
+			}
+			if interrupt && requests[0] == requests[1] {
+				t.Fatal("retry reused request ID")
 			}
 			peer.mu.Lock()
 			writes := peer.writes
@@ -328,5 +335,35 @@ func TestPullDownloadsImportedReplica(t *testing.T) {
 	defer downloader.mu.Unlock()
 	if downloader.calls != count {
 		t.Fatal("download repeated")
+	}
+}
+
+func TestCatalogueBeforeMedia(t *testing.T) {
+	for _, catalogue := range []bool{false, true} {
+		t.Run(map[bool]string{false: "download", true: "catalogueOnly"}[catalogue], func(t *testing.T) {
+			a, b := newHost(t, "dev_a"), newHost(t, "dev_b")
+			pair(t, a, b)
+			tr := assetTrack(t, "catalogue", "asset_absent")
+			seed(t, b, storage.Tracks, tr.Id, tr)
+			j := targetRun(t, a, b.id, "pull", catalogue, "catalogue")
+			if j.Status != "succeeded" {
+				t.Fatal(string(raw(j)))
+			}
+			got, ok := getTrack(t, a, tr.Id)
+			if !ok || trackAsset(got) != trackAsset(tr) {
+				t.Fatal("catalogue replica missing")
+			}
+			d := a.service.options.Downloader.(*fakeDownloader)
+			d.mu.Lock()
+			calls := d.calls
+			d.mu.Unlock()
+			want := 0
+			if !catalogue {
+				want++
+			}
+			if calls != want {
+				t.Fatalf("downloads=%d want=%d", calls, want)
+			}
+		})
 	}
 }
