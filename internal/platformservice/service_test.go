@@ -778,3 +778,66 @@ func TestIssueGrantConcurrent(t *testing.T) {
 	}
 	workers.Wait()
 }
+
+func TestIssueGrantDynamicAndSelectedRoots(t *testing.T) {
+	ctx := context.Background()
+	root, selected, outside := t.TempDir(), t.TempDir(), t.TempDir()
+	roots := []string{}
+	now := time.Now()
+	s := p.New(p.Options{Clock: func() time.Time { return now }, RootsProvider: func(context.Context) ([]string, error) { return append([]string{}, roots...), nil }, Dialogs: dialogFunc(func(context.Context, api.FileSelectionRequest) ([]string, error) { return []string{selected}, nil })})
+	_, e := s.IssueGrant(ctx, "file", filepath.Join(root, "mtp.flac"))
+	code(t, e, "permission_denied")
+	roots = []string{root}
+	for _, name := range []string{"mtp.flac", "cd.flac"} {
+		g, err := s.IssueGrant(ctx, "file", filepath.Join(root, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		validate(t, "FileGrant", g)
+	}
+	choice, e := s.SelectLocalFiles(ctx, local, selection("folder"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	_, e = s.IssueGrant(ctx, "file", filepath.Join(selected, "output.flac"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	_, e = s.IssueGrant(ctx, "file", filepath.Join(outside, "output.flac"))
+	code(t, e, "permission_denied")
+	if e = os.Symlink(outside, filepath.Join(selected, "escape")); e != nil {
+		t.Fatal(e)
+	}
+	_, e = s.IssueGrant(ctx, "file", filepath.Join(selected, "escape", "output.flac"))
+	code(t, e, "permission_denied")
+	roots = nil
+	_, e = s.IssueGrant(ctx, "file", filepath.Join(root, "new.flac"))
+	code(t, e, "permission_denied")
+	now = choice.Grants[0].ExpiresAt
+	_, e = s.IssueGrant(ctx, "file", filepath.Join(selected, "new.flac"))
+	code(t, e, "permission_denied")
+}
+
+func TestIssueGrantCanonicalRoot(t *testing.T) {
+	root, outside := t.TempDir(), t.TempDir()
+	alias := filepath.Join(t.TempDir(), "selected-root")
+	if err := os.Symlink(root, alias); err != nil {
+		t.Fatal(err)
+	}
+	canonical, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := p.New(p.Options{LibraryRoots: []string{alias}})
+	// MTP canonicalises its output directory before issuing the import grant.
+	grant, err := s.IssueGrant(context.Background(), "file", filepath.Join(canonical, "mtp.flac"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	validate(t, "FileGrant", grant)
+	if err = os.Symlink(outside, filepath.Join(root, "escape")); err != nil {
+		t.Fatal(err)
+	}
+	_, err = s.IssueGrant(context.Background(), "file", filepath.Join(alias, "escape", "audio.flac"))
+	code(t, err, "permission_denied")
+}
