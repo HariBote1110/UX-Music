@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"net/url"
+	"reflect"
 	"strconv"
 	"sync"
 	"testing"
@@ -249,7 +250,8 @@ func TestRelayFrames(t *testing.T) {
 	}
 	var q api.ReadRelayRequest
 	json.Unmarshal(f.request(v).Input, &q)
-	d, e := f.s.ReadRelay(ctx, application.Caller{Principal: f.request(v).Principal}, q)
+	q.Query = nil
+	d, e := f.s.ReadRelay(ctx, application.Caller{Principal: descriptorPrincipal(f.request(v).Principal)}, q)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -297,7 +299,8 @@ func TestRelayGeneration(t *testing.T) {
 	r := f.open(t, v)
 	var q api.ReadRelayRequest
 	json.Unmarshal(f.request(v).Input, &q)
-	d, e := f.s.ReadRelay(ctx, application.Caller{Principal: f.request(v).Principal}, q)
+	q.Query = nil
+	d, e := f.s.ReadRelay(ctx, application.Caller{Principal: descriptorPrincipal(f.request(v).Principal)}, q)
 	if e != nil || d.Generation != "2" {
 		t.Fatal(d, e)
 	}
@@ -331,7 +334,8 @@ func TestRelayGrace(t *testing.T) {
 	}
 	var q api.ReadRelayRequest
 	json.Unmarshal(f.request(v).Input, &q)
-	d, e := f.s.ReadRelay(ctx, application.Caller{Principal: f.request(v).Principal}, q)
+	q.Query = nil
+	d, e := f.s.ReadRelay(ctx, application.Caller{Principal: descriptorPrincipal(f.request(v).Principal)}, q)
 	if e != nil || d.Generation != "2" {
 		t.Fatal(d, e)
 	}
@@ -548,13 +552,14 @@ func TestRelaySecretStorage(t *testing.T) {
 }
 
 func TestRelayLeaseTTLContract(t *testing.T) {
+	if _, ok := reflect.TypeOf(Options{}).FieldByName("LeaseTTL"); ok {
+		t.Fatal("internal LeaseTTL remains configurable")
+	}
 	f := setup(t)
-	o := f.s.options
-	o.LeaseTTL = time.Second
-	s := New(o)
-	defer s.Close()
-	_, e := s.CreateRelay(ctx, f.caller, f.q)
-	code(t, e, "invalid_request")
+	v := f.create(t)
+	if v.Lease.TtlSeconds != 300 || !v.Lease.ExpiresAt.Equal(f.clock.Now().Add(300*time.Second)) {
+		t.Fatal("relay TTL is not fixed")
+	}
 }
 func TestRelayExpiryAndFrameIsolation(t *testing.T) {
 	f := setup(t)
@@ -617,4 +622,72 @@ func TestRelayInactiveLeaseReleasesTap(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestRelayDescriptorLease(t *testing.T) {
+	f := setup(t)
+	v := f.create(t)
+	receiver := application.Caller{Principal: apicore.Principal{Kind: apicore.Device, DeviceID: v.PrimaryReceiverDeviceId, CredentialGeneration: v.Lease.CredentialGeneration, Scopes: apicore.ScopeSet{"media.read": {}}}}
+	q := api.ReadRelayRequest{Path: api.ReadRelayPath{Id: v.RelayId}}
+	f.clock.advance(time.Second)
+	d, e := f.s.ReadRelay(ctx, receiver, q)
+	if e != nil {
+		t.Fatal(e)
+	}
+	valid(t, "RelayStreamDescriptor", d)
+	if d.Lease == nil || d.Lease.LeaseId == v.Lease.LeaseId || d.Lease.TtlSeconds != 300 || !d.Lease.ExpiresAt.Equal(f.clock.Now().Add(300*time.Second)) {
+		t.Fatal("descriptor did not issue a fresh fixed lease")
+	}
+	again, e := f.s.ReadRelay(ctx, receiver, q)
+	if e != nil {
+		t.Fatal(e)
+	}
+	valid(t, "RelayStreamDescriptor", again)
+	if again.Lease == nil || again.Lease.LeaseId == d.Lease.LeaseId {
+		t.Fatal("descriptor reused a lease")
+	}
+	old := f.request(v)
+	if _, e = f.s.VerifyLease(ctx, secretFrom(v.Lease.Url), old); e != nil {
+		t.Fatal("old lease revoked early", e)
+	}
+	leaseOnly := api.ReadRelayRequest{}
+	if e = json.Unmarshal(old.Input, &leaseOnly); e != nil {
+		t.Fatal(e)
+	}
+	grant, e := f.s.VerifyLease(ctx, secretFrom(v.Lease.Url), old)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e := f.s.ReadRelay(ctx, application.Caller{Principal: grant.Principal}, leaseOnly); e == nil {
+		t.Fatal("lease-authenticated principal obtained a fresh lease")
+	}
+	for _, p := range []apicore.Principal{
+		{Kind: apicore.Anonymous},
+		{Kind: apicore.Device, DeviceID: receiver.Principal.DeviceID, CredentialGeneration: receiver.Principal.CredentialGeneration},
+		{Kind: apicore.Device, DeviceID: "dev_other", CredentialGeneration: receiver.Principal.CredentialGeneration, Scopes: receiver.Principal.Scopes},
+		{Kind: apicore.Device, DeviceID: receiver.Principal.DeviceID, CredentialGeneration: "stale", Scopes: receiver.Principal.Scopes},
+	} {
+		_, e := f.s.ReadRelay(ctx, application.Caller{Principal: p}, q)
+		want := "permission_denied"
+		if p.Kind == apicore.Anonymous {
+			want = "unauthenticated"
+		}
+		code(t, e, want)
+	}
+	f.clock.advance(v.Lease.ExpiresAt.Sub(f.clock.Now()))
+	f.s.Sweep()
+	if _, e = f.s.VerifyLease(ctx, secretFrom(v.Lease.Url), old); e == nil {
+		t.Fatal("old lease did not expire")
+	}
+	renewed := v
+	renewed.Lease = *d.Lease
+	if _, e = f.s.VerifyLease(ctx, secretFrom(d.Lease.Url), f.request(renewed)); e != nil {
+		t.Fatal("new lease expired with old lease", e)
+	}
+}
+func secretFrom(raw string) string { u, _ := url.Parse(raw); return u.Query().Get("lease") }
+
+func descriptorPrincipal(p apicore.Principal) apicore.Principal {
+	p.Scopes = apicore.ScopeSet{"media.read": {}}
+	return p
 }
