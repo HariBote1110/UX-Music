@@ -1,0 +1,42 @@
+[
+  {
+    "file": "union-JobItemResult-5.json",
+    "schema": "JobItemResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobItemResult-6.json",
+    "schema": "JobItemResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobItemResult-7.json",
+    "schema": "JobItemResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobItemResult-8.json",
+    "schema": "JobItemResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobItemResult-9.json",
+    "schema": "JobItemResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobItemResult-10.json",
+    "schema": "JobItemResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobItemResult-11.json",
+    "schema": "JobItemResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "artwork-assignment-clear.json",
+    "schema": "ArtworkAssignmentResult",
+    "expectation": "accept"
+  }
+]

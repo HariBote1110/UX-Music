@@ -1,0 +1,8 @@
+{
+  "kind": "artworkImportItemResult",
+  "artworkId": "art_test",
+  "assetId": "asset_test",
+  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "byteSize": "12",
+  "mediaType": "image/png"
+}

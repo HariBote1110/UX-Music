@@ -21,6 +21,8 @@ func model(t *testing.T, name string) any {
 		return &apitypes.FeatureScopeListPatch{}
 	case "Album":
 		return &apitypes.Album{}
+	case "ArtworkAssignmentResult":
+		return &apitypes.ArtworkAssignmentResult{}
 	case "ArtworkAssociation":
 		return &apitypes.ArtworkAssociation{}
 	case "ArtworkAvailability":
@@ -160,13 +162,17 @@ func semantic(t *testing.T, b []byte) any {
 	return v
 }
 func TestGeneratedFixtureRoundTrip(t *testing.T) {
-	b, e := os.ReadFile("manifest.json")
-	if e != nil {
-		t.Fatal(e)
-	}
 	var rows []row
-	if e = json.Unmarshal(b, &rows); e != nil {
-		t.Fatal(e)
+	for _, name := range []string{"manifest.json", "manifest-p3-c2.json"} {
+		b, e := os.ReadFile(name)
+		if e != nil {
+			t.Fatal(e)
+		}
+		var part []row
+		if e := json.Unmarshal(b, &part); e != nil {
+			t.Fatal(e)
+		}
+		rows = append(rows, part...)
 	}
 	for _, r := range rows {
 		t.Run(r.File, func(t *testing.T) {

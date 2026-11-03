@@ -28,6 +28,17 @@ type AcceptRequest struct {
 	ResultKind  string
 }
 
+// CommitExtras joins caller-owned changes to durable job acceptance.
+// ExpectedRevision is optional; when supplied, conflicts are returned unchanged
+// so the caller can revalidate its input and receipt against a fresh snapshot.
+// Receipt.Response is stored verbatim; callers define their own receipt format.
+type CommitExtras struct {
+	ExpectedRevision *string
+	Entities         []repository.EntityChange
+	ChangeLog        []repository.ChangeLogEntry
+	Receipt          *repository.Receipt
+}
+
 // Notification contains a committed snapshot. Notifications may be delivered out
 // of order across callers; consumers compare Job.Revision before coalescing.
 type Notification struct {
@@ -72,6 +83,12 @@ func (s *Service) validate(name string, value any) error {
 }
 
 func (s *Service) Accept(ctx context.Context, request AcceptRequest) (apitypes.Job, error) {
+	return s.AcceptInCommit(ctx, request, CommitExtras{})
+}
+
+// AcceptInCommit persists the job and extras in one repository transaction.
+// Start must only be called after acceptance succeeds.
+func (s *Service) AcceptInCommit(ctx context.Context, request AcceptRequest, extras CommitExtras) (apitypes.Job, error) {
 	if request.Owner.Kind != apicore.Local && (request.Owner.Kind != apicore.Device || request.Owner.DeviceID == "") {
 		return apitypes.Job{}, apicore.InvalidRequest()
 	}
@@ -116,21 +133,35 @@ func (s *Service) Accept(ctx context.Context, request AcceptRequest) (apitypes.J
 	if s.closed {
 		return apitypes.Job{}, repository.ErrClosed
 	}
+	raw, _ := json.Marshal(job)
+	meta, _ := json.Marshal(d)
+	entities := append([]repository.EntityChange(nil), extras.Entities...)
+	entities = append(entities, repository.EntityChange{Collection: storage.JobDefinitions, ID: job.JobId, Value: meta})
+	commit := repository.CommitRequest{
+		Jobs:      []repository.JobRecord{{ID: job.JobId, Value: raw}},
+		Entities:  entities,
+		ChangeLog: extras.ChangeLog,
+	}
+	if extras.Receipt != nil {
+		commit.Receipts = []repository.Receipt{*extras.Receipt}
+	}
 	for {
-		snap, err := s.repo.Snapshot(ctx)
-		if err != nil {
-			return apitypes.Job{}, err
+		if extras.ExpectedRevision != nil {
+			commit.ExpectedRevision = *extras.ExpectedRevision
+		} else {
+			snap, err := s.repo.Snapshot(ctx)
+			if err != nil {
+				return apitypes.Job{}, err
+			}
+			commit.ExpectedRevision = snap.Revision()
+			err = snap.Err()
+			snap.Close()
+			if err != nil {
+				return apitypes.Job{}, err
+			}
 		}
-		revision := snap.Revision()
-		err = snap.Err()
-		snap.Close()
-		if err != nil {
-			return apitypes.Job{}, err
-		}
-		raw, _ := json.Marshal(job)
-		meta, _ := json.Marshal(d)
-		_, err = s.repo.Commit(ctx, repository.CommitRequest{ExpectedRevision: revision, Jobs: []repository.JobRecord{{ID: job.JobId, Value: raw}}, Entities: []repository.EntityChange{{Collection: storage.JobDefinitions, ID: job.JobId, Value: meta}}})
-		if errors.Is(err, repository.ErrRevisionConflict) {
+		_, err := s.repo.Commit(ctx, commit)
+		if extras.ExpectedRevision == nil && errors.Is(err, repository.ErrRevisionConflict) {
 			continue
 		}
 		return job, err

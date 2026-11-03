@@ -14044,6 +14044,10 @@ components:
         tagWritable:
           type: boolean
         unwritableReason:
+          $ref: '#/components/schemas/MetadataLibraryOnlyReason'
+        fileTitle:
+          type: string
+        fileAlbumTitle:
           type: string
         fileHasArtwork:
           type: boolean
@@ -15295,10 +15299,10 @@ components:
           $ref: '#/components/schemas/AlbumId'
         artworkId:
           $ref: '#/components/schemas/ArtworkId'
+          x-go-type-skip-optional-pointer: true
       required:
       - kind
       - albumId
-      - artworkId
     DownloadResult:
       type: object
       properties:
@@ -15471,6 +15475,8 @@ components:
           $ref: '#/components/schemas/TrackId'
         libraryOnly:
           type: boolean
+        libraryOnlyReason:
+          $ref: '#/components/schemas/MetadataLibraryOnlyReason'
       required:
       - kind
       - trackId
@@ -15505,6 +15511,136 @@ components:
       - kind
       - assetId
       - byteSize
+    MetadataLibraryOnlyReason:
+      type: string
+      x-go-type: string
+      description: >-
+        Reasons currently emitted by librarymetadata, retained verbatim for compatibility.
+        New writeTags=false results use writeTagsDisabled; the previous explanation remains accepted.
+      enum:
+      - no readable local file
+      - file tags could not be read
+      - file tags are not writable
+      - audio format or file permissions do not permit tag writeback
+      - unsupported format
+      - tag writeback was not requested
+      - writeTagsDisabled
+    LibraryItemResult:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [libraryItemResult]
+        trackId:
+          $ref: '#/components/schemas/TrackId'
+        action:
+          type: string
+          enum: [added, updated, unchanged, locatorRemoved, removed, fileDeleted]
+          x-enum-varnames: [LibraryItemAdded, LibraryItemUpdated, LibraryItemUnchanged, LibraryItemLocatorRemoved, LibraryItemRemoved, LibraryItemFileDeleted]
+      required: [kind, trackId, action]
+    ArtworkImportItemResult:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [artworkImportItemResult]
+        artworkId:
+          $ref: '#/components/schemas/ArtworkId'
+        assetId:
+          $ref: '#/components/schemas/AssetId'
+        sha256:
+          $ref: '#/components/schemas/Sha256'
+        byteSize:
+          $ref: '#/components/schemas/ByteSize'
+        mediaType:
+          type: string
+      required: [kind, artworkId, assetId, sha256, byteSize, mediaType]
+    DiscTrackItemResult:
+      type: object
+      description: DiscRipResult.failedItemsRef references JobItems with this result and an ApiError in error.
+      properties:
+        kind:
+          type: string
+          enum: [discTrackItemResult]
+        trackNumber:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        title:
+          type: string
+        trackId:
+          $ref: '#/components/schemas/TrackId'
+      required: [kind, trackNumber]
+    MtpPlanItemResult:
+      type: object
+      description: >-
+        MtpTransferPlan.itemsPageRef references JobItems with this result. JobItem.itemId identifies
+        each planned item; trackId or entryId identifies its source when available.
+        Unmatched items carry unmatchedReason without inventing an AssetId; errors use JobItem.error.
+      properties:
+        kind:
+          type: string
+          enum: [mtpPlanItemResult]
+        trackId:
+          $ref: '#/components/schemas/TrackId'
+        entryId:
+          $ref: '#/components/schemas/MtpEntryId'
+        assetId:
+          $ref: '#/components/schemas/AssetId'
+        byteSize:
+          $ref: '#/components/schemas/ByteSize'
+        unmatchedReason:
+          type: string
+          enum: [noLibraryMatch, ambiguousLibraryMatch, missingLocalFile, unsupportedFormat]
+          x-enum-varnames: [MtpPlanNoLibraryMatch, MtpPlanAmbiguousLibraryMatch, MtpPlanMissingLocalFile, MtpPlanUnsupportedFormat]
+      required: [kind]
+    MtpEntryItemResult:
+      type: object
+      description: Entry identity for deleteMtpEntry; failures use JobItem.error.
+      properties:
+        kind:
+          type: string
+          enum: [mtpEntryItemResult]
+        entryId:
+          $ref: '#/components/schemas/MtpEntryId'
+      required: [kind, entryId]
+    DiscoveryItemResult:
+      type: object
+      description: DiscoveryResult.candidatesPageRef references JobItems with this result.
+      properties:
+        kind:
+          type: string
+          enum: [discoveryItemResult]
+        candidate:
+          $ref: '#/components/schemas/DeviceCandidate'
+      required: [kind, candidate]
+    PeerPairingItemResult:
+      type: object
+      description: Paired device identity; failures use JobItem.error and never expose pairing secrets.
+      properties:
+        kind:
+          type: string
+          enum: [peerPairingItemResult]
+        deviceId:
+          $ref: '#/components/schemas/DeviceId'
+      required: [kind, deviceId]
+    TombstoneRecord:
+      type: object
+      x-internal: true
+      description: Deletion revision keyed by collection/entityId. Retention is decided by P3-18.
+      properties:
+        collection:
+          type: string
+        entityId:
+          type: string
+        deletedAt:
+          type: string
+          format: date-time
+        revision:
+          $ref: '#/components/schemas/Revision'
+        ownerDeviceId:
+          $ref: '#/components/schemas/DeviceId'
+      required: [collection, entityId, deletedAt, revision]
     JobItemResult:
       oneOf:
       - $ref: '#/components/schemas/NormalisationItemResult'
@@ -15512,6 +15648,13 @@ components:
       - $ref: '#/components/schemas/MetadataUpdateItemResult'
       - $ref: '#/components/schemas/YouTubeImportItemResult'
       - $ref: '#/components/schemas/TransferItemResult'
+      - $ref: '#/components/schemas/LibraryItemResult'
+      - $ref: '#/components/schemas/ArtworkImportItemResult'
+      - $ref: '#/components/schemas/DiscTrackItemResult'
+      - $ref: '#/components/schemas/MtpPlanItemResult'
+      - $ref: '#/components/schemas/MtpEntryItemResult'
+      - $ref: '#/components/schemas/DiscoveryItemResult'
+      - $ref: '#/components/schemas/PeerPairingItemResult'
       discriminator:
         propertyName: kind
         mapping:
@@ -15520,6 +15663,13 @@ components:
           metadataUpdateItemResult: '#/components/schemas/MetadataUpdateItemResult'
           youTubeImportItemResult: '#/components/schemas/YouTubeImportItemResult'
           transferItemResult: '#/components/schemas/TransferItemResult'
+          libraryItemResult: '#/components/schemas/LibraryItemResult'
+          artworkImportItemResult: '#/components/schemas/ArtworkImportItemResult'
+          discTrackItemResult: '#/components/schemas/DiscTrackItemResult'
+          mtpPlanItemResult: '#/components/schemas/MtpPlanItemResult'
+          mtpEntryItemResult: '#/components/schemas/MtpEntryItemResult'
+          discoveryItemResult: '#/components/schemas/DiscoveryItemResult'
+          peerPairingItemResult: '#/components/schemas/PeerPairingItemResult'
     JobProgress:
       type: object
       properties:

@@ -14,6 +14,7 @@ const SingletonID = "local"
 // Collection names. The key column states the entity ID used with
 // repository.EntityChange.ID.
 const (
+	Tombstones                = "tombstones"                // collection/entityId → TombstoneRecord (x-internal)
 	TlsIdentity               = "tlsIdentity"               // SingletonID → TlsIdentityRecord (x-internal)
 	PairingSecrets            = "pairingSecrets"            // InvitationId → PairingSecretRecord (x-internal)
 	PeerAuthorisations        = "peerAuthorisations"        // DeviceId → PeerAuthorisationRecord (x-internal)
@@ -81,6 +82,7 @@ const (
 // Schemas maps each collection to the contract schema its values encode.
 // Tests use it to validate stored values against api/openapi.yaml.
 var Schemas = map[string]string{
+	Tombstones:         "TombstoneRecord",
 	TlsIdentity:        "TlsIdentityRecord",
 	PairingSecrets:     "PairingSecretRecord",
 	PeerAuthorisations: "PeerAuthorisationRecord",

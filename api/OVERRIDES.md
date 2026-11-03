@@ -130,3 +130,30 @@ P3-00 の7種類・15行の GAP を、既存の4結果スキーマへの任意�
 `p3-00/build_ledger.py` と生成された `ledger.tsv` の GAP 参照を getDiagnostics / getTrackMetadata / resolveYouTube / listMtpDevices に置き換え、理由欄も実際の追補へ更新した。旧項目の件数・実装担当は維持する。契約操作数は実際の143のままとし、P3-00 の報告・units の旧 GAP 記述は今回の編集範囲外なので変更しない。台帳の閉鎖は各サービスの実装完了を意味しない。
 
 生成物は `tools/apigen` で再生成する。module・依存バージョン・生成器本体は変更しない。Swift の生成入力は更新するが、Swift ビルドと実機での秘密鍵保存・TLS/pairing・Sync の意味検証はホストと後続 unit が行う。
+
+## Phase 3 追補（P3-C2）
+
+Round B の依頼と Round C の Job 項目結果を追補する。operation の追加・削除・権限・transport の変更はない。既存の Go 型名・定数名を維持する。
+
+| スキーマ | 追補と利用者 |
+|---|---|
+| `JobItemResult` | `LibraryItemResult`（kind / trackId / action: added・updated・unchanged・locatorRemoved・removed・fileDeleted、P3-02）、`ArtworkImportItemResult`（kind / artworkId / assetId / sha256: Sha256 / byteSize: ByteSize / mediaType、P3-03）、`DiscTrackItemResult`（kind / trackNumber ≥ 1、任意 title / trackId、P3-11）を追加。kind discriminator の mapping も追加する。DiscRipResult.failedItemsRef は DiscTrackItemResult と JobItem.error の ApiError を持つ JobItems を参照し、trackId は取込後に設定する。 |
+| `MetadataUpdateItemResult` / `TrackMetadataItem` | 任意 libraryOnlyReason と unwritableReason は共通の `MetadataLibraryOnlyReason` enum。現 librarymetadata の説明文を wire 値として維持し、writeTags=false 用の writeTagsDisabled を追加する。値は no readable local file / file tags could not be read / file tags are not writable / audio format or file permissions do not permit tag writeback / unsupported format / tag writeback was not requested / writeTagsDisabled。unsupported format は既存の注入 TagData と契約検証に現れる値。新しい writeTags=false の結果には writeTagsDisabled を使う。Go は x-go-type: string の alias とし、既存の *string 代入を維持する。P3-03 が理由欄への移行を行う。 |
+| `TrackMetadataItem` | 任意の文字列 fileTitle / fileAlbumTitle。P3-03 がファイル側 title / album の比較表示に使用する。 |
+| `ArtworkAssignmentResult` | artworkId を任意にする。clear 後は省略。Go では x-go-type-skip-optional-pointer と omitempty により既存の ArtworkId 文字列型を維持し、空文字列で省略する。入力 `ArtworkAssignment.artworkId` は必須のままで set / clear を明示する。keep は setAlbumArtwork を呼ばないこと。Round B の入力任意化の依頼は採用しない。 |
+
+MTP / 端末 Job を監査した。`TransferItemResult` は assetId / byteSize が必須のため、ライブラリの曲と一致しない MTP 項目に使うと偽の AssetId が必要になる。`MtpTransferPlan.itemsPageRef` の JobItems 用に `MtpPlanItemResult` を追加した。必須 kind、任意 trackId / entryId / assetId / byteSize / unmatchedReason（noLibraryMatch・ambiguousLibraryMatch・missingLocalFile・unsupportedFormat）を持つ。JobItem.itemId が各項目を識別し、利用可能な source ID を trackId / entryId に入れる。未一致は unmatchedReason、処理失敗は JobItem.error。既存 MtpTransferPlan の必須性は変更しない。転送は既存 TransferItemResult を使い、削除には新しい `MtpEntryItemResult`（kind / entryId）を使う。P3-11 が採用する。
+
+`discoverDevices` の候補参照にも `pairPeer` にも専用の JobItemResult がなかったため、`DiscoveryItemResult`（kind / candidate: 既存 DeviceCandidate）と `PeerPairingItemResult`（kind / deviceId）を追加した。失敗は JobItem.error とし、登録前で deviceId が未確定の失敗は result を省略できる。秘密は item に含めない。P3-17 が採用する。`searchDiscMetadata` は既存 DiscMetadataSearchResult.releasesPageRef / providers / errors、`importYouTubePlaylist` は既存 YouTubeImportItemResult、転送は既存 TransferItemResult で表現できるため変更しない。
+
+| 内部スキーマ / collection | キー | 内容・担当 |
+|---|---|---|
+| `TombstoneRecord` / `tombstones` | `<collection>/<entityId>` | x-internal。必須 collection / entityId / deletedAt（date-time）/ revision（削除時の Revision）、任意 ownerDeviceId。storage の定数と Schemas に登録。P3-02 の削除と P3-18 の Sync が使用する。保持期間・回収条件は P3-18 が決める。ChangeLog.Delete とは別の保存場所であり、今回サービス側での書込みは追加しない。 |
+
+pairing は契約の「60 per host per minute」を維持し、実装で送信元アドレスごと10回/分と host 全体60回/分の両方を課す。P3-07 の送信元別制限だけでは完了ではなく、P3-16 が統合時に host 側制限を接続・検証する。schema は変更しない。
+
+PairingSecrets の ChangeLog には非公開 hash がある。公開イベントへこの記録や生 JSON を流してはならない。イベントへの射影・除外と回帰検証は P3-16 の担当であり、本追補ではイベントを変更しない。
+
+`internal/jobs.Service.AcceptInCommit(ctx, AcceptRequest, CommitExtras)` を追加する。extras は任意の `ExpectedRevision *string`、追加 Entities、ChangeLog、`Receipt *repository.Receipt`。JobDefinition と JobRecord を含め1回の repository.Commit で確定する。期待 revision 指定時の ErrRevisionConflict は再試行せず、そのエラーのまま返す。呼出し側が snapshot・認可・冪等性を再検証する。省略時の競合再試行と既存 Accept の挙動は維持する。Receipt.Response は加工せず保存する。Start は成功後に呼ぶ。Round B の各サービスは今回変更せず、P3-16 と各 unit が後続で採用する。
+
+生成器本体と go.mod / go.sum は変更しない。Go / TypeScript / registry / C fingerprint / Swift 入力を再生成する。Swift の生成・ビルド・実機確認はホスト側で行う。

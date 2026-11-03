@@ -1,0 +1,10 @@
+{
+  "kind": "discoveryItemResult",
+  "candidate": {
+    "deviceId": "dev_test",
+    "displayName": "Test",
+    "roles": [
+      "host"
+    ]
+  }
+}
