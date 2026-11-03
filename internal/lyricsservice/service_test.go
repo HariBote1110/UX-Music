@@ -106,7 +106,7 @@ func setup(t *testing.T) *fixture {
 	if e != nil {
 		t.Fatal(e)
 	}
-	f := &fixture{repo: r, j: j, c: application.Caller{Principal: apicore.LocalPrincipal()}, files: &memoryFiles{files: map[string]ImportFile{}}, assets: &memoryAssets{}}
+	f := &fixture{repo: r, j: j, c: application.Caller{Principal: apicore.LocalPrincipal(), RequestID: "request"}, files: &memoryFiles{files: map[string]ImportFile{}}, assets: &memoryAssets{}}
 	f.s = New(Options{Repository: r, Clock: func() time.Time { return testNow }, Jobs: j, Files: f.files, Assets: f.assets})
 	t.Cleanup(func() { j.Close(); r.Close() })
 	b, e := os.ReadFile("../../api/fixtures/track-extra.json")
@@ -382,7 +382,7 @@ func TestImportTranslationAndResourceRules(t *testing.T) {
 	f.files.files["translation"] = ImportFile{Name: "Song.ja.txt", Text: []byte("不透明な翻訳\n[独自の内容]")}
 	ids := []string{"main", "translation"}
 	q := api.ImportLyricsRequest{Body: api.LyricsImport{Mappings: []api.LyricsTrackMapping{}, GrantIds: &ids}}
-	remote := application.Caller{Principal: apicore.DevicePrincipal("dev_remote", apicore.ScopeSet{"library.write": {}})}
+	remote := application.Caller{Principal: apicore.DevicePrincipal("dev_remote", apicore.ScopeSet{"library.write": {}}), RequestID: "remote"}
 	_, e := f.s.ImportLyrics(context.Background(), remote, q)
 	expectCode(t, e, "permission_denied")
 	j, e := f.s.ImportLyrics(context.Background(), f.c, q)
