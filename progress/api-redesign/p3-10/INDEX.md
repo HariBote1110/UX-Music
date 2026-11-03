@@ -1,0 +1,1 @@
+- [CD metadata・リッピングの引継ぎ](INTEGRATION.md): 構築、TOC ID、Job 保存と取消し、契約上の不足、TDD とホスト検証。
