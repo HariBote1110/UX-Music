@@ -86,8 +86,11 @@ func (r *runner) prepareArtwork(ctx context.Context, path string, item *api.JobI
 	if e = r.service.validate("ArtworkDescriptor", d); e != nil {
 		return nil, e
 	}
-	// The existing item union has no artwork-import variant. Preserve the descriptor
-	// in its registered collection; the item identifier carries the artwork ID.
+	var result api.JobItemResult
+	if e = result.FromArtworkImportItemResult(api.ArtworkImportItemResult{Kind: "artworkImportItemResult", ArtworkId: id, AssetId: asset.AssetId, Sha256: hash, ByteSize: asset.ByteSize, MediaType: asset.ContentType}); e != nil {
+		return nil, apicore.InternalError()
+	}
+	item.Result = &result
 	item.ItemId = id + "_" + item.ItemId
 	return []repository.EntityChange{{Collection: storage.Assets, ID: asset.AssetId, Value: raw(asset)}, {Collection: storage.ArtworkDescriptors, ID: id, Value: raw(d)}}, nil
 }

@@ -27,7 +27,7 @@ type GrantResolver interface {
 	ResolveGrant(ctx context.Context, caller application.Caller, id api.GrantId) (paths []string, kind api.FileGrantKind, err error)
 }
 type JobAcceptor interface {
-	Accept(context.Context, jobs.AcceptRequest) (api.Job, error)
+	AcceptInCommit(context.Context, jobs.AcceptRequest, jobs.CommitExtras) (api.Job, error)
 	Start(string, jobs.Runner) error
 }
 
@@ -264,7 +264,9 @@ func (s *Service) GetTrackMetadata(ctx context.Context, c application.Caller, q 
 			unlock()
 			if err == nil {
 				writable = d.Writable
-				reason = d.UnwritableReason
+				reason = normaliseLibraryOnlyReason(d.UnwritableReason)
+				it.FileTitle = &d.Title
+				it.FileAlbumTitle = &d.Album
 				it.FileMetadata = &d.Metadata
 				it.FileHasArtwork = &d.HasArtwork
 				it.BitrateBitsPerSecond = &d.BitrateBitsPerSecond

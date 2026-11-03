@@ -1,5 +1,8 @@
 # P3-03 メタデータ・タグ・画像の統合
 
+P3-RF更新済み。今回の変更・Red/Green・受入結果は [P3-RFレポート](../p3-rf/REPORT.md) を参照。以下の初回TDD出力は過去の記録として保持する。
+
+
 変更範囲は `internal/librarymetadata/**` と本ディレクトリのみ。契約、storage、application、server、依存定義は変更していない。コミットは行わず、下記に日本語のメッセージ案を記載する。
 
 ## コンストラクターとポート
@@ -17,7 +20,7 @@ librarymetadata.New(Options{Repository, Clock, Jobs, Tags, Artwork, Grants})
 
 `ImportArtwork(ctx, caller, api.LocalFileImport) (api.Job, error)` は追加の通常メソッド。P3-16 は `importLocalFiles` の purpose が `artwork` のときにここへルーティングする。LibraryService 全体をこの型だけで実装する構成ではない。
 
-`Repository` は共有の実 repository、`Jobs` は同じ repository を使う `*jobs.Service`。Jobs の interface は `Accept(context.Context, jobs.AcceptRequest)` と `Start(string, jobs.Runner)`。起動時の `Recover` と終了時の `Close` は構成側が担当する。Service は1ホストにつき1個を共有する。
+`Repository` は共有の実 repository、`Jobs` は同じ repository を使う `*jobs.Service`。Jobs の interface は `AcceptInCommit(context.Context, jobs.AcceptRequest, jobs.CommitExtras)` と `Start(string, jobs.Runner)`。起動時の `Recover` と終了時の `Close` は構成側が担当する。Service は1ホストにつき1個を共有する。
 
 `Clock` は `func() time.Time`、未指定なら `time.Now`。現在このサービス自体が返す DTO に発行日時はなく、Receipt も期限なしなので時刻による状態遷移はない。テストには固定時計を注入した。
 
@@ -40,25 +43,25 @@ ImportArtwork は local caller と file grant の絶対パスのみ許可する�
 
 GetTrackMetadata は一つの repository Snapshot を使い、選択の重複 TrackId を除去する。mixedFields は選択全体の差異を各 item に載せる。省略されたパッチは既存値を維持し、`kind: set` は空文字・0・空配列を保持する。clear は任意値を外し、文字列・リストを空にする。適用後の Track と各保存 DTO を OpenAPI schema で検証する。
 
-ファイルを現在読み、書込不能・欠落・読込失敗はその item の tagWritable=false と理由にする。他の item は返す。fileMetadata・bitrate・duration・fileHasArtwork は読めた場合に返す。比較では空の数値と0を同一視し、タグ書込可能時に比較する。埋込み画像あり・曲の画像なしでも Album.ArtworkId があれば artwork mismatch にしない。ローカルパスは公開 DTO に載せない。
+ファイルを現在読み、書込不能・欠落・読込失敗はその item の tagWritable=false と理由にする。他の item は返す。fileMetadata・fileTitle・fileAlbumTitle・bitrate・duration・fileHasArtworkは読めた場合に返す。書込不能でも読めた値を返す。unwritableReasonは共有enumに正規化する。比較では空の数値と0を同一視し、タグ書込可能時に比較する。埋込み画像あり・曲の画像なしでも Album.ArtworkId があれば artwork mismatch にしない。ローカルパスは公開 DTO に載せない。
 
 update は受理前に repository revision、setAlbumArtwork は album revision を検査する。不一致は currentRevision 付き `revision_conflict`。Job 実行時は fresh Snapshot から変更を組み立てる。album artwork は実行時も元 album revision を再検査する。
 
 ArtistText の変更では Track.Artists と Artist を、再読込みでは加えて Album の参照を更新する。albumId の移動では旧・新 Album の件数・順序・revision を同じ commit で更新する。再読込みの空 album は albumId を外す。既存 Artist/Album が一意に一致すれば ID を保持し、新規は P3-02 と同じ正規化文字列の SHA-256 による ID 規則を使う。ArtistText は P3-02 と同様、表示文字列全体を一つの artist credit として扱う。旧 Artist entity は削除せず revision を進める。
 
-1 item を1 batch とした。上限200件を満たし、ファイルロックを一つだけ保持する。各 batch は変更 DTO、対応する全 ChangeLog、JobItemPage、JobDefinition、JobRecord、batch Receipt と要求 Receipt を一度の Commit で確定する。ExpectedRevision は Snapshot の revision。競合だけ最大8回 fresh Snapshot から再試行し、上限は `resource_busy` の failed item。無期限に再試行しない。
+1 item を1 batch とした。上限200件を満たし、ファイルロックを一つだけ保持する。各 batch は変更 DTO、対応する全 ChangeLog、JobItemPage、JobDefinition、JobRecord、batch Receiptを一度の Commit で確定する。ExpectedRevision は Snapshot の revision。競合だけ最大8回 fresh Snapshot から再試行し、上限は `resource_busy` の failed item。無期限に再試行しない。
 
-Job が running であることと repository revision を同時に検査する。取消しの commit が先なら、未確定のデータと JobItem は保存されない。取消し前の batch は残る。全失敗は failed、一部失敗は partiallySucceeded。JobHandle の SetResult / Finish、および Accept / Start の lifecycle commit は既存 jobs が担当する。
+Job が running であることと repository revision を同時に検査する。取消しの commit が先なら、未確定のデータと JobItem は保存されない。取消し前の batch は残る。全失敗は failed、一部失敗は partiallySucceeded。JobHandle の SetResult / Finish、および AcceptInCommit / Start の lifecycle commit は既存 jobs が担当する。
 
-RequestID は必須。冪等性キーは principal kind・device ID・credential generation・operation・RequestID に束縛する。同じ入力は元の受理 Job を無 commit で再送し、異なる入力は `precondition_failed`。最初の batch より前は、Accept が保存する JobDefinition.Input のキー・入力 hash から元の queued Job を復元する。最初の batch から通常の Receipt も同じ commit に入る。Receipt だけの追加 commit はない。受理前の参照検証と Jobs.Accept は別操作なので、その間の他 unit による更新まで直列化するものではない。
+受付は `AcceptInCommit(ctx, AcceptRequest, CommitExtras)` で Job・JobDefinition・要求 Receipt を1回の commit に保存し、同じ Snapshot の revision を ExpectedRevision に渡す。競合時は新しい Snapshot から認可・入力・冪等性を再検査し、最大8回で `resource_busy`。成功後だけ `Start` する。Receipt は principal kind/device/generation・operation・RequestID と入力 hash に束縛し、同一入力の再送は JobDefinition と JobRecord から初回 queued 応答を復元する。異なる入力は `precondition_failed`、空の RequestID は `invalid_request`。
 
-ReplicaProvenance がある曲は originDeviceId と実行主体を照合する。local の主体 ID は LocalIdentity.DeviceId。別 owner の変更は permission_denied。registry scope は dispatcher と jobs.Accept が検査する。local Job の所有者には LocalIdentity の実 DeviceId を使う。
+ReplicaProvenance がある曲は originDeviceId と実行主体を照合する。local の主体 ID は LocalIdentity.DeviceId。別 owner の変更は permission_denied。registry scope は dispatcher と jobs.AcceptInCommit が検査する。local Job の所有者には LocalIdentity の実 DeviceId を使う。
 
 JobResult 内の page ref は SetResult / Finish 後の最終 Job revision を参照する。listJobItems にそのまま渡す回帰テストを含む。batch の進捗は耐久 Job.Progress に入り、個別の ReportProgress 通知は発行しない。イベントは entity の ChangeLog と jobs の終端通知を接続する。
 
 ## ファイルトランザクションと libraryOnly
 
-writeTags=false、読めないファイル、書込不能形式はライブラリのみ更新する。succeeded の MetadataUpdateItemResult.libraryOnly=true とし、同じ JobItem.Error の型付き APIError に理由を残す。理由専用フィールドが現契約にないため、この配置を選んだ。
+writeTags=false、読めないファイル、書込不能形式はライブラリのみ更新する。succeeded の MetadataUpdateItemResult.libraryOnly=true とし、同じ JobItem.Error の型付き APIError に理由を残す。MetadataUpdateItemResult.libraryOnlyReasonにも共有enumを設定する。writeTags=falseはwriteTagsDisabled。adapterの理由はreasons.goの明示表で正規化し、未知の理由はfile tags are not writableにする。既存JobItem.Errorも維持する。
 
 writeTags=true かつ書込可能なら、canonical path ごとにロックし、元と同じディレクトリに `.ux-metadata-working-*.<ext>` と `.ux-metadata-backup-*` を作る。権限・bytes をコピーして working にだけタグを書く。repository commit 成功後に working を元へ rename する。commit が失敗した時点では元ファイルを変更していないので、元 bytes を保持したまま working と backup を削除する。失敗 item は別の失敗記録 batch で保存する。
 
@@ -72,15 +75,13 @@ repository とファイル置換の間に共通トランザクションはない
 
 - P3-11：上記 GrantResolver を実装する。認可したパスを受理 Job に固定する点、失効後も受理済み Job に実行権を与える方針を統合確認する。
 - P3-16：4ポートと artwork purpose の routing、共有 Jobs・Repository・単一 Service、ArtworkStore の実体・media 配信、LocalIdentity、イベントと scope を接続する。schema・コレクションの追加はこの unit ではしていない。
-- P3-C：ArtworkAssignment.artworkId は必須の値型なので、公開入力では keep の「省略」を表せない。直接 Go 呼出しの zero union は keep として扱うが、公開 dispatcher は現契約のままでは拒否する。任意項目化が必要。
-- P3-C：ArtworkAssignmentResult.artworkId も必須なので、clear 後の型付き結果を表せない。偽の ID を作らず、clear の Job.Result は省略して JobItem と Album 再取得で確認する。result の artworkId の任意化が必要。
-- P3-C：MetadataUpdateItemResult に理由フィールドがないため、libraryOnly の理由は JobItem.Error。artwork import 専用の JobItemResult もないため、取込画像 ID は itemId に含め、descriptor 自体は既存 collection に保存する。専用の任意結果項目があると UI から扱いやすい。
-- P3-C：fileMetadata の型 TrackMetadata は title / album を含まない。mismatchedFields には title / album の比較結果を載せるが、ファイル側のその値は返せない。完全な比較表示が必要なら任意項目の追加が必要。
+- P3-C2の結果型・比較項目は採用済み。artwork importはArtworkImportItemResultにartworkId / assetId / sha256 / byteSize / mediaTypeを返す。
+- 決定3に従いArtworkAssignment.artworkIdは必須のまま。set / clearを明示し、keepは操作自体を呼ばない。省略入力はinvalid_request。clear成功時もArtworkAssignmentResultを返し、artworkIdだけを省略する。
 - P3-02：新規 Artist/Album の ID 規則を合わせた。旧 Artist entity の不要分の削除はこの unit では行わない。全 unit の参照整理方針を統合時に確認する。
 
 追加 module は使っていない。画像取込は標準 library の PNG/JPEG decoder で検査し、32 MiB までの原本を保存する。変換・thumbnail の生成は行わない。旧 UI の WebP 取込を維持するには、WebP decoder（例：golang.org/x/image/webp）または既存の画像検証 adapter の追加が必要。go.mod / go.sum は変更していない。
 
-## TDD の証拠
+## 初回実装時のTDD記録（P3-RFの検証は別レポート）
 
 ### Red
 
@@ -165,5 +166,5 @@ GOCACHE=$PWD/.gocache GOPROXY=off GOFLAGS=-mod=mod go vet ./internal/librarymeta
 - この package の race / vet を再実行し、全 unit の結合後に全体の Go build/test と P3-16 の契約 fixture を実行する。server の既知の赤 TestMetadataLibrarySaveFailureRestoresFiles は実行していない。本 package の TestCommitFailureRestoresFile が新 repository で同じ復元保証を検証し、置換する。
 - 実 MP3 / FLAC / M4A / Ogg / Opus の set / clear / 複数画像削除・日本語タグをホストで検証する。実音源への書込み試験はこの環境では行わず、adapter の読取りだけを自前 WAV で検証した。TagLib の一部形式で書き方が正規化される場合、厳密な読戻し検証が失敗 item になる可能性がある。
 - 原本コピーは bytes と POSIX 権限を保持する。旧実装の macOS 拡張属性の cp -p は呼ばないため、拡張属性・ACL の保持をホストで検証する。ファイルはディレクトリ内 rename に必要な権限を持つ必要がある。
-- Service の file lock / 受理 mutex はインスタンス内。他 process・別 Service・外部 editor の同時更新、ハードリンクの別名は保護対象外。JobDefinition の冪等検索は最初の batch 前・Receipt 欠落時に索引を走査する。
+- Service の file lock / 受理 mutex はインスタンス内。他 process・別 Service・外部 editor の同時更新、ハードリンクの別名は保護対象外。JobDefinitionの冪等検索は受付応答の復元時に索引を走査する。
 - Accept と Start の間で停止した Job は既存 jobs.Recover の interrupted に従う。resumeCapability は none。確定済み batch と最終画像 bytes の清掃・GC、commit 後のファイル置換の crash 回復は構成側で検討する。

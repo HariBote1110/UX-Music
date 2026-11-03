@@ -13,7 +13,6 @@ import (
 )
 
 type runner struct {
-	accepted    api.Job
 	service     *Service
 	work        work
 	id          string
@@ -55,7 +54,7 @@ func (r *runner) Run(ctx context.Context, h jobs.JobHandle) error {
 	case "reloadTrackTags":
 		_ = result.FromTagReloadResult(api.TagReloadResult{Kind: "tagReloadResult", UpdatedTracksRef: ref})
 	case "setAlbumArtwork":
-		if bad == 0 && r.lastArtwork != "" {
+		if bad == 0 {
 			_ = result.FromArtworkAssignmentResult(api.ArtworkAssignmentResult{Kind: "artworkAssignmentResult", AlbumId: r.work.Album.Path.Id, ArtworkId: r.lastArtwork})
 		}
 	}
@@ -223,9 +222,6 @@ func (r *runner) addJob(snap repository.Snapshot, q *repository.CommitRequest, i
 	}
 	q.Jobs = []repository.JobRecord{{ID: r.id, Value: raw(j)}}
 	q.Receipts = []repository.Receipt{{Key: key, Response: raw(items)}}
-	if r.work.RequestKey != "" {
-		q.Receipts = append(q.Receipts, repository.Receipt{Key: r.work.RequestKey, Response: raw(acceptance{r.work.InputHash, r.accepted})})
-	}
 	return nil
 }
 func (r *runner) persistFailure(ctx context.Context, index int, item api.JobItem) error {
@@ -317,14 +313,11 @@ func (r *runner) prepareTrack(ctx context.Context, snap repository.Snapshot, q *
 		}
 		only = !r.work.Update.WriteTags || readErr != nil || !data.Writable
 		if !r.work.Update.WriteTags {
-			reason = "tag writeback was not requested"
+			reason = "writeTagsDisabled"
 		} else if readErr != nil {
 			reason = "file tags could not be read"
 		} else if !data.Writable {
-			reason = data.UnwritableReason
-			if reason == "" {
-				reason = "file tags are not writable"
-			}
+			reason = normaliseLibraryOnlyReason(data.UnwritableReason)
 		}
 		if !only {
 			write := TagWrite{Patch: r.work.Update.Patch}
@@ -373,7 +366,12 @@ func (r *runner) prepareTrack(ctx context.Context, snap repository.Snapshot, q *
 	}
 	put(q, storage.Tracks, id, tr)
 	var result api.JobItemResult
-	_ = result.FromMetadataUpdateItemResult(api.MetadataUpdateItemResult{Kind: "metadataUpdateItemResult", TrackId: id, LibraryOnly: only})
+	value := api.MetadataUpdateItemResult{Kind: "metadataUpdateItemResult", TrackId: id, LibraryOnly: only}
+	if only {
+		reason = normaliseLibraryOnlyReason(reason)
+		value.LibraryOnlyReason = &reason
+	}
+	_ = result.FromMetadataUpdateItemResult(value)
 	item.Result = &result
 	if only {
 		a := apicore.MediaFormatUnavailable()
@@ -406,18 +404,13 @@ func (r *runner) prepareAlbum(snap repository.Snapshot, q *repository.CommitRequ
 		e.CurrentRevision = a.Revision
 		return e
 	}
-	if string(raw(req.Body.ArtworkId)) == "null" {
-		if a.ArtworkId != nil {
-			r.lastArtwork = *a.ArtworkId
-		}
-		return nil
-	}
+	r.lastArtwork = ""
 	a.ArtworkId, e = idPatch(&req.Body.ArtworkId, a.ArtworkId)
 	if e != nil {
 		return e
 	}
 	if a.ArtworkId != nil {
-		if _, e = load[api.ArtworkDescriptor](snap, storage.ArtworkDescriptors, *a.ArtworkId); e != nil && string(raw(req.Body.ArtworkId)) != "null" {
+		if _, e = load[api.ArtworkDescriptor](snap, storage.ArtworkDescriptors, *a.ArtworkId); e != nil {
 			return e
 		}
 		r.lastArtwork = *a.ArtworkId
