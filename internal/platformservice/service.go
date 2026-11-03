@@ -60,6 +60,7 @@ type InstanceStatus interface {
 // The transport must deliver the receipt before bootstrap terminates the process.
 type ShutdownController interface{ Drain(context.Context) error }
 type Options struct {
+	RootsProvider func(context.Context) ([]string, error)
 	LibraryRoots  []string
 	AppDataDirs   []string
 	Repository    repository.Repository

@@ -14,10 +14,11 @@ import (
 )
 
 type grant struct {
-	dto         api.FileGrant
-	paths       []string
-	ownerKind   apicore.PrincipalKind
-	ownerDevice string
+	dto               api.FileGrant
+	paths             []string
+	ownerKind         apicore.PrincipalKind
+	ownerDevice       string
+	selectedDirectory bool
 }
 
 func (s *Service) ResolveGrant(ctx context.Context, c application.Caller, id api.GrantId) (paths []string, kind api.FileGrantKind, err error) {
@@ -218,7 +219,7 @@ func (s *Service) SelectLocalFiles(ctx context.Context, c application.Caller, r 
 				kind = "directory"
 			}
 			dto := api.FileGrant{GrantId: id, DisplayName: filepath.Base(absolute), Kind: kind, ExpiresAt: expires}
-			pending[id] = grant{dto, []string{absolute}, c.Principal.Kind, c.Principal.DeviceID}
+			pending[id] = grant{dto, []string{absolute}, c.Principal.Kind, c.Principal.DeviceID, kind == "directory"}
 			out.Grants = append(out.Grants, dto)
 		}
 		for id, g := range pending {
@@ -246,13 +247,30 @@ func (s *Service) IssueGrant(ctx context.Context, kind api.FileGrantKind, path s
 	if e != nil {
 		return zero, apicore.PermissionDenied()
 	}
+	roots := append(append([]string{}, s.options.LibraryRoots...), s.options.AppDataDirs...)
+	if s.options.RootsProvider != nil {
+		current, err := s.options.RootsProvider(ctx)
+		if err != nil {
+			return zero, failure(err)
+		}
+		roots = append(roots, current...)
+	}
+	s.mu.Lock()
+	for _, g := range s.grants {
+		if g.selectedDirectory && g.dto.Kind == "directory" && g.ownerKind == apicore.Local && g.ownerDevice == "" && s.options.Clock().Before(g.dto.ExpiresAt) {
+			roots = append(roots, g.paths...)
+		}
+	}
+	s.mu.Unlock()
 	allowed := false
-	for _, root := range append(append([]string{}, s.options.LibraryRoots...), s.options.AppDataDirs...) {
+	for _, root := range roots {
 		if !filepath.IsAbs(root) {
 			continue
 		}
 		canonical, e := filepath.EvalSymlinks(root)
-		if e == nil && within(filepath.Clean(root), path) && within(canonical, resolved) {
+		// Internal producers may already have canonicalised the selected directory.
+		lexical := within(filepath.Clean(root), path) || path == resolved
+		if e == nil && lexical && within(canonical, resolved) {
 			allowed = true
 			break
 		}
@@ -273,7 +291,7 @@ func (s *Service) IssueGrant(ctx context.Context, kind api.FileGrantKind, path s
 		return zero, apicore.InternalError()
 	}
 	dto := api.FileGrant{GrantId: id, Kind: kind, DisplayName: filepath.Base(path), ExpiresAt: s.options.Clock().Add(12 * time.Hour)}
-	s.grants[id] = grant{dto, []string{path}, apicore.Local, ""}
+	s.grants[id] = grant{dto, []string{path}, apicore.Local, "", false}
 	return dto, nil
 }
 
