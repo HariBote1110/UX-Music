@@ -76,7 +76,10 @@ func overlap(a, b []api.SequenceRange) bool {
 	return false
 }
 
-type receiveState struct{ Received, Applied, Rejected []api.SequenceRange }
+type receiveState struct {
+	Received, Applied, Rejected []api.SequenceRange
+	SnapshotThrough             string `json:",omitempty"`
+}
 
 func emptyState() receiveState {
 	return receiveState{Received: []api.SequenceRange{}, Applied: []api.SequenceRange{}, Rejected: []api.SequenceRange{}}

@@ -15,7 +15,8 @@ var collectionKinds = map[string]string{storage.Tracks: "track", storage.Albums:
 
 // OriginalValue is the existing extensible storage slot until P3-C provides typed fields.
 type replicaEnvelope struct {
-	Change api.SyncChange `json:"change"`
+	Change         api.SyncChange  `json:"change,omitempty"`
+	SnapshotEntity *api.SyncEntity `json:"snapshotEntity,omitempty"`
 }
 
 func provenanceKey(kind, id string) string {
@@ -61,10 +62,25 @@ func replica(snap repository.Snapshot, q *repository.CommitRequest, kind, id str
 			}
 		}
 	}
+	if env.SnapshotEntity != nil {
+		v := env.SnapshotEntity
+		if v.EntityId != id || string(v.EntityType) != kind {
+			return api.SyncChange{}, false, apicore.PermissionDenied()
+		}
+		h, err := PayloadHash(v.Payload)
+		if err != nil {
+			return api.SyncChange{}, false, failure(err)
+		}
+		changeKind := api.SyncChangeKind("upsert")
+		if v.Deleted {
+			changeKind = "tombstone"
+		}
+		return api.SyncChange{EntityId: id, OwnerDeviceId: v.OwnerDeviceId, OwnerRevision: v.OwnerRevision, Kind: changeKind, Payload: v.Payload, PayloadHash: h}, true, nil
+	}
 	return env.Change, env.Change.ChangeId != "", nil
 }
 func storeProvenance(q *repository.CommitRequest, kind string, ch api.SyncChange) {
-	put(q, storage.ReplicaProvenance, provenanceKey(kind, ch.EntityId), api.ReplicaProvenance{OriginDeviceId: ch.OriginDeviceId, OriginTrackId: ch.EntityId, LastKnownDisplayName: ch.EntityId, OriginalValue: replicaEnvelope{ch}})
+	put(q, storage.ReplicaProvenance, provenanceKey(kind, ch.EntityId), api.ReplicaProvenance{OriginDeviceId: ch.OriginDeviceId, OriginTrackId: ch.EntityId, LastKnownDisplayName: ch.EntityId, OriginalValue: replicaEnvelope{Change: ch}})
 }
 func payload(kind string, b []byte) (*api.SyncEntityPayload, error) {
 	var p api.SyncEntityPayload

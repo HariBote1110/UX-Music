@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"os"
 	"sort"
 
 	api "ux-music-sidecar/api/generated/go"
@@ -250,52 +249,27 @@ func (s *Service) apply(ctx context.Context, snap repository.Snapshot, q *reposi
 		put(q, storage.Tombstones, col+"/"+ch.EntityId, api.TombstoneRecord{Collection: col, EntityId: ch.EntityId, DeletedAt: s.options.Clock(), Revision: ch.OwnerRevision, OwnerDeviceId: pointer(ch.OwnerDeviceId)})
 		remove(q, col, ch.EntityId)
 	} else {
-		if kind == "track" {
-			var tr api.Track
-			if json.Unmarshal(b, &tr) != nil {
-				return "", apicore.InvalidRequest()
-			}
-			var src struct {
-				AssetId *string `json:"assetId"`
-			}
-			if json.Unmarshal(encoded(tr.Source), &src) != nil {
-				return "", apicore.InvalidRequest()
-			}
-			assetID := src.AssetId
-			if assetID == nil {
-				assetID = tr.Availability.AssetId
-			}
-			if assetID != nil {
-				if s.options.Assets == nil {
-					if _, ok := pendingGet(snap, q, storage.Assets, *assetID); !ok {
-						return "deferred", nil
-					}
-				} else {
-					file, asset, e := s.options.Assets.OpenAsset(ctx, *assetID)
-					if e != nil {
-						var a *apicore.APIError
-						if isMissing(e, &a) {
-							return "deferred", nil
-						}
-						return "", failure(e)
-					}
-					if file == nil || asset.AssetId != *assetID {
-						if file != nil {
-							file.Close()
-						}
-						return "", apicore.InternalError()
-					}
-					if e = file.Close(); e != nil {
-						return "", failure(e)
-					}
-				}
-			}
-		}
 		switch kind {
 		case "track":
 			var value api.Track
 			if json.Unmarshal(b, &value) != nil {
 				return "", apicore.InvalidRequest()
+			}
+			// A remote availability projection never proves local media readiness.
+			sourceKind, _ := value.Source.Discriminator()
+			if _, local := pendingGet(snap, q, storage.FileLocators, ch.EntityId); !local && sourceKind == "file" {
+				if src, err := value.Source.AsFileTrackSource(); err == nil {
+					if src.AssetId == nil {
+						src.AssetId = value.Availability.AssetId
+					}
+					if err = value.Source.FromFileTrackSource(src); err != nil {
+						return "", apicore.InvalidRequest()
+					}
+					value.Availability.LocalAudio = false
+					value.Availability.Playable = false
+					value.Availability.State = "remote"
+					value.Availability.RemoteDeviceIds = []string{ch.OriginDeviceId}
+				}
 			}
 			put(q, col, ch.EntityId, value)
 		case "album":
@@ -316,7 +290,9 @@ func (s *Service) apply(ctx context.Context, snap repository.Snapshot, q *reposi
 			put(q, col, ch.EntityId, value)
 		}
 	}
-	storeProvenance(q, kind, ch)
+	if ch.ChangeId != "" {
+		storeProvenance(q, kind, ch)
+	}
 	return "applied", nil
 }
 func (s *Service) applyObservation(snap repository.Snapshot, q *repository.CommitRequest, ch api.SyncChange, b []byte) (string, error) {
@@ -395,12 +371,10 @@ func (s *Service) applyObservation(snap repository.Snapshot, q *repository.Commi
 	})
 	q.Appends = append(q.Appends, repository.AppendRecord{Stream: storage.HistoryStream, Value: encoded(api.PlayHistoryEntry{Observation: o, CountContribution: "counted"})})
 	put(q, storage.TrackStatistics, o.TrackId, stats)
-	storeProvenance(q, "observation", ch)
+	if ch.ChangeId != "" {
+		storeProvenance(q, "observation", ch)
+	}
 	return "applied", nil
-}
-
-func isMissing(e error, a **apicore.APIError) bool {
-	return errors.Is(e, os.ErrNotExist) || errors.As(e, a) && (*a).Code == "not_found"
 }
 
 // This identity matches playback's shared observation receipts, including offline occurrence keys.

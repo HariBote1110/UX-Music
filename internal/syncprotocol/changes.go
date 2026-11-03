@@ -29,6 +29,7 @@ func (s *Service) ListSyncChanges(ctx context.Context, c application.Caller, r a
 	after := "0"
 	revision := snap.Revision()
 	through := ""
+	snapshotCursor := false
 	if q.Cursor != nil {
 		cur, e := s.parseCursor(c, *q.Cursor, "changes", "")
 		if e != nil {
@@ -37,6 +38,7 @@ func (s *Service) ListSyncChanges(ctx context.Context, c application.Caller, r a
 		after = cur.After
 		revision = cur.Revision
 		through = cur.Through
+		snapshotCursor = cur.Snapshot
 		if !validNumber(after) || through != "" && !validNumber(through) {
 			return out, apicore.CursorExpired()
 		}
@@ -47,10 +49,10 @@ func (s *Service) ListSyncChanges(ctx context.Context, c application.Caller, r a
 	// The repository exposes no compaction floor. A missing predecessor is detectable
 	// by scanning for its exact sequence; zero is the beginning and needs sequence one.
 	first, _ := snap.ChangeLog("0", 1)
-	if len(first) > 0 && numeric(first[0].Sequence) > numeric(after)+1 {
+	if !snapshotCursor && len(first) > 0 && numeric(first[0].Sequence) > numeric(after)+1 {
 		return out, apicore.CursorExpired()
 	}
-	if numeric(after) > 0 {
+	if !snapshotCursor && numeric(after) > 0 {
 		before := decimal(numeric(after) - 1)
 		entry, _ := snap.ChangeLog(before, 1)
 		if len(entry) == 0 || entry[0].Sequence != after {
@@ -60,6 +62,9 @@ func (s *Service) ListSyncChanges(ctx context.Context, c application.Caller, r a
 	head, e := changeHead(snap)
 	if e != nil {
 		return out, e
+	}
+	if snapshotCursor && head == "0" {
+		head = after
 	}
 	if numeric(after) > numeric(head) {
 		return out, apicore.CursorExpired()

@@ -146,6 +146,7 @@ func peer(c application.Caller) string {
 type cursorState struct {
 	Kind, Subject, Resource, Revision, After string
 	Through                                  string `json:",omitempty"`
+	Snapshot                                 bool   `json:",omitempty"`
 	Issued                                   int64
 }
 

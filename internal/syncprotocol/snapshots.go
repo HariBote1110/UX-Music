@@ -74,7 +74,12 @@ func (s *Service) CreateSyncSnapshot(ctx context.Context, c application.Caller, 
 		if e != nil {
 			return api.SyncSnapshot{}, e
 		}
-		view := api.SyncSnapshot{SnapshotId: id, Checkpoint: s.cursor(c, "changes", "", snap.Revision(), seq), ExpiresAt: s.options.Clock().Add(s.options.SnapshotTTL), OwnerWatermarks: []api.OwnerWatermark{}}
+		view := api.SyncSnapshot{SnapshotId: id, Checkpoint: s.signCursor(cursorState{Kind: "changes", Subject: subject(c), Revision: snap.Revision(), After: seq, Snapshot: seq == "0" && snap.Revision() != "0", Issued: s.options.Clock().Unix()}), ExpiresAt: s.options.Clock().Add(s.options.SnapshotTTL), OwnerWatermarks: []api.OwnerWatermark{}}
+		origins, err := s.snapshotOrigins(snap, seq)
+		if err != nil {
+			return api.SyncSnapshot{}, err
+		}
+		view.OriginWatermarks = &origins
 		page := []api.SyncEntity{}
 		pages := 0
 		watermarks := map[string]uint64{}
@@ -218,7 +223,7 @@ func (s *Service) ReadSyncSnapshot(ctx context.Context, c application.Caller, r 
 		return out, apicore.CursorExpired()
 	}
 	end := min(within+limit, len(items))
-	out = api.SyncSnapshotPage{SnapshotId: r.Path.Id, Checkpoint: m.Snapshot.Checkpoint, OwnerWatermarks: m.Snapshot.OwnerWatermarks, Items: append([]api.SyncEntity{}, items[within:end]...), Revision: m.Revision, EventWatermark: m.Sequence, SnapshotCursor: s.cursor(c, "snapshot", r.Path.Id, m.Revision, decimal(offset))}
+	out = api.SyncSnapshotPage{SnapshotId: r.Path.Id, Checkpoint: m.Snapshot.Checkpoint, OwnerWatermarks: m.Snapshot.OwnerWatermarks, OriginWatermarks: m.Snapshot.OriginWatermarks, Items: append([]api.SyncEntity{}, items[within:end]...), Revision: m.Revision, EventWatermark: m.Sequence, SnapshotCursor: s.cursor(c, "snapshot", r.Path.Id, m.Revision, decimal(offset))}
 	next := pageIndex*200 + uint64(end)
 	if end < len(items) || pageIndex+1 < uint64(m.PageCount) {
 		out.NextCursor = pointer(s.cursor(c, "snapshot", r.Path.Id, m.Revision, decimal(next)))
@@ -237,7 +242,7 @@ func (s *Service) cleanSpools(ctx context.Context) error {
 		if json.Unmarshal(v.Value, &cp) != nil {
 			return apicore.InternalError()
 		}
-		if s.options.Clock().Before(cp.ExpiresAt) {
+		if cp.Kind == api.SyncCheckpointSnapshot && s.options.Clock().Before(cp.ExpiresAt) {
 			live[cp.CheckpointId] = true
 		}
 		return nil
