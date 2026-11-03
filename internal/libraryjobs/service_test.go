@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -506,7 +507,9 @@ func TestAtomicity(t *testing.T) {
 		t.Fatal("orphan receipt")
 	}
 	changes, _ := s.ChangeLog("0", 200)
-	if len(changes) != 0 {
+	if len(changes) != 3 || slices.ContainsFunc(changes, func(c repository.ChangeLogEntry) bool {
+		return c.Collection != storage.JobDefinitions || c.ID != j.JobId || c.Delete
+	}) {
 		t.Fatal("orphan changes")
 	}
 }
@@ -734,7 +737,9 @@ func TestRepositoryRollback(t *testing.T) {
 				t.Fatal("receipt survived rollback")
 			}
 			changes, _ := snap.ChangeLog("0", 200)
-			if len(changes) != 0 {
+			if len(changes) != 3 || slices.ContainsFunc(changes, func(c repository.ChangeLogEntry) bool {
+				return c.Collection != storage.JobDefinitions || c.ID != j.JobId || c.Delete
+			}) {
 				t.Fatal("changes survived rollback")
 			}
 			var def api.JobDefinition
