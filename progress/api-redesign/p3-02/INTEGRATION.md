@@ -1,5 +1,8 @@
 # P3-02 ライブラリ走査・取込・削除 Job の統合
 
+P3-RF更新済み。今回の変更・Red/Green・受入結果は [P3-RFレポート](../p3-rf/REPORT.md) を参照。以下の初回TDD出力は過去の記録として保持する。
+
+
 ## P3-16 への公開インターフェース
 
 `internal/libraryjobs.New(Options{Repository, Clock, Jobs, Grants, Scanner, Files, IDs}) *Service` を使用する。次の3メソッドは `internal/application/ports.go` と同じ引数・返却型を持つ。
@@ -8,11 +11,11 @@
 - `ImportLocalFiles(context.Context, application.Caller, api.ImportLocalFilesRequest) (api.Job, error)`
 - `DeleteTracks(context.Context, application.Caller, api.DeleteTracksRequest) (api.Job, error)`
 
-Repository と Jobs は必須。Jobs は `Accept(context.Context, jobs.AcceptRequest) (api.Job, error)` と `Start(string, jobs.Runner) error` だけを要求する。`*jobs.Service` をそのまま渡せる。起動時の `Recover`、終了時の `Close` は composition が管理し、Jobs を repository より先に閉じる。
+Repository と Jobs は必須。Jobs は `AcceptInCommit(context.Context, jobs.AcceptRequest, jobs.CommitExtras) (api.Job, error)` と `Start(string, jobs.Runner) error` だけを要求する。`*jobs.Service` をそのまま渡せる。起動時の `Recover`、終了時の `Close` は composition が管理し、Jobs を repository より先に閉じる。
 
 Scanner は `Scan(context.Context, []string) ([]scanner.Song, error)`、Files は `Remove(string) error`、IDs は `ID(kind, key string) string`。省略時は `ProductionScanner`、`os.Remove` の adapter、決定的な SHA-256 ベースの ID を使用する。IDs の実装は同じ kind/key に同じ ID を返し、異なるキーを衝突させず、並行呼出しに対応すること。生成形式は移行データ同様の `track_` / `album_` / `artist_` に32桁の16進値を続けたもの。テストは別の決定的 IDSource を注入する。
 
-Clock の省略値は `time.Now`。本サービスの Receipt は librarycatalog と同じく期限なしであり、時刻を DTO に追加しない。テストでは固定時計を渡す。
+Clock の省略値は `time.Now`。本サービスの Receipt は librarycatalog と同じく期限なしであり、削除tombstoneの deletedAt に注入時計を使用する。テストでは固定時計を渡す。
 
 local 呼出しで DeviceID が空の場合、同じ受付 snapshot の `LocalIdentity` から host の `dev_...` を解決する。未配置なら `dependency_unavailable`。dispatcher の scope 検査は前提とし、サービス内では scan/import と `trashLocalFile` の local 制約を検査する。LAN の `removeMembership` は許可する。
 
@@ -53,25 +56,23 @@ scan は `directory` の1パス、track import は `file` の1件以上のパス
 
 ## Job・原子性・冪等性
 
-受付は `Accept` → `Start`。runner は受理リクエストと独立した Job context で動作する。200項目以下ごとに以下を1回の repository.Commit で書く。
+受付は `AcceptInCommit` → `Start`。runner は受理リクエストと独立した Job context で動作する。200項目以下ごとに以下を1回の repository.Commit で書く。
 
 - entity の変更と、全変更に対応する ChangeLog（削除は Delete=true）
 - JobItemPage、JobDefinition の ItemPages 更新、JobRecord の revision/progress 更新
-- バッチ Receipt。最初のバッチには受付応答の RequestID Receipt も含める
+- バッチ Receipt。要求 Receipt は受付時に保存済みなのでバッチには重ねて書かない
 
 バッチごとに新しい snapshot を取得し、ExpectedRevision を指定する。revision 競合は snapshot から最大8回組み直し、その後は `resource_busy`。repository.Subscribe callback 内では Commit しない。バッチ準備・I/O 中に snapshot を保持せず、commit 直前に running 状態を再検査する。取消しと競合したバッチは捨て、確定済みバッチは残す。空の Job でも空の項目ページと Receipt を確定して PageRef を読取り可能にする。最終結果は既存 JobHandle.SetResult/Finish で確定し、最終 Job revision に PageRef を合わせる。
 
 冪等キーは principal の kind・元の DeviceID・credential generation・operation・Caller.RequestID のハッシュ。RequestID なしは `invalid_request`、同じキーで異なる入力は `precondition_failed`、同じ入力は最初の queued Job DTO を返し、commit を行わない。全ファイルが既存でも、異なる RequestID は別 Job を作り、Track は追加しない。
 
-受付直後から最初のバッチまでの再送も保証するため、JobDefinition.Input にキー・入力ハッシュ・元の request を格納する。最初のバッチ以降は Receipt の保存済み応答を使う。その前とバッチ失敗時は JobDefinition と JobRecord から受付応答を復元する。同一プロセス内の複数 Service の同時受付は mutex で直列化する。
+受付は `AcceptInCommit(ctx, AcceptRequest, CommitExtras)` で Job・JobDefinition・要求 Receipt を1回の commit に保存し、同じ Snapshot の revision を ExpectedRevision に渡す。競合時は新しい Snapshot から認可・入力・冪等性を再検査し、最大8回で `resource_busy`。成功後だけ `Start` する。Receipt は principal kind/device/generation・operation・RequestID と入力 hash に束縛し、同一入力の再送は JobDefinition と JobRecord から初回 queued 応答を復元する。異なる入力は `precondition_failed`、空の RequestID は `invalid_request`。
 
 ## 契約・既存 API との差分と依頼
 
-1. **P3-C / Jobs / P3-16：受付の transaction 境界。** 現在の Jobs.Accept は独立 commit であり、Receipt や期待 repository revision を引数に取れない。したがって「受付・RequestID Receipt・受付前 revision 検査」を厳密に同じ transaction にはできない。上記の durable JobDefinition で重複受付を防ぎ、Receipt を最初のバッチに含めた。revision 検査と Accept の間に別 writer が入る窓は残る。複数プロセスで同じ repository を操作する場合も mutex では受付競合を防げない。将来 Accept に ExpectedRevision・冪等キー・Receipt の原子的保存を追加することを依頼する。
-2. **P3-C：専用 JobItemResult。** 現契約の union は normalisation/loudness/metadata/YouTube/transfer のみ。scan/import/delete 用の結果型がないため、別用途の union は流用せず `itemId=TrackId`、status、型付き error を使用する。追加・削除結果参照と失敗参照は同じ JobItems を指す。現 jobs.ListJobItems は filter を拒否するので、P3-16 は status と操作の意味で分類すること。追加/削除/locator 喪失/復元を区別する typed item と status 別参照の契約を依頼する。
-3. **P3-C / Sync：tombstone。** SyncChange.kind=tombstone はあるが、layout に tombstone の保存 collection はない。新 collection は追加せず、削除ごとの ChangeLog.Delete を同じ commit に保存する。Sync が永続 tombstone revision を必要とする場合の保持配置を決めること。
-4. **P3-11：grant 実装。** 上記 Resolver の構造的互換性、所有者・期限・用途の検査を確認すること。
-5. **P3-16：composition。** 3メソッドの接続、用途別 import、LocalIdentity の事前配置、Jobs.Recover/Close、ChangeLog と Notifier によるイベント再取得を確認すること。バッチ進捗は durable Job.Progress に保存するが、独自の progress 通知は追加していない。
+1. **受付原子性は対応済み。** P3-C2のAcceptInCommitを採用し、受付検査と保存の間のrevision競合も検出する。
+2. **専用結果型は対応済み。** 成功・skip項目にLibraryItemResultを返す。新規はadded、locator復元はupdated、重複はunchanged、locator喪失はlocatorRemoved、登録解除はremoved、物理削除はfileDeleted。失敗項目はerrorを返す。成功参照と失敗参照は引き続き同じJobItemsなので、statusとactionで分類する。
+3. **永続tombstoneは対応済み。** 削除するTrack・Album・ArtistごとにTombstoneRecordをtombstonesの`<collection>/<entityId>`へ保存する。元entityのDelete ChangeLogと同一commitで、revisionはそのcommitのrevision、deletedAtは注入時計、ownerDeviceIdはLocalIdentityのホスト。tombstone自体のChangeLogも同梱する。保持・回収はP3-18のCompactTombstonesが担当する。
 
 Accept 後 Start 前に終了・障害が起きた Job は基盤の Recover により interrupted になる。再送は同じ受付応答を返し、自動再開はしない。resumeCapability は none。
 
@@ -154,10 +155,10 @@ GOCACHE=$PWD/.gocache GOPROXY=off GOFLAGS=-mod=mod go vet ./internal/libraryjobs
 
 ## 未検証事項と残るリスク
 
-- orchestrator は3ポートを合成後、HTTP/bridge/Wails の応答 envelope・認可・event と実 grant を検証すること。全体 build/test、Swift/Xcode/Simulator は今回実行していない。指定された既知の server テストの赤には触れていない。
+- orchestrator は3ポートを合成後、HTTP/bridge/Wails の応答 envelope・認可・event と実 grant を検証すること。P3-RFでは全体Go build・指定契約testを検証済み。Swift/Xcode/Simulatorは未実行。指定された既知の server テストの赤には触れていない。
 - 音声を使うテストは fake scanner のみ。ProductionScanner の実 package 呼出しは transaction copy・非対応拡張子・取消し・不存在 root で検証し、WAV のタグ/FFprobe/実音声再生は実行していない。ホストで対応形式・タグ・読取権限・外部 ffprobe の有無を確認すること。
 - 共有 scanner はファイル単位のタグ読取りエラーを返さず、ファイル名等へ fallback する。WalkDir の事前検査後にファイルが変化する競合と、走査中断の応答性はその実装に従う。context は走査前後で検査するが、実行中の legacy scanner 自体は強制中断できない。
 - FileRemover の物理削除と SQLite は別資源なので、取消し・commit 故障でファイル削除だけが完了する可能性がある。entity は失敗バッチに含めないため、その場合は entity が残る。ファイルシステムまでのロールバックが必要なら将来の trash/staging adapter が必要。`trashLocalFile` の現実装は指定どおり os.Remove であり、OS のごみ箱移動ではない。
 - 走査結果は共有 scanner の都合で一度全件取得し、inventory は commit ごとに全 Track/Album/Artist/locator を読む。snapshot を I/O 中に保持せず、項目 commit は200件以内だが、大規模ライブラリのメモリ・処理時間はホストで測定すること。
 - locator を失った移行済み Track の ID は、本サービスのパス由来 ID と異なる場合がある。その曲の元パスは既存 schema では履歴保存されないため、戻ったファイルを同じ Track へ再結合できる保証はない。path/identity の履歴が必要なら P3-C で専用の内部保存型を検討すること。
-- final result の成功参照と失敗参照、永続 tombstone、受付の原子性の制限は前節の依頼どおり。依存 module の追加依頼はない。
+- final resultの成功・失敗参照の分類は前節のとおり。tombstoneと受付原子性の旧制限はP3-RFで解消済み。依存moduleの追加依頼はない。

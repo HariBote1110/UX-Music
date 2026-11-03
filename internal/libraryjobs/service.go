@@ -26,7 +26,7 @@ import (
 )
 
 type JobAcceptor interface {
-	Accept(context.Context, jobs.AcceptRequest) (api.Job, error)
+	AcceptInCommit(context.Context, jobs.AcceptRequest, jobs.CommitExtras) (api.Job, error)
 	Start(string, jobs.Runner) error
 }
 type GrantResolver interface {
@@ -309,87 +309,97 @@ func (s *Service) accept(ctx context.Context, c application.Caller, op, kind str
 	defer acceptanceMu.Unlock()
 	key := digest(raw([]string{string(c.Principal.Kind), c.Principal.DeviceID, c.Principal.CredentialGeneration, op, c.RequestID}))
 	hash := digest(raw(q))
-	snap, e := s.options.Repository.Snapshot(ctx)
-	if e != nil {
-		return api.Job{}, failure(e)
-	}
-	if receipt, exists := snap.Receipt("libraryjobs:request:" + key); exists {
+	for attempt := 0; attempt < 8; attempt++ {
+		ownerCaller := c
+		snap, e := s.options.Repository.Snapshot(ctx)
+		if e != nil {
+			return api.Job{}, failure(e)
+		}
+		if receipt, exists := snap.Receipt("libraryjobs:request:" + key); exists {
+			var saved struct {
+				Hash     string  `json:"hash"`
+				Response api.Job `json:"response"`
+			}
+			if json.Unmarshal(receipt.Response, &saved) != nil || snap.Err() != nil {
+				snap.Close()
+				return api.Job{}, apicore.InternalError()
+			}
+			if saved.Hash != hash {
+				snap.Close()
+				return api.Job{}, apicore.PreconditionFailed()
+			}
+			if saved.Response.JobId != "" {
+				snap.Close()
+				return saved.Response, nil
+			}
+		}
+		defs, e := list[api.JobDefinition](snap, storage.JobDefinitions)
+		if e != nil {
+			snap.Close()
+			return api.Job{}, e
+		}
+		for id, d := range defs {
+			var saved acceptedInput
+			if json.Unmarshal(raw(d.Input), &saved) != nil || saved.Key != key {
+				continue
+			}
+			if saved.Hash != hash {
+				snap.Close()
+				return api.Job{}, apicore.PreconditionFailed()
+			}
+			record, ok := snap.Job(id)
+			readErr := snap.Err()
+			snap.Close()
+			if readErr != nil {
+				return api.Job{}, failure(readErr)
+			}
+			var j api.Job
+			if !ok || json.Unmarshal(record.Value, &j) != nil {
+				return j, apicore.InternalError()
+			}
+			return initialJob(j), nil
+		}
+		var identity api.LocalIdentity
+		if c.Principal.Kind == apicore.Local && c.Principal.DeviceID == "" {
+			b, ok := snap.Get(storage.LocalIdentity, storage.SingletonID)
+			if !ok {
+				snap.Close()
+				return api.Job{}, apicore.DependencyUnavailable()
+			}
+			if json.Unmarshal(b, &identity) != nil || s.validate("LocalIdentity", identity) != nil {
+				snap.Close()
+				return api.Job{}, apicore.InternalError()
+			}
+			ownerCaller.Principal.DeviceID = identity.DeviceId
+		}
+		revision := snap.Revision()
+		r, e := prepare(snap)
 		readErr := snap.Err()
 		snap.Close()
+		if e != nil {
+			return api.Job{}, failure(e)
+		}
 		if readErr != nil {
 			return api.Job{}, failure(readErr)
 		}
-		var saved struct {
-			Hash     string  `json:"hash"`
-			Response api.Job `json:"response"`
-		}
-		if json.Unmarshal(receipt.Response, &saved) != nil {
-			return api.Job{}, apicore.InternalError()
-		}
-		if saved.Hash != hash {
-			return api.Job{}, apicore.PreconditionFailed()
-		}
-		return saved.Response, nil
-	}
-	defs, e := list[api.JobDefinition](snap, storage.JobDefinitions)
-	if e != nil {
-		snap.Close()
-		return api.Job{}, e
-	}
-	for id, d := range defs {
-		var saved acceptedInput
-		if json.Unmarshal(raw(d.Input), &saved) != nil || saved.Key != key {
+		j, e := s.options.Jobs.AcceptInCommit(ctx, jobs.AcceptRequest{OperationID: op, Owner: ownerCaller.Principal, Input: raw(acceptedInput{key, hash, raw(q)}), ResultKind: kind}, jobs.CommitExtras{ExpectedRevision: &revision, Receipt: &repository.Receipt{Key: "libraryjobs:request:" + key, Response: raw(struct {
+			Hash string `json:"hash"`
+		}{hash})}})
+		if errors.Is(e, repository.ErrRevisionConflict) {
 			continue
 		}
-		if saved.Hash != hash {
-			snap.Close()
-			return api.Job{}, apicore.PreconditionFailed()
+		if e != nil {
+			return j, failure(e)
 		}
-		record, ok := snap.Job(id)
-		readErr := snap.Err()
-		snap.Close()
-		if readErr != nil {
-			return api.Job{}, failure(readErr)
+		r.service = s
+		r.id = j.JobId
+		r.kind = kind
+		if e = s.options.Jobs.Start(j.JobId, r); e != nil {
+			return j, failure(e)
 		}
-		var j api.Job
-		if !ok || json.Unmarshal(record.Value, &j) != nil {
-			return j, apicore.InternalError()
-		}
-		return initialJob(j), nil
+		return j, nil
 	}
-	var identity api.LocalIdentity
-	if c.Principal.Kind == apicore.Local && c.Principal.DeviceID == "" {
-		b, ok := snap.Get(storage.LocalIdentity, storage.SingletonID)
-		if !ok {
-			snap.Close()
-			return api.Job{}, apicore.DependencyUnavailable()
-		}
-		if json.Unmarshal(b, &identity) != nil || s.validate("LocalIdentity", identity) != nil {
-			snap.Close()
-			return api.Job{}, apicore.InternalError()
-		}
-		c.Principal.DeviceID = identity.DeviceId
-	}
-	r, e := prepare(snap)
-	readErr := snap.Err()
-	snap.Close()
-	if e != nil {
-		return api.Job{}, failure(e)
-	}
-	if readErr != nil {
-		return api.Job{}, failure(readErr)
-	}
-	j, e := s.options.Jobs.Accept(ctx, jobs.AcceptRequest{OperationID: op, Owner: c.Principal, Input: raw(acceptedInput{key, hash, raw(q)}), ResultKind: kind})
-	if e != nil {
-		return j, failure(e)
-	}
-	r.service = s
-	r.id = j.JobId
-	r.kind = kind
-	if e = s.options.Jobs.Start(j.JobId, r); e != nil {
-		return j, failure(e)
-	}
-	return j, nil
+	return api.Job{}, apicore.ResourceBusy()
 }
 func initialJob(j api.Job) api.Job {
 	j.Status = "queued"

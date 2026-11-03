@@ -307,6 +307,7 @@ func (r *runner) build(snap repository.Snapshot, start int, batch []work) (repos
 	for i, p := range batch {
 		item := api.JobItem{ItemId: fmt.Sprintf("library_%020d", start+i), Status: "succeeded"}
 		id := p.id
+		action := api.LibraryItemResultAction("unchanged")
 		if p.err != nil {
 			itemFailure(&item, p.err)
 		} else if r.deleting {
@@ -316,6 +317,10 @@ func (r *runner) build(snap repository.Snapshot, start int, batch []work) (repos
 			} else if loc := inv.locators[id]; r.removeFiles && loc.Path != p.path {
 				itemFailure(&item, apicore.PreconditionFailed())
 			} else {
+				action = "removed"
+				if r.removeFiles {
+					action = "fileDeleted"
+				}
 				inv.touch(tr)
 				delete(inv.tracks, id)
 				delete(inv.locators, id)
@@ -332,6 +337,7 @@ func (r *runner) build(snap repository.Snapshot, start int, batch []work) (repos
 				item.Status = "skipped"
 			} else {
 				// The scan's observation is rechecked without removing the track identity.
+				action = "locatorRemoved"
 				delete(inv.locators, id)
 				remove(&q, storage.FileLocators, id)
 				tr.Availability.LocalAudio = false
@@ -349,7 +355,9 @@ func (r *runner) build(snap repository.Snapshot, start int, batch []work) (repos
 			} else {
 				id = r.service.options.IDs.ID("track", p.song.Path)
 				tr, exists := inv.tracks[id]
+				action = "added"
 				if exists {
+					action = "updated"
 					kind, err := tr.Source.Discriminator()
 					if _, located := inv.locators[id]; located || err != nil || kind != "file" {
 						return q, 0, apicore.PreconditionFailed()
@@ -381,6 +389,13 @@ func (r *runner) build(snap repository.Snapshot, start int, batch []work) (repos
 		}
 		if id != "" {
 			item.ItemId = id
+			if item.Status != "failed" {
+				var result api.JobItemResult
+				if e := result.FromLibraryItemResult(api.LibraryItemResult{Kind: "libraryItemResult", TrackId: id, Action: action}); e != nil {
+					return q, 0, apicore.InternalError()
+				}
+				item.Result = &result
+			}
 		}
 		if e := r.service.validate("JobItem", item); e != nil {
 			return q, 0, apicore.InternalError()
@@ -388,6 +403,19 @@ func (r *runner) build(snap repository.Snapshot, start int, batch []work) (repos
 		items = append(items, item)
 	}
 	inv.rebuild(&q, revision)
+	if r.deleting {
+		var identity api.LocalIdentity
+		b, ok := snap.Get(storage.LocalIdentity, storage.SingletonID)
+		if !ok || json.Unmarshal(b, &identity) != nil || r.service.validate("LocalIdentity", identity) != nil {
+			return q, 0, apicore.DependencyUnavailable()
+		}
+		for _, change := range q.Entities {
+			if change.Delete && (change.Collection == storage.Tracks || change.Collection == storage.Albums || change.Collection == storage.Artists) {
+				record := api.TombstoneRecord{Collection: change.Collection, EntityId: change.ID, DeletedAt: r.service.options.Clock().UTC(), Revision: revision, OwnerDeviceId: &identity.DeviceId}
+				put(&q, storage.Tombstones, change.Collection+"/"+change.ID, record)
+			}
+		}
+	}
 	pageID := fmt.Sprintf("%s/%020d", r.id, d.ItemPages)
 	page := api.JobItemPage{Items: items, Revision: jobRevision, SnapshotCursor: pageID, EventWatermark: revision}
 	put(&q, storage.JobItems, pageID, page)
@@ -400,16 +428,6 @@ func (r *runner) build(snap repository.Snapshot, start int, batch []work) (repos
 	q.Receipts = []repository.Receipt{{Key: receiptID, Response: raw(struct {
 		Count int `json:"count"`
 	}{len(batch)})}}
-	if start == 0 {
-		var input acceptedInput
-		if json.Unmarshal(raw(d.Input), &input) != nil || input.Key == "" {
-			return q, 0, apicore.InternalError()
-		}
-		q.Receipts = append(q.Receipts, repository.Receipt{Key: "libraryjobs:request:" + input.Key, Response: raw(struct {
-			Hash     string  `json:"hash"`
-			Response api.Job `json:"response"`
-		}{input.Hash, initialJob(j)})})
-	}
 	for _, change := range q.Entities {
 		if !change.Delete {
 			if e := r.service.validate(storage.Schemas[change.Collection], json.RawMessage(change.Value)); e != nil {
