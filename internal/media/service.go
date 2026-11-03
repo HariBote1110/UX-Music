@@ -24,7 +24,18 @@ import (
 type Inventory interface {
 	LocalAudio(context.Context, api.TrackId, api.FileLocator) (bool, error)
 }
+
+// Blobs opens committed content-addressed originals without exposing paths.
+type Blobs interface {
+	OpenBlob(context.Context, string) (io.ReadSeekCloser, error)
+	StatBlob(context.Context, string) (os.FileInfo, error)
+}
 type Options struct {
+	Blobs      Blobs
+	LeaseGuard func(context.Context, func() error) error
+	// OnLocalRead runs asynchronously after a successfully read rendition closes.
+	// Panics are isolated; a slow callback cannot delay the response.
+	OnLocalRead  func(context.Context, string)
 	Repository   repository.Repository
 	Clock        func() time.Time
 	Inventory    Inventory
@@ -130,6 +141,31 @@ func (s *Service) subject(ctx context.Context, p apicore.Principal) (apicore.Pri
 	return p, nil
 }
 func (s *Service) ResolveMedia(ctx context.Context, caller application.Caller, req api.ResolveMediaRequest) (api.MediaResolution, error) {
+	if s.options.LeaseGuard == nil {
+		return s.resolveMedia(ctx, caller, req)
+	}
+	var result api.MediaResolution
+	err := s.options.LeaseGuard(ctx, func() error {
+		var err error
+		result, err = s.resolveMedia(ctx, caller, req)
+		return err
+	})
+	if err != nil {
+		// A guard may reject the operation after invoking its callback.
+		if ready, decodeErr := result.AsMediaReady(); decodeErr == nil && ready.Kind == "ready" {
+			s.leasesMu.Lock()
+			if issued := s.leases[ready.Lease.LeaseId]; issued != nil {
+				issued.stopLocked()
+				delete(s.secrets, issued.secret)
+				delete(s.leases, ready.Lease.LeaseId)
+			}
+			s.leasesMu.Unlock()
+		}
+		return api.MediaResolution{}, err
+	}
+	return result, nil
+}
+func (s *Service) resolveMedia(ctx context.Context, caller application.Caller, req api.ResolveMediaRequest) (api.MediaResolution, error) {
 	p, e := s.subject(ctx, caller.Principal)
 	if e != nil {
 		return api.MediaResolution{}, e
@@ -163,7 +199,7 @@ func (s *Service) ResolveMedia(ctx context.Context, caller application.Caller, r
 		if e = s.get(ctx, storage.FileLocators, ref.TrackId, &locator); e != nil {
 			var a *apicore.APIError
 			if errors.As(e, &a) && a.Code == "not_found" {
-				return unavailable("file_missing")
+				return s.resolveTrackBlob(ctx, p, track, req)
 			}
 			return api.MediaResolution{}, e
 		}
@@ -172,7 +208,7 @@ func (s *Service) ResolveMedia(ctx context.Context, caller application.Caller, r
 			return api.MediaResolution{}, e
 		}
 		if !available {
-			return unavailable("file_missing")
+			return s.resolveTrackBlob(ctx, p, track, req)
 		}
 		path = locator.Path
 	case "asset":
@@ -182,6 +218,10 @@ func (s *Service) ResolveMedia(ctx context.Context, caller application.Caller, r
 		}
 		if ref.RenditionId != nil && *ref.RenditionId != "original" {
 			return api.MediaResolution{}, apicore.NotFound()
+		}
+		if asset, f, _, err := s.openBlobAsset(ctx, ref.AssetId); err == nil {
+			f.Close()
+			return s.readyResolution(p, asset, req)
 		}
 		path, e = s.assetPath(ctx, ref.AssetId)
 		if e != nil {
@@ -208,6 +248,24 @@ func (s *Service) ResolveMedia(ctx context.Context, caller application.Caller, r
 			return api.MediaResolution{}, apicore.NotFound()
 		}
 	}
+	return s.readyResolution(p, asset, req)
+}
+func (s *Service) resolveTrackBlob(ctx context.Context, p apicore.Principal, track api.Track, req api.ResolveMediaRequest) (api.MediaResolution, error) {
+	source, err := track.Source.AsFileTrackSource()
+	if err != nil || source.AssetId == nil {
+		return unavailable("file_missing")
+	}
+	asset, f, _, err := s.openBlobAsset(ctx, *source.AssetId)
+	if err != nil {
+		return unavailable("file_missing")
+	}
+	f.Close()
+	return s.readyResolution(p, asset, req)
+}
+func (s *Service) readyResolution(p apicore.Principal, asset api.Asset, req api.ResolveMediaRequest) (api.MediaResolution, error) {
+	if !slices.Contains(req.Body.AcceptedProfiles, "original") {
+		return unavailable("profile_not_accepted")
+	}
 	l, e := s.issue(p, asset, req.Body.RenewLeaseId)
 	if e != nil {
 		return api.MediaResolution{}, e
@@ -217,6 +275,7 @@ func (s *Service) ResolveMedia(ctx context.Context, caller application.Caller, r
 	e = result.FromMediaReady(r)
 	return result, e
 }
+
 func (s *Service) ReadMedia(ctx context.Context, caller application.Caller, in api.ReadMediaRequest) (api.MediaHeaders, error) {
 	b, e := json.Marshal(in)
 	if e != nil {

@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	api "ux-music-sidecar/api/generated/go"
@@ -182,7 +183,7 @@ func (r contextReader) Read(b []byte) (int, error) {
 
 type seekable struct {
 	contextReader
-	file *os.File
+	file io.ReadSeeker
 }
 
 func (r seekable) Seek(offset int64, whence int) (int64, error) {
@@ -219,6 +220,9 @@ func (s *Service) Open(ctx context.Context, req *apicore.Request) (apihttp.Rendi
 		}
 		done = grant.Done
 	}
+	if a, f, mtime, err := s.openBlobAsset(ctx, in.Path.Id); err == nil {
+		return s.rendition(ctx, a, f, mtime, done), nil
+	}
 	path, e := s.assetPath(ctx, in.Path.Id)
 	if e != nil {
 		return apihttp.Rendition{}, e
@@ -240,5 +244,72 @@ func (s *Service) Open(ctx context.Context, req *apicore.Request) (apihttp.Rendi
 		f.Close()
 		return apihttp.Rendition{}, e
 	}
-	return apihttp.Rendition{Content: seekable{contextReader{ctx, f, done}, f}, ETag: `"` + a.Sha256 + `"`, ModTime: mtime, ContentType: a.ContentType, Close: f.Close}, nil
+	return s.rendition(ctx, a, f, mtime, done), nil
+}
+
+func (s *Service) openBlobAsset(ctx context.Context, id string) (api.Asset, io.ReadSeekCloser, time.Time, error) {
+	var a api.Asset
+	if s.options.Blobs == nil {
+		return a, nil, time.Time{}, apicore.NotFound()
+	}
+	if err := s.get(ctx, storage.Assets, id, &a); err != nil {
+		return a, nil, time.Time{}, err
+	}
+	var entry api.CacheEntryRecord
+	if err := s.get(ctx, storage.CacheEntries, id, &entry); err == nil {
+		if entry.State != "ready" {
+			return a, nil, time.Time{}, apicore.NotFound()
+		}
+	} else {
+		var apiErr *apicore.APIError
+		if !errors.As(err, &apiErr) || apiErr.Code != "not_found" {
+			return a, nil, time.Time{}, err
+		}
+	}
+	st, err := s.options.Blobs.StatBlob(ctx, a.Sha256)
+	if err != nil {
+		return a, nil, time.Time{}, err
+	}
+	if !st.Mode().IsRegular() || a.AssetId != id || strconv.FormatInt(st.Size(), 10) != a.ByteSize {
+		return a, nil, time.Time{}, apicore.NotFound()
+	}
+	f, err := s.options.Blobs.OpenBlob(ctx, a.Sha256)
+	return a, f, st.ModTime(), err
+}
+
+type localRead struct {
+	io.ReadSeeker
+	mu           sync.Mutex
+	read, failed bool
+}
+
+func (r *localRead) Read(b []byte) (int, error) {
+	n, err := r.ReadSeeker.Read(b)
+	r.mu.Lock()
+	r.read = r.read || n > 0 || err == io.EOF
+	r.failed = r.failed || (err != nil && err != io.EOF)
+	r.mu.Unlock()
+	return n, err
+}
+func (s *Service) rendition(ctx context.Context, a api.Asset, f io.ReadSeekCloser, mtime time.Time, done <-chan struct{}) apihttp.Rendition {
+	content := &localRead{ReadSeeker: seekable{contextReader{ctx, f, done}, f}}
+	var once sync.Once
+	var closeErr error
+	close := func() error {
+		once.Do(func() {
+			closeErr = f.Close()
+			content.mu.Lock()
+			success := content.read && !content.failed && closeErr == nil && ctx.Err() == nil
+			content.mu.Unlock()
+			if success && s.options.OnLocalRead != nil {
+				callback := s.options.OnLocalRead
+				go func() {
+					defer func() { _ = recover() }()
+					callback(context.WithoutCancel(ctx), a.AssetId)
+				}()
+			}
+		})
+		return closeErr
+	}
+	return apihttp.Rendition{Content: content, ETag: `"` + a.Sha256 + `"`, ModTime: mtime, ContentType: a.ContentType, Close: close}
 }

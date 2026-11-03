@@ -169,3 +169,17 @@ func (s *Service) revoke(deviceID, generation string) {
 		}
 	}
 }
+
+// ActiveLease reports live leases for cache eviction under the shared guard.
+func (s *Service) ActiveLease(assetID string) bool {
+	s.leasesMu.Lock()
+	defer s.leasesMu.Unlock()
+	s.sweepLocked()
+	now := s.options.Clock()
+	for _, l := range s.leases {
+		if l.value.AssetId == assetID && !l.revoked && now.Before(l.value.ExpiresAt) {
+			return true
+		}
+	}
+	return false
+}
