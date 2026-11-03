@@ -94,6 +94,19 @@ func (s *Service) limit(ctx context.Context) error {
 			s.attempts[addr] = times[i:]
 		}
 	}
+	total := 0
+	var oldest time.Time
+	for _, times := range s.attempts {
+		total += len(times)
+		if len(times) > 0 && (oldest.IsZero() || times[0].Before(oldest)) {
+			oldest = times[0]
+		}
+	}
+	if total >= 60 {
+		e := apicore.RateLimited()
+		e.RetryAfter = oldest.Add(time.Minute).Sub(now)
+		return e
+	}
 	times := s.attempts[address]
 	if len(times) >= 10 {
 		e := apicore.RateLimited()

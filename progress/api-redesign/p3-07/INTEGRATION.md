@@ -1,5 +1,8 @@
 # P3-07 ペアリング・資格情報・TLS identityの引継ぎ
 
+P3-RF更新済み。今回の変更・Red/Green・受入結果は [P3-RFレポート](../p3-rf/REPORT.md) を参照。以下の初回TDD出力は過去の記録として保持する。
+
+
 ## 構築と接続
 
 `pairingservice.New(Options{Repository, Clock, Random, Secrets, Revoker, HostDeviceID})` は `*pairingservice.Service` を返す。同じホストでは一つのインスタンスを全transportで共有する。RepositoryとSecretsは必須で、寿命は呼出側が管理する。Clockは省略時time.Now、Randomは省略時crypto/rand.Reader。注入するClock・SecretStore・HostDeviceIDは並行呼出しに対応させる。RandomへのアクセスはService内で直列化する。
@@ -29,7 +32,7 @@ Service自身がapihttp.CredentialVerifierに適合するので、RouterのVerif
 
 HTTP入口ではRemoteAddrを解析したnetip.Addrを `pairingservice.WithSourceAddress(ctx, addr)` で設定する。クライアントの任意ヘッダをそのまま信頼しない。IPv4-mapped IPv6はUnmapで同一アドレスにまとめる。アドレス未設定・無効アドレスのlocal transportには制限をかけない。
 
-start・confirm・redeemで、送信元ごとに直近1分の新規試行を10回まで受け付ける。11回目はrate_limitedで、RetryAfterとDTOのretryAfterMillisecondsに最古の試行が窓を出るまでの時間を返す。不正形式・未知招待への試行も数える。保存済みReceiptの再送は試行回数を増やさず、revision競合の内部再試行も二重加算しない。
+start・confirm・redeemで、送信元ごとに直近1分の新規試行を10回まで受け付ける。さらにホスト全体で直近1分の新規試行を60回までに制限する。別送信元でも61回目はrate_limited。送信元の11回目もrate_limitedで、RetryAfterとDTOのretryAfterMillisecondsに最古の試行が窓を出るまでの時間を返す。不正形式・未知招待への試行も数える。保存済みReceiptの再送は試行回数を増やさず、revision競合の内部再試行も二重加算しない。
 
 `TLSIdentity(ctx) (tls.Certificate, string, error)` の第2戻り値がSPKI pin。`TLSConfig(ctx)` はMinVersion TLS 1.3、NextProtos `h2` / `http/1.1` と証明書を設定した構成を返す。HTTPサーバーのTLS設定へ渡し、平文LAN公開を有効にしない。TLSConfigは取得時の証明書を持つので、稼働中の期限更新の適用は呼出側で再取得・再設定する。
 
@@ -83,7 +86,7 @@ P3-11にはこの秘密領域の場所・バックアップ・OS保護の接続�
 
 - P3-16: 6メソッドのport追加・dispatch、共有Service、RemoteAddrからのWithSourceAddress、Verifier、TLSConfig、Revokerを接続する。各変更collectionのイベント変換も実APIで確認する。PairingSecretsのChangeLogには非公開ハッシュがあるため、raw JSONを公開イベントへ流さない。
 - P3-11: 秘密領域をホスト私有の永続データ領域へ配置し、権限・バックアップ・破損時の復旧を組み込む。
-- P3-C: PairingInvitationの説明に「60 per host per minute」が残る一方、今回の決定は送信元別10回だけである。実装は今回の明示決定を優先し、host全体制限は追加していない。説明との整合を確認する。新schema・collection・moduleは不要。
+- P3-C：決定6の送信元別10回/分・ホスト全体60回/分をP3-RFで実装・検証済み。追加schema・collection・moduleは不要。
 - P3-17/P3-08: PeerAuthorisationRecordの到達先・peer許可は本単位では捏造しない。DeviceCredentialとDeviceの信頼済みIDを基に別途設定する。
 
 P3-00の古い所有欄にはlocalIdentityがあるが、今回のdecisionsとP3-CのTlsIdentity配置を優先した。APIRuntime.RevokeDeviceの現行位置はserver/apiruntime_playback.goであり、依頼文のserver/apiruntime.goとは異なる。既存portは4操作のままなので、この単位ではportファイルを編集していない。
