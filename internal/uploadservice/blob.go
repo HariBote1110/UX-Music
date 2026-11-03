@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 )
 
@@ -29,7 +30,111 @@ type BlobStore interface {
 	BlobPath(context.Context, string) (string, error)
 }
 
-type FileBlobStore struct{ root string }
+type FileBlobStore struct {
+	root    string
+	locksMu sync.Mutex
+	locks   map[string]*blobLock
+}
+type blobLock struct {
+	guard     chan struct{}
+	operation chan struct{}
+	users     int
+}
+
+func (s *FileBlobStore) withHashLock(ctx context.Context, hash string, guard bool, fn func() error) error {
+	if !validHash(hash) {
+		return errBlob
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	s.locksMu.Lock()
+	if s.locks == nil {
+		s.locks = make(map[string]*blobLock)
+	}
+	lock := s.locks[hash]
+	if lock == nil {
+		lock = &blobLock{guard: make(chan struct{}, 1), operation: make(chan struct{}, 1)}
+		s.locks[hash] = lock
+	}
+	lock.users++
+	s.locksMu.Unlock()
+	defer func() {
+		s.locksMu.Lock()
+		defer s.locksMu.Unlock()
+		lock.users--
+		if lock.users == 0 {
+			delete(s.locks, hash)
+		}
+	}()
+	gate := lock.operation
+	if guard {
+		gate = lock.guard
+	}
+	select {
+	case gate <- struct{}{}:
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	defer func() { <-gate }()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return fn()
+}
+
+// WithBlobLock excludes Promote while a caller checks references and calls DeleteBlob.
+// The callback may call DeleteBlob, but must not call Promote or WithBlobLock for
+// this hash. All participants must share this store instance.
+func (s *FileBlobStore) WithBlobLock(ctx context.Context, hash string, fn func() error) error {
+	return s.withHashLock(ctx, hash, true, fn)
+}
+
+// DeleteBlob synchronises the directory even on a repeated deletion, allowing
+// callers to retry a failed directory sync without needing the file to exist.
+func (s *FileBlobStore) DeleteBlob(ctx context.Context, hash string) error {
+	return s.withHashLock(ctx, hash, false, func() error {
+		path, err := s.blob(hash)
+		if err != nil {
+			return err
+		}
+		err = os.Remove(path)
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return blobError(err)
+		}
+		if _, err = os.Stat(filepath.Dir(path)); errors.Is(err, os.ErrNotExist) {
+			return nil
+		}
+		if err != nil {
+			return blobError(err)
+		}
+		return syncDir(filepath.Dir(path))
+	})
+}
+
+// ListBlobs returns only regular, content-addressed files in lexical hash order.
+func (s *FileBlobStore) ListBlobs(ctx context.Context) ([]string, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	entries, err := os.ReadDir(filepath.Join(s.root, "blobs"))
+	if errors.Is(err, os.ErrNotExist) {
+		return []string{}, nil
+	}
+	if err != nil {
+		return nil, blobError(err)
+	}
+	hashes := []string{}
+	for _, entry := range entries {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		if entry.Type().IsRegular() && validHash(entry.Name()) {
+			hashes = append(hashes, entry.Name())
+		}
+	}
+	return hashes, nil
+}
 
 func NewFileBlobStore(root string) *FileBlobStore { return &FileBlobStore{root: root} }
 
@@ -233,6 +338,11 @@ func (s *FileBlobStore) RemoveStaging(ctx context.Context, ref string) error {
 	return nil
 }
 func (s *FileBlobStore) Promote(ctx context.Context, ref, hash string) error {
+	return s.WithBlobLock(ctx, hash, func() error {
+		return s.withHashLock(ctx, hash, false, func() error { return s.promote(ctx, ref, hash) })
+	})
+}
+func (s *FileBlobStore) promote(ctx context.Context, ref, hash string) error {
 	if e := ctx.Err(); e != nil {
 		return blobError(e)
 	}
