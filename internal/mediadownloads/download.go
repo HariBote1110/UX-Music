@@ -119,11 +119,10 @@ type downloadRunner struct {
 	q  api.DownloadTracksRequest
 }
 type prepared struct {
-	asset   api.Asset
-	entry   *api.CacheEntryRecord
-	locator *api.FileLocator
-	track   string
-	err     error
+	asset api.Asset
+	entry *api.CacheEntryRecord
+	track string
+	err   error
 }
 
 func (r *downloadRunner) Run(ctx context.Context, h jobs.JobHandle) error {
@@ -185,12 +184,11 @@ func (s *Service) prepare(ctx context.Context, id string, pin bool) prepared {
 				return p
 			}
 			if ok {
-				if path, err := s.o.Blobs.BlobPath(ctx, a.Sha256); err == nil {
+				if _, err := s.o.Blobs.BlobPath(ctx, a.Sha256); err == nil {
 					entry.Pinned = entry.Pinned || pin
 					entry.LastAccessedAt = s.o.Clock()
 					p.asset = a
 					p.entry = &entry
-					p.locator = &api.FileLocator{Path: path}
 					snap.Close()
 					return p
 				}
@@ -345,14 +343,8 @@ func (s *Service) prepare(ctx context.Context, id string, pin bool) prepared {
 		p.err = failure(e)
 		return p
 	}
-	path, e := s.o.Blobs.BlobPath(ctx, media.Sha256)
-	if e != nil {
-		p.err = failure(e)
-		return p
-	}
 	p.asset = api.Asset{AssetId: media.AssetId, Sha256: media.Sha256, ByteSize: media.ByteSize, ContentType: media.ContentType}
 	p.entry = &api.CacheEntryRecord{AssetId: media.AssetId, ByteSize: media.ByteSize, Pinned: pin, LastAccessedAt: s.o.Clock(), SourceDeviceId: &provenance.OriginDeviceId, State: "ready"}
-	p.locator = &api.FileLocator{Path: path}
 	return p
 }
 
@@ -443,9 +435,6 @@ func (s *Service) commitItem(ctx context.Context, id string, index int, p prepar
 						}
 						track.Revision = next(snap.Revision())
 						add(&commit, entity(storage.Tracks, p.track, track))
-					}
-					if p.locator != nil {
-						add(&commit, entity(storage.FileLocators, p.track, p.locator))
 					}
 				}
 			}

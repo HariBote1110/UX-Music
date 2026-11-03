@@ -215,25 +215,36 @@ func (r *evictionRunner) Run(ctx context.Context, h jobs.JobHandle) error {
 			return failure(ctx.Err())
 		}
 		status := ""
-		if r.s.o.Leases.ActiveLease(v.entry.AssetId) {
-			p.err = apicore.ResourceBusy()
-			p.entry = &v.entry
-			status = "skipped"
-		} else {
-			path, err := r.s.o.Blobs.BlobPath(ctx, v.asset.Sha256)
-			if err == nil {
-				err = os.Remove(path)
-			}
+
+		err := r.s.o.Blobs.WithBlobLock(ctx, v.asset.Sha256, func() error {
+			snap, err := r.s.o.Repository.Snapshot(ctx)
 			if err != nil {
-				p.err = apicore.InternalError()
-				p.entry = &v.entry
-			} else {
-				v.entry.State = "evicting"
-				p.entry = &v.entry
-				n, _ := number(v.entry.ByteSize)
-				freed += n
+				return failure(err)
 			}
+			referenced, err := blobReferenced(snap, v.asset, false)
+			snap.Close()
+			if err != nil {
+				return err
+			}
+			if referenced || r.s.o.Leases.ActiveLease(v.entry.AssetId) {
+				return apicore.ResourceBusy()
+			}
+			return r.s.o.Blobs.DeleteBlob(ctx, v.asset.Sha256)
+		})
+		if err != nil {
+			p.err = failure(err)
+			p.entry = &v.entry
+			var a *apicore.APIError
+			if errors.As(err, &a) && a.Code == "resource_busy" {
+				status = "skipped"
+			}
+		} else {
+			v.entry.State = "evicting"
+			p.entry = &v.entry
+			n, _ := number(v.entry.ByteSize)
+			freed += n
 		}
+
 		if e = r.s.commitItem(ctx, r.id, index, p, status); e != nil {
 			return e
 		}
@@ -283,4 +294,33 @@ func (r *evictionRunner) mark(ctx context.Context, v api.CacheEntryRecord) error
 		return failure(e)
 	}
 	return apicore.ResourceBusy()
+}
+
+// blobReferenced checks durable references while the caller holds the blob guard.
+func blobReferenced(snap repository.Snapshot, a api.Asset, includeAssets bool) (bool, error) {
+	referenced, err := assetReferenced(snap, a)
+	if err != nil || referenced {
+		return referenced, err
+	}
+	assets, err := list[api.Asset](snap, storage.Assets)
+	if err != nil {
+		return false, err
+	}
+	hashes := map[string]string{}
+	for _, asset := range assets {
+		hashes[asset.AssetId] = asset.Sha256
+		if includeAssets && asset.Sha256 == a.Sha256 {
+			return true, nil
+		}
+	}
+	entries, err := list[api.CacheEntryRecord](snap, storage.CacheEntries)
+	if err != nil {
+		return false, err
+	}
+	for _, entry := range entries {
+		if (includeAssets || entry.State == "ready") && (entry.AssetId == a.AssetId || hashes[entry.AssetId] == a.Sha256) {
+			return true, nil
+		}
+	}
+	return false, nil
 }

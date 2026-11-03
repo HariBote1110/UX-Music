@@ -21,6 +21,7 @@ import (
 	"ux-music-sidecar/internal/jobs"
 	"ux-music-sidecar/internal/repository"
 	"ux-music-sidecar/internal/storage"
+	"ux-music-sidecar/internal/uploadservice"
 )
 
 type BlobStore interface {
@@ -30,7 +31,13 @@ type BlobStore interface {
 	Promote(context.Context, string, string) error
 	RemoveStaging(context.Context, string) error
 	BlobPath(context.Context, string) (string, error)
+	DeleteBlob(context.Context, string) error
+	ListBlobs(context.Context) ([]string, error)
+	WithBlobLock(context.Context, string, func() error) error
 }
+
+var _ BlobStore = (*uploadservice.FileBlobStore)(nil)
+
 type PeerMedia interface {
 	Resolve(context.Context, string, string) (api.MediaReady, error)
 	Read(context.Context, string, api.MediaReady, int64) (io.ReadCloser, error)
