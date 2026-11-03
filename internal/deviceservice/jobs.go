@@ -150,6 +150,34 @@ func (s *Service) DiscoverDevices(ctx context.Context, c application.Caller, r a
 			if ctx.Err() != nil {
 				return failure(ctx.Err())
 			}
+			snap, e := s.options.Repository.Snapshot(ctx)
+			if e != nil {
+				return failure(e)
+			}
+			pins := map[string]string{}
+			after := ""
+			for {
+				entries, more := snap.List(storage.PeerAuthorisations, repository.ListOptions{After: after, Limit: 200})
+				for _, entry := range entries {
+					var p api.PeerAuthorisationRecord
+					if json.Unmarshal(entry.Value, &p) != nil {
+						snap.Close()
+						return apicore.InternalError()
+					}
+					if p.Reachability.SpkiFingerprint != nil {
+						pins[p.DeviceId] = *p.Reachability.SpkiFingerprint
+					}
+				}
+				if more == "" {
+					break
+				}
+				after = entries[len(entries)-1].ID
+			}
+			err := snap.Err()
+			snap.Close()
+			if err != nil {
+				return failure(err)
+			}
 			seen := map[string]bool{}
 			items := []api.JobItem{}
 			for _, host := range hosts {
@@ -167,6 +195,14 @@ func (s *Service) DiscoverDevices(ctx context.Context, c application.Caller, r a
 					return e
 				}
 				seen[host.DeviceID] = true
+				if pin := pins[host.DeviceID]; pin != "" && host.Fingerprint != "" && pin != host.Fingerprint {
+					problem := apicore.PreconditionFailed().ErrorDTO()
+					items = append(items, api.JobItem{ItemId: host.DeviceID, Status: "failed", Error: &problem})
+					s.memoryMu.Lock()
+					delete(s.memory, host.Address)
+					s.memoryMu.Unlock()
+					continue
+				}
 				s.remember(host)
 				var result api.JobItemResult
 				if e = result.FromDiscoveryItemResult(api.DiscoveryItemResult{Kind: "discoveryItemResult", Candidate: candidate}); e != nil {

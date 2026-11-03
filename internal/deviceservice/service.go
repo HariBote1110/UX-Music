@@ -58,6 +58,8 @@ type Options struct {
 	Peers        PeerClient
 	Secrets      SecretStore
 	Network      NetworkProbe
+	TLSIdentity  TLSIdentity
+	Interfaces   InterfaceLister
 	TLSPin       func(context.Context) (string, error)
 	HostDeviceID func() string
 }
@@ -85,6 +87,9 @@ func New(o Options) *Service {
 	}
 	if o.HostDeviceID == nil {
 		o.HostDeviceID = func() string { return "" }
+	}
+	if o.Interfaces == nil {
+		o.Interfaces = SystemInterfaces{}
 	}
 	s := &Service{options: o, memory: map[string]remembered{}}
 	doc, e := openapi3.NewLoader().LoadFromData(registry.Spec)

@@ -249,14 +249,19 @@ func (s *Service) GetNetworkStatus(ctx context.Context, c application.Caller, _ 
 	if e := local(c); e != nil {
 		return out, e
 	}
-	if s.options.Network == nil || s.options.TLSPin == nil {
+	if s.options.Network == nil || (s.options.TLSIdentity == nil && s.options.TLSPin == nil) {
 		return out, apicore.DependencyUnavailable()
 	}
 	v, e := s.options.Network.Status(ctx)
 	if e != nil {
 		return out, failure(e)
 	}
-	pin, e := s.options.TLSPin(ctx)
+	var pin string
+	if s.options.TLSIdentity != nil {
+		pin = s.options.TLSIdentity.SPKIFingerprint()
+	} else {
+		pin, e = s.options.TLSPin(ctx)
+	}
 	if e != nil {
 		return out, failure(e)
 	}
@@ -268,6 +273,17 @@ func (s *Service) GetNetworkStatus(ctx context.Context, c application.Caller, _ 
 		return out, failure(e)
 	}
 	defer snap.Close()
+	v.SpkiFingerprint = &pin
+	interfaces, e := s.options.Interfaces.List(ctx)
+	if e != nil {
+		return out, failure(e)
+	}
+	v.Interfaces = &interfaces
+	peers, e := s.networkPeers(snap)
+	if e != nil {
+		return out, e
+	}
+	v.Peers = &peers
 	v.Revision = snap.Revision()
 	v.TlsRequired = true
 	if v.Addresses == nil {

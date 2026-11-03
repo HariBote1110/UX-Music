@@ -177,13 +177,43 @@ func (MDNSDiscoverer) Discover(ctx context.Context, timeout time.Duration) ([]Ho
 			if peer.DeviceID == "" || peer.Host == "" {
 				continue
 			}
-			pin := ""
-			for _, txt := range entry.Text {
-				if value, ok := strings.CutPrefix(txt, "spkiFingerprint="); ok {
-					pin = value
-				}
-			}
+			pin := mdnsPin(entry.Text)
 			found[peer.DeviceID] = Host{DeviceID: peer.DeviceID, DisplayName: peer.DisplayName, Address: net.JoinHostPort(peer.Host, strconv.Itoa(peer.Port)), Fingerprint: pin, Roles: append([]string{}, peer.Roles...)}
 		}
 	}
+}
+
+// MDNSText advertises a pin as a discovery hint, never as a trust anchor.
+func MDNSText(info uxsync.MDNSAdvertiseInfo, identity TLSIdentity) ([]string, error) {
+	if identity == nil {
+		return nil, apicore.DependencyUnavailable()
+	}
+	pin := identity.SPKIFingerprint()
+	if len(pin) != 43 {
+		return nil, apicore.DependencyUnavailable()
+	}
+	decoded, e := base64.RawURLEncoding.DecodeString(pin)
+	if e != nil || len(decoded) != sha256.Size {
+		return nil, apicore.DependencyUnavailable()
+	}
+	return append(uxsync.BuildMDNSText(info), "spki="+pin), nil
+}
+func mdnsPin(text []string) string {
+	for _, txt := range text {
+		if pin, ok := strings.CutPrefix(txt, "spki="); ok {
+			return pin
+		}
+	}
+	return ""
+}
+func AdvertiseMDNS(info uxsync.MDNSAdvertiseInfo, port int, identity TLSIdentity) (*zeroconf.Server, error) {
+	text, e := MDNSText(info, identity)
+	if e != nil {
+		return nil, e
+	}
+	name := strings.TrimSpace(info.DisplayName)
+	if name == "" {
+		name = "UX Music"
+	}
+	return zeroconf.Register(name, uxsync.MDNSServiceType, uxsync.MDNSDomain, port, text, nil)
 }
