@@ -222,7 +222,7 @@ func (s *Service) loadCursor(ctx context.Context, peer, direction string) (saved
 func (s *Service) saveCursor(ctx context.Context, id, peer, direction string, c savedCursor) error {
 	return s.jobCommit(ctx, id, "cursor:"+direction+":"+peer+":"+digest(c), func(_ repository.Snapshot, _ string, q *repository.CommitRequest, _ *api.Job, _ *api.JobDefinition) error {
 		checkpoint := direction + ":" + peer
-		put(q, storage.SyncCheckpoints, peer+"/"+checkpoint, api.SyncCheckpointRecord{CheckpointId: checkpoint, PeerDeviceId: peer, Revision: c.Revision, CreatedAt: s.options.Clock(), ExpiresAt: s.options.Clock().Add(15 * time.Minute), PageCount: 0})
+		put(q, storage.SyncCheckpoints, peer+"/"+checkpoint, api.SyncCheckpointRecord{Kind: api.SyncCheckpointRecordKind(direction + "Cursor"), CheckpointId: checkpoint, PeerDeviceId: peer, Revision: c.Revision, CreatedAt: s.options.Clock(), ExpiresAt: s.options.Clock().Add(15 * time.Minute), PageCount: 0})
 		q.Receipts = append(q.Receipts, repository.Receipt{Key: "syncrunner:cursor:" + direction + ":" + peer, Response: raw(c)})
 		return nil
 	})

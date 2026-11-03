@@ -131,7 +131,7 @@ func (s *Service) CreateSyncSnapshot(ctx context.Context, c application.Caller, 
 		if size > s.options.MaxSpoolBytes {
 			return api.SyncSnapshot{}, apicore.InsufficientStorage()
 		}
-		put(q, storage.SyncCheckpoints, peer(c)+"/"+id, api.SyncCheckpointRecord{CheckpointId: id, PeerDeviceId: peer(c), Revision: snap.Revision(), CreatedAt: s.options.Clock(), ExpiresAt: view.ExpiresAt, PageCount: pages})
+		put(q, storage.SyncCheckpoints, peer(c)+"/"+id, api.SyncCheckpointRecord{Kind: api.SyncCheckpointSnapshot, CheckpointId: id, PeerDeviceId: peer(c), Revision: snap.Revision(), CreatedAt: s.options.Clock(), ExpiresAt: view.ExpiresAt, PageCount: pages})
 		failed = false
 		return view, nil
 	})

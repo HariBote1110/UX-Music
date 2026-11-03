@@ -191,7 +191,7 @@ func TestDialogOutcomes(t *testing.T) {
 	t.Run("cancel", func(t *testing.T) {
 		s := p.New(p.Options{Dialogs: dialogFunc(func(context.Context, api.FileSelectionRequest) ([]string, error) { return nil, nil })})
 		v := selected(t, s, local, "files")
-		if !v.Cancelled || v.Status != "cancelled" || len(v.Grants) != 0 {
+		if v.Status != "cancelled" || len(v.Grants) != 0 {
 			t.Fatal(v)
 		}
 	})
@@ -204,7 +204,7 @@ func TestDialogOutcomes(t *testing.T) {
 		ms := 1
 		r.Body.TimeoutMilliseconds = &ms
 		v, e := s.SelectLocalFiles(context.Background(), local, r)
-		if e != nil || !v.Cancelled {
+		if e != nil || v.Status != "cancelled" {
 			t.Fatalf("%+v %v", v, e)
 		}
 		validate(t, "FileSelection", v)
@@ -455,7 +455,7 @@ func TestDialogLateResponseAfterShutdown(t *testing.T) {
 	<-entered
 	cancel()
 	v := <-out
-	if e := <-errs; e != nil || !v.Cancelled {
+	if e := <-errs; e != nil || v.Status != "cancelled" {
 		t.Fatalf("%+v %v", v, e)
 	}
 	validate(t, "FileSelection", v)

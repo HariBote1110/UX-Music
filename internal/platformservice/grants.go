@@ -72,7 +72,7 @@ func within(root, path string) bool {
 	return e == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) && !filepath.IsAbs(rel)
 }
 func cancelledSelection() api.FileSelection {
-	return api.FileSelection{Cancelled: true, Status: "cancelled", Grants: []api.FileGrant{}}
+	return api.FileSelection{Status: "cancelled", Grants: []api.FileGrant{}}
 }
 func (s *Service) SelectLocalFiles(ctx context.Context, c application.Caller, r api.SelectLocalFilesRequest) (api.FileSelection, error) {
 	var zero api.FileSelection

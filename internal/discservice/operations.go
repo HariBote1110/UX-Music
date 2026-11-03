@@ -248,7 +248,7 @@ func (r *runner) runSearch(ctx context.Context, h jobs.JobHandle) error {
 	r.s.searches[r.id] = searchState{discID: r.discID, candidates: clone(unique), expires: r.s.options.Clock().Add(15 * time.Minute)}
 	r.s.mu.Unlock()
 	var result api.JobResult
-	_ = result.FromDiscMetadataSearchResult(api.DiscMetadataSearchResult{Kind: "discMetadataSearchResult", Providers: providers, Errors: failures, ReleasesPageRef: api.PageRef{Resource: "/discs/metadata/searches/" + r.id + "/releases", Cursor: r.id, SnapshotRevision: "1"}})
+	_ = result.FromDiscMetadataSearchResult(api.DiscMetadataSearchResult{Kind: "discMetadataSearchResult", Providers: providers, Errors: failures, Releases: []api.DiscRelease{}})
 	return failure(h.SetResult(ctx, result))
 }
 func validMetadata(d Drive, m api.DiscMetadata) bool {
