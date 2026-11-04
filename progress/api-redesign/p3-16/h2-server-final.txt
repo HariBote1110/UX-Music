@@ -1,0 +1,219 @@
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ld: warning: '<path>' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+2026/11/04 11:06:39 ERROR Response contract validation failed operation=updateSettings requestId=invalid-settings detail="Error at \"/cache/evictionPolicy\": value is not one of the allowed values [\"lru\",\"leastPlayed\",\"manual\"]\nSchema:\n  {\n    \"enum\": [\n      \"lru\",\n      \"leastPlayed\",\n      \"manual\"\n    ],\n    \"type\": \"string\"\n  }\n\nValue:\n  \"\"\n"
+[Audio] Default device changed to: Headphones (stream switched: true)
+[Audio] Default device changed to: Headphones (stream switched: false)
+[Audio] Failed to follow default device "Headphones": rescan failed
+[Wails] Starting rip of 3 tracks to <path>
+[Ripper] Running cdparanoia for track 1 (mode: paranoia)
+[Ripper] Encoding track 1 to <path> Rips/Artist/Album/01 - One.wav
+[Ripper] Running cdparanoia for track 2 (mode: paranoia)
+[Ripper] Running cdparanoia for track 3 (mode: paranoia)
+[Ripper] Encoding track 3 to <path> Rips/Unknown Artist/Unknown Album/03 - Three.wav
+[Wails] Rip completed — 2 files created
+[Wails] Starting rip of 1 tracks to <path>
+[Ripper] Running cdparanoia for track 1 (mode: paranoia)
+[Ripper] Encoding track 1 to <path> Rips/Artist/Album/01 - One.wav
+[Wails] Rip completed — 1 files created
+[Wails] Starting rip of 3 tracks to <path>
+[Ripper] Running cdparanoia for track 1 (mode: paranoia)
+[Ripper] Encoding track 1 to <path> Rips/Artist/Album/01 - One.wav
+[Ripper] Running cdparanoia for track 2 (mode: paranoia)
+[Wails] Rip completed — 1 files created
+[Wails] Starting rip of 1 tracks to <path>
+[Ripper] Running cdparanoia for track 1 (mode: paranoia)
+[Ripper] Encoding track 1 to <path> Rips/Artist/Album/01 - One.wav
+[Wails] Rip completed — 1 files created
+[Wails] Starting rip of 1 tracks to <path>
+[Ripper] Running cdparanoia for track 1 (mode: paranoia)
+[Ripper] Encoding track 1 to <path> Rips/Unknown Artist/Unknown Album/01 - _.m4a
+[Wails] Rip completed — 1 files created
+[CDRip] Failed to save library: repository committed at revision 2; legacy mirror: rename <path> <path> file exists
+[Wails] Starting rip of 3 tracks to <path>
+[Ripper] Running cdparanoia for track 1 (mode: paranoia)
+[Ripper] Encoding track 1 to <path> Rips/Unknown Artist/Unknown Album/01 - One.m4a
+[Ripper] Running cdparanoia for track 2 (mode: paranoia)
+[Ripper] Running cdparanoia for track 3 (mode: paranoia)
+[Ripper] Encoding track 3 to <path> Rips/Unknown Artist/Unknown Album/03 - Three.m4a
+[Wails] Rip completed — 2 files created
+[Audio] WebView tap: targeting own WebKit helper PIDs [42]
+[Queue] auto-advance play failed for "", skipping: failed start
+[Embed] No live input signal after 3 seconds of playing; muting song yt; check system audio recording permission
+[Embed] No live input signal after 3 seconds of playing; muting song yt; check system audio recording permission
+[Embed] No live input signal after 3 seconds of playing; muting song yt; check system audio recording permission
+[Embed] No live input signal after 3 seconds of playing; muting song yt; check system audio recording permission
+[Embed] No live input signal after 3 seconds of playing; muting song yt; check system audio recording permission
+[Embed] No live input signal after 3 seconds of playing; muting song yt; check system audio recording permission
+[Embed] No live input signal after 3 seconds of playing; muting song yt; check system audio recording permission
+[Handoff] resident headless instance detected at http://127.0.0.1:50447; taking over
+[Handoff] resident headless instance detected at http://127.0.0.1:50449; taking over
+[Handoff] launchctl bootout failed (simulated launchctl bootout failure); falling back to POST /v1/local/shutdown
+[Handoff] another GUI instance already holds a LAN server port; not attempting takeover, starting without it
+[Handoff] resident headless instance detected at http://127.0.0.1:50454; taking over
+[Handoff] resident headless instance detected at http://127.0.0.1:50457; taking over
+[Handoff] launchctl bootout failed (simulated launchctl bootout failure); falling back to POST /v1/local/shutdown
+[Handoff] resident headless instance detected at http://127.0.0.1:50460; taking over
+[Handoff] launchctl bootout failed (simulated launchctl bootout failure); falling back to POST /v1/local/shutdown
+[Handoff] resident headless instance detected at http://127.0.0.1:50463; taking over
+[LAN] HTTP server listening on :50467
+[Sync] mDNS advertising YukinoMac-mini on _uxmusic-sync._tcp.local.:50467
+[LAN] HTTP server unavailable: failed to bind LAN server; tried ports [50469, 50470, 50471]; last error: listen tcp 0.0.0.0:50471: bind: address already in use
+[Wails] MTPUploadFilesWithStructure: storage=7, items=6
+[Wails] MTPUploadFilesWithStructure: storage=7, items=6
+[Wails] MTPUploadFilesWithStructure: storage=7, items=6
+[Wails] MTPUploadFilesWithStructure: storage=7, items=6
+[Wails] MTPUploadFilesWithStructure: storage=7, items=6
+[Wails] MTPUploadFilesWithStructure: storage=7, items=6
+[Wails] MTPUploadFilesWithStructure: storage=7, items=6
+[Wails] MTPUploadFilesWithStructure: storage=7, items=26
+[Wails] Upload error to /Music: 転送失敗
+[Wails] MTPUploadFilesWithStructure: storage=7, items=1
+[Wails] Upload error to /Music: 転送失敗
+[MTP Monitor] Device connected, fetching info...
+[MTP Monitor] Fetched 1 storages: [{ID:7 Info:{StorageDescription: MaxCapability:0 FreeSpaceInBytes:0}}]
+[MTP Monitor] Device connected: Test phone
+[MTP Monitor] Hotplug initial connection attempt
+[MTP Monitor] Device connected, fetching info...
+[MTP Monitor] Fetched 1 storages: [{ID:7 Info:{StorageDescription: MaxCapability:0 FreeSpaceInBytes:0}}]
+[MTP Monitor] Device connected: Test phone
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device left
+[MTP Monitor] USB device arrived
+[MTP Monitor] Hotplug connection attempt 1
+[MTP Monitor] Device connected, fetching info...
+[MTP Monitor] Fetched 1 storages: [{ID:7 Info:{StorageDescription: MaxCapability:0 FreeSpaceInBytes:0}}]
+[MTP Monitor] Device connected: Test phone
+[Wails] Scan complete: 1 files found on device
+[Wails] Found 1 untransferred songs
+[Wails] MTPUploadFilesWithStructure: storage=7, items=0
+[Wails] MTPUploadFilesWithStructure: storage=7, items=3
+[Wails] MTPUploadFilesWithStructure: storage=7, items=2
+[MTP Monitor] Hotplug initial connection attempt
+[MTP Monitor] Device connected, fetching info...
+[MTP Monitor] Fetched 1 storages: [{ID:7 Info:{StorageDescription: MaxCapability:0 FreeSpaceInBytes:0}}]
+[MTP Monitor] Device connected: Test phone
+[MTP Monitor] Device connected, fetching info...
+[MTP Monitor] Fetched 1 storages: [{ID:7 Info:{StorageDescription: MaxCapability:0 FreeSpaceInBytes:0}}]
+[MTP Monitor] Device connected: Test phone
+[MTP Monitor] Hotplug initial connection attempt
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] Hotplug connection attempt 1
+[MTP Monitor] Device connected, fetching info...
+[MTP Monitor] Fetched 1 storages: [{ID:7 Info:{StorageDescription: MaxCapability:0 FreeSpaceInBytes:0}}]
+[MTP Monitor] Device connected: Test phone
+[MTP Monitor] Hotplug initial connection attempt
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] Hotplug connection attempt 1
+[MTP Monitor] Hotplug connection attempt 2
+[MTP Monitor] Device connected, fetching info...
+[MTP Monitor] Fetched 1 storages: [{ID:7 Info:{StorageDescription: MaxCapability:0 FreeSpaceInBytes:0}}]
+[MTP Monitor] Device connected: Test phone
+[MTP Monitor] Hotplug initial connection attempt
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] Hotplug connection attempt 1
+[MTP Monitor] Hotplug connection attempt 2
+[MTP Monitor] Hotplug connection attempt 3
+[MTP Monitor] USB device arrived
+[MTP Monitor] Hotplug connection attempt 1
+[MTP Monitor] Hotplug initial connection attempt
+[MTP Monitor] Device connected, fetching info...
+[MTP Monitor] Fetched 1 storages: [{ID:7 Info:{StorageDescription: MaxCapability:0 FreeSpaceInBytes:0}}]
+[MTP Monitor] Device connected: Test phone
+[MTP Monitor] USB device left
+[MTP Monitor] Hotplug initial connection attempt
+[MTP Monitor] Device connected, fetching info...
+[MTP Monitor] Fetched 1 storages: [{ID:7 Info:{StorageDescription: MaxCapability:0 FreeSpaceInBytes:0}}]
+[MTP Monitor] Device connected: Test phone
+[MTP Monitor] USB device left
+[MTP Monitor] Device disconnected
+[MTP Monitor] Hotplug initial connection attempt
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device left
+[LAN] HTTP server listening on :50471
+[Sync] mDNS advertising YukinoMac-mini on _uxmusic-sync._tcp.local.:50471
+[Wails] LoadLibrary current
+[Wails] LoadLibrary current
+[Wails] LoadLibrary current
+[Queue] auto-advance play failed for "<path>", skipping: fake start failure for b
+[Queue] auto-advance play failed for "<path>", skipping: fake start failure for c
+[Queue] auto-advance play failed for "<path>", skipping: fake start failure for b
+[Queue] auto-advance play failed for "<path>", skipping: fake start failure for c
+[Queue] auto-advance play failed for "<path>", skipping: fake start failure for a
+[Queue] auto-advance exhausted 3 attempt(s) with no successful start; stopping
+[Queue] auto-advance play failed for "<path>", skipping: fake start failure for b
+[Queue] auto-advance play failed for "<path>", skipping: fake start failure for c
+[Remote] GET /v1/remote/file id="yt-1" from 192.0.2.1:1234
+[Remote] GET /v1/remote/file id="stream-1" from 192.0.2.1:1234
+[Remote] GET /v1/remote/file id="stream-2" from 127.0.0.1:50505
+[Remote] GET /v1/remote/file id="stream-3" from 127.0.0.1:50507
+[Remote] GET /v1/remote/file id="yt-stream-1" from 192.0.2.1:1234
+[Remote] GET /v1/remote/file id="stream-4" from 192.0.2.1:1234
+[Wails] Scanning library: [<path>]
+--- FAIL: TestMetadataLibrarySaveFailureRestoresFiles (0.15s)
+    app_song_metadata_test.go:621: cache changed [map[fileSize:7818 id:one metadataRevision:1 path:<redacted> title:changed]]
+[Wails] IncrementPlayCount called for: Song
+[Wails] IncrementPlayCount called for: Portable Song
+[Wails] IncrementPlayCount called for: Portable Song
+[Wails] IncrementPlayCount called for: Legacy Song
+[Wails] IncrementPlayCount called for: Synced Song
+[Wails] IncrementPlayCount called for: Converge
+[Wails] IncrementPlayCount called for: converge
+[Wails] LoadLibrary current
+[Wails] LoadLibrary current
+[Wails] LoadLibrary current
+[Wails] LoadLibrary current
+[Wails] LoadLibrary current
+[Wails] LoadLibrary current
+[Wails] LoadLibrary current
+[Wails] LoadLibrary current
+{
+  "confirmed": {
+    "remoteDeviceId": "dev_mac_mini",
+    "remoteDisplayName": "YukinoMac-mini",
+    "tokenSaved": true
+  },
+  "started": {
+    "baseUrl": "http://127.0.0.1:50606",
+    "sessionId": "sess_mac_1",
+    "localDeviceId": "dev_crescent",
+    "remoteDeviceId": "dev_mac_mini",
+    "remoteDisplayName": "YukinoMac-mini",
+    "code": "123456",
+    "expiresAt": "2026-06-09T09:45:00Z"
+  }
+}
+{
+  "checkedDevices": 1,
+  "syncedDevices": 1,
+  "failedDevices": 0,
+  "pushedPlayEvents": 1,
+  "syncedArtwork": 0,
+  "pulledTracks": 0,
+  "skippedTracks": 0,
+  "paused": false
+}
+[YouTube][App] AddYouTubeLink url="https://youtu.be/abcdefghijk" captionMode=auto captionLanguage="" captionVssId=""
+[YouTube][App] lyrics not generated
+[YouTube][App] AddYouTubeLink url="https://youtu.be/abcdefghijk" captionMode=auto captionLanguage="" captionVssId=""
+[YouTube][App] AddYouTubeLink url="https://youtu.be/abcdefghijk" captionMode=auto captionLanguage="" captionVssId=""
+[YouTube][App] AddYouTubeLink url="https://youtu.be/abcdefghijk" captionMode=auto captionLanguage="" captionVssId=""
+[YouTube][App] AddYouTubeLink url="https://youtu.be/abcdefghijk" captionMode=auto captionLanguage="" captionVssId=""
+[YouTube][App] download failed: download sentinel
+[YouTube][App] AddYouTubeLink url="https://youtu.be/abcdefghijk" captionMode=auto captionLanguage="" captionVssId=""
+[YouTube][App] download failed: download sentinel
+FAIL
+FAIL	ux-music-sidecar/server	509.607s
+FAIL

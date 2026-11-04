@@ -1,0 +1,60 @@
+?   	ux-music-sidecar/internal/analyzer	[no test files]
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ok  	ux-music-sidecar/internal/apicore	4.017s
+ok  	ux-music-sidecar/internal/apihttp	9.395s
+ok  	ux-music-sidecar/internal/application	7.198s
+?   	ux-music-sidecar/internal/config	[no test files]
+ok  	ux-music-sidecar/internal/contracttest	303.566s
+ok  	ux-music-sidecar/internal/deviceservice	19.194s
+ok  	ux-music-sidecar/internal/diagnostics	5.710s
+ok  	ux-music-sidecar/internal/discservice	22.725s
+ok  	ux-music-sidecar/internal/events	6.662s
+ok  	ux-music-sidecar/internal/instancelock	4.379s
+ok  	ux-music-sidecar/internal/jobs	24.907s
+ok  	ux-music-sidecar/internal/librarycatalog	16.748s
+ok  	ux-music-sidecar/internal/libraryjobs	25.453s
+ok  	ux-music-sidecar/internal/librarymetadata	30.027s
+ok  	ux-music-sidecar/internal/localipc	1.036s
+ok  	ux-music-sidecar/internal/loudnessjobs	21.517s
+ok  	ux-music-sidecar/internal/lyrics	0.367s
+--- FAIL: TestAtomicMutations (0.58s)
+    service_test.go:352: replay {Available:false Cues:[] Format:<nil> Revision: Text:<nil> TrackId: Translation:<nil>} revision_conflict: revision conflict
+FAIL
+FAIL	ux-music-sidecar/internal/lyricsservice	8.512s
+ok  	ux-music-sidecar/internal/media	7.754s
+ok  	ux-music-sidecar/internal/mediadownloads	45.401s
+ok  	ux-music-sidecar/internal/migration	22.061s
+--- FAIL: TestAtomicAcceptanceAndIdempotency (0.94s)
+    service_test.go:831: resource_busy: resource busy
+--- FAIL: TestCommandIdempotency (0.93s)
+    service_test.go:858: command replay committed
+--- FAIL: TestEndCommandReceiptReplay (1.61s)
+    --- FAIL: TestEndCommandReceiptReplay/false (0.74s)
+        service_test.go:1256: replay: {AcceptedRevision: CommitId: RequestId:} not_found: not found
+    --- FAIL: TestEndCommandReceiptReplay/true (0.86s)
+        service_test.go:1256: replay: {AcceptedRevision: CommitId: RequestId:} not_found: not found
+FAIL
+FAIL	ux-music-sidecar/internal/mtpservice	32.849s
+ok  	ux-music-sidecar/internal/nativebridge	0.821s
+ok  	ux-music-sidecar/internal/officialyoutube	19.604s
+ok  	ux-music-sidecar/internal/offline	20.426s
+ok  	ux-music-sidecar/internal/pairingservice	12.316s
+ok  	ux-music-sidecar/internal/pathutil	0.473s
+ok  	ux-music-sidecar/internal/phase3adapters	37.647s
+ok  	ux-music-sidecar/internal/platformservice	5.941s
+ok  	ux-music-sidecar/internal/playback	22.436s
+ok  	ux-music-sidecar/internal/playlist	0.386s
+ok  	ux-music-sidecar/internal/playlistservice	3.396s
+ok  	ux-music-sidecar/internal/relayservice	8.377s
+ok  	ux-music-sidecar/internal/repository	9.587s
+ok  	ux-music-sidecar/internal/scanner	0.355s
+?   	ux-music-sidecar/internal/storage	[no test files]
+ok  	ux-music-sidecar/internal/store	5.800s
+ok  	ux-music-sidecar/internal/syncprotocol	28.608s
+ok  	ux-music-sidecar/internal/syncrunner	46.993s
+ok  	ux-music-sidecar/internal/uploadservice	22.492s
+ok  	ux-music-sidecar/internal/uxsync	1.284s
+ok  	ux-music-sidecar/internal/wailsapi	0.630s
+ok  	ux-music-sidecar/internal/youtube	0.401s
+FAIL

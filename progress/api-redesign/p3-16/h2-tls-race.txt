@@ -1,0 +1,23 @@
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ld: warning: '<path>' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+=== RUN   TestPhase3LibraryJobs
+=== RUN   TestPhase3LibraryJobs/lan
+=== RUN   TestPhase3LibraryJobs/ipc
+=== RUN   TestPhase3LibraryJobs/bridge
+=== RUN   TestPhase3LibraryJobs/wails
+--- PASS: TestPhase3LibraryJobs (59.75s)
+    --- PASS: TestPhase3LibraryJobs/lan (18.06s)
+    --- PASS: TestPhase3LibraryJobs/ipc (13.94s)
+    --- PASS: TestPhase3LibraryJobs/bridge (13.88s)
+    --- PASS: TestPhase3LibraryJobs/wails (13.87s)
+=== RUN   TestPhase3SyncPinnedTLS
+=== RUN   TestPhase3SyncPinnedTLS/ipc
+=== RUN   TestPhase3SyncPinnedTLS/bridge
+=== RUN   TestPhase3SyncPinnedTLS/wails
+--- PASS: TestPhase3SyncPinnedTLS (84.72s)
+    --- PASS: TestPhase3SyncPinnedTLS/ipc (27.69s)
+    --- PASS: TestPhase3SyncPinnedTLS/bridge (28.90s)
+    --- PASS: TestPhase3SyncPinnedTLS/wails (28.13s)
+PASS
+ok  	ux-music-sidecar/internal/contracttest	146.098s

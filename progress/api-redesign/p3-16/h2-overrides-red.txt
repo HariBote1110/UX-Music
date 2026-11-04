@@ -1,0 +1,14 @@
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestPhase3StreamPortOverrides (10.26s)
+    --- FAIL: TestPhase3StreamPortOverrides/lan (3.73s)
+        phase3_ports_test.go:18: error code = "not_found", want "": {"statusClass":4,"error":{"code":"not_found","message":"not found","retryable":false}}
+    --- FAIL: TestPhase3StreamPortOverrides/ipc (2.15s)
+        phase3_ports_test.go:18: error code = "not_found", want "": {"statusClass":4,"error":{"code":"not_found","message":"not found","retryable":false}}
+    --- FAIL: TestPhase3StreamPortOverrides/bridge (2.32s)
+        phase3_ports_test.go:18: error code = "not_found", want "": {"statusClass":4,"error":{"code":"not_found","message":"not found","retryable":false}}
+    --- FAIL: TestPhase3StreamPortOverrides/wails (2.06s)
+        phase3_ports_test.go:18: error code = "not_found", want "": {"statusClass":4,"error":{"code":"not_found","message":"not found","retryable":false}}
+FAIL
+FAIL	ux-music-sidecar/internal/contracttest	10.794s
+FAIL

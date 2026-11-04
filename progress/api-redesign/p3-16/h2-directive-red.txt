@@ -1,0 +1,5 @@
+--- FAIL: TestDirectiveReplayDoesNotRegressChangeLogWatermark (0.33s)
+    watermark_test.go:37: cursor=1 watermark=2
+FAIL
+FAIL	ux-music-sidecar/internal/events	0.727s
+FAIL

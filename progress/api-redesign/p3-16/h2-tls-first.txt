@@ -1,0 +1,22 @@
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+=== RUN   TestPhase3SyncPinnedTLS
+=== RUN   TestPhase3SyncPinnedTLS/ipc
+    phase3_tls_test.go:97: unexpected peer operation
+    phase3_tls_test.go:97: unexpected peer operation
+    phase3_tls_test.go:138: pinned TLS media download missing
+=== RUN   TestPhase3SyncPinnedTLS/bridge
+    phase3_tls_test.go:97: unexpected peer operation
+    phase3_tls_test.go:97: unexpected peer operation
+    phase3_tls_test.go:138: pinned TLS media download missing
+=== RUN   TestPhase3SyncPinnedTLS/wails
+    phase3_tls_test.go:97: unexpected peer operation
+    phase3_tls_test.go:97: unexpected peer operation
+    phase3_tls_test.go:138: pinned TLS media download missing
+--- FAIL: TestPhase3SyncPinnedTLS (8.68s)
+    --- FAIL: TestPhase3SyncPinnedTLS/ipc (3.13s)
+    --- FAIL: TestPhase3SyncPinnedTLS/bridge (2.75s)
+    --- FAIL: TestPhase3SyncPinnedTLS/wails (2.80s)
+FAIL
+FAIL	ux-music-sidecar/internal/contracttest	9.264s
+FAIL

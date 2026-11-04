@@ -1,0 +1,15 @@
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestTransportParity (63.92s)
+    --- FAIL: TestTransportParity/nilPort (5.39s)
+        --- FAIL: TestTransportParity/nilPort/lan (1.28s)
+            parity_test.go:60: error code = "", want "capability_unavailable": {"statusClass":2,"result":{"apiMajor":1,"requestId":"parity-nilPort-lan","operation":"listTracks","result":{"eventWatermark":"0","items":[],"revision":"1","snapshotCursor":"<redacted>\"},"snapshotCursor":"<redacted>\","eventWatermark":"1"}}
+        --- FAIL: TestTransportParity/nilPort/ipc (1.32s)
+            parity_test.go:60: error code = "", want "capability_unavailable": {"statusClass":2,"result":{"apiMajor":1,"requestId":"parity-nilPort-ipc","operation":"listTracks","result":{"eventWatermark":"0","items":[],"revision":"1","snapshotCursor":"<redacted>\"},"snapshotCursor":"<redacted>\","eventWatermark":"1"}}
+        --- FAIL: TestTransportParity/nilPort/bridge (1.38s)
+            parity_test.go:60: error code = "", want "capability_unavailable": {"statusClass":2,"result":{"apiMajor":1,"requestId":"parity-nilPort-bridge","operation":"listTracks","result":{"eventWatermark":"0","items":[],"revision":"1","snapshotCursor":"<redacted>\"},"snapshotCursor":"<redacted>\","eventWatermark":"1"}}
+        --- FAIL: TestTransportParity/nilPort/wails (1.40s)
+            parity_test.go:60: error code = "", want "capability_unavailable": {"statusClass":2,"result":{"apiMajor":1,"requestId":"parity-nilPort-wails","operation":"listTracks","result":{"eventWatermark":"0","items":[],"revision":"1","snapshotCursor":"<redacted>\"},"snapshotCursor":"<redacted>\","eventWatermark":"1"}}
+FAIL
+FAIL	ux-music-sidecar/internal/contracttest	150.343s
+FAIL

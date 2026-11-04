@@ -1,0 +1,2 @@
+# ux-music-sidecar
+ld: warning: ignoring duplicate libraries: '-lobjc'

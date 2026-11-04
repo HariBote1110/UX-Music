@@ -2,11 +2,11 @@
 
 ## 対象と資料との差異
 
-server/runtimeは切り替えていない。Phase 3の17サービスを合成層で構築する。
+H1/H1b は Phase 3 の17サービスを合成層で構築した。H2 で server/runtime をこの composition へ切り替えた。
 
 生成registryから集計すると143操作、HEADの明示ルートは90件、追加は50件。getCapabilitiesはfacade自身、subscribeEvents/readMediaは従来のserver担当であり、合計141操作をfacadeへ登録する。依頼文の「88ルート・未追加55件」とは一致しなかった。
 
-LibraryService・PairingService・PlatformServiceは既存interfaceを拡張した。Device・Media・Syncは既存interfaceを埋め込むPhase3DeviceService・Phase3MediaService・Phase3SyncServiceを追加した。変更禁止のserver.runtimeDevice、media.Service、syncrunner.Serviceの型適合を維持するためである。Depsの既存フィールドは基底interfaceを保ち、追加ルートは拡張interfaceへの型検査で取得する。部分実装では追加操作がmissingServiceとなる。
+LibraryService・PairingService・PlatformServiceは既存interfaceを拡張した。Device・Media・Syncは既存interfaceを埋め込むPhase3DeviceService・Phase3MediaService・Phase3SyncServiceを追加した。H1時点でserver.runtimeDevice、media.Service、syncrunner.Serviceの型適合を維持するためだった。H2ではruntimeDeviceを削除し、実compositionを使う。Depsの既存フィールドは基底interfaceを保ち、追加ルートは拡張interfaceへの型検査で取得する。部分実装では追加操作がmissingServiceとなる。
 
 ## 新規port・operation対応
 
@@ -89,12 +89,17 @@ importLegacyDevicePreferencesはfacade→Device port→migration.ImportDevicePre
 
 要求Receiptはprincipal kind/device/generation/RequestIDに束縛し、入力hashを保持する。同一キー・同一入力は保存済みMutationReceipt、異入力はprecondition_failed、空キーはinvalid_request。Deviceは自分のtargetのみ、localとdeviceのplayback.controlを検査する。revision競合は最大8回再読込みする。既に移行済みのdeviceへ別RequestIDで要求した場合、既存defaultを変更せず要求Receiptだけ保存する。
 
-## H2へ残す接続口
+## H2 の接続結果
 
-- playback lifecycle：CoreにSessionClosed/SourceChangedの登録口・setterがない。H2側で確定した再生変更から呼ぶadapterが必要。CollectionResolverはCore構築時に渡す。
-- embed/gain/PCM：Coreはofficialyoutube.EmbedPlaybackやloudness.CurrentGainをそのまま実装しない。Runtimeの対応adapterと実audio tapをH2/Phase 4側で渡す。embed descriptorに元playback IDの公開欄がないため、EndからのSourceChangedはruntime adapterが関連を保持する。
-- writeUploadのbytes、relay stream transport、イベント射影、eventWatermarkは下記のとおりH2担当。
-- availability投影は既存FileLocatorを必要とする。mediaがready blobを配信できても、locatorなしtrackのlocalAudio広告は別途整合が必要。
+- 接続済み：Core の Commit 後・lock 外の SessionClosed/SourceChanged registrar。CollectionResolver と HostDeviceID は構築時に注入する。
+- 接続済み：embed は Core の engine attach/report/detach、gain は既存 NormalisationGainDb を使う。embed の終了は adapter が保持した元 playback ID へ通知する。実 PCM/audio tap は Phase 4。
+- 接続済み：writeUpload の別引数 bytes、relay の HTTP/IPC stream、公開イベント allowlist、ChangeLog sequence の eventWatermark。下記に経路を記す。
+- 接続済み：ready blob を持ち FileLocator がない track も localAudio として射影する。実 download 後の fixture で media serving と一致を検査する。
+- 接続済み：APIRuntimeOptions.Ports の非 nil override。upload/relay の専用 handler も対象。APIRuntimeOptions.Phase3 は外部 fake と独立 Repository の注入口。
+- 接続済み：同じ jobNotifier、適用済み sync proposal の CancelJob=tooLate、production pairing verifier/TLS/source address、Start と Close の順序。
+- 検証済み：独立 DataDir の二 runtime を実 TLS/SPKI・credential verifier・peer clients で loopback 接続し、catalogue-first と media download を各許可 transport から実行。compaction 境界の回復は fake peer で補完。
+
+最終 fixture 行列・service bug の skip・残作業は [H2.md](H2.md)、検証出力と日本語コミット案は [H2-TDD.md](H2-TDD.md)。
 
 H1で不足していた共通pinning client、到達通知、歌詞export、committed upload読取り、MTP応答型、root更新、playlist revisionの接続口はH1bで追加・接続した。公開契約と生成物は変更していない。
 
@@ -111,13 +116,17 @@ H1で不足していた共通pinning client、到達通知、歌詞export、comm
 | notImplemented | 未知のoperationへの照会。facadeではregistry内の全操作に返さない |
 | unavailable | 既存facadeによる空理由の正規化 |
 
-## writeUpload・stream・イベント：H2の作業
+## writeUpload・stream・イベント：H2 の配線
 
-- writeUploadの生成Requestはoffset/byteSizeだけ。apicore.Request.InputもJSONのみなので、facade上は登録するがcompositionではstreamBodyRequired。H2は既存dispatcherのhandler map/CapabilityProviderへ専用handlerを追加し、apihttp.UploadSink.Writeのreaderをuploadservice.WithUploadBody(ctx, body)へ入れ、Uploads().WriteUploadへCaller/生成Requestをそのまま渡す。readerのCloseはtransport担当。成功statusはregistryから取得する。
-- readRelayの通常facade routeは認証済みreceiverへのdescriptor。lease付きstreamはRelays()をapihttp.RelaySourceへ渡し、LeaseVerifierはoperationId=readRelayならRelays()、readMediaならruntime.Mediaへ振り分ける。HTTP/IPCのstream bodyの配線はH2で行う。
-- readMedia・subscribeEventsの既存server handlerは維持する。これらはfacadeへ追加しない。
-- イベント射影、ChangeLog sequenceのeventWatermark、PairingSecrets/JobDefinitions/ReplicaProvenance/Receipt等の私有記録除外、全transport fixtureはH2担当。既存Broker/runtimeへ二重配線していない。
+- writeUpload は dispatcher の本文付き preflight を通り、apihttp.UploadSink が WithUploadBody(ctx, reader) を付けて composition.Uploads().WriteUpload へ渡す。LAN/IPC は HTTP body、nativebridge/Wails は InvokeUpload の別引数 bytes。同じ sink と completion 検証を通す。通常の JSON Invoke では本文付きと認めない。Ports.Upload があればその port を優先する。
+- relay の stream は composition.Relays() を apihttp.RelaySource へ渡す。LeaseVerifier は readRelay を Relays、readMedia を media に振り分ける。HTTP の bearer 読取りは内部 descriptor から lease を得て ADTS を流す。native descriptor は registry の ResponseSchema を使う。local principal を拒否する既存 relay service の不一致は H2.md の service bug として記録した。
+- readMedia/subscribeEvents の既存 server handler は維持する。ローカル発行 media lease の HTTP 消費は media.read の device principal に限定し、local 権限を渡さない。
+- Repository の射影は公開 collection の明示 allowlist。playlist は library.playlistChanged。PairingSecrets、JobDefinitions/JobItems、ReplicaProvenance、Receipt、staging などは射影しない。Jobs は同じ Notifier で通知する。
+- Broker の公開 sequence、EventBatch.eventWatermark、snapshotCursor.sequence は Repository ChangeLog の sequence。配送 position を別に持ち、同一 commit の複数 frame と directive の再配送を扱う。再起動後も永続 sequence を使い、directive 単独で増加・後退させない。
+- Close は受付/lifetime と native worker を停止し、Composition、media、Jobs、監視/Broker、stream を終了してから Repository を閉じる。legacy store を共有する runtime が複数なら最後の一個が store.Close を呼ぶ。
 
 ## 検証状況
 
 結果と日本語コミット案は[REPORT.md](REPORT.md)。H1bでは既存applicationテストの意図を保持して期待とfixtureを更新し、許可されたサービスの接続口を補った。server・公開契約・go.mod/go.sumは変更していない。最終検証のコマンド・出力・実機での確認事項は同レポートに記録する。
+
+H2 の最終受入とホスト確認事項は [H2-TDD.md](H2-TDD.md) を参照する。

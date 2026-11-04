@@ -1,0 +1,7 @@
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestLastRuntimeClosesRepository (3.63s)
+    apiruntime_lifecycle_test.go:18: last runtime retained repository
+FAIL
+FAIL	ux-music-sidecar/server	4.182s
+FAIL

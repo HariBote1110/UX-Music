@@ -1,0 +1,35 @@
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ld: warning: '<path>' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+=== RUN   TestPhase2EndToEnd
+=== RUN   TestPhase2EndToEnd/lan
+=== RUN   TestPhase2EndToEnd/ipc
+=== RUN   TestPhase2EndToEnd/bridge
+=== RUN   TestPhase2EndToEnd/wails
+--- PASS: TestPhase2EndToEnd (58.92s)
+    --- PASS: TestPhase2EndToEnd/lan (17.97s)
+    --- PASS: TestPhase2EndToEnd/ipc (13.63s)
+    --- PASS: TestPhase2EndToEnd/bridge (13.64s)
+    --- PASS: TestPhase2EndToEnd/wails (13.67s)
+=== RUN   TestPhase3PrivateEventsAndWatermark
+=== RUN   TestPhase3PrivateEventsAndWatermark/lan
+=== RUN   TestPhase3PrivateEventsAndWatermark/ipc
+=== RUN   TestPhase3PrivateEventsAndWatermark/bridge
+=== RUN   TestPhase3PrivateEventsAndWatermark/wails
+--- PASS: TestPhase3PrivateEventsAndWatermark (55.22s)
+    --- PASS: TestPhase3PrivateEventsAndWatermark/lan (13.79s)
+    --- PASS: TestPhase3PrivateEventsAndWatermark/ipc (13.78s)
+    --- PASS: TestPhase3PrivateEventsAndWatermark/bridge (13.84s)
+    --- PASS: TestPhase3PrivateEventsAndWatermark/wails (13.81s)
+=== RUN   TestPhase3PublicEvents
+=== RUN   TestPhase3PublicEvents/lan
+=== RUN   TestPhase3PublicEvents/ipc
+=== RUN   TestPhase3PublicEvents/bridge
+=== RUN   TestPhase3PublicEvents/wails
+--- PASS: TestPhase3PublicEvents (55.01s)
+    --- PASS: TestPhase3PublicEvents/lan (14.04s)
+    --- PASS: TestPhase3PublicEvents/ipc (14.03s)
+    --- PASS: TestPhase3PublicEvents/bridge (13.46s)
+    --- PASS: TestPhase3PublicEvents/wails (13.49s)
+PASS
+ok  	ux-music-sidecar/internal/contracttest	170.779s

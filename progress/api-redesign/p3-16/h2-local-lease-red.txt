@@ -1,0 +1,5 @@
+--- FAIL: TestLocalMediaLeaseUsesRestrictedDevicePrincipal (0.18s)
+    adapters_test.go:301: local lease rejected
+FAIL
+FAIL	ux-music-sidecar/internal/apihttp	0.561s
+FAIL

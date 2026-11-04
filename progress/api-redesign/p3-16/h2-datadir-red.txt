@@ -1,0 +1,14 @@
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestAppHelpersUseTemporaryData (0.00s)
+    --- FAIL: TestAppHelpersUseTemporaryData/queue (0.00s)
+        apiruntime_datadir_test.go:15: test helper retained a relative data directory
+    --- FAIL: TestAppHelpersUseTemporaryData/remoteCommand (0.00s)
+        apiruntime_datadir_test.go:15: test helper retained a relative data directory
+    --- FAIL: TestAppHelpersUseTemporaryData/park (0.00s)
+        apiruntime_datadir_test.go:15: test helper retained a relative data directory
+    --- FAIL: TestAppHelpersUseTemporaryData/remotePlayEvent (0.00s)
+        apiruntime_datadir_test.go:15: test helper retained a relative data directory
+FAIL
+FAIL	ux-music-sidecar/server	0.577s
+FAIL

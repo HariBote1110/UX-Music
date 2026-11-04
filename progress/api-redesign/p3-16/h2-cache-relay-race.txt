@@ -1,0 +1,42 @@
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ld: warning: '<path>' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+=== RUN   TestPhase3CacheLeaseGuard
+=== RUN   TestPhase3CacheLeaseGuard/ipc
+=== RUN   TestPhase3CacheLeaseGuard/bridge
+=== RUN   TestPhase3CacheLeaseGuard/wails
+--- PASS: TestPhase3CacheLeaseGuard (53.12s)
+    --- PASS: TestPhase3CacheLeaseGuard/ipc (20.82s)
+    --- PASS: TestPhase3CacheLeaseGuard/bridge (15.26s)
+    --- PASS: TestPhase3CacheLeaseGuard/wails (17.03s)
+=== RUN   TestPhase3StreamPortOverrides
+=== RUN   TestPhase3StreamPortOverrides/lan
+=== RUN   TestPhase3StreamPortOverrides/ipc
+=== RUN   TestPhase3StreamPortOverrides/bridge
+=== RUN   TestPhase3StreamPortOverrides/wails
+--- PASS: TestPhase3StreamPortOverrides (59.39s)
+    --- PASS: TestPhase3StreamPortOverrides/lan (16.28s)
+    --- PASS: TestPhase3StreamPortOverrides/ipc (14.59s)
+    --- PASS: TestPhase3StreamPortOverrides/bridge (14.27s)
+    --- PASS: TestPhase3StreamPortOverrides/wails (14.24s)
+=== RUN   TestPhase3Relay
+=== RUN   TestPhase3Relay/lan
+=== RUN   TestPhase3Relay/ipc
+=== RUN   TestPhase3Relay/ipc/descriptor
+    phase3_relay_test.go:115: service bug: relayservice.ReadRelay requires a device principal despite registered bridge and Wails transports
+=== RUN   TestPhase3Relay/bridge
+=== RUN   TestPhase3Relay/bridge/descriptor
+    phase3_relay_test.go:115: service bug: relayservice.ReadRelay requires a device principal despite registered bridge and Wails transports
+=== RUN   TestPhase3Relay/wails
+=== RUN   TestPhase3Relay/wails/descriptor
+    phase3_relay_test.go:115: service bug: relayservice.ReadRelay requires a device principal despite registered bridge and Wails transports
+--- PASS: TestPhase3Relay (54.15s)
+    --- PASS: TestPhase3Relay/lan (13.44s)
+    --- PASS: TestPhase3Relay/ipc (13.54s)
+        --- SKIP: TestPhase3Relay/ipc/descriptor (0.00s)
+    --- PASS: TestPhase3Relay/bridge (13.44s)
+        --- SKIP: TestPhase3Relay/bridge/descriptor (0.00s)
+    --- PASS: TestPhase3Relay/wails (13.73s)
+        --- SKIP: TestPhase3Relay/wails/descriptor (0.00s)
+PASS
+ok  	ux-music-sidecar/internal/contracttest	168.316s

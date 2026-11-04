@@ -1,0 +1,8 @@
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestPhase3PublicEvents (6.70s)
+    --- FAIL: TestPhase3PublicEvents/lan (6.70s)
+        phase3_runtime_test.go:133: no event for trackStatistics
+FAIL
+FAIL	ux-music-sidecar/internal/contracttest	7.262s
+FAIL

@@ -1,0 +1,1660 @@
+# ux-music-sidecar/internal/phase3adapters.test
+ld: warning: '<path>' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ld: warning: '<path>' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+=== RUN   TestExposureParity
+=== RUN   TestExposureParity/lan
+=== RUN   TestExposureParity/ipc
+=== RUN   TestExposureParity/bridge
+=== RUN   TestExposureParity/wails
+--- PASS: TestExposureParity (97.58s)
+    --- PASS: TestExposureParity/lan (44.76s)
+    --- PASS: TestExposureParity/ipc (20.17s)
+    --- PASS: TestExposureParity/bridge (17.25s)
+    --- PASS: TestExposureParity/wails (15.41s)
+=== RUN   TestCrashCommitParity
+=== RUN   TestCrashCommitParity/ipc/beforeCommit
+=== RUN   TestCrashCommitParity/ipc/afterCommit
+=== RUN   TestCrashCommitParity/bridge/beforeCommit
+=== RUN   TestCrashCommitParity/bridge/afterCommit
+=== RUN   TestCrashCommitParity/wails/beforeCommit
+=== RUN   TestCrashCommitParity/wails/afterCommit
+--- PASS: TestCrashCommitParity (170.73s)
+    --- PASS: TestCrashCommitParity/ipc/beforeCommit (28.69s)
+    --- PASS: TestCrashCommitParity/ipc/afterCommit (28.45s)
+    --- PASS: TestCrashCommitParity/bridge/beforeCommit (28.50s)
+    --- PASS: TestCrashCommitParity/bridge/afterCommit (28.90s)
+    --- PASS: TestCrashCommitParity/wails/beforeCommit (28.26s)
+    --- PASS: TestCrashCommitParity/wails/afterCommit (27.94s)
+=== RUN   TestCancellationParity
+=== RUN   TestCancellationParity/lan
+    fault_test.go:202: LAN GET /v1/identity: {"apiMajor":1,"error":{"code":"cancelled","message":"cancelled","retryable":false},"requestId":"cancel-in-flight"}
+=== RUN   TestCancellationParity/ipc
+=== RUN   TestCancellationParity/bridge
+=== RUN   TestCancellationParity/wails
+--- PASS: TestCancellationParity (54.46s)
+    --- PASS: TestCancellationParity/lan (13.72s)
+    --- PASS: TestCancellationParity/ipc (13.87s)
+    --- PASS: TestCancellationParity/bridge (13.51s)
+    --- PASS: TestCancellationParity/wails (13.36s)
+=== RUN   TestLegacyCoverageLedger
+    ledger_test.go:182: legacy rows: map[appMethod:155 cAbi:14 dto:82 event:44 lanRoute:26 musicApi:39 rendererListener:6 tvosRoute:3]; operations: 143; new operations: 48; GAP targets: 0
+--- PASS: TestLegacyCoverageLedger (0.93s)
+=== RUN   TestTransportParity
+=== RUN   TestTransportParity/getSettings
+=== RUN   TestTransportParity/getSettings/ipc
+=== RUN   TestTransportParity/getSettings/bridge
+=== RUN   TestTransportParity/getSettings/wails
+=== RUN   TestTransportParity/updateSettings
+=== RUN   TestTransportParity/updateSettings/ipc
+=== RUN   TestTransportParity/updateSettings/bridge
+=== RUN   TestTransportParity/updateSettings/wails
+=== RUN   TestTransportParity/staleSettings
+=== RUN   TestTransportParity/staleSettings/ipc
+=== RUN   TestTransportParity/staleSettings/bridge
+=== RUN   TestTransportParity/staleSettings/wails
+=== RUN   TestTransportParity/getIdentity
+=== RUN   TestTransportParity/getIdentity/lan
+    parity_test.go:59: LAN GET /v1/identity: {"apiMajor":1,"requestId":"parity-getIdentity-lan","operation":"getIdentity","result":{"apiMajor":1,"contractFingerprint":"76df78f94d722bc5a946a8be8fdfb134c2cedb6d8e0925f3de9350a72ed6d443","contractVersion":"1.0.0","deviceId":"dev_1b1cfa76-66b2-4cbe-bc62-42f4cd373bb8","displayName":"YukinoMac-mini.local","roles":["host"]},"snapshotCursor":"<redacted>\","eventWatermark":"1"}
+=== RUN   TestTransportParity/getIdentity/ipc
+=== RUN   TestTransportParity/getIdentity/bridge
+=== RUN   TestTransportParity/getIdentity/wails
+=== RUN   TestTransportParity/listJobs
+=== RUN   TestTransportParity/listJobs/lan
+=== RUN   TestTransportParity/listJobs/ipc
+=== RUN   TestTransportParity/listJobs/bridge
+=== RUN   TestTransportParity/listJobs/wails
+=== RUN   TestTransportParity/emptySessions
+=== RUN   TestTransportParity/emptySessions/lan
+=== RUN   TestTransportParity/emptySessions/ipc
+=== RUN   TestTransportParity/emptySessions/bridge
+=== RUN   TestTransportParity/emptySessions/wails
+=== RUN   TestTransportParity/emptyHistory
+=== RUN   TestTransportParity/emptyHistory/lan
+=== RUN   TestTransportParity/emptyHistory/ipc
+=== RUN   TestTransportParity/emptyHistory/bridge
+=== RUN   TestTransportParity/emptyHistory/wails
+=== RUN   TestTransportParity/unknownSession
+=== RUN   TestTransportParity/unknownSession/lan
+=== RUN   TestTransportParity/unknownSession/ipc
+=== RUN   TestTransportParity/unknownSession/bridge
+=== RUN   TestTransportParity/unknownSession/wails
+=== RUN   TestTransportParity/unknownPlan
+=== RUN   TestTransportParity/unknownPlan/lan
+=== RUN   TestTransportParity/unknownPlan/ipc
+=== RUN   TestTransportParity/unknownPlan/bridge
+=== RUN   TestTransportParity/unknownPlan/wails
+=== RUN   TestTransportParity/unknownJob
+=== RUN   TestTransportParity/unknownJob/lan
+=== RUN   TestTransportParity/unknownJob/ipc
+=== RUN   TestTransportParity/unknownJob/bridge
+=== RUN   TestTransportParity/unknownJob/wails
+=== RUN   TestTransportParity/emptyTracks
+=== RUN   TestTransportParity/emptyTracks/lan
+=== RUN   TestTransportParity/emptyTracks/ipc
+=== RUN   TestTransportParity/emptyTracks/bridge
+=== RUN   TestTransportParity/emptyTracks/wails
+=== RUN   TestTransportParity/invalidBody
+=== RUN   TestTransportParity/invalidBody/ipc
+=== RUN   TestTransportParity/invalidBody/bridge
+=== RUN   TestTransportParity/invalidBody/wails
+=== RUN   TestTransportParity/headlessGUI
+=== RUN   TestTransportParity/headlessGUI/ipc
+=== RUN   TestTransportParity/headlessGUI/bridge
+=== RUN   TestTransportParity/headlessGUI/wails
+=== RUN   TestTransportParity/localEventScope
+=== RUN   TestTransportParity/principalScopes
+--- PASS: TestTransportParity (632.98s)
+    --- PASS: TestTransportParity/getSettings (39.92s)
+        --- PASS: TestTransportParity/getSettings/ipc (13.28s)
+        --- PASS: TestTransportParity/getSettings/bridge (13.30s)
+        --- PASS: TestTransportParity/getSettings/wails (13.33s)
+    --- PASS: TestTransportParity/updateSettings (39.87s)
+        --- PASS: TestTransportParity/updateSettings/ipc (13.33s)
+        --- PASS: TestTransportParity/updateSettings/bridge (13.25s)
+        --- PASS: TestTransportParity/updateSettings/wails (13.30s)
+    --- PASS: TestTransportParity/staleSettings (39.87s)
+        --- PASS: TestTransportParity/staleSettings/ipc (13.27s)
+        --- PASS: TestTransportParity/staleSettings/bridge (13.31s)
+        --- PASS: TestTransportParity/staleSettings/wails (13.28s)
+    --- PASS: TestTransportParity/getIdentity (53.20s)
+        --- PASS: TestTransportParity/getIdentity/lan (13.27s)
+        --- PASS: TestTransportParity/getIdentity/ipc (13.29s)
+        --- PASS: TestTransportParity/getIdentity/bridge (13.34s)
+        --- PASS: TestTransportParity/getIdentity/wails (13.30s)
+    --- PASS: TestTransportParity/listJobs (52.74s)
+        --- PASS: TestTransportParity/listJobs/lan (13.24s)
+        --- PASS: TestTransportParity/listJobs/ipc (13.29s)
+        --- PASS: TestTransportParity/listJobs/bridge (13.10s)
+        --- PASS: TestTransportParity/listJobs/wails (13.11s)
+    --- PASS: TestTransportParity/emptySessions (52.53s)
+        --- PASS: TestTransportParity/emptySessions/lan (13.17s)
+        --- PASS: TestTransportParity/emptySessions/ipc (13.19s)
+        --- PASS: TestTransportParity/emptySessions/bridge (13.05s)
+        --- PASS: TestTransportParity/emptySessions/wails (13.12s)
+    --- PASS: TestTransportParity/emptyHistory (52.44s)
+        --- PASS: TestTransportParity/emptyHistory/lan (13.13s)
+        --- PASS: TestTransportParity/emptyHistory/ipc (13.10s)
+        --- PASS: TestTransportParity/emptyHistory/bridge (13.05s)
+        --- PASS: TestTransportParity/emptyHistory/wails (13.16s)
+    --- PASS: TestTransportParity/unknownSession (52.63s)
+        --- PASS: TestTransportParity/unknownSession/lan (13.18s)
+        --- PASS: TestTransportParity/unknownSession/ipc (13.19s)
+        --- PASS: TestTransportParity/unknownSession/bridge (13.13s)
+        --- PASS: TestTransportParity/unknownSession/wails (13.13s)
+    --- PASS: TestTransportParity/unknownPlan (53.49s)
+        --- PASS: TestTransportParity/unknownPlan/lan (14.19s)
+        --- PASS: TestTransportParity/unknownPlan/ipc (13.14s)
+        --- PASS: TestTransportParity/unknownPlan/bridge (13.06s)
+        --- PASS: TestTransportParity/unknownPlan/wails (13.09s)
+    --- PASS: TestTransportParity/unknownJob (52.39s)
+        --- PASS: TestTransportParity/unknownJob/lan (13.07s)
+        --- PASS: TestTransportParity/unknownJob/ipc (13.10s)
+        --- PASS: TestTransportParity/unknownJob/bridge (13.11s)
+        --- PASS: TestTransportParity/unknownJob/wails (13.10s)
+    --- PASS: TestTransportParity/emptyTracks (52.38s)
+        --- PASS: TestTransportParity/emptyTracks/lan (13.08s)
+        --- PASS: TestTransportParity/emptyTracks/ipc (13.05s)
+        --- PASS: TestTransportParity/emptyTracks/bridge (13.15s)
+        --- PASS: TestTransportParity/emptyTracks/wails (13.10s)
+    --- PASS: TestTransportParity/invalidBody (39.24s)
+        --- PASS: TestTransportParity/invalidBody/ipc (13.09s)
+        --- PASS: TestTransportParity/invalidBody/bridge (13.07s)
+        --- PASS: TestTransportParity/invalidBody/wails (13.09s)
+    --- PASS: TestTransportParity/headlessGUI (39.19s)
+        --- PASS: TestTransportParity/headlessGUI/ipc (13.09s)
+        --- PASS: TestTransportParity/headlessGUI/bridge (13.07s)
+        --- PASS: TestTransportParity/headlessGUI/wails (13.03s)
+    --- PASS: TestTransportParity/localEventScope (13.09s)
+    --- PASS: TestTransportParity/principalScopes (0.00s)
+=== RUN   TestPhase2EndToEnd
+=== RUN   TestPhase2EndToEnd/lan
+=== RUN   TestPhase2EndToEnd/ipc
+=== RUN   TestPhase2EndToEnd/bridge
+=== RUN   TestPhase2EndToEnd/wails
+--- PASS: TestPhase2EndToEnd (53.76s)
+    --- PASS: TestPhase2EndToEnd/lan (13.41s)
+    --- PASS: TestPhase2EndToEnd/ipc (13.42s)
+    --- PASS: TestPhase2EndToEnd/bridge (13.48s)
+    --- PASS: TestPhase2EndToEnd/wails (13.45s)
+=== RUN   TestDirectiveRecovery
+=== RUN   TestDirectiveRecovery/lan
+=== RUN   TestDirectiveRecovery/ipc
+=== RUN   TestDirectiveRecovery/bridge
+=== RUN   TestDirectiveRecovery/wails
+--- PASS: TestDirectiveRecovery (54.28s)
+    --- PASS: TestDirectiveRecovery/lan (13.57s)
+    --- PASS: TestDirectiveRecovery/ipc (13.58s)
+    --- PASS: TestDirectiveRecovery/bridge (13.57s)
+    --- PASS: TestDirectiveRecovery/wails (13.55s)
+=== RUN   TestSessionTargetLifecycle
+=== RUN   TestSessionTargetLifecycle/lan
+    phase2_test.go:136: LAN GET /v1/identity: {"apiMajor":1,"requestId":"p2_237","operation":"getIdentity","result":{"apiMajor":1,"contractFingerprint":"76df78f94d722bc5a946a8be8fdfb134c2cedb6d8e0925f3de9350a72ed6d443","contractVersion":"1.0.0","deviceId":"dev_99544baa-8e86-42a3-8bd7-51c59af975a1","displayName":"YukinoMac-mini.local","roles":["host"]},"snapshotCursor":"<redacted>\","eventWatermark":"2"}
+=== RUN   TestSessionTargetLifecycle/ipc
+=== RUN   TestSessionTargetLifecycle/bridge
+=== RUN   TestSessionTargetLifecycle/wails
+--- PASS: TestSessionTargetLifecycle (54.60s)
+    --- PASS: TestSessionTargetLifecycle/lan (13.66s)
+    --- PASS: TestSessionTargetLifecycle/ipc (13.64s)
+    --- PASS: TestSessionTargetLifecycle/bridge (13.63s)
+    --- PASS: TestSessionTargetLifecycle/wails (13.68s)
+=== RUN   TestHostRestartRecovery
+=== RUN   TestHostRestartRecovery/lan
+=== RUN   TestHostRestartRecovery/ipc
+=== RUN   TestHostRestartRecovery/bridge
+=== RUN   TestHostRestartRecovery/wails
+--- PASS: TestHostRestartRecovery (105.53s)
+    --- PASS: TestHostRestartRecovery/lan (26.40s)
+    --- PASS: TestHostRestartRecovery/ipc (26.36s)
+    --- PASS: TestHostRestartRecovery/bridge (26.40s)
+    --- PASS: TestHostRestartRecovery/wails (26.38s)
+=== RUN   TestLargeQueueSelection
+=== RUN   TestLargeQueueSelection/lan
+=== RUN   TestLargeQueueSelection/ipc
+=== RUN   TestLargeQueueSelection/bridge
+=== RUN   TestLargeQueueSelection/wails
+--- PASS: TestLargeQueueSelection (66.30s)
+    --- PASS: TestLargeQueueSelection/lan (16.57s)
+    --- PASS: TestLargeQueueSelection/ipc (16.59s)
+    --- PASS: TestLargeQueueSelection/bridge (16.56s)
+    --- PASS: TestLargeQueueSelection/wails (16.57s)
+=== RUN   TestOutputReadModelIsolation
+=== RUN   TestOutputReadModelIsolation/lan
+=== RUN   TestOutputReadModelIsolation/ipc
+=== RUN   TestOutputReadModelIsolation/bridge
+=== RUN   TestOutputReadModelIsolation/wails
+--- PASS: TestOutputReadModelIsolation (53.06s)
+    --- PASS: TestOutputReadModelIsolation/lan (13.30s)
+    --- PASS: TestOutputReadModelIsolation/ipc (13.27s)
+    --- PASS: TestOutputReadModelIsolation/bridge (13.27s)
+    --- PASS: TestOutputReadModelIsolation/wails (13.22s)
+=== RUN   TestOfflineToOnline
+=== RUN   TestOfflineToOnline/lan
+=== RUN   TestOfflineToOnline/ipc
+=== RUN   TestOfflineToOnline/bridge
+=== RUN   TestOfflineToOnline/wails
+--- PASS: TestOfflineToOnline (55.25s)
+    --- PASS: TestOfflineToOnline/lan (13.78s)
+    --- PASS: TestOfflineToOnline/ipc (13.80s)
+    --- PASS: TestOfflineToOnline/bridge (13.79s)
+    --- PASS: TestOfflineToOnline/wails (13.87s)
+=== RUN   TestPhase3CacheLeaseGuard
+=== RUN   TestPhase3CacheLeaseGuard/ipc
+=== RUN   TestPhase3CacheLeaseGuard/bridge
+=== RUN   TestPhase3CacheLeaseGuard/wails
+--- PASS: TestPhase3CacheLeaseGuard (40.10s)
+    --- PASS: TestPhase3CacheLeaseGuard/ipc (13.37s)
+    --- PASS: TestPhase3CacheLeaseGuard/bridge (13.40s)
+    --- PASS: TestPhase3CacheLeaseGuard/wails (13.33s)
+=== RUN   TestPhase3LibraryJobs
+=== RUN   TestPhase3LibraryJobs/lan
+=== RUN   TestPhase3LibraryJobs/ipc
+=== RUN   TestPhase3LibraryJobs/bridge
+=== RUN   TestPhase3LibraryJobs/wails
+--- PASS: TestPhase3LibraryJobs (54.69s)
+    --- PASS: TestPhase3LibraryJobs/lan (13.73s)
+    --- PASS: TestPhase3LibraryJobs/ipc (13.67s)
+    --- PASS: TestPhase3LibraryJobs/bridge (13.66s)
+    --- PASS: TestPhase3LibraryJobs/wails (13.64s)
+=== RUN   TestPhase3Playlists
+=== RUN   TestPhase3Playlists/lan
+=== RUN   TestPhase3Playlists/ipc
+=== RUN   TestPhase3Playlists/bridge
+=== RUN   TestPhase3Playlists/wails
+--- PASS: TestPhase3Playlists (52.99s)
+    --- PASS: TestPhase3Playlists/lan (13.26s)
+    --- PASS: TestPhase3Playlists/ipc (13.29s)
+    --- PASS: TestPhase3Playlists/bridge (13.24s)
+    --- PASS: TestPhase3Playlists/wails (13.20s)
+=== RUN   TestPhase3TwoRuntimeRepositories
+--- PASS: TestPhase3TwoRuntimeRepositories (26.02s)
+=== RUN   TestPhase3UploadExpirySchedule
+=== RUN   TestPhase3UploadExpirySchedule/lan
+2026/11/04 11:30:15 ERROR Phase 3 task failed task=expireUploads
+=== RUN   TestPhase3UploadExpirySchedule/ipc
+2026/11/04 11:30:28 ERROR Phase 3 task failed task=expireUploads
+=== RUN   TestPhase3UploadExpirySchedule/bridge
+2026/11/04 11:30:41 ERROR Phase 3 task failed task=expireUploads
+=== RUN   TestPhase3UploadExpirySchedule/wails
+2026/11/04 11:30:54 ERROR Phase 3 task failed task=expireUploads
+--- PASS: TestPhase3UploadExpirySchedule (51.97s)
+    --- PASS: TestPhase3UploadExpirySchedule/lan (13.01s)
+    --- PASS: TestPhase3UploadExpirySchedule/ipc (12.98s)
+    --- PASS: TestPhase3UploadExpirySchedule/bridge (13.01s)
+    --- PASS: TestPhase3UploadExpirySchedule/wails (12.98s)
+=== RUN   TestPhase3Lyrics
+=== RUN   TestPhase3Lyrics/lan
+=== RUN   TestPhase3Lyrics/ipc
+=== RUN   TestPhase3Lyrics/bridge
+=== RUN   TestPhase3Lyrics/wails
+--- PASS: TestPhase3Lyrics (53.67s)
+    --- PASS: TestPhase3Lyrics/lan (13.34s)
+    --- PASS: TestPhase3Lyrics/ipc (13.31s)
+    --- PASS: TestPhase3Lyrics/bridge (13.46s)
+    --- PASS: TestPhase3Lyrics/wails (13.56s)
+=== RUN   TestPhase3PairingAndDevices
+=== RUN   TestPhase3PairingAndDevices/ipc
+=== RUN   TestPhase3PairingAndDevices/bridge
+=== RUN   TestPhase3PairingAndDevices/wails
+--- PASS: TestPhase3PairingAndDevices (39.59s)
+    --- PASS: TestPhase3PairingAndDevices/ipc (13.27s)
+    --- PASS: TestPhase3PairingAndDevices/bridge (13.15s)
+    --- PASS: TestPhase3PairingAndDevices/wails (13.17s)
+=== RUN   TestPhase3Platform
+=== RUN   TestPhase3Platform/ipc
+=== RUN   TestPhase3Platform/bridge
+=== RUN   TestPhase3Platform/wails
+--- PASS: TestPhase3Platform (41.05s)
+    --- PASS: TestPhase3Platform/ipc (13.91s)
+    --- PASS: TestPhase3Platform/bridge (13.47s)
+    --- PASS: TestPhase3Platform/wails (13.67s)
+=== RUN   TestPhase3DialogOutcomes
+=== RUN   TestPhase3DialogOutcomes/ipc/cancelled
+=== RUN   TestPhase3DialogOutcomes/ipc/timedOut
+=== RUN   TestPhase3DialogOutcomes/bridge/cancelled
+=== RUN   TestPhase3DialogOutcomes/bridge/timedOut
+=== RUN   TestPhase3DialogOutcomes/wails/cancelled
+=== RUN   TestPhase3DialogOutcomes/wails/timedOut
+--- PASS: TestPhase3DialogOutcomes (79.12s)
+    --- PASS: TestPhase3DialogOutcomes/ipc/cancelled (13.16s)
+    --- PASS: TestPhase3DialogOutcomes/ipc/timedOut (13.26s)
+    --- PASS: TestPhase3DialogOutcomes/bridge/cancelled (13.17s)
+    --- PASS: TestPhase3DialogOutcomes/bridge/timedOut (13.15s)
+    --- PASS: TestPhase3DialogOutcomes/wails/cancelled (13.19s)
+    --- PASS: TestPhase3DialogOutcomes/wails/timedOut (13.18s)
+=== RUN   TestPhase3LegacyPreferences
+=== RUN   TestPhase3LegacyPreferences/lan
+    phase3_platform_test.go:146: LAN GET /v1/identity: {"apiMajor":1,"requestId":"p2_2919","operation":"getIdentity","result":{"apiMajor":1,"contractFingerprint":"76df78f94d722bc5a946a8be8fdfb134c2cedb6d8e0925f3de9350a72ed6d443","contractVersion":"1.0.0","deviceId":"dev_2871f22f-119d-4317-8eb1-3b8f232e69bc","displayName":"YukinoMac-mini.local","roles":["host"]},"snapshotCursor":"<redacted>\","eventWatermark":"1"}
+=== RUN   TestPhase3LegacyPreferences/ipc
+=== RUN   TestPhase3LegacyPreferences/bridge
+=== RUN   TestPhase3LegacyPreferences/wails
+--- PASS: TestPhase3LegacyPreferences (57.08s)
+    --- PASS: TestPhase3LegacyPreferences/lan (14.77s)
+    --- PASS: TestPhase3LegacyPreferences/ipc (14.54s)
+    --- PASS: TestPhase3LegacyPreferences/bridge (13.98s)
+    --- PASS: TestPhase3LegacyPreferences/wails (13.79s)
+=== RUN   TestPhase3StreamPortOverrides
+=== RUN   TestPhase3StreamPortOverrides/lan
+=== RUN   TestPhase3StreamPortOverrides/ipc
+=== RUN   TestPhase3StreamPortOverrides/bridge
+=== RUN   TestPhase3StreamPortOverrides/wails
+--- PASS: TestPhase3StreamPortOverrides (52.67s)
+    --- PASS: TestPhase3StreamPortOverrides/lan (13.14s)
+    --- PASS: TestPhase3StreamPortOverrides/ipc (13.28s)
+    --- PASS: TestPhase3StreamPortOverrides/bridge (13.08s)
+    --- PASS: TestPhase3StreamPortOverrides/wails (13.16s)
+=== RUN   TestPhase3Relay
+=== RUN   TestPhase3Relay/lan
+=== RUN   TestPhase3Relay/ipc
+=== RUN   TestPhase3Relay/ipc/descriptor
+    phase3_relay_test.go:115: service bug: relayservice.ReadRelay requires a device principal despite registered bridge and Wails transports
+=== RUN   TestPhase3Relay/bridge
+=== RUN   TestPhase3Relay/bridge/descriptor
+    phase3_relay_test.go:115: service bug: relayservice.ReadRelay requires a device principal despite registered bridge and Wails transports
+=== RUN   TestPhase3Relay/wails
+=== RUN   TestPhase3Relay/wails/descriptor
+    phase3_relay_test.go:115: service bug: relayservice.ReadRelay requires a device principal despite registered bridge and Wails transports
+--- PASS: TestPhase3Relay (52.59s)
+    --- PASS: TestPhase3Relay/lan (13.20s)
+    --- PASS: TestPhase3Relay/ipc (13.12s)
+        --- SKIP: TestPhase3Relay/ipc/descriptor (0.00s)
+    --- PASS: TestPhase3Relay/bridge (13.13s)
+        --- SKIP: TestPhase3Relay/bridge/descriptor (0.00s)
+    --- PASS: TestPhase3Relay/wails (13.15s)
+        --- SKIP: TestPhase3Relay/wails/descriptor (0.00s)
+=== RUN   TestPhase3RuntimeComposition
+=== RUN   TestPhase3RuntimeComposition/lan
+=== RUN   TestPhase3RuntimeComposition/ipc
+=== RUN   TestPhase3RuntimeComposition/bridge
+=== RUN   TestPhase3RuntimeComposition/wails
+--- PASS: TestPhase3RuntimeComposition (52.77s)
+    --- PASS: TestPhase3RuntimeComposition/lan (13.59s)
+    --- PASS: TestPhase3RuntimeComposition/ipc (13.06s)
+    --- PASS: TestPhase3RuntimeComposition/bridge (13.05s)
+    --- PASS: TestPhase3RuntimeComposition/wails (13.07s)
+=== RUN   TestPhase3PrivateEventsAndWatermark
+=== RUN   TestPhase3PrivateEventsAndWatermark/lan
+=== RUN   TestPhase3PrivateEventsAndWatermark/ipc
+=== RUN   TestPhase3PrivateEventsAndWatermark/bridge
+=== RUN   TestPhase3PrivateEventsAndWatermark/wails
+--- PASS: TestPhase3PrivateEventsAndWatermark (54.49s)
+    --- PASS: TestPhase3PrivateEventsAndWatermark/lan (13.61s)
+    --- PASS: TestPhase3PrivateEventsAndWatermark/ipc (13.61s)
+    --- PASS: TestPhase3PrivateEventsAndWatermark/bridge (13.62s)
+    --- PASS: TestPhase3PrivateEventsAndWatermark/wails (13.65s)
+=== RUN   TestPhase3PublicEvents
+=== RUN   TestPhase3PublicEvents/lan
+=== RUN   TestPhase3PublicEvents/ipc
+=== RUN   TestPhase3PublicEvents/bridge
+=== RUN   TestPhase3PublicEvents/wails
+--- PASS: TestPhase3PublicEvents (53.25s)
+    --- PASS: TestPhase3PublicEvents/lan (13.36s)
+    --- PASS: TestPhase3PublicEvents/ipc (13.30s)
+    --- PASS: TestPhase3PublicEvents/bridge (13.29s)
+    --- PASS: TestPhase3PublicEvents/wails (13.30s)
+=== RUN   TestPhase3WatermarkRestart
+=== RUN   TestPhase3WatermarkRestart/lan
+=== RUN   TestPhase3WatermarkRestart/ipc
+=== RUN   TestPhase3WatermarkRestart/bridge
+=== RUN   TestPhase3WatermarkRestart/wails
+--- PASS: TestPhase3WatermarkRestart (104.23s)
+    --- PASS: TestPhase3WatermarkRestart/lan (26.09s)
+    --- PASS: TestPhase3WatermarkRestart/ipc (26.03s)
+    --- PASS: TestPhase3WatermarkRestart/bridge (26.05s)
+    --- PASS: TestPhase3WatermarkRestart/wails (26.05s)
+=== RUN   TestPhase3AssetEvents
+=== RUN   TestPhase3AssetEvents/lan
+=== RUN   TestPhase3AssetEvents/ipc
+=== RUN   TestPhase3AssetEvents/bridge
+=== RUN   TestPhase3AssetEvents/wails
+--- PASS: TestPhase3AssetEvents (52.46s)
+    --- PASS: TestPhase3AssetEvents/lan (13.09s)
+    --- PASS: TestPhase3AssetEvents/ipc (13.13s)
+    --- PASS: TestPhase3AssetEvents/bridge (13.10s)
+    --- PASS: TestPhase3AssetEvents/wails (13.13s)
+=== RUN   TestPhase3SyncCatalogueAndMedia
+=== RUN   TestPhase3SyncCatalogueAndMedia/ipc
+=== RUN   TestPhase3SyncCatalogueAndMedia/bridge
+=== RUN   TestPhase3SyncCatalogueAndMedia/wails
+--- PASS: TestPhase3SyncCatalogueAndMedia (78.11s)
+    --- PASS: TestPhase3SyncCatalogueAndMedia/ipc (25.95s)
+    --- PASS: TestPhase3SyncCatalogueAndMedia/bridge (26.18s)
+    --- PASS: TestPhase3SyncCatalogueAndMedia/wails (25.97s)
+=== RUN   TestPhase3SyncProposal
+=== RUN   TestPhase3SyncProposal/lan
+=== RUN   TestPhase3SyncProposal/ipc
+    phase3_sync_test.go:155: service bug: syncrunner.ProposeSyncMutation rejects the local principal used by registered bridge and Wails transports
+=== RUN   TestPhase3SyncProposal/bridge
+    phase3_sync_test.go:155: service bug: syncrunner.ProposeSyncMutation rejects the local principal used by registered bridge and Wails transports
+=== RUN   TestPhase3SyncProposal/wails
+    phase3_sync_test.go:155: service bug: syncrunner.ProposeSyncMutation rejects the local principal used by registered bridge and Wails transports
+--- PASS: TestPhase3SyncProposal (13.31s)
+    --- PASS: TestPhase3SyncProposal/lan (13.31s)
+    --- SKIP: TestPhase3SyncProposal/ipc (0.00s)
+    --- SKIP: TestPhase3SyncProposal/bridge (0.00s)
+    --- SKIP: TestPhase3SyncProposal/wails (0.00s)
+=== RUN   TestPhase3UploadChunksAndCancel
+=== RUN   TestPhase3UploadChunksAndCancel/lan
+=== RUN   TestPhase3UploadChunksAndCancel/ipc
+=== RUN   TestPhase3UploadChunksAndCancel/bridge
+=== RUN   TestPhase3UploadChunksAndCancel/wails
+--- PASS: TestPhase3UploadChunksAndCancel (52.70s)
+    --- PASS: TestPhase3UploadChunksAndCancel/lan (13.19s)
+    --- PASS: TestPhase3UploadChunksAndCancel/ipc (13.20s)
+    --- PASS: TestPhase3UploadChunksAndCancel/bridge (13.17s)
+    --- PASS: TestPhase3UploadChunksAndCancel/wails (13.14s)
+=== RUN   TestPhase3OfficialYouTube
+=== RUN   TestPhase3OfficialYouTube/lan
+=== RUN   TestPhase3OfficialYouTube/ipc
+=== RUN   TestPhase3OfficialYouTube/bridge
+=== RUN   TestPhase3OfficialYouTube/wails
+--- PASS: TestPhase3OfficialYouTube (53.15s)
+    --- PASS: TestPhase3OfficialYouTube/lan (13.22s)
+    --- PASS: TestPhase3OfficialYouTube/ipc (13.31s)
+    --- PASS: TestPhase3OfficialYouTube/bridge (13.32s)
+    --- PASS: TestPhase3OfficialYouTube/wails (13.30s)
+PASS
+operation invocation: ackOfflinePlaybackPlan map[bridge:1 lan:4 wails:1]
+operation invocation: ackSyncChanges map[bridge:1 wails:1]
+operation invocation: activateOfflinePlaybackPlan map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: addPlaylistEntries map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: analyseLoudness map[bridge:2 ipc:2 wails:2]
+operation invocation: appendPlayObservations map[bridge:1 wails:1]
+operation invocation: attachPlaybackEngine map[bridge:1 lan:32 wails:1]
+operation invocation: beginEmbedSession map[bridge:2 ipc:1 wails:2]
+operation invocation: cancelJob map[bridge:1 lan:1 wails:1]
+operation invocation: cancelPairingInvitation map[bridge:1 wails:1]
+operation invocation: cancelUpload map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: claimPlaybackTarget map[bridge:7 ipc:6 lan:7 wails:7]
+operation invocation: closeMtpSession map[bridge:2 ipc:1 wails:2]
+operation invocation: closePlaybackSession map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: commandPlayback map[bridge:14 ipc:13 lan:13 wails:14]
+operation invocation: commitUpload map[bridge:5 ipc:4 lan:2 wails:5]
+operation invocation: confirmPairingSession map[bridge:1 wails:1]
+operation invocation: createMtpDirectory map[bridge:1 wails:1]
+operation invocation: createOfflinePlaybackPlan map[bridge:4 ipc:3 lan:3 wails:4]
+operation invocation: createPairingInvitation map[bridge:2 ipc:1 wails:2]
+operation invocation: createPlaybackSession map[bridge:13 ipc:12 lan:10 wails:13]
+operation invocation: createPlaylist map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: createRelay map[bridge:5 ipc:4 lan:3 wails:5]
+operation invocation: createSyncSnapshot map[bridge:1 ipc:6 wails:1]
+operation invocation: createUpload map[bridge:7 ipc:6 lan:4 wails:7]
+operation invocation: deleteMtpEntry map[bridge:1 wails:1]
+operation invocation: deletePlaylist map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: deleteTracks map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: detachPlaybackEngine map[bridge:1 lan:4 wails:1]
+operation invocation: discoverDevices map[bridge:1 wails:1]
+operation invocation: downloadTracks map[bridge:2 ipc:1 lan:3 wails:2]
+operation invocation: editQueue map[bridge:1 wails:1]
+operation invocation: ejectDisc map[bridge:6 ipc:5 wails:6]
+operation invocation: ejectMtpDevice map[bridge:2 ipc:1 wails:2]
+operation invocation: endEmbedSession map[bridge:2 ipc:1 wails:2]
+operation invocation: evictCache map[bridge:2 ipc:1 wails:2]
+operation invocation: exportLyrics map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: getAlbum map[bridge:4 ipc:3 lan:3 wails:4]
+operation invocation: getArtist map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: getCache map[bridge:3 ipc:2 wails:3]
+operation invocation: getCapabilities map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: getCollectionPreferences map[bridge:1 wails:1]
+operation invocation: getDependencies map[bridge:2 ipc:1 wails:2]
+operation invocation: getDiagnostics map[bridge:2 ipc:1 wails:2]
+operation invocation: getIdentity map[bridge:7 ipc:10 lan:4 wails:7]
+operation invocation: getJob map[bridge:695 ipc:824 lan:256 wails:711]
+operation invocation: getLibraryRoots map[bridge:5 ipc:11 wails:5]
+operation invocation: getLocalInstanceStatus map[bridge:2 ipc:1 wails:2]
+operation invocation: getLyrics map[bridge:3 ipc:2 lan:2 wails:3]
+operation invocation: getNetworkStatus map[bridge:1 wails:1]
+operation invocation: getOfflinePlaybackPlan map[bridge:3 ipc:2 lan:2 wails:3]
+operation invocation: getPairingInvitation map[bridge:1 wails:1]
+operation invocation: getPairingSession map[bridge:1 wails:1]
+operation invocation: getPlaybackSession map[bridge:48 ipc:47 lan:149 wails:48]
+operation invocation: getPlaylist map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: getQueue map[bridge:53 ipc:52 lan:60 wails:53]
+operation invocation: getSettings map[bridge:4 ipc:3 wails:4]
+operation invocation: getSidecarAssignment map[bridge:1 wails:1]
+operation invocation: getSyncPolicy map[bridge:2 ipc:1 wails:2]
+operation invocation: getTrack map[bridge:5 ipc:4 lan:2 wails:5]
+operation invocation: getTrackMetadata map[bridge:1 wails:1]
+operation invocation: getVisualisation map[bridge:1 wails:1]
+operation invocation: importLegacyDevicePreferences map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: importLocalFiles map[bridge:2 ipc:2 wails:2]
+operation invocation: importLyrics map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: importSyncChanges map[bridge:1 wails:1]
+operation invocation: importYouTubePlaylist map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: inspectMedia map[bridge:1 wails:1]
+operation invocation: listAlbumTracks map[bridge:1 wails:1]
+operation invocation: listAlbums map[bridge:1 wails:1]
+operation invocation: listArtists map[bridge:1 wails:1]
+operation invocation: listDevices map[bridge:2 ipc:1 wails:2]
+operation invocation: listDiscs map[bridge:2 ipc:1 wails:2]
+operation invocation: listJobItems map[bridge:23 ipc:32 lan:11 wails:23]
+operation invocation: listJobs map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: listLoudness map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: listMtpDevices map[bridge:2 ipc:1 wails:2]
+operation invocation: listMtpEntries map[bridge:2 ipc:1 wails:2]
+operation invocation: listMtpStorages map[bridge:2 ipc:1 wails:2]
+operation invocation: listOfflinePlanEntries map[bridge:3 ipc:2 lan:2 wails:3]
+operation invocation: listOfflinePlanTransitions map[bridge:13 ipc:12 lan:12 wails:13]
+operation invocation: listOutputs map[bridge:1 lan:4 wails:1]
+operation invocation: listPairingInvitations map[bridge:1 wails:1]
+operation invocation: listPlayHistory map[bridge:12 ipc:11 lan:11 wails:12]
+operation invocation: listPlaybackDirectives map[bridge:1 wails:1]
+operation invocation: listPlaybackSessions map[bridge:2 ipc:1 lan:9 wails:2]
+operation invocation: listPlaylistEntries map[bridge:3 ipc:2 lan:2 wails:3]
+operation invocation: listPlaylistRecommendations map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: listPlaylists map[bridge:3 ipc:2 lan:2 wails:3]
+operation invocation: listRelays map[bridge:1 wails:1]
+operation invocation: listSyncChanges map[bridge:1 ipc:6 wails:1]
+operation invocation: listTracks map[bridge:9 ipc:11 lan:8 wails:9]
+operation invocation: normaliseAudio map[bridge:1 wails:1]
+operation invocation: openMtpSession map[bridge:3 ipc:2 wails:3]
+operation invocation: pairPeer map[bridge:1 wails:1]
+operation invocation: planMtpTransfer map[bridge:2 ipc:1 wails:2]
+operation invocation: planPrefetch map[bridge:2 ipc:1 lan:3 wails:2]
+operation invocation: proposeSyncMutation map[bridge:1 lan:1 wails:1]
+operation invocation: putLyrics map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: readEventBatch map[bridge:4 ipc:3 lan:3 wails:4]
+operation invocation: readMedia map[bridge:1 ipc:3 wails:1]
+operation invocation: readRelay map[bridge:3 ipc:10 lan:15 wails:3]
+operation invocation: readSyncSnapshot map[bridge:1 ipc:6 wails:1]
+operation invocation: redeemPairingInvitation map[lan:3]
+operation invocation: registerYouTube map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: reloadTrackTags map[bridge:1 wails:1]
+operation invocation: removePlaylistEntry map[bridge:1 wails:1]
+operation invocation: replaceQueue map[bridge:14 ipc:13 lan:11 wails:14]
+operation invocation: reportEmbedEngine map[bridge:2 ipc:1 wails:2]
+operation invocation: reportPlaybackEngine map[bridge:1 ipc:4 lan:220 wails:1]
+operation invocation: resolveMedia map[bridge:3 ipc:5 lan:9 wails:3]
+operation invocation: resolveYouTube map[bridge:3 ipc:2 lan:2 wails:3]
+operation invocation: retireOfflinePlaybackPlan map[bridge:1 wails:1]
+operation invocation: revokeDevice map[bridge:3 ipc:3 wails:3]
+operation invocation: ripDisc map[bridge:2 ipc:1 wails:2]
+operation invocation: rotateCredential map[lan:3]
+operation invocation: runSync map[bridge:3 ipc:2 wails:3]
+operation invocation: scanLibrary map[bridge:5 ipc:11 wails:5]
+operation invocation: searchDiscMetadata map[bridge:2 ipc:1 wails:2]
+operation invocation: selectDiscMetadata map[bridge:2 ipc:1 wails:2]
+operation invocation: selectLocalFiles map[bridge:10 ipc:17 wails:10]
+operation invocation: setAlbumArtwork map[bridge:3 ipc:2 lan:2 wails:3]
+operation invocation: setAlbumTrackOrder map[bridge:1 wails:1]
+operation invocation: setCachePolicy map[bridge:2 ipc:1 wails:2]
+operation invocation: setCollectionPreferences map[bridge:1 wails:1]
+operation invocation: setLibraryRoots map[bridge:5 ipc:11 wails:5]
+operation invocation: setPlaybackOutput map[bridge:1 wails:1]
+operation invocation: setPlaybackProcessing map[bridge:1 wails:1]
+operation invocation: setPlaylistEntryOrder map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: setQueuePolicy map[bridge:1 wails:1]
+operation invocation: setSidecarAssignment map[bridge:1 wails:1]
+operation invocation: setSyncPeerAuthorisation map[bridge:2 ipc:5 wails:2]
+operation invocation: setSyncPolicy map[bridge:2 ipc:1 wails:2]
+operation invocation: shutdownLocalInstance map[bridge:1 wails:1]
+operation invocation: startPairingSession map[bridge:1 wails:1]
+operation invocation: stopRelay map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: subscribeEvents map[bridge:57 ipc:30 lan:30 wails:29]
+operation invocation: transferMtpFiles map[bridge:2 ipc:1 wails:2]
+operation invocation: updateDevice map[bridge:2 ipc:1 wails:2]
+operation invocation: updatePlaylist map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: updateSettings map[bridge:15 ipc:14 wails:15]
+operation invocation: updateTrackMetadata map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: writeUpload map[bridge:7 ipc:6 lan:4 wails:7]
+operation coverage: 143/143; missing=[]
+ok  	ux-music-sidecar/internal/contracttest	2518.479s
+=== RUN   TestCanonicalMapping
+--- PASS: TestCanonicalMapping (3.82s)
+=== RUN   TestInspectHeadersWithoutByteSource
+--- PASS: TestInspectHeadersWithoutByteSource (3.29s)
+=== RUN   TestCredentialAuthentication
+--- PASS: TestCredentialAuthentication (3.67s)
+=== RUN   TestLeaseAuthentication
+--- PASS: TestLeaseAuthentication (2.45s)
+=== RUN   TestUploadOffset
+--- PASS: TestUploadOffset (3.12s)
+=== RUN   TestBrokerAdapter
+--- PASS: TestBrokerAdapter (3.81s)
+=== RUN   TestRetryAfter
+--- PASS: TestRetryAfter (2.91s)
+=== RUN   TestRelayAndLeaseCancellation
+=== RUN   TestRelayAndLeaseCancellation/disconnect
+=== RUN   TestRelayAndLeaseCancellation/lease_revoked
+--- PASS: TestRelayAndLeaseCancellation (4.38s)
+    --- PASS: TestRelayAndLeaseCancellation/disconnect (2.34s)
+    --- PASS: TestRelayAndLeaseCancellation/lease_revoked (2.03s)
+=== RUN   TestLocalMediaLeaseUsesRestrictedDevicePrincipal
+--- PASS: TestLocalMediaLeaseUsesRestrictedDevicePrincipal (1.82s)
+=== RUN   TestHTTPExposure
+--- PASS: TestHTTPExposure (2.16s)
+=== RUN   TestLocalIsolation
+--- PASS: TestLocalIsolation (3.32s)
+=== RUN   TestFailureEnvelope
+--- PASS: TestFailureEnvelope (3.65s)
+=== RUN   TestSuccessEnvelopeRouting
+--- PASS: TestSuccessEnvelopeRouting (3.90s)
+=== RUN   TestTransfer
+--- PASS: TestTransfer (1.69s)
+=== RUN   TestSSEDisconnect
+=== RUN   TestSSEDisconnect/disconnect
+=== RUN   TestSSEDisconnect/terminal
+--- PASS: TestSSEDisconnect (2.99s)
+    --- PASS: TestSSEDisconnect/disconnect (1.48s)
+    --- PASS: TestSSEDisconnect/terminal (1.51s)
+=== RUN   TestTLSPinning
+2026/11/04 11:04:34 http: TLS handshake error from 127.0.0.1:49683: remote error: tls: bad certificate
+--- PASS: TestTLSPinning (0.28s)
+PASS
+ok  	ux-music-sidecar/internal/apihttp	49.253s
+=== RUN   TestLaneIsolation
+--- PASS: TestLaneIsolation (7.37s)
+=== RUN   TestOverflowRecovery
+=== RUN   TestOverflowRecovery/invalidation
+=== RUN   TestOverflowRecovery/directive
+--- PASS: TestOverflowRecovery (0.13s)
+    --- PASS: TestOverflowRecovery/invalidation (0.07s)
+    --- PASS: TestOverflowRecovery/directive (0.07s)
+=== RUN   TestDirectiveOutbox
+--- PASS: TestDirectiveOutbox (0.01s)
+=== RUN   TestCursorBindingsAndDecimals
+--- PASS: TestCursorBindingsAndDecimals (0.00s)
+=== RUN   TestPermissions
+--- PASS: TestPermissions (4.00s)
+=== RUN   TestRepositoryDurability
+--- PASS: TestRepositoryDurability (0.38s)
+=== RUN   TestReplayAndRevocation
+--- PASS: TestReplayAndRevocation (0.01s)
+=== RUN   TestJobAndEnginePermissions
+=== RUN   TestJobAndEnginePermissions/owner
+=== RUN   TestJobAndEnginePermissions/foreign
+=== RUN   TestJobAndEnginePermissions/wrong_scope
+--- PASS: TestJobAndEnginePermissions (0.04s)
+    --- PASS: TestJobAndEnginePermissions/owner (0.00s)
+    --- PASS: TestJobAndEnginePermissions/foreign (0.01s)
+    --- PASS: TestJobAndEnginePermissions/wrong_scope (0.02s)
+=== RUN   TestConcurrentPublishAndCancellation
+--- PASS: TestConcurrentPublishAndCancellation (0.04s)
+=== RUN   TestBindingsNormalisationAndExpiry
+--- PASS: TestBindingsNormalisationAndExpiry (0.00s)
+=== RUN   TestProgressBoundAndEnvelopeOwnership
+--- PASS: TestProgressBoundAndEnvelopeOwnership (0.00s)
+=== RUN   TestAckRepositoryCallback
+--- PASS: TestAckRepositoryCallback (0.58s)
+=== RUN   TestSlowSubscriberIsolation
+--- PASS: TestSlowSubscriberIsolation (0.00s)
+=== RUN   TestDeferredDeliveryError
+--- PASS: TestDeferredDeliveryError (0.37s)
+=== RUN   TestDirectiveReplayOrder
+--- PASS: TestDirectiveReplayOrder (0.00s)
+=== RUN   TestRequiredResourceID
+--- PASS: TestRequiredResourceID (0.00s)
+=== RUN   TestSubscriptionLaneFilter
+--- PASS: TestSubscriptionLaneFilter (0.00s)
+=== RUN   TestGeneratedResourceID
+--- PASS: TestGeneratedResourceID (0.00s)
+=== RUN   TestWatermark
+--- PASS: TestWatermark (0.00s)
+=== RUN   TestChangeLogWatermarkAndSameCommitReplay
+--- PASS: TestChangeLogWatermarkAndSameCommitReplay (0.38s)
+=== RUN   TestDirectiveReplayDoesNotRegressChangeLogWatermark
+--- PASS: TestDirectiveReplayDoesNotRegressChangeLogWatermark (0.27s)
+PASS
+ok  	ux-music-sidecar/internal/events	15.142s
+=== RUN   TestQueueReplace
+    core_test.go:199: 5000 entry replace: 47.853833ms
+--- PASS: TestQueueReplace (1.96s)
+=== RUN   TestNextDecisions
+--- PASS: TestNextDecisions (1.27s)
+=== RUN   TestDirectiveRecovery
+--- PASS: TestDirectiveRecovery (11.54s)
+=== RUN   TestSessionTargetLifecycle
+--- PASS: TestSessionTargetLifecycle (0.77s)
+=== RUN   TestObservationDedup
+--- PASS: TestObservationDedup (0.47s)
+=== RUN   TestNextDecisionsMediaAndGain
+--- PASS: TestNextDecisionsMediaAndGain (0.72s)
+=== RUN   TestQueueReplaceLarge
+    core_test.go:485: 100000 entry replace: 3.316474917s
+    core_test.go:492: 100000 entry next: 3.172775333s
+--- PASS: TestQueueReplaceLarge (6.98s)
+=== RUN   TestDirectiveRecoveryNonContiguous
+--- PASS: TestDirectiveRecoveryNonContiguous (0.67s)
+=== RUN   TestSessionTargetLifecycleLateObservation
+--- PASS: TestSessionTargetLifecycleLateObservation (0.46s)
+=== RUN   TestSessionTargetLifecycleHandoff
+--- PASS: TestSessionTargetLifecycleHandoff (0.83s)
+=== RUN   TestSessionTargetLifecycleReleasePrevious
+--- PASS: TestSessionTargetLifecycleReleasePrevious (0.83s)
+=== RUN   TestSessionTargetLifecycleDetachHandoff
+--- PASS: TestSessionTargetLifecycleDetachHandoff (0.98s)
+=== RUN   TestNextDecisionsNoPlayable
+--- PASS: TestNextDecisionsNoPlayable (0.87s)
+=== RUN   TestQueueReplaceAtomicCommitAndConflicts
+--- PASS: TestQueueReplaceAtomicCommitAndConflicts (0.94s)
+=== RUN   TestNextDecisionsRevisionAndConcurrency
+--- PASS: TestNextDecisionsRevisionAndConcurrency (0.82s)
+=== RUN   TestObservationDedupRangesAndScope
+--- PASS: TestObservationDedupRangesAndScope (0.68s)
+=== RUN   TestSessionTargetLifecycleCloseAfterDetach
+--- PASS: TestSessionTargetLifecycleCloseAfterDetach (0.87s)
+=== RUN   TestDirectiveRecoveryEvents
+--- PASS: TestDirectiveRecoveryEvents (2.69s)
+=== RUN   TestPlaybackFacade
+--- PASS: TestPlaybackFacade (3.38s)
+=== RUN   TestNormalisationGainDb
+--- PASS: TestNormalisationGainDb (0.00s)
+=== RUN   TestSetProcessingGainDb
+--- PASS: TestSetProcessingGainDb (0.75s)
+=== RUN   TestLifecycleAfterCommitOutsideLocks
+--- PASS: TestLifecycleAfterCommitOutsideLocks (0.53s)
+=== RUN   TestLifecycleRepeatedEntryChangesSource
+--- PASS: TestLifecycleRepeatedEntryChangesSource (0.54s)
+=== RUN   TestActivateOfflineExecutionModeContract
+--- PASS: TestActivateOfflineExecutionModeContract (2.51s)
+PASS
+ok  	ux-music-sidecar/internal/playback	44.463s
+=== RUN   TestCompositionPortsComplete
+--- PASS: TestCompositionPortsComplete (30.69s)
+=== RUN   TestSharedResources
+--- PASS: TestSharedResources (17.92s)
+=== RUN   TestCompositeAvailability
+--- PASS: TestCompositeAvailability (14.12s)
+=== RUN   TestGrantIssuerMultiFile
+--- PASS: TestGrantIssuerMultiFile (13.50s)
+=== RUN   TestImportLyricsPurpose
+--- PASS: TestImportLyricsPurpose (11.76s)
+=== RUN   TestLyricsCommittedUploadAndExport
+--- PASS: TestLyricsCommittedUploadAndExport (10.29s)
+=== RUN   TestGrantIssuerNewLibraryRoot
+--- PASS: TestGrantIssuerNewLibraryRoot (10.07s)
+=== RUN   TestLyricsUploadFormat
+=== RUN   TestLyricsUploadFormat/text/vtt;_charset=utf-8
+=== RUN   TestLyricsUploadFormat/application/x-subrip
+=== RUN   TestLyricsUploadFormat/application/x-lrc
+=== RUN   TestLyricsUploadFormat/text/plain
+--- PASS: TestLyricsUploadFormat (10.34s)
+    --- PASS: TestLyricsUploadFormat/text/vtt;_charset=utf-8 (0.05s)
+    --- PASS: TestLyricsUploadFormat/application/x-subrip (0.05s)
+    --- PASS: TestLyricsUploadFormat/application/x-lrc (0.05s)
+    --- PASS: TestLyricsUploadFormat/text/plain (0.05s)
+=== RUN   TestStartReconcileThenSchedules
+--- PASS: TestStartReconcileThenSchedules (10.15s)
+=== RUN   TestPeerReachableDebounceAndClose
+--- PASS: TestPeerReachableDebounceAndClose (10.03s)
+=== RUN   TestPeerReachableCloseDrains
+--- PASS: TestPeerReachableCloseDrains (10.07s)
+=== RUN   TestMediaHooksWired
+--- PASS: TestMediaHooksWired (10.44s)
+=== RUN   TestRelayAndRevokeHooks
+--- PASS: TestRelayAndRevokeHooks (10.16s)
+=== RUN   TestArtworkUsesSharedBlobs
+--- PASS: TestArtworkUsesSharedBlobs (10.15s)
+=== RUN   TestPlaylistRevisionFromService
+--- PASS: TestPlaylistRevisionFromService (10.14s)
+=== RUN   TestImportLegacyDevicePreferences
+--- PASS: TestImportLegacyDevicePreferences (12.29s)
+=== RUN   TestNewRootMTPAndCDImports
+=== RUN   TestNewRootMTPAndCDImports/mtp
+=== RUN   TestNewRootMTPAndCDImports/cd
+--- PASS: TestNewRootMTPAndCDImports (20.48s)
+    --- PASS: TestNewRootMTPAndCDImports/mtp (10.30s)
+    --- PASS: TestNewRootMTPAndCDImports/cd (10.18s)
+PASS
+ok  	ux-music-sidecar/internal/phase3adapters	226.438s
+=== RUN   TestFacadeProjection
+=== RUN   TestFacadeProjection/getTrack
+=== RUN   TestFacadeProjection/getAlbum
+=== RUN   TestFacadeProjection/getSettings
+=== RUN   TestFacadeProjection/getJob
+=== RUN   TestFacadeProjection/getIdentity
+=== RUN   TestFacadeProjection/getCapabilities
+--- PASS: TestFacadeProjection (3.48s)
+    --- PASS: TestFacadeProjection/getTrack (0.00s)
+    --- PASS: TestFacadeProjection/getAlbum (0.00s)
+    --- PASS: TestFacadeProjection/getSettings (0.00s)
+    --- PASS: TestFacadeProjection/getJob (0.00s)
+    --- PASS: TestFacadeProjection/getIdentity (0.00s)
+    --- PASS: TestFacadeProjection/getCapabilities (0.00s)
+=== RUN   TestRequestEffects
+--- PASS: TestRequestEffects (0.33s)
+=== RUN   TestCapabilityUnavailable
+--- PASS: TestCapabilityUnavailable (0.22s)
+=== RUN   TestRegisteredOperations
+=== RUN   TestRegisteredOperations/ackOfflinePlaybackPlan
+=== RUN   TestRegisteredOperations/ackSyncChanges
+=== RUN   TestRegisteredOperations/activateOfflinePlaybackPlan
+=== RUN   TestRegisteredOperations/addPlaylistEntries
+=== RUN   TestRegisteredOperations/analyseLoudness
+=== RUN   TestRegisteredOperations/appendPlayObservations
+=== RUN   TestRegisteredOperations/attachPlaybackEngine
+=== RUN   TestRegisteredOperations/beginEmbedSession
+=== RUN   TestRegisteredOperations/cancelJob
+=== RUN   TestRegisteredOperations/cancelPairingInvitation
+=== RUN   TestRegisteredOperations/cancelUpload
+=== RUN   TestRegisteredOperations/claimPlaybackTarget
+=== RUN   TestRegisteredOperations/closeMtpSession
+=== RUN   TestRegisteredOperations/closePlaybackSession
+=== RUN   TestRegisteredOperations/commandPlayback
+=== RUN   TestRegisteredOperations/commitUpload
+=== RUN   TestRegisteredOperations/confirmPairingSession
+=== RUN   TestRegisteredOperations/createMtpDirectory
+=== RUN   TestRegisteredOperations/createOfflinePlaybackPlan
+=== RUN   TestRegisteredOperations/createPairingInvitation
+=== RUN   TestRegisteredOperations/createPlaybackSession
+=== RUN   TestRegisteredOperations/createPlaylist
+=== RUN   TestRegisteredOperations/createRelay
+=== RUN   TestRegisteredOperations/createSyncSnapshot
+=== RUN   TestRegisteredOperations/createUpload
+=== RUN   TestRegisteredOperations/deleteMtpEntry
+=== RUN   TestRegisteredOperations/deletePlaylist
+=== RUN   TestRegisteredOperations/deleteTracks
+=== RUN   TestRegisteredOperations/detachPlaybackEngine
+=== RUN   TestRegisteredOperations/discoverDevices
+=== RUN   TestRegisteredOperations/downloadTracks
+=== RUN   TestRegisteredOperations/editQueue
+=== RUN   TestRegisteredOperations/ejectDisc
+=== RUN   TestRegisteredOperations/ejectMtpDevice
+=== RUN   TestRegisteredOperations/endEmbedSession
+=== RUN   TestRegisteredOperations/evictCache
+=== RUN   TestRegisteredOperations/exportLyrics
+=== RUN   TestRegisteredOperations/getAlbum
+=== RUN   TestRegisteredOperations/getArtist
+=== RUN   TestRegisteredOperations/getCache
+=== RUN   TestRegisteredOperations/getCapabilities
+=== RUN   TestRegisteredOperations/getCollectionPreferences
+=== RUN   TestRegisteredOperations/getDependencies
+=== RUN   TestRegisteredOperations/getDiagnostics
+=== RUN   TestRegisteredOperations/getIdentity
+=== RUN   TestRegisteredOperations/getJob
+=== RUN   TestRegisteredOperations/getLibraryRoots
+=== RUN   TestRegisteredOperations/getLocalInstanceStatus
+=== RUN   TestRegisteredOperations/getLyrics
+=== RUN   TestRegisteredOperations/getNetworkStatus
+=== RUN   TestRegisteredOperations/getOfflinePlaybackPlan
+=== RUN   TestRegisteredOperations/getPairingInvitation
+=== RUN   TestRegisteredOperations/getPairingSession
+=== RUN   TestRegisteredOperations/getPlaybackSession
+=== RUN   TestRegisteredOperations/getPlaylist
+=== RUN   TestRegisteredOperations/getQueue
+=== RUN   TestRegisteredOperations/getSettings
+=== RUN   TestRegisteredOperations/getSidecarAssignment
+=== RUN   TestRegisteredOperations/getSyncPolicy
+=== RUN   TestRegisteredOperations/getTrack
+=== RUN   TestRegisteredOperations/getTrackMetadata
+=== RUN   TestRegisteredOperations/getVisualisation
+=== RUN   TestRegisteredOperations/importLegacyDevicePreferences
+=== RUN   TestRegisteredOperations/importLocalFiles
+=== RUN   TestRegisteredOperations/importLyrics
+=== RUN   TestRegisteredOperations/importSyncChanges
+=== RUN   TestRegisteredOperations/importYouTubePlaylist
+=== RUN   TestRegisteredOperations/inspectMedia
+=== RUN   TestRegisteredOperations/listAlbumTracks
+=== RUN   TestRegisteredOperations/listAlbums
+=== RUN   TestRegisteredOperations/listArtists
+=== RUN   TestRegisteredOperations/listDevices
+=== RUN   TestRegisteredOperations/listDiscs
+=== RUN   TestRegisteredOperations/listJobItems
+=== RUN   TestRegisteredOperations/listJobs
+=== RUN   TestRegisteredOperations/listLoudness
+=== RUN   TestRegisteredOperations/listMtpDevices
+=== RUN   TestRegisteredOperations/listMtpEntries
+=== RUN   TestRegisteredOperations/listMtpStorages
+=== RUN   TestRegisteredOperations/listOfflinePlanEntries
+=== RUN   TestRegisteredOperations/listOfflinePlanTransitions
+=== RUN   TestRegisteredOperations/listOutputs
+=== RUN   TestRegisteredOperations/listPairingInvitations
+=== RUN   TestRegisteredOperations/listPlayHistory
+=== RUN   TestRegisteredOperations/listPlaybackDirectives
+=== RUN   TestRegisteredOperations/listPlaybackSessions
+=== RUN   TestRegisteredOperations/listPlaylistEntries
+=== RUN   TestRegisteredOperations/listPlaylistRecommendations
+=== RUN   TestRegisteredOperations/listPlaylists
+=== RUN   TestRegisteredOperations/listRelays
+=== RUN   TestRegisteredOperations/listSyncChanges
+=== RUN   TestRegisteredOperations/listTracks
+=== RUN   TestRegisteredOperations/normaliseAudio
+=== RUN   TestRegisteredOperations/openMtpSession
+=== RUN   TestRegisteredOperations/pairPeer
+=== RUN   TestRegisteredOperations/planMtpTransfer
+=== RUN   TestRegisteredOperations/planPrefetch
+=== RUN   TestRegisteredOperations/proposeSyncMutation
+=== RUN   TestRegisteredOperations/putLyrics
+=== RUN   TestRegisteredOperations/readEventBatch
+=== RUN   TestRegisteredOperations/readRelay
+=== RUN   TestRegisteredOperations/readSyncSnapshot
+=== RUN   TestRegisteredOperations/redeemPairingInvitation
+=== RUN   TestRegisteredOperations/registerYouTube
+=== RUN   TestRegisteredOperations/reloadTrackTags
+=== RUN   TestRegisteredOperations/removePlaylistEntry
+=== RUN   TestRegisteredOperations/replaceQueue
+=== RUN   TestRegisteredOperations/reportEmbedEngine
+=== RUN   TestRegisteredOperations/reportPlaybackEngine
+=== RUN   TestRegisteredOperations/resolveMedia
+=== RUN   TestRegisteredOperations/resolveYouTube
+=== RUN   TestRegisteredOperations/retireOfflinePlaybackPlan
+=== RUN   TestRegisteredOperations/revokeDevice
+=== RUN   TestRegisteredOperations/ripDisc
+=== RUN   TestRegisteredOperations/rotateCredential
+=== RUN   TestRegisteredOperations/runSync
+=== RUN   TestRegisteredOperations/scanLibrary
+=== RUN   TestRegisteredOperations/searchDiscMetadata
+=== RUN   TestRegisteredOperations/selectDiscMetadata
+=== RUN   TestRegisteredOperations/selectLocalFiles
+=== RUN   TestRegisteredOperations/setAlbumArtwork
+=== RUN   TestRegisteredOperations/setAlbumTrackOrder
+=== RUN   TestRegisteredOperations/setCachePolicy
+=== RUN   TestRegisteredOperations/setCollectionPreferences
+=== RUN   TestRegisteredOperations/setLibraryRoots
+=== RUN   TestRegisteredOperations/setPlaybackOutput
+=== RUN   TestRegisteredOperations/setPlaybackProcessing
+=== RUN   TestRegisteredOperations/setPlaylistEntryOrder
+=== RUN   TestRegisteredOperations/setQueuePolicy
+=== RUN   TestRegisteredOperations/setSidecarAssignment
+=== RUN   TestRegisteredOperations/setSyncPeerAuthorisation
+=== RUN   TestRegisteredOperations/setSyncPolicy
+=== RUN   TestRegisteredOperations/shutdownLocalInstance
+=== RUN   TestRegisteredOperations/startPairingSession
+=== RUN   TestRegisteredOperations/stopRelay
+=== RUN   TestRegisteredOperations/transferMtpFiles
+=== RUN   TestRegisteredOperations/updateDevice
+=== RUN   TestRegisteredOperations/updatePlaylist
+=== RUN   TestRegisteredOperations/updateSettings
+=== RUN   TestRegisteredOperations/updateTrackMetadata
+=== RUN   TestRegisteredOperations/writeUpload
+--- PASS: TestRegisteredOperations (0.45s)
+    --- PASS: TestRegisteredOperations/ackOfflinePlaybackPlan (0.00s)
+    --- PASS: TestRegisteredOperations/ackSyncChanges (0.00s)
+    --- PASS: TestRegisteredOperations/activateOfflinePlaybackPlan (0.00s)
+    --- PASS: TestRegisteredOperations/addPlaylistEntries (0.00s)
+    --- PASS: TestRegisteredOperations/analyseLoudness (0.00s)
+    --- PASS: TestRegisteredOperations/appendPlayObservations (0.00s)
+    --- PASS: TestRegisteredOperations/attachPlaybackEngine (0.00s)
+    --- PASS: TestRegisteredOperations/beginEmbedSession (0.00s)
+    --- PASS: TestRegisteredOperations/cancelJob (0.00s)
+    --- PASS: TestRegisteredOperations/cancelPairingInvitation (0.00s)
+    --- PASS: TestRegisteredOperations/cancelUpload (0.00s)
+    --- PASS: TestRegisteredOperations/claimPlaybackTarget (0.00s)
+    --- PASS: TestRegisteredOperations/closeMtpSession (0.00s)
+    --- PASS: TestRegisteredOperations/closePlaybackSession (0.00s)
+    --- PASS: TestRegisteredOperations/commandPlayback (0.00s)
+    --- PASS: TestRegisteredOperations/commitUpload (0.00s)
+    --- PASS: TestRegisteredOperations/confirmPairingSession (0.00s)
+    --- PASS: TestRegisteredOperations/createMtpDirectory (0.00s)
+    --- PASS: TestRegisteredOperations/createOfflinePlaybackPlan (0.00s)
+    --- PASS: TestRegisteredOperations/createPairingInvitation (0.00s)
+    --- PASS: TestRegisteredOperations/createPlaybackSession (0.00s)
+    --- PASS: TestRegisteredOperations/createPlaylist (0.00s)
+    --- PASS: TestRegisteredOperations/createRelay (0.00s)
+    --- PASS: TestRegisteredOperations/createSyncSnapshot (0.00s)
+    --- PASS: TestRegisteredOperations/createUpload (0.00s)
+    --- PASS: TestRegisteredOperations/deleteMtpEntry (0.00s)
+    --- PASS: TestRegisteredOperations/deletePlaylist (0.02s)
+    --- PASS: TestRegisteredOperations/deleteTracks (0.00s)
+    --- PASS: TestRegisteredOperations/detachPlaybackEngine (0.00s)
+    --- PASS: TestRegisteredOperations/discoverDevices (0.00s)
+    --- PASS: TestRegisteredOperations/downloadTracks (0.00s)
+    --- PASS: TestRegisteredOperations/editQueue (0.00s)
+    --- PASS: TestRegisteredOperations/ejectDisc (0.00s)
+    --- PASS: TestRegisteredOperations/ejectMtpDevice (0.00s)
+    --- PASS: TestRegisteredOperations/endEmbedSession (0.00s)
+    --- PASS: TestRegisteredOperations/evictCache (0.00s)
+    --- PASS: TestRegisteredOperations/exportLyrics (0.00s)
+    --- PASS: TestRegisteredOperations/getAlbum (0.00s)
+    --- PASS: TestRegisteredOperations/getArtist (0.00s)
+    --- PASS: TestRegisteredOperations/getCache (0.00s)
+    --- PASS: TestRegisteredOperations/getCapabilities (0.01s)
+    --- PASS: TestRegisteredOperations/getCollectionPreferences (0.00s)
+    --- PASS: TestRegisteredOperations/getDependencies (0.00s)
+    --- PASS: TestRegisteredOperations/getDiagnostics (0.00s)
+    --- PASS: TestRegisteredOperations/getIdentity (0.00s)
+    --- PASS: TestRegisteredOperations/getJob (0.00s)
+    --- PASS: TestRegisteredOperations/getLibraryRoots (0.00s)
+    --- PASS: TestRegisteredOperations/getLocalInstanceStatus (0.01s)
+    --- PASS: TestRegisteredOperations/getLyrics (0.00s)
+    --- PASS: TestRegisteredOperations/getNetworkStatus (0.00s)
+    --- PASS: TestRegisteredOperations/getOfflinePlaybackPlan (0.00s)
+    --- PASS: TestRegisteredOperations/getPairingInvitation (0.00s)
+    --- PASS: TestRegisteredOperations/getPairingSession (0.00s)
+    --- PASS: TestRegisteredOperations/getPlaybackSession (0.00s)
+    --- PASS: TestRegisteredOperations/getPlaylist (0.00s)
+    --- PASS: TestRegisteredOperations/getQueue (0.00s)
+    --- PASS: TestRegisteredOperations/getSettings (0.00s)
+    --- PASS: TestRegisteredOperations/getSidecarAssignment (0.00s)
+    --- PASS: TestRegisteredOperations/getSyncPolicy (0.00s)
+    --- PASS: TestRegisteredOperations/getTrack (0.00s)
+    --- PASS: TestRegisteredOperations/getTrackMetadata (0.00s)
+    --- PASS: TestRegisteredOperations/getVisualisation (0.00s)
+    --- PASS: TestRegisteredOperations/importLegacyDevicePreferences (0.00s)
+    --- PASS: TestRegisteredOperations/importLocalFiles (0.00s)
+    --- PASS: TestRegisteredOperations/importLyrics (0.00s)
+    --- PASS: TestRegisteredOperations/importSyncChanges (0.00s)
+    --- PASS: TestRegisteredOperations/importYouTubePlaylist (0.00s)
+    --- PASS: TestRegisteredOperations/inspectMedia (0.00s)
+    --- PASS: TestRegisteredOperations/listAlbumTracks (0.00s)
+    --- PASS: TestRegisteredOperations/listAlbums (0.00s)
+    --- PASS: TestRegisteredOperations/listArtists (0.00s)
+    --- PASS: TestRegisteredOperations/listDevices (0.00s)
+    --- PASS: TestRegisteredOperations/listDiscs (0.00s)
+    --- PASS: TestRegisteredOperations/listJobItems (0.00s)
+    --- PASS: TestRegisteredOperations/listJobs (0.00s)
+    --- PASS: TestRegisteredOperations/listLoudness (0.00s)
+    --- PASS: TestRegisteredOperations/listMtpDevices (0.00s)
+    --- PASS: TestRegisteredOperations/listMtpEntries (0.00s)
+    --- PASS: TestRegisteredOperations/listMtpStorages (0.00s)
+    --- PASS: TestRegisteredOperations/listOfflinePlanEntries (0.00s)
+    --- PASS: TestRegisteredOperations/listOfflinePlanTransitions (0.00s)
+    --- PASS: TestRegisteredOperations/listOutputs (0.00s)
+    --- PASS: TestRegisteredOperations/listPairingInvitations (0.00s)
+    --- PASS: TestRegisteredOperations/listPlayHistory (0.00s)
+    --- PASS: TestRegisteredOperations/listPlaybackDirectives (0.00s)
+    --- PASS: TestRegisteredOperations/listPlaybackSessions (0.00s)
+    --- PASS: TestRegisteredOperations/listPlaylistEntries (0.00s)
+    --- PASS: TestRegisteredOperations/listPlaylistRecommendations (0.00s)
+    --- PASS: TestRegisteredOperations/listPlaylists (0.00s)
+    --- PASS: TestRegisteredOperations/listRelays (0.00s)
+    --- PASS: TestRegisteredOperations/listSyncChanges (0.00s)
+    --- PASS: TestRegisteredOperations/listTracks (0.00s)
+    --- PASS: TestRegisteredOperations/normaliseAudio (0.00s)
+    --- PASS: TestRegisteredOperations/openMtpSession (0.00s)
+    --- PASS: TestRegisteredOperations/pairPeer (0.00s)
+    --- PASS: TestRegisteredOperations/planMtpTransfer (0.00s)
+    --- PASS: TestRegisteredOperations/planPrefetch (0.00s)
+    --- PASS: TestRegisteredOperations/proposeSyncMutation (0.00s)
+    --- PASS: TestRegisteredOperations/putLyrics (0.00s)
+    --- PASS: TestRegisteredOperations/readEventBatch (0.00s)
+    --- PASS: TestRegisteredOperations/readRelay (0.00s)
+    --- PASS: TestRegisteredOperations/readSyncSnapshot (0.00s)
+    --- PASS: TestRegisteredOperations/redeemPairingInvitation (0.00s)
+    --- PASS: TestRegisteredOperations/registerYouTube (0.00s)
+    --- PASS: TestRegisteredOperations/reloadTrackTags (0.00s)
+    --- PASS: TestRegisteredOperations/removePlaylistEntry (0.00s)
+    --- PASS: TestRegisteredOperations/replaceQueue (0.00s)
+    --- PASS: TestRegisteredOperations/reportEmbedEngine (0.00s)
+    --- PASS: TestRegisteredOperations/reportPlaybackEngine (0.00s)
+    --- PASS: TestRegisteredOperations/resolveMedia (0.00s)
+    --- PASS: TestRegisteredOperations/resolveYouTube (0.00s)
+    --- PASS: TestRegisteredOperations/retireOfflinePlaybackPlan (0.00s)
+    --- PASS: TestRegisteredOperations/revokeDevice (0.00s)
+    --- PASS: TestRegisteredOperations/ripDisc (0.00s)
+    --- PASS: TestRegisteredOperations/rotateCredential (0.00s)
+    --- PASS: TestRegisteredOperations/runSync (0.00s)
+    --- PASS: TestRegisteredOperations/scanLibrary (0.00s)
+    --- PASS: TestRegisteredOperations/searchDiscMetadata (0.00s)
+    --- PASS: TestRegisteredOperations/selectDiscMetadata (0.00s)
+    --- PASS: TestRegisteredOperations/selectLocalFiles (0.00s)
+    --- PASS: TestRegisteredOperations/setAlbumArtwork (0.00s)
+    --- PASS: TestRegisteredOperations/setAlbumTrackOrder (0.00s)
+    --- PASS: TestRegisteredOperations/setCachePolicy (0.00s)
+    --- PASS: TestRegisteredOperations/setCollectionPreferences (0.00s)
+    --- PASS: TestRegisteredOperations/setLibraryRoots (0.00s)
+    --- PASS: TestRegisteredOperations/setPlaybackOutput (0.00s)
+    --- PASS: TestRegisteredOperations/setPlaybackProcessing (0.00s)
+    --- PASS: TestRegisteredOperations/setPlaylistEntryOrder (0.00s)
+    --- PASS: TestRegisteredOperations/setQueuePolicy (0.00s)
+    --- PASS: TestRegisteredOperations/setSidecarAssignment (0.00s)
+    --- PASS: TestRegisteredOperations/setSyncPeerAuthorisation (0.01s)
+    --- PASS: TestRegisteredOperations/setSyncPolicy (0.03s)
+    --- PASS: TestRegisteredOperations/shutdownLocalInstance (0.00s)
+    --- PASS: TestRegisteredOperations/startPairingSession (0.00s)
+    --- PASS: TestRegisteredOperations/stopRelay (0.00s)
+    --- PASS: TestRegisteredOperations/transferMtpFiles (0.00s)
+    --- PASS: TestRegisteredOperations/updateDevice (0.00s)
+    --- PASS: TestRegisteredOperations/updatePlaylist (0.01s)
+    --- PASS: TestRegisteredOperations/updateSettings (0.01s)
+    --- PASS: TestRegisteredOperations/updateTrackMetadata (0.00s)
+    --- PASS: TestRegisteredOperations/writeUpload (0.00s)
+=== RUN   TestPortErrors
+--- PASS: TestPortErrors (0.18s)
+=== RUN   TestJobOperationCoverage
+--- PASS: TestJobOperationCoverage (0.16s)
+=== RUN   TestAlbumTracksAvailability
+--- PASS: TestAlbumTracksAvailability (0.08s)
+=== RUN   TestDurableJobAndIdentityProjection
+--- PASS: TestDurableJobAndIdentityProjection (0.12s)
+=== RUN   TestEveryOperationRouted
+=== RUN   TestEveryOperationRouted/ackOfflinePlaybackPlan
+=== RUN   TestEveryOperationRouted/ackSyncChanges
+=== RUN   TestEveryOperationRouted/activateOfflinePlaybackPlan
+=== RUN   TestEveryOperationRouted/addPlaylistEntries
+=== RUN   TestEveryOperationRouted/analyseLoudness
+=== RUN   TestEveryOperationRouted/appendPlayObservations
+=== RUN   TestEveryOperationRouted/attachPlaybackEngine
+=== RUN   TestEveryOperationRouted/beginEmbedSession
+=== RUN   TestEveryOperationRouted/cancelJob
+=== RUN   TestEveryOperationRouted/cancelPairingInvitation
+=== RUN   TestEveryOperationRouted/cancelUpload
+=== RUN   TestEveryOperationRouted/claimPlaybackTarget
+=== RUN   TestEveryOperationRouted/closeMtpSession
+=== RUN   TestEveryOperationRouted/closePlaybackSession
+=== RUN   TestEveryOperationRouted/commandPlayback
+=== RUN   TestEveryOperationRouted/commitUpload
+=== RUN   TestEveryOperationRouted/confirmPairingSession
+=== RUN   TestEveryOperationRouted/createMtpDirectory
+=== RUN   TestEveryOperationRouted/createOfflinePlaybackPlan
+=== RUN   TestEveryOperationRouted/createPairingInvitation
+=== RUN   TestEveryOperationRouted/createPlaybackSession
+=== RUN   TestEveryOperationRouted/createPlaylist
+=== RUN   TestEveryOperationRouted/createRelay
+=== RUN   TestEveryOperationRouted/createSyncSnapshot
+=== RUN   TestEveryOperationRouted/createUpload
+=== RUN   TestEveryOperationRouted/deleteMtpEntry
+=== RUN   TestEveryOperationRouted/deletePlaylist
+=== RUN   TestEveryOperationRouted/deleteTracks
+=== RUN   TestEveryOperationRouted/detachPlaybackEngine
+=== RUN   TestEveryOperationRouted/discoverDevices
+=== RUN   TestEveryOperationRouted/downloadTracks
+=== RUN   TestEveryOperationRouted/editQueue
+=== RUN   TestEveryOperationRouted/ejectDisc
+=== RUN   TestEveryOperationRouted/ejectMtpDevice
+=== RUN   TestEveryOperationRouted/endEmbedSession
+=== RUN   TestEveryOperationRouted/evictCache
+=== RUN   TestEveryOperationRouted/exportLyrics
+=== RUN   TestEveryOperationRouted/getAlbum
+=== RUN   TestEveryOperationRouted/getArtist
+=== RUN   TestEveryOperationRouted/getCache
+=== RUN   TestEveryOperationRouted/getCollectionPreferences
+=== RUN   TestEveryOperationRouted/getDependencies
+=== RUN   TestEveryOperationRouted/getDiagnostics
+=== RUN   TestEveryOperationRouted/getIdentity
+=== RUN   TestEveryOperationRouted/getJob
+=== RUN   TestEveryOperationRouted/getLibraryRoots
+=== RUN   TestEveryOperationRouted/getLocalInstanceStatus
+=== RUN   TestEveryOperationRouted/getLyrics
+=== RUN   TestEveryOperationRouted/getNetworkStatus
+=== RUN   TestEveryOperationRouted/getOfflinePlaybackPlan
+=== RUN   TestEveryOperationRouted/getPairingInvitation
+=== RUN   TestEveryOperationRouted/getPairingSession
+=== RUN   TestEveryOperationRouted/getPlaybackSession
+=== RUN   TestEveryOperationRouted/getPlaylist
+=== RUN   TestEveryOperationRouted/getQueue
+=== RUN   TestEveryOperationRouted/getSettings
+=== RUN   TestEveryOperationRouted/getSidecarAssignment
+=== RUN   TestEveryOperationRouted/getSyncPolicy
+=== RUN   TestEveryOperationRouted/getTrack
+=== RUN   TestEveryOperationRouted/getTrackMetadata
+=== RUN   TestEveryOperationRouted/getVisualisation
+=== RUN   TestEveryOperationRouted/importLegacyDevicePreferences
+=== RUN   TestEveryOperationRouted/importLocalFiles
+=== RUN   TestEveryOperationRouted/importLyrics
+=== RUN   TestEveryOperationRouted/importSyncChanges
+=== RUN   TestEveryOperationRouted/importYouTubePlaylist
+=== RUN   TestEveryOperationRouted/inspectMedia
+=== RUN   TestEveryOperationRouted/listAlbumTracks
+=== RUN   TestEveryOperationRouted/listAlbums
+=== RUN   TestEveryOperationRouted/listArtists
+=== RUN   TestEveryOperationRouted/listDevices
+=== RUN   TestEveryOperationRouted/listDiscs
+=== RUN   TestEveryOperationRouted/listJobItems
+=== RUN   TestEveryOperationRouted/listJobs
+=== RUN   TestEveryOperationRouted/listLoudness
+=== RUN   TestEveryOperationRouted/listMtpDevices
+=== RUN   TestEveryOperationRouted/listMtpEntries
+=== RUN   TestEveryOperationRouted/listMtpStorages
+=== RUN   TestEveryOperationRouted/listOfflinePlanEntries
+=== RUN   TestEveryOperationRouted/listOfflinePlanTransitions
+=== RUN   TestEveryOperationRouted/listOutputs
+=== RUN   TestEveryOperationRouted/listPairingInvitations
+=== RUN   TestEveryOperationRouted/listPlayHistory
+=== RUN   TestEveryOperationRouted/listPlaybackDirectives
+=== RUN   TestEveryOperationRouted/listPlaybackSessions
+=== RUN   TestEveryOperationRouted/listPlaylistEntries
+=== RUN   TestEveryOperationRouted/listPlaylistRecommendations
+=== RUN   TestEveryOperationRouted/listPlaylists
+=== RUN   TestEveryOperationRouted/listRelays
+=== RUN   TestEveryOperationRouted/listSyncChanges
+=== RUN   TestEveryOperationRouted/listTracks
+=== RUN   TestEveryOperationRouted/normaliseAudio
+=== RUN   TestEveryOperationRouted/openMtpSession
+=== RUN   TestEveryOperationRouted/pairPeer
+=== RUN   TestEveryOperationRouted/planMtpTransfer
+=== RUN   TestEveryOperationRouted/planPrefetch
+=== RUN   TestEveryOperationRouted/proposeSyncMutation
+=== RUN   TestEveryOperationRouted/putLyrics
+=== RUN   TestEveryOperationRouted/readEventBatch
+=== RUN   TestEveryOperationRouted/readRelay
+=== RUN   TestEveryOperationRouted/readSyncSnapshot
+=== RUN   TestEveryOperationRouted/redeemPairingInvitation
+=== RUN   TestEveryOperationRouted/registerYouTube
+=== RUN   TestEveryOperationRouted/reloadTrackTags
+=== RUN   TestEveryOperationRouted/removePlaylistEntry
+=== RUN   TestEveryOperationRouted/replaceQueue
+=== RUN   TestEveryOperationRouted/reportEmbedEngine
+=== RUN   TestEveryOperationRouted/reportPlaybackEngine
+=== RUN   TestEveryOperationRouted/resolveMedia
+=== RUN   TestEveryOperationRouted/resolveYouTube
+=== RUN   TestEveryOperationRouted/retireOfflinePlaybackPlan
+=== RUN   TestEveryOperationRouted/revokeDevice
+=== RUN   TestEveryOperationRouted/ripDisc
+=== RUN   TestEveryOperationRouted/rotateCredential
+=== RUN   TestEveryOperationRouted/runSync
+=== RUN   TestEveryOperationRouted/scanLibrary
+=== RUN   TestEveryOperationRouted/searchDiscMetadata
+=== RUN   TestEveryOperationRouted/selectDiscMetadata
+=== RUN   TestEveryOperationRouted/selectLocalFiles
+=== RUN   TestEveryOperationRouted/setAlbumArtwork
+=== RUN   TestEveryOperationRouted/setAlbumTrackOrder
+=== RUN   TestEveryOperationRouted/setCachePolicy
+=== RUN   TestEveryOperationRouted/setCollectionPreferences
+=== RUN   TestEveryOperationRouted/setLibraryRoots
+=== RUN   TestEveryOperationRouted/setPlaybackOutput
+=== RUN   TestEveryOperationRouted/setPlaybackProcessing
+=== RUN   TestEveryOperationRouted/setPlaylistEntryOrder
+=== RUN   TestEveryOperationRouted/setQueuePolicy
+=== RUN   TestEveryOperationRouted/setSidecarAssignment
+=== RUN   TestEveryOperationRouted/setSyncPeerAuthorisation
+=== RUN   TestEveryOperationRouted/setSyncPolicy
+=== RUN   TestEveryOperationRouted/shutdownLocalInstance
+=== RUN   TestEveryOperationRouted/startPairingSession
+=== RUN   TestEveryOperationRouted/stopRelay
+=== RUN   TestEveryOperationRouted/transferMtpFiles
+=== RUN   TestEveryOperationRouted/updateDevice
+=== RUN   TestEveryOperationRouted/updatePlaylist
+=== RUN   TestEveryOperationRouted/updateSettings
+=== RUN   TestEveryOperationRouted/updateTrackMetadata
+=== RUN   TestEveryOperationRouted/writeUpload
+--- PASS: TestEveryOperationRouted (0.03s)
+    --- PASS: TestEveryOperationRouted/ackOfflinePlaybackPlan (0.00s)
+    --- PASS: TestEveryOperationRouted/ackSyncChanges (0.00s)
+    --- PASS: TestEveryOperationRouted/activateOfflinePlaybackPlan (0.00s)
+    --- PASS: TestEveryOperationRouted/addPlaylistEntries (0.00s)
+    --- PASS: TestEveryOperationRouted/analyseLoudness (0.00s)
+    --- PASS: TestEveryOperationRouted/appendPlayObservations (0.00s)
+    --- PASS: TestEveryOperationRouted/attachPlaybackEngine (0.00s)
+    --- PASS: TestEveryOperationRouted/beginEmbedSession (0.00s)
+    --- PASS: TestEveryOperationRouted/cancelJob (0.00s)
+    --- PASS: TestEveryOperationRouted/cancelPairingInvitation (0.00s)
+    --- PASS: TestEveryOperationRouted/cancelUpload (0.00s)
+    --- PASS: TestEveryOperationRouted/claimPlaybackTarget (0.00s)
+    --- PASS: TestEveryOperationRouted/closeMtpSession (0.00s)
+    --- PASS: TestEveryOperationRouted/closePlaybackSession (0.00s)
+    --- PASS: TestEveryOperationRouted/commandPlayback (0.00s)
+    --- PASS: TestEveryOperationRouted/commitUpload (0.00s)
+    --- PASS: TestEveryOperationRouted/confirmPairingSession (0.00s)
+    --- PASS: TestEveryOperationRouted/createMtpDirectory (0.00s)
+    --- PASS: TestEveryOperationRouted/createOfflinePlaybackPlan (0.00s)
+    --- PASS: TestEveryOperationRouted/createPairingInvitation (0.00s)
+    --- PASS: TestEveryOperationRouted/createPlaybackSession (0.00s)
+    --- PASS: TestEveryOperationRouted/createPlaylist (0.00s)
+    --- PASS: TestEveryOperationRouted/createRelay (0.00s)
+    --- PASS: TestEveryOperationRouted/createSyncSnapshot (0.00s)
+    --- PASS: TestEveryOperationRouted/createUpload (0.00s)
+    --- PASS: TestEveryOperationRouted/deleteMtpEntry (0.00s)
+    --- PASS: TestEveryOperationRouted/deletePlaylist (0.00s)
+    --- PASS: TestEveryOperationRouted/deleteTracks (0.00s)
+    --- PASS: TestEveryOperationRouted/detachPlaybackEngine (0.00s)
+    --- PASS: TestEveryOperationRouted/discoverDevices (0.00s)
+    --- PASS: TestEveryOperationRouted/downloadTracks (0.00s)
+    --- PASS: TestEveryOperationRouted/editQueue (0.00s)
+    --- PASS: TestEveryOperationRouted/ejectDisc (0.00s)
+    --- PASS: TestEveryOperationRouted/ejectMtpDevice (0.00s)
+    --- PASS: TestEveryOperationRouted/endEmbedSession (0.00s)
+    --- PASS: TestEveryOperationRouted/evictCache (0.00s)
+    --- PASS: TestEveryOperationRouted/exportLyrics (0.00s)
+    --- PASS: TestEveryOperationRouted/getAlbum (0.00s)
+    --- PASS: TestEveryOperationRouted/getArtist (0.00s)
+    --- PASS: TestEveryOperationRouted/getCache (0.00s)
+    --- PASS: TestEveryOperationRouted/getCollectionPreferences (0.00s)
+    --- PASS: TestEveryOperationRouted/getDependencies (0.00s)
+    --- PASS: TestEveryOperationRouted/getDiagnostics (0.00s)
+    --- PASS: TestEveryOperationRouted/getIdentity (0.00s)
+    --- PASS: TestEveryOperationRouted/getJob (0.00s)
+    --- PASS: TestEveryOperationRouted/getLibraryRoots (0.00s)
+    --- PASS: TestEveryOperationRouted/getLocalInstanceStatus (0.00s)
+    --- PASS: TestEveryOperationRouted/getLyrics (0.00s)
+    --- PASS: TestEveryOperationRouted/getNetworkStatus (0.00s)
+    --- PASS: TestEveryOperationRouted/getOfflinePlaybackPlan (0.00s)
+    --- PASS: TestEveryOperationRouted/getPairingInvitation (0.00s)
+    --- PASS: TestEveryOperationRouted/getPairingSession (0.00s)
+    --- PASS: TestEveryOperationRouted/getPlaybackSession (0.00s)
+    --- PASS: TestEveryOperationRouted/getPlaylist (0.00s)
+    --- PASS: TestEveryOperationRouted/getQueue (0.00s)
+    --- PASS: TestEveryOperationRouted/getSettings (0.00s)
+    --- PASS: TestEveryOperationRouted/getSidecarAssignment (0.00s)
+    --- PASS: TestEveryOperationRouted/getSyncPolicy (0.00s)
+    --- PASS: TestEveryOperationRouted/getTrack (0.00s)
+    --- PASS: TestEveryOperationRouted/getTrackMetadata (0.00s)
+    --- PASS: TestEveryOperationRouted/getVisualisation (0.00s)
+    --- PASS: TestEveryOperationRouted/importLegacyDevicePreferences (0.00s)
+    --- PASS: TestEveryOperationRouted/importLocalFiles (0.00s)
+    --- PASS: TestEveryOperationRouted/importLyrics (0.00s)
+    --- PASS: TestEveryOperationRouted/importSyncChanges (0.00s)
+    --- PASS: TestEveryOperationRouted/importYouTubePlaylist (0.00s)
+    --- PASS: TestEveryOperationRouted/inspectMedia (0.00s)
+    --- PASS: TestEveryOperationRouted/listAlbumTracks (0.00s)
+    --- PASS: TestEveryOperationRouted/listAlbums (0.00s)
+    --- PASS: TestEveryOperationRouted/listArtists (0.00s)
+    --- PASS: TestEveryOperationRouted/listDevices (0.00s)
+    --- PASS: TestEveryOperationRouted/listDiscs (0.00s)
+    --- PASS: TestEveryOperationRouted/listJobItems (0.00s)
+    --- PASS: TestEveryOperationRouted/listJobs (0.00s)
+    --- PASS: TestEveryOperationRouted/listLoudness (0.00s)
+    --- PASS: TestEveryOperationRouted/listMtpDevices (0.00s)
+    --- PASS: TestEveryOperationRouted/listMtpEntries (0.00s)
+    --- PASS: TestEveryOperationRouted/listMtpStorages (0.00s)
+    --- PASS: TestEveryOperationRouted/listOfflinePlanEntries (0.00s)
+    --- PASS: TestEveryOperationRouted/listOfflinePlanTransitions (0.00s)
+    --- PASS: TestEveryOperationRouted/listOutputs (0.00s)
+    --- PASS: TestEveryOperationRouted/listPairingInvitations (0.00s)
+    --- PASS: TestEveryOperationRouted/listPlayHistory (0.00s)
+    --- PASS: TestEveryOperationRouted/listPlaybackDirectives (0.00s)
+    --- PASS: TestEveryOperationRouted/listPlaybackSessions (0.00s)
+    --- PASS: TestEveryOperationRouted/listPlaylistEntries (0.00s)
+    --- PASS: TestEveryOperationRouted/listPlaylistRecommendations (0.00s)
+    --- PASS: TestEveryOperationRouted/listPlaylists (0.00s)
+    --- PASS: TestEveryOperationRouted/listRelays (0.00s)
+    --- PASS: TestEveryOperationRouted/listSyncChanges (0.00s)
+    --- PASS: TestEveryOperationRouted/listTracks (0.00s)
+    --- PASS: TestEveryOperationRouted/normaliseAudio (0.00s)
+    --- PASS: TestEveryOperationRouted/openMtpSession (0.00s)
+    --- PASS: TestEveryOperationRouted/pairPeer (0.00s)
+    --- PASS: TestEveryOperationRouted/planMtpTransfer (0.00s)
+    --- PASS: TestEveryOperationRouted/planPrefetch (0.00s)
+    --- PASS: TestEveryOperationRouted/proposeSyncMutation (0.00s)
+    --- PASS: TestEveryOperationRouted/putLyrics (0.00s)
+    --- PASS: TestEveryOperationRouted/readEventBatch (0.00s)
+    --- PASS: TestEveryOperationRouted/readRelay (0.00s)
+    --- PASS: TestEveryOperationRouted/readSyncSnapshot (0.00s)
+    --- PASS: TestEveryOperationRouted/redeemPairingInvitation (0.00s)
+    --- PASS: TestEveryOperationRouted/registerYouTube (0.00s)
+    --- PASS: TestEveryOperationRouted/reloadTrackTags (0.00s)
+    --- PASS: TestEveryOperationRouted/removePlaylistEntry (0.00s)
+    --- PASS: TestEveryOperationRouted/replaceQueue (0.00s)
+    --- PASS: TestEveryOperationRouted/reportEmbedEngine (0.00s)
+    --- PASS: TestEveryOperationRouted/reportPlaybackEngine (0.00s)
+    --- PASS: TestEveryOperationRouted/resolveMedia (0.00s)
+    --- PASS: TestEveryOperationRouted/resolveYouTube (0.00s)
+    --- PASS: TestEveryOperationRouted/retireOfflinePlaybackPlan (0.00s)
+    --- PASS: TestEveryOperationRouted/revokeDevice (0.00s)
+    --- PASS: TestEveryOperationRouted/ripDisc (0.00s)
+    --- PASS: TestEveryOperationRouted/rotateCredential (0.00s)
+    --- PASS: TestEveryOperationRouted/runSync (0.00s)
+    --- PASS: TestEveryOperationRouted/scanLibrary (0.00s)
+    --- PASS: TestEveryOperationRouted/searchDiscMetadata (0.00s)
+    --- PASS: TestEveryOperationRouted/selectDiscMetadata (0.00s)
+    --- PASS: TestEveryOperationRouted/selectLocalFiles (0.00s)
+    --- PASS: TestEveryOperationRouted/setAlbumArtwork (0.00s)
+    --- PASS: TestEveryOperationRouted/setAlbumTrackOrder (0.00s)
+    --- PASS: TestEveryOperationRouted/setCachePolicy (0.00s)
+    --- PASS: TestEveryOperationRouted/setCollectionPreferences (0.00s)
+    --- PASS: TestEveryOperationRouted/setLibraryRoots (0.00s)
+    --- PASS: TestEveryOperationRouted/setPlaybackOutput (0.00s)
+    --- PASS: TestEveryOperationRouted/setPlaybackProcessing (0.00s)
+    --- PASS: TestEveryOperationRouted/setPlaylistEntryOrder (0.00s)
+    --- PASS: TestEveryOperationRouted/setQueuePolicy (0.00s)
+    --- PASS: TestEveryOperationRouted/setSidecarAssignment (0.00s)
+    --- PASS: TestEveryOperationRouted/setSyncPeerAuthorisation (0.00s)
+    --- PASS: TestEveryOperationRouted/setSyncPolicy (0.00s)
+    --- PASS: TestEveryOperationRouted/shutdownLocalInstance (0.00s)
+    --- PASS: TestEveryOperationRouted/startPairingSession (0.00s)
+    --- PASS: TestEveryOperationRouted/stopRelay (0.00s)
+    --- PASS: TestEveryOperationRouted/transferMtpFiles (0.00s)
+    --- PASS: TestEveryOperationRouted/updateDevice (0.00s)
+    --- PASS: TestEveryOperationRouted/updatePlaylist (0.00s)
+    --- PASS: TestEveryOperationRouted/updateSettings (0.00s)
+    --- PASS: TestEveryOperationRouted/updateTrackMetadata (0.00s)
+    --- PASS: TestEveryOperationRouted/writeUpload (0.00s)
+=== RUN   TestPlaybackFacade
+=== RUN   TestPlaybackFacade/missing_report_service_without_repository
+=== RUN   TestPlaybackFacade/operations
+=== RUN   TestPlaybackFacade/operations/createPlaybackSession
+=== RUN   TestPlaybackFacade/operations/listPlaybackSessions
+=== RUN   TestPlaybackFacade/operations/getPlaybackSession
+=== RUN   TestPlaybackFacade/operations/closePlaybackSession
+=== RUN   TestPlaybackFacade/operations/commandPlayback
+=== RUN   TestPlaybackFacade/operations/replaceQueue
+=== RUN   TestPlaybackFacade/operations/editQueue
+=== RUN   TestPlaybackFacade/operations/getQueue
+=== RUN   TestPlaybackFacade/operations/setQueuePolicy
+=== RUN   TestPlaybackFacade/operations/setPlaybackProcessing
+=== RUN   TestPlaybackFacade/operations/setPlaybackOutput
+=== RUN   TestPlaybackFacade/operations/claimPlaybackTarget
+=== RUN   TestPlaybackFacade/operations/attachPlaybackEngine
+=== RUN   TestPlaybackFacade/operations/detachPlaybackEngine
+=== RUN   TestPlaybackFacade/operations/reportPlaybackEngine
+=== RUN   TestPlaybackFacade/operations/listPlaybackDirectives
+=== RUN   TestPlaybackFacade/operations/appendPlayObservations
+=== RUN   TestPlaybackFacade/operations/listPlayHistory
+=== RUN   TestPlaybackFacade/operations/listOutputs
+=== RUN   TestPlaybackFacade/missing_services
+=== RUN   TestPlaybackFacade/missing_services/createPlaybackSession
+=== RUN   TestPlaybackFacade/missing_services/listPlaybackSessions
+=== RUN   TestPlaybackFacade/missing_services/getPlaybackSession
+=== RUN   TestPlaybackFacade/missing_services/closePlaybackSession
+=== RUN   TestPlaybackFacade/missing_services/commandPlayback
+=== RUN   TestPlaybackFacade/missing_services/replaceQueue
+=== RUN   TestPlaybackFacade/missing_services/editQueue
+=== RUN   TestPlaybackFacade/missing_services/getQueue
+=== RUN   TestPlaybackFacade/missing_services/setQueuePolicy
+=== RUN   TestPlaybackFacade/missing_services/setPlaybackProcessing
+=== RUN   TestPlaybackFacade/missing_services/setPlaybackOutput
+=== RUN   TestPlaybackFacade/missing_services/claimPlaybackTarget
+=== RUN   TestPlaybackFacade/missing_services/attachPlaybackEngine
+=== RUN   TestPlaybackFacade/missing_services/detachPlaybackEngine
+=== RUN   TestPlaybackFacade/missing_services/reportPlaybackEngine
+=== RUN   TestPlaybackFacade/missing_services/listPlaybackDirectives
+=== RUN   TestPlaybackFacade/missing_services/appendPlayObservations
+=== RUN   TestPlaybackFacade/missing_services/listPlayHistory
+=== RUN   TestPlaybackFacade/missing_services/listOutputs
+=== RUN   TestPlaybackFacade/missing_services/resolveMedia
+=== RUN   TestPlaybackFacade/missing_services/inspectMedia
+=== RUN   TestPlaybackFacade/missing_services/createOfflinePlaybackPlan
+=== RUN   TestPlaybackFacade/missing_services/getOfflinePlaybackPlan
+=== RUN   TestPlaybackFacade/missing_services/listOfflinePlanEntries
+=== RUN   TestPlaybackFacade/missing_services/listOfflinePlanTransitions
+=== RUN   TestPlaybackFacade/missing_services/ackOfflinePlaybackPlan
+=== RUN   TestPlaybackFacade/missing_services/activateOfflinePlaybackPlan
+=== RUN   TestPlaybackFacade/missing_services/retireOfflinePlaybackPlan
+--- PASS: TestPlaybackFacade (0.39s)
+    --- PASS: TestPlaybackFacade/missing_report_service_without_repository (0.00s)
+    --- PASS: TestPlaybackFacade/operations (0.20s)
+        --- PASS: TestPlaybackFacade/operations/createPlaybackSession (0.00s)
+        --- PASS: TestPlaybackFacade/operations/listPlaybackSessions (0.00s)
+        --- PASS: TestPlaybackFacade/operations/getPlaybackSession (0.00s)
+        --- PASS: TestPlaybackFacade/operations/closePlaybackSession (0.00s)
+        --- PASS: TestPlaybackFacade/operations/commandPlayback (0.00s)
+        --- PASS: TestPlaybackFacade/operations/replaceQueue (0.00s)
+        --- PASS: TestPlaybackFacade/operations/editQueue (0.00s)
+        --- PASS: TestPlaybackFacade/operations/getQueue (0.00s)
+        --- PASS: TestPlaybackFacade/operations/setQueuePolicy (0.00s)
+        --- PASS: TestPlaybackFacade/operations/setPlaybackProcessing (0.00s)
+        --- PASS: TestPlaybackFacade/operations/setPlaybackOutput (0.00s)
+        --- PASS: TestPlaybackFacade/operations/claimPlaybackTarget (0.00s)
+        --- PASS: TestPlaybackFacade/operations/attachPlaybackEngine (0.00s)
+        --- PASS: TestPlaybackFacade/operations/detachPlaybackEngine (0.00s)
+        --- PASS: TestPlaybackFacade/operations/reportPlaybackEngine (0.00s)
+        --- PASS: TestPlaybackFacade/operations/listPlaybackDirectives (0.00s)
+        --- PASS: TestPlaybackFacade/operations/appendPlayObservations (0.00s)
+        --- PASS: TestPlaybackFacade/operations/listPlayHistory (0.00s)
+        --- PASS: TestPlaybackFacade/operations/listOutputs (0.00s)
+    --- PASS: TestPlaybackFacade/missing_services (0.20s)
+        --- PASS: TestPlaybackFacade/missing_services/createPlaybackSession (0.00s)
+        --- PASS: TestPlaybackFacade/missing_services/listPlaybackSessions (0.00s)
+        --- PASS: TestPlaybackFacade/missing_services/getPlaybackSession (0.00s)
+        --- PASS: TestPlaybackFacade/missing_services/closePlaybackSession (0.00s)
+        --- PASS: TestPlaybackFacade/missing_services/commandPlayback (0.00s)
+        --- PASS: TestPlaybackFacade/missing_services/replaceQueue (0.00s)
+        --- PASS: TestPlaybackFacade/missing_services/editQueue (0.00s)
+        --- PASS: TestPlaybackFacade/missing_services/getQueue (0.00s)
+        --- PASS: TestPlaybackFacade/missing_services/setQueuePolicy (0.00s)
+        --- PASS: TestPlaybackFacade/missing_services/setPlaybackProcessing (0.00s)
+        --- PASS: TestPlaybackFacade/missing_services/setPlaybackOutput (0.00s)
+        --- PASS: TestPlaybackFacade/missing_services/claimPlaybackTarget (0.00s)
+        --- PASS: TestPlaybackFacade/missing_services/attachPlaybackEngine (0.00s)
+        --- PASS: TestPlaybackFacade/missing_services/detachPlaybackEngine (0.00s)
+        --- PASS: TestPlaybackFacade/missing_services/reportPlaybackEngine (0.00s)
+        --- PASS: TestPlaybackFacade/missing_services/listPlaybackDirectives (0.00s)
+        --- PASS: TestPlaybackFacade/missing_services/appendPlayObservations (0.00s)
+        --- PASS: TestPlaybackFacade/missing_services/listPlayHistory (0.00s)
+        --- PASS: TestPlaybackFacade/missing_services/listOutputs (0.00s)
+        --- PASS: TestPlaybackFacade/missing_services/resolveMedia (0.00s)
+        --- PASS: TestPlaybackFacade/missing_services/inspectMedia (0.00s)
+        --- PASS: TestPlaybackFacade/missing_services/createOfflinePlaybackPlan (0.00s)
+        --- PASS: TestPlaybackFacade/missing_services/getOfflinePlaybackPlan (0.00s)
+        --- PASS: TestPlaybackFacade/missing_services/listOfflinePlanEntries (0.00s)
+        --- PASS: TestPlaybackFacade/missing_services/listOfflinePlanTransitions (0.00s)
+        --- PASS: TestPlaybackFacade/missing_services/ackOfflinePlaybackPlan (0.00s)
+        --- PASS: TestPlaybackFacade/missing_services/activateOfflinePlaybackPlan (0.00s)
+        --- PASS: TestPlaybackFacade/missing_services/retireOfflinePlaybackPlan (0.00s)
+=== RUN   TestPlaybackFacadeMediaAndOffline
+=== RUN   TestPlaybackFacadeMediaAndOffline/resolveMedia
+=== RUN   TestPlaybackFacadeMediaAndOffline/inspectMedia
+=== RUN   TestPlaybackFacadeMediaAndOffline/createOfflinePlaybackPlan
+=== RUN   TestPlaybackFacadeMediaAndOffline/getOfflinePlaybackPlan
+=== RUN   TestPlaybackFacadeMediaAndOffline/listOfflinePlanEntries
+=== RUN   TestPlaybackFacadeMediaAndOffline/listOfflinePlanTransitions
+=== RUN   TestPlaybackFacadeMediaAndOffline/ackOfflinePlaybackPlan
+=== RUN   TestPlaybackFacadeMediaAndOffline/activateOfflinePlaybackPlan
+=== RUN   TestPlaybackFacadeMediaAndOffline/retireOfflinePlaybackPlan
+--- PASS: TestPlaybackFacadeMediaAndOffline (0.23s)
+    --- PASS: TestPlaybackFacadeMediaAndOffline/resolveMedia (0.00s)
+    --- PASS: TestPlaybackFacadeMediaAndOffline/inspectMedia (0.00s)
+    --- PASS: TestPlaybackFacadeMediaAndOffline/createOfflinePlaybackPlan (0.00s)
+    --- PASS: TestPlaybackFacadeMediaAndOffline/getOfflinePlaybackPlan (0.00s)
+    --- PASS: TestPlaybackFacadeMediaAndOffline/listOfflinePlanEntries (0.00s)
+    --- PASS: TestPlaybackFacadeMediaAndOffline/listOfflinePlanTransitions (0.00s)
+    --- PASS: TestPlaybackFacadeMediaAndOffline/ackOfflinePlaybackPlan (0.00s)
+    --- PASS: TestPlaybackFacadeMediaAndOffline/activateOfflinePlaybackPlan (0.00s)
+    --- PASS: TestPlaybackFacadeMediaAndOffline/retireOfflinePlaybackPlan (0.00s)
+=== RUN   TestPlaybackFacadeReportRouting
+=== RUN   TestPlaybackFacadeReportRouting/online=false/offline=false
+=== RUN   TestPlaybackFacadeReportRouting/online=false/offline=false/online
+=== RUN   TestPlaybackFacadeReportRouting/online=false/offline=false/offline
+=== RUN   TestPlaybackFacadeReportRouting/online=false/offline=false/forwarded
+=== RUN   TestPlaybackFacadeReportRouting/online=false/offline=true
+=== RUN   TestPlaybackFacadeReportRouting/online=false/offline=true/online
+=== RUN   TestPlaybackFacadeReportRouting/online=false/offline=true/offline
+=== RUN   TestPlaybackFacadeReportRouting/online=false/offline=true/forwarded
+=== RUN   TestPlaybackFacadeReportRouting/online=true/offline=false
+=== RUN   TestPlaybackFacadeReportRouting/online=true/offline=false/online
+=== RUN   TestPlaybackFacadeReportRouting/online=true/offline=false/offline
+=== RUN   TestPlaybackFacadeReportRouting/online=true/offline=false/forwarded
+=== RUN   TestPlaybackFacadeReportRouting/online=true/offline=true
+=== RUN   TestPlaybackFacadeReportRouting/online=true/offline=true/online
+=== RUN   TestPlaybackFacadeReportRouting/online=true/offline=true/offline
+=== RUN   TestPlaybackFacadeReportRouting/online=true/offline=true/forwarded
+--- PASS: TestPlaybackFacadeReportRouting (0.15s)
+    --- PASS: TestPlaybackFacadeReportRouting/online=false/offline=false (0.00s)
+        --- PASS: TestPlaybackFacadeReportRouting/online=false/offline=false/online (0.00s)
+        --- PASS: TestPlaybackFacadeReportRouting/online=false/offline=false/offline (0.00s)
+        --- PASS: TestPlaybackFacadeReportRouting/online=false/offline=false/forwarded (0.00s)
+    --- PASS: TestPlaybackFacadeReportRouting/online=false/offline=true (0.00s)
+        --- PASS: TestPlaybackFacadeReportRouting/online=false/offline=true/online (0.00s)
+        --- PASS: TestPlaybackFacadeReportRouting/online=false/offline=true/offline (0.00s)
+        --- PASS: TestPlaybackFacadeReportRouting/online=false/offline=true/forwarded (0.00s)
+    --- PASS: TestPlaybackFacadeReportRouting/online=true/offline=false (0.00s)
+        --- PASS: TestPlaybackFacadeReportRouting/online=true/offline=false/online (0.00s)
+        --- PASS: TestPlaybackFacadeReportRouting/online=true/offline=false/offline (0.00s)
+        --- PASS: TestPlaybackFacadeReportRouting/online=true/offline=false/forwarded (0.00s)
+    --- PASS: TestPlaybackFacadeReportRouting/online=true/offline=true (0.00s)
+        --- PASS: TestPlaybackFacadeReportRouting/online=true/offline=true/online (0.00s)
+        --- PASS: TestPlaybackFacadeReportRouting/online=true/offline=true/offline (0.00s)
+        --- PASS: TestPlaybackFacadeReportRouting/online=true/offline=true/forwarded (0.00s)
+=== RUN   TestPlaybackFacadeCapabilities
+=== RUN   TestPlaybackFacadeCapabilities/none
+=== RUN   TestPlaybackFacadeCapabilities/playback
+=== RUN   TestPlaybackFacadeCapabilities/media
+=== RUN   TestPlaybackFacadeCapabilities/offline
+=== RUN   TestPlaybackFacadeCapabilities/all
+--- PASS: TestPlaybackFacadeCapabilities (0.29s)
+    --- PASS: TestPlaybackFacadeCapabilities/none (0.02s)
+    --- PASS: TestPlaybackFacadeCapabilities/playback (0.03s)
+    --- PASS: TestPlaybackFacadeCapabilities/media (0.01s)
+    --- PASS: TestPlaybackFacadeCapabilities/offline (0.03s)
+    --- PASS: TestPlaybackFacadeCapabilities/all (0.09s)
+=== RUN   TestPlaybackFacadeReportServiceAvailability
+=== RUN   TestPlaybackFacadeReportServiceAvailability/online
+=== RUN   TestPlaybackFacadeReportServiceAvailability/offline
+=== RUN   TestPlaybackFacadeReportServiceAvailability/forwarded
+--- PASS: TestPlaybackFacadeReportServiceAvailability (0.23s)
+    --- PASS: TestPlaybackFacadeReportServiceAvailability/online (0.00s)
+    --- PASS: TestPlaybackFacadeReportServiceAvailability/offline (0.00s)
+    --- PASS: TestPlaybackFacadeReportServiceAvailability/forwarded (0.00s)
+=== RUN   TestPlaybackFacadeUnknownReport
+--- PASS: TestPlaybackFacadeUnknownReport (0.26s)
+=== RUN   TestTrackAvailabilityStates
+=== RUN   TestTrackAvailabilityStates/local
+=== RUN   TestTrackAvailabilityStates/remote
+=== RUN   TestTrackAvailabilityStates/missing
+=== RUN   TestTrackAvailabilityStates/cachedBlob
+=== RUN   TestTrackAvailabilityStates/missingLocator
+=== RUN   TestTrackAvailabilityStates/downloading
+=== RUN   TestTrackAvailabilityStates/youtube
+--- PASS: TestTrackAvailabilityStates (3.07s)
+    --- PASS: TestTrackAvailabilityStates/local (0.47s)
+    --- PASS: TestTrackAvailabilityStates/remote (0.43s)
+    --- PASS: TestTrackAvailabilityStates/missing (0.42s)
+    --- PASS: TestTrackAvailabilityStates/cachedBlob (0.66s)
+    --- PASS: TestTrackAvailabilityStates/missingLocator (0.49s)
+    --- PASS: TestTrackAvailabilityStates/downloading (0.34s)
+    --- PASS: TestTrackAvailabilityStates/youtube (0.27s)
+=== RUN   TestCapabilityAdvertisement
+--- PASS: TestCapabilityAdvertisement (0.31s)
+=== RUN   TestFacadeConcurrent
+--- PASS: TestFacadeConcurrent (0.38s)
+=== RUN   TestSettingsZeroPatch
+--- PASS: TestSettingsZeroPatch (0.39s)
+=== RUN   TestMissingPort
+--- PASS: TestMissingPort (0.00s)
+PASS
+ok  	ux-music-sidecar/internal/application	16.329s
+=== RUN   TestInventoryFacts
+--- PASS: TestInventoryFacts (8.11s)
+=== RUN   TestCursorBindingsAndFiltering
+--- PASS: TestCursorBindingsAndFiltering (20.97s)
+=== RUN   TestWriteAtomicityAndRetry
+--- PASS: TestWriteAtomicityAndRetry (13.25s)
+=== RUN   TestRootValidation
+--- PASS: TestRootValidation (11.03s)
+=== RUN   TestStoredLoudness
+--- PASS: TestStoredLoudness (1.74s)
+=== RUN   TestCatalogReads
+--- PASS: TestCatalogReads (19.22s)
+=== RUN   TestCollectionResolver
+--- PASS: TestCollectionResolver (2.47s)
+=== RUN   TestCatalogWrites
+--- PASS: TestCatalogWrites (7.45s)
+=== RUN   TestPlaylistCollectionRevision
+--- PASS: TestPlaylistCollectionRevision (1.25s)
+PASS
+ok  	ux-music-sidecar/internal/librarycatalog	90.224s
+=== RUN   TestClockCoherence
+--- PASS: TestClockCoherence (0.47s)
+=== RUN   TestFFTBounds
+--- PASS: TestFFTBounds (0.00s)
+=== RUN   TestRegistryDispatch
+--- PASS: TestRegistryDispatch (3.40s)
+=== RUN   TestCancellation
+--- PASS: TestCancellation (0.00s)
+=== RUN   TestCallbackBarrier
+--- PASS: TestCallbackBarrier (0.03s)
+=== RUN   TestDialogClose
+--- PASS: TestDialogClose (0.01s)
+=== RUN   TestQueuedCancellationAndHandlerLifetime
+--- PASS: TestQueuedCancellationAndHandlerLifetime (0.00s)
+=== RUN   TestEnvelopeCompletion
+--- PASS: TestEnvelopeCompletion (0.00s)
+=== RUN   TestDialogBrokerFlow
+--- PASS: TestDialogBrokerFlow (0.00s)
+=== RUN   TestDialogBrokerCancellationAndOrder
+--- PASS: TestDialogBrokerCancellationAndOrder (0.00s)
+=== RUN   TestDialogBrokerIDsRemainDistinctAcrossInstances
+--- PASS: TestDialogBrokerIDsRemainDistinctAcrossInstances (0.00s)
+=== RUN   TestDispatcherCalls
+--- PASS: TestDispatcherCalls (0.00s)
+=== RUN   TestDispatcherCatalogue
+--- PASS: TestDispatcherCatalogue (0.00s)
+=== RUN   TestDispatcherConcurrent
+--- PASS: TestDispatcherConcurrent (0.01s)
+=== RUN   TestEventDeliveryAndUnsubscribe
+--- PASS: TestEventDeliveryAndUnsubscribe (3.67s)
+PASS
+ok  	ux-music-sidecar/internal/nativebridge	12.724s
+=== RUN   TestTransportMethods
+--- PASS: TestTransportMethods (0.00s)
+=== RUN   TestRegistryDispatch
+--- PASS: TestRegistryDispatch (3.60s)
+=== RUN   TestCancellation
+--- PASS: TestCancellation (0.00s)
+=== RUN   TestEnvelopeCompletion
+--- PASS: TestEnvelopeCompletion (0.00s)
+=== RUN   TestRuntimeLifetimeCancelsWailsInvocation
+--- PASS: TestRuntimeLifetimeCancelsWailsInvocation (0.00s)
+PASS
+ok  	ux-music-sidecar/internal/wailsapi	7.861s

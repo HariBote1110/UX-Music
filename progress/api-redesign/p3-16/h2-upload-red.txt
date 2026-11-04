@@ -1,0 +1,14 @@
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestPhase3UploadChunksAndCancel (5.71s)
+    --- FAIL: TestPhase3UploadChunksAndCancel/lan (1.43s)
+        phase3_upload_test.go:47: error code = "invalid_request", want "": {"statusClass":4,"error":{"code":"invalid_request","message":"invalid request","retryable":false}}
+    --- FAIL: TestPhase3UploadChunksAndCancel/ipc (1.43s)
+        phase3_upload_test.go:47: error code = "invalid_request", want "": {"statusClass":4,"error":{"code":"invalid_request","message":"invalid request","retryable":false}}
+    --- FAIL: TestPhase3UploadChunksAndCancel/bridge (1.42s)
+        phase3_upload_test.go:47: error code = "invalid_request", want "": {"statusClass":4,"error":{"code":"invalid_request","message":"invalid request","retryable":false}}
+    --- FAIL: TestPhase3UploadChunksAndCancel/wails (1.43s)
+        phase3_upload_test.go:47: error code = "invalid_request", want "": {"statusClass":4,"error":{"code":"invalid_request","message":"invalid request","retryable":false}}
+FAIL
+FAIL	ux-music-sidecar/internal/contracttest	19.681s
+FAIL

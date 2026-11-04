@@ -1,0 +1,196 @@
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+=== RUN   TestPhase3CacheLeaseGuard
+=== RUN   TestPhase3CacheLeaseGuard/ipc
+=== RUN   TestPhase3CacheLeaseGuard/bridge
+=== RUN   TestPhase3CacheLeaseGuard/wails
+--- PASS: TestPhase3CacheLeaseGuard (4.51s)
+    --- PASS: TestPhase3CacheLeaseGuard/ipc (1.75s)
+    --- PASS: TestPhase3CacheLeaseGuard/bridge (1.36s)
+    --- PASS: TestPhase3CacheLeaseGuard/wails (1.40s)
+=== RUN   TestPhase3LibraryJobs
+=== RUN   TestPhase3LibraryJobs/lan
+=== RUN   TestPhase3LibraryJobs/ipc
+=== RUN   TestPhase3LibraryJobs/bridge
+=== RUN   TestPhase3LibraryJobs/wails
+--- PASS: TestPhase3LibraryJobs (10.21s)
+    --- PASS: TestPhase3LibraryJobs/lan (1.43s)
+    --- PASS: TestPhase3LibraryJobs/ipc (1.89s)
+    --- PASS: TestPhase3LibraryJobs/bridge (3.76s)
+    --- PASS: TestPhase3LibraryJobs/wails (3.14s)
+=== RUN   TestPhase3Playlists
+=== RUN   TestPhase3Playlists/lan
+=== RUN   TestPhase3Playlists/ipc
+=== RUN   TestPhase3Playlists/bridge
+=== RUN   TestPhase3Playlists/wails
+--- PASS: TestPhase3Playlists (18.47s)
+    --- PASS: TestPhase3Playlists/lan (3.93s)
+    --- PASS: TestPhase3Playlists/ipc (3.34s)
+    --- PASS: TestPhase3Playlists/bridge (4.69s)
+    --- PASS: TestPhase3Playlists/wails (6.50s)
+=== RUN   TestPhase3TwoRuntimeRepositories
+--- PASS: TestPhase3TwoRuntimeRepositories (8.51s)
+=== RUN   TestPhase3UploadExpirySchedule
+=== RUN   TestPhase3UploadExpirySchedule/lan
+2026/11/04 10:29:05 ERROR Phase 3 task failed task=expireUploads
+=== RUN   TestPhase3UploadExpirySchedule/ipc
+=== RUN   TestPhase3UploadExpirySchedule/bridge
+=== RUN   TestPhase3UploadExpirySchedule/wails
+2026/11/04 10:29:16 ERROR Phase 3 task failed task=expireUploads
+--- PASS: TestPhase3UploadExpirySchedule (14.63s)
+    --- PASS: TestPhase3UploadExpirySchedule/lan (3.57s)
+    --- PASS: TestPhase3UploadExpirySchedule/ipc (3.65s)
+    --- PASS: TestPhase3UploadExpirySchedule/bridge (4.03s)
+    --- PASS: TestPhase3UploadExpirySchedule/wails (3.38s)
+=== RUN   TestPhase3Lyrics
+=== RUN   TestPhase3Lyrics/lan
+=== RUN   TestPhase3Lyrics/ipc
+=== RUN   TestPhase3Lyrics/bridge
+=== RUN   TestPhase3Lyrics/wails
+--- PASS: TestPhase3Lyrics (15.00s)
+    --- PASS: TestPhase3Lyrics/lan (3.81s)
+    --- PASS: TestPhase3Lyrics/ipc (3.97s)
+    --- PASS: TestPhase3Lyrics/bridge (3.57s)
+    --- PASS: TestPhase3Lyrics/wails (3.65s)
+=== RUN   TestPhase3PairingAndDevices
+=== RUN   TestPhase3PairingAndDevices/ipc
+=== RUN   TestPhase3PairingAndDevices/bridge
+=== RUN   TestPhase3PairingAndDevices/wails
+--- PASS: TestPhase3PairingAndDevices (8.41s)
+    --- PASS: TestPhase3PairingAndDevices/ipc (3.01s)
+    --- PASS: TestPhase3PairingAndDevices/bridge (2.70s)
+    --- PASS: TestPhase3PairingAndDevices/wails (2.70s)
+=== RUN   TestPhase3Platform
+=== RUN   TestPhase3Platform/ipc
+=== RUN   TestPhase3Platform/bridge
+=== RUN   TestPhase3Platform/wails
+--- PASS: TestPhase3Platform (7.79s)
+    --- PASS: TestPhase3Platform/ipc (2.99s)
+    --- PASS: TestPhase3Platform/bridge (2.62s)
+    --- PASS: TestPhase3Platform/wails (2.17s)
+=== RUN   TestPhase3DialogOutcomes
+=== RUN   TestPhase3DialogOutcomes/ipc/cancelled
+=== RUN   TestPhase3DialogOutcomes/ipc/timedOut
+=== RUN   TestPhase3DialogOutcomes/bridge/cancelled
+=== RUN   TestPhase3DialogOutcomes/bridge/timedOut
+=== RUN   TestPhase3DialogOutcomes/wails/cancelled
+=== RUN   TestPhase3DialogOutcomes/wails/timedOut
+--- PASS: TestPhase3DialogOutcomes (12.18s)
+    --- PASS: TestPhase3DialogOutcomes/ipc/cancelled (2.01s)
+    --- PASS: TestPhase3DialogOutcomes/ipc/timedOut (2.17s)
+    --- PASS: TestPhase3DialogOutcomes/bridge/cancelled (2.04s)
+    --- PASS: TestPhase3DialogOutcomes/bridge/timedOut (1.97s)
+    --- PASS: TestPhase3DialogOutcomes/wails/cancelled (1.95s)
+    --- PASS: TestPhase3DialogOutcomes/wails/timedOut (2.05s)
+=== RUN   TestPhase3LegacyPreferences
+=== RUN   TestPhase3LegacyPreferences/lan
+    phase3_platform_test.go:130: LAN GET /v1/identity: {"apiMajor":1,"requestId":"p2_6913","operation":"getIdentity","result":{"apiMajor":1,"contractFingerprint":"76df78f94d722bc5a946a8be8fdfb134c2cedb6d8e0925f3de9350a72ed6d443","contractVersion":"1.0.0","deviceId":"dev_8510322f-ee48-443f-b3c0-4f53cf015b87","displayName":"YukinoMac-mini.local","roles":["host"]},"snapshotCursor":"<redacted>\","eventWatermark":"1"}
+=== RUN   TestPhase3LegacyPreferences/ipc
+=== RUN   TestPhase3LegacyPreferences/bridge
+=== RUN   TestPhase3LegacyPreferences/wails
+--- PASS: TestPhase3LegacyPreferences (8.38s)
+    --- PASS: TestPhase3LegacyPreferences/lan (2.18s)
+    --- PASS: TestPhase3LegacyPreferences/ipc (2.06s)
+    --- PASS: TestPhase3LegacyPreferences/bridge (2.08s)
+    --- PASS: TestPhase3LegacyPreferences/wails (2.05s)
+=== RUN   TestPhase3Relay
+=== RUN   TestPhase3Relay/lan
+=== RUN   TestPhase3Relay/ipc
+=== RUN   TestPhase3Relay/bridge
+=== RUN   TestPhase3Relay/wails
+--- PASS: TestPhase3Relay (7.97s)
+    --- PASS: TestPhase3Relay/lan (2.00s)
+    --- PASS: TestPhase3Relay/ipc (1.80s)
+    --- PASS: TestPhase3Relay/bridge (1.98s)
+    --- PASS: TestPhase3Relay/wails (2.19s)
+=== RUN   TestPhase3RuntimeComposition
+=== RUN   TestPhase3RuntimeComposition/lan
+=== RUN   TestPhase3RuntimeComposition/ipc
+=== RUN   TestPhase3RuntimeComposition/bridge
+=== RUN   TestPhase3RuntimeComposition/wails
+--- PASS: TestPhase3RuntimeComposition (9.83s)
+    --- PASS: TestPhase3RuntimeComposition/lan (2.19s)
+    --- PASS: TestPhase3RuntimeComposition/ipc (3.03s)
+    --- PASS: TestPhase3RuntimeComposition/bridge (2.24s)
+    --- PASS: TestPhase3RuntimeComposition/wails (2.37s)
+=== RUN   TestPhase3PrivateEventsAndWatermark
+=== RUN   TestPhase3PrivateEventsAndWatermark/lan
+=== RUN   TestPhase3PrivateEventsAndWatermark/ipc
+=== RUN   TestPhase3PrivateEventsAndWatermark/bridge
+=== RUN   TestPhase3PrivateEventsAndWatermark/wails
+--- PASS: TestPhase3PrivateEventsAndWatermark (8.92s)
+    --- PASS: TestPhase3PrivateEventsAndWatermark/lan (2.32s)
+    --- PASS: TestPhase3PrivateEventsAndWatermark/ipc (2.46s)
+    --- PASS: TestPhase3PrivateEventsAndWatermark/bridge (2.08s)
+    --- PASS: TestPhase3PrivateEventsAndWatermark/wails (2.05s)
+=== RUN   TestPhase3PublicEvents
+=== RUN   TestPhase3PublicEvents/lan
+=== RUN   TestPhase3PublicEvents/ipc
+=== RUN   TestPhase3PublicEvents/bridge
+=== RUN   TestPhase3PublicEvents/wails
+--- PASS: TestPhase3PublicEvents (7.29s)
+    --- PASS: TestPhase3PublicEvents/lan (1.75s)
+    --- PASS: TestPhase3PublicEvents/ipc (1.80s)
+    --- PASS: TestPhase3PublicEvents/bridge (1.86s)
+    --- PASS: TestPhase3PublicEvents/wails (1.88s)
+=== RUN   TestPhase3WatermarkRestart
+=== RUN   TestPhase3WatermarkRestart/lan
+=== RUN   TestPhase3WatermarkRestart/ipc
+=== RUN   TestPhase3WatermarkRestart/bridge
+=== RUN   TestPhase3WatermarkRestart/wails
+--- PASS: TestPhase3WatermarkRestart (13.35s)
+    --- PASS: TestPhase3WatermarkRestart/lan (3.35s)
+    --- PASS: TestPhase3WatermarkRestart/ipc (3.30s)
+    --- PASS: TestPhase3WatermarkRestart/bridge (3.39s)
+    --- PASS: TestPhase3WatermarkRestart/wails (3.32s)
+=== RUN   TestPhase3AssetEvents
+=== RUN   TestPhase3AssetEvents/lan
+=== RUN   TestPhase3AssetEvents/ipc
+=== RUN   TestPhase3AssetEvents/bridge
+=== RUN   TestPhase3AssetEvents/wails
+--- PASS: TestPhase3AssetEvents (6.87s)
+    --- PASS: TestPhase3AssetEvents/lan (1.71s)
+    --- PASS: TestPhase3AssetEvents/ipc (1.76s)
+    --- PASS: TestPhase3AssetEvents/bridge (1.70s)
+    --- PASS: TestPhase3AssetEvents/wails (1.70s)
+=== RUN   TestPhase3SyncCatalogueAndMedia
+=== RUN   TestPhase3SyncCatalogueAndMedia/ipc
+=== RUN   TestPhase3SyncCatalogueAndMedia/bridge
+=== RUN   TestPhase3SyncCatalogueAndMedia/wails
+--- PASS: TestPhase3SyncCatalogueAndMedia (11.29s)
+    --- PASS: TestPhase3SyncCatalogueAndMedia/ipc (3.61s)
+    --- PASS: TestPhase3SyncCatalogueAndMedia/bridge (3.75s)
+    --- PASS: TestPhase3SyncCatalogueAndMedia/wails (3.93s)
+=== RUN   TestPhase3SyncProposal
+=== RUN   TestPhase3SyncProposal/lan
+=== RUN   TestPhase3SyncProposal/ipc
+    phase3_sync_test.go:152: service bug: syncrunner.ProposeSyncMutation rejects the local principal used by registered bridge and Wails transports
+=== RUN   TestPhase3SyncProposal/bridge
+    phase3_sync_test.go:152: service bug: syncrunner.ProposeSyncMutation rejects the local principal used by registered bridge and Wails transports
+=== RUN   TestPhase3SyncProposal/wails
+    phase3_sync_test.go:152: service bug: syncrunner.ProposeSyncMutation rejects the local principal used by registered bridge and Wails transports
+--- PASS: TestPhase3SyncProposal (2.05s)
+    --- PASS: TestPhase3SyncProposal/lan (2.05s)
+    --- SKIP: TestPhase3SyncProposal/ipc (0.00s)
+    --- SKIP: TestPhase3SyncProposal/bridge (0.00s)
+    --- SKIP: TestPhase3SyncProposal/wails (0.00s)
+=== RUN   TestPhase3UploadChunksAndCancel
+=== RUN   TestPhase3UploadChunksAndCancel/lan
+=== RUN   TestPhase3UploadChunksAndCancel/ipc
+=== RUN   TestPhase3UploadChunksAndCancel/bridge
+=== RUN   TestPhase3UploadChunksAndCancel/wails
+--- PASS: TestPhase3UploadChunksAndCancel (8.00s)
+    --- PASS: TestPhase3UploadChunksAndCancel/lan (1.94s)
+    --- PASS: TestPhase3UploadChunksAndCancel/ipc (1.99s)
+    --- PASS: TestPhase3UploadChunksAndCancel/bridge (2.03s)
+    --- PASS: TestPhase3UploadChunksAndCancel/wails (2.03s)
+=== RUN   TestPhase3OfficialYouTube
+=== RUN   TestPhase3OfficialYouTube/ipc
+=== RUN   TestPhase3OfficialYouTube/bridge
+=== RUN   TestPhase3OfficialYouTube/wails
+--- PASS: TestPhase3OfficialYouTube (5.74s)
+    --- PASS: TestPhase3OfficialYouTube/ipc (2.00s)
+    --- PASS: TestPhase3OfficialYouTube/bridge (1.87s)
+    --- PASS: TestPhase3OfficialYouTube/wails (1.87s)
+PASS
+ok  	ux-music-sidecar/internal/contracttest	189.915s

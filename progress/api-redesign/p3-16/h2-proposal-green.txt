@@ -1,0 +1,8 @@
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+=== RUN   TestPhase3SyncProposal
+=== RUN   TestPhase3SyncProposal/lan
+--- PASS: TestPhase3SyncProposal (1.67s)
+    --- PASS: TestPhase3SyncProposal/lan (1.67s)
+PASS
+ok  	ux-music-sidecar/internal/contracttest	2.175s
