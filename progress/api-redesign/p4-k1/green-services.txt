@@ -1,0 +1,10 @@
+ok  	ux-music-sidecar/internal/playback	6.323s
+ok  	ux-music-sidecar/internal/application	(cached)
+--- FAIL: TestAttemptsAndRateLimit (0.15s)
+    service_test.go:301: got invalid_request: invalid request want not_found
+--- FAIL: TestStartHidesCode (0.13s)
+    service_test.go:339: invalid_request: invalid request
+FAIL
+FAIL	ux-music-sidecar/internal/pairingservice	4.200s
+ok  	ux-music-sidecar/internal/playlistservice	(cached)
+FAIL

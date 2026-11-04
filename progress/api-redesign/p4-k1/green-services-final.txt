@@ -1,0 +1,3 @@
+ok  	ux-music-sidecar/internal/playback	8.599s
+ok  	ux-music-sidecar/internal/playlistservice	2.176s
+ok  	ux-music-sidecar/internal/pairingservice	5.229s

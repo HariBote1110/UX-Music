@@ -24,6 +24,7 @@ SSoT は [README.md](README.md)。完了条件（README §3）は「選曲・nex
 
 - P4-A0 で、survey の「クライアントに残る再生判断」を `p4-00/decisions.tsv` にする。一行が一つの判断で、場所（file と symbol）・種類・解消方法（削除／どの operation に任せるか）を持つ。
 - `internal/contracttest` に台帳の検査を足す。各行の symbol が source から消えていること、または「Go に任せる」印付きの呼出しに置き換わっていることを確かめる。`UXM_DECISIONS_STRICT=1` で未解消を失敗にする（Phase 3 の ledger と同じ形）。
+- symbol が残っていても、対象ファイル内にコメント `P4-DELEGATED(<台帳の正確な id>)` があれば解消済みとし、status との不一致検査は維持する。
 - 生成物の fixture を Swift（`api/generated/swift` の FixtureTests）と TS（vitest）の両方で decode する。
 
 ## ラウンド

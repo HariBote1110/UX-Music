@@ -1,0 +1,19 @@
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+=== RUN   TestP4K1QueueOrder
+=== RUN   TestP4K1QueueOrder/lan
+    p4_k1_test.go:56: error code = "internal_error", want "": {"statusClass":5,"error":{"code":"internal_error","message":"internal error","retryable":false}}
+=== RUN   TestP4K1QueueOrder/ipc
+    p4_k1_test.go:56: error code = "internal_error", want "": {"statusClass":5,"error":{"code":"internal_error","message":"internal error","retryable":false}}
+=== RUN   TestP4K1QueueOrder/bridge
+    p4_k1_test.go:56: error code = "internal_error", want "": {"statusClass":5,"error":{"code":"internal_error","message":"internal error","retryable":false}}
+=== RUN   TestP4K1QueueOrder/wails
+    p4_k1_test.go:56: error code = "internal_error", want "": {"statusClass":5,"error":{"code":"internal_error","message":"internal error","retryable":false}}
+--- FAIL: TestP4K1QueueOrder (6.27s)
+    --- FAIL: TestP4K1QueueOrder/lan (1.87s)
+    --- FAIL: TestP4K1QueueOrder/ipc (1.48s)
+    --- FAIL: TestP4K1QueueOrder/bridge (1.46s)
+    --- FAIL: TestP4K1QueueOrder/wails (1.46s)
+FAIL
+FAIL	ux-music-sidecar/internal/contracttest	6.783s
+FAIL

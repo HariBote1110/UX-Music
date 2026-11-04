@@ -1,0 +1,6 @@
+# ux-music-sidecar/internal/playback [ux-music-sidecar/internal/playback.test]
+internal/playback/position_anchor_test.go:13:14: f.c.ObserveHostState undefined (type *Core has no field or method ObserveHostState)
+internal/playback/position_anchor_test.go:21:14: f.c.ObserveHostState undefined (type *Core has no field or method ObserveHostState)
+internal/playback/position_anchor_test.go:22:14: f.c.ObserveHostState undefined (type *Core has no field or method ObserveHostState)
+FAIL	ux-music-sidecar/internal/playback [build failed]
+FAIL

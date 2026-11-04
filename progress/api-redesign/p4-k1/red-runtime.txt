@@ -1,0 +1,39 @@
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestP4K1ControllerSnapshot (6.12s)
+    --- FAIL: TestP4K1ControllerSnapshot/lan (1.97s)
+        p4_k1_test.go:21: controller snapshot=map[ackedDirectiveWatermark:0 authorityDeviceId:dev_dfbfd050-1ebc-4c49-9c48-70e99aecdbb2 authorityEpoch:1 bootEpoch:boot_8685400c-5fe1-4c65-8910-acc3b068ef9c directiveWatermark:0 executionMode:online pendingDirectiveCount:0 phase:idle queueRevision:1 resolvedPolicy:map[analysed:false repeat:off shuffle:false] revision:2 sessionId:ps_d7afd3afa4bc9e1ed4be983fd0b07d86 state:open targetDeviceId:dev_host]
+    --- FAIL: TestP4K1ControllerSnapshot/ipc (1.37s)
+        p4_k1_test.go:21: controller snapshot=map[ackedDirectiveWatermark:0 authorityDeviceId:dev_ae76ca36-63f2-47fb-97b0-9ba0defd027f authorityEpoch:1 bootEpoch:boot_6378a1ce-fd59-4c49-9334-f8c67e2a721e directiveWatermark:0 executionMode:online pendingDirectiveCount:0 phase:idle queueRevision:1 resolvedPolicy:map[analysed:false repeat:off shuffle:false] revision:2 sessionId:ps_f1c64bb48875033e5eabda16c541fb1d state:open targetDeviceId:dev_host]
+    --- FAIL: TestP4K1ControllerSnapshot/bridge (1.39s)
+        p4_k1_test.go:21: controller snapshot=map[ackedDirectiveWatermark:0 authorityDeviceId:dev_3e174833-fb18-4f34-80d7-766285abb039 authorityEpoch:1 bootEpoch:boot_c76fb127-3bfe-42ca-853c-5337dc31ba11 directiveWatermark:0 executionMode:online pendingDirectiveCount:0 phase:idle queueRevision:1 resolvedPolicy:map[analysed:false repeat:off shuffle:false] revision:2 sessionId:ps_d9d04b96a90f7195d089f6d7f30c1175 state:open targetDeviceId:dev_host]
+    --- FAIL: TestP4K1ControllerSnapshot/wails (1.40s)
+        p4_k1_test.go:21: controller snapshot=map[ackedDirectiveWatermark:0 authorityDeviceId:dev_8968790f-a12e-4186-bb1b-bb094f19bf74 authorityEpoch:1 bootEpoch:boot_f7574a55-de39-4f93-9391-9d00f80f78d5 directiveWatermark:0 executionMode:online pendingDirectiveCount:0 phase:idle queueRevision:1 resolvedPolicy:map[analysed:false repeat:off shuffle:false] revision:2 sessionId:ps_2a17d62c429ce94f53af90db60a5a2cd state:open targetDeviceId:dev_host]
+--- FAIL: TestP4K1RecommendationTracks (5.95s)
+    --- FAIL: TestP4K1RecommendationTracks/lan (1.49s)
+        p4_k1_test.go:44: unknown operation listPlaylistRecommendationTracks
+    --- FAIL: TestP4K1RecommendationTracks/ipc (1.54s)
+        p4_k1_test.go:44: unknown operation listPlaylistRecommendationTracks
+    --- FAIL: TestP4K1RecommendationTracks/bridge (1.54s)
+        p4_k1_test.go:44: error code = "not_found", want "": {"statusClass":4,"error":{"code":"not_found","message":"not found","retryable":false}}
+    --- FAIL: TestP4K1RecommendationTracks/wails (1.38s)
+        p4_k1_test.go:44: error code = "not_found", want "": {"statusClass":4,"error":{"code":"not_found","message":"not found","retryable":false}}
+--- FAIL: TestP4K1CollectionPreferenceAndPlayOrder (5.47s)
+    --- FAIL: TestP4K1CollectionPreferenceAndPlayOrder/lan (1.36s)
+        p4_k1_test.go:55: error code = "internal_error", want "": {"statusClass":5,"error":{"code":"internal_error","message":"internal error","retryable":false}}
+    --- FAIL: TestP4K1CollectionPreferenceAndPlayOrder/ipc (1.35s)
+        p4_k1_test.go:52: listen unix /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestP4K1CollectionPreferenceAndPlayOrderipc107023612/005/s: bind: invalid argument
+    --- FAIL: TestP4K1CollectionPreferenceAndPlayOrder/bridge (1.40s)
+        p4_k1_test.go:55: error code = "internal_error", want "": {"statusClass":5,"error":{"code":"internal_error","message":"internal error","retryable":false}}
+    --- FAIL: TestP4K1CollectionPreferenceAndPlayOrder/wails (1.36s)
+        p4_k1_test.go:55: error code = "internal_error", want "": {"statusClass":5,"error":{"code":"internal_error","message":"internal error","retryable":false}}
+--- FAIL: TestP4K1LocalPairingApproval (4.54s)
+    --- FAIL: TestP4K1LocalPairingApproval/ipc (1.42s)
+        p4_k1_test.go:83: unknown operation listPairingSessions
+    --- FAIL: TestP4K1LocalPairingApproval/bridge (1.54s)
+        p4_k1_test.go:83: error code = "not_found", want "": {"statusClass":4,"error":{"code":"not_found","message":"not found","retryable":false}}
+    --- FAIL: TestP4K1LocalPairingApproval/wails (1.58s)
+        p4_k1_test.go:83: error code = "not_found", want "": {"statusClass":4,"error":{"code":"not_found","message":"not found","retryable":false}}
+FAIL
+FAIL	ux-music-sidecar/internal/contracttest	22.599s
+FAIL

@@ -1,0 +1,6 @@
+# ux-music-sidecar/internal/playback [ux-music-sidecar/internal/playback.test]
+internal/playback/queue.go:155:58: track.ArtistIds undefined (type apitypes.Track has no field or method ArtistIds)
+FAIL	ux-music-sidecar/internal/playback [build failed]
+ok  	ux-music-sidecar/internal/application	3.062s
+ok  	ux-music-sidecar/internal/playlistservice	1.824s
+FAIL

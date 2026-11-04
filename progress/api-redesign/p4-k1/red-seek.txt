@@ -1,0 +1,5 @@
+--- FAIL: TestSeekReanchorsUnchangedEnginePosition (0.88s)
+    position_anchor_test.go:33: seek anchor={AnchoredAt:2026-11-04 19:27:04 +0000 UTC Playing:true PositionMs:60000 Rate:1} want position 0
+FAIL
+FAIL	ux-music-sidecar/internal/playback	1.348s
+FAIL

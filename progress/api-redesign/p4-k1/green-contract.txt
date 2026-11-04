@@ -1,0 +1,13 @@
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestP4K1AnchorReport (11.42s)
+    --- FAIL: TestP4K1AnchorReport/ipc (2.98s)
+        p4_k1_test.go:124: error code = "permission_denied", want "": {"statusClass":4,"error":{"code":"permission_denied","message":"permission denied","retryable":false}}
+    --- FAIL: TestP4K1AnchorReport/bridge (2.83s)
+        p4_k1_test.go:124: error code = "permission_denied", want "": {"statusClass":4,"error":{"code":"permission_denied","message":"permission denied","retryable":false}}
+    --- FAIL: TestP4K1AnchorReport/wails (2.69s)
+        p4_k1_test.go:124: error code = "permission_denied", want "": {"statusClass":4,"error":{"code":"permission_denied","message":"permission denied","retryable":false}}
+FAIL
+FAIL	ux-music-sidecar/internal/contracttest	61.662s
+ok  	ux-music-sidecar/internal/pairingservice	0.632s
+FAIL

@@ -1,0 +1,8 @@
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestClientDecisionDelegation (0.00s)
+    --- FAIL: TestClientDecisionDelegation/deleted_resolution (0.00s)
+        client_decisions_test.go:184: unresolved=true want false
+FAIL
+FAIL	ux-music-sidecar/internal/contracttest	0.519s
+FAIL

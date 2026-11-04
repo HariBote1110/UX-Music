@@ -1,0 +1,10 @@
+--- FAIL: TestAllNumbersUseFloat64 (0.15s)
+    integration_test.go:200: schemas/PlaybackPositionAnchor/properties/rate must use format double
+    integration_test.go:200: schemas/PlaybackPositionAnchor/properties/positionMs must use format double
+    integration_test.go:200: schemas/PlaybackSession/properties/volume must use format double
+    integration_test.go:220: generated Go must use float64 for every number, including array items
+    integration_test.go:220: generated Go must use float64 for every number, including array items
+    integration_test.go:220: generated Go must use float64 for every number, including array items
+FAIL
+FAIL	ux-music/tools/apigen	11.487s
+FAIL

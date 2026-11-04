@@ -1,0 +1,53 @@
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+=== RUN   TestP4K1ControllerSnapshot
+=== RUN   TestP4K1ControllerSnapshot/lan
+    p4_k1_test.go:18: LAN GET /v1/identity: {"apiMajor":1,"requestId":"p2_1","operation":"getIdentity","result":{"apiMajor":1,"contractFingerprint":"0db1f9cf9ab70e00457fd20b4aa092f7a8697b4f3e60ae1cf2b99355fa7718e5","contractVersion":"1.0.0","deviceId":"dev_e1953442-c659-4727-a372-545b13f895b0","displayName":"YukinoMac-mini.local","roles":["host"]},"snapshotCursor":"cjE6Mg","eventWatermark":"1"}
+=== RUN   TestP4K1ControllerSnapshot/ipc
+=== RUN   TestP4K1ControllerSnapshot/bridge
+=== RUN   TestP4K1ControllerSnapshot/wails
+--- PASS: TestP4K1ControllerSnapshot (7.91s)
+    --- PASS: TestP4K1ControllerSnapshot/lan (2.48s)
+    --- PASS: TestP4K1ControllerSnapshot/ipc (1.83s)
+    --- PASS: TestP4K1ControllerSnapshot/bridge (1.80s)
+    --- PASS: TestP4K1ControllerSnapshot/wails (1.79s)
+=== RUN   TestP4K1RecommendationTracks
+=== RUN   TestP4K1RecommendationTracks/lan
+=== RUN   TestP4K1RecommendationTracks/ipc
+=== RUN   TestP4K1RecommendationTracks/bridge
+=== RUN   TestP4K1RecommendationTracks/wails
+--- PASS: TestP4K1RecommendationTracks (7.26s)
+    --- PASS: TestP4K1RecommendationTracks/lan (1.78s)
+    --- PASS: TestP4K1RecommendationTracks/ipc (1.81s)
+    --- PASS: TestP4K1RecommendationTracks/bridge (1.83s)
+    --- PASS: TestP4K1RecommendationTracks/wails (1.83s)
+=== RUN   TestP4K1QueueOrder
+=== RUN   TestP4K1QueueOrder/lan
+=== RUN   TestP4K1QueueOrder/ipc
+=== RUN   TestP4K1QueueOrder/bridge
+=== RUN   TestP4K1QueueOrder/wails
+--- PASS: TestP4K1QueueOrder (7.32s)
+    --- PASS: TestP4K1QueueOrder/lan (1.78s)
+    --- PASS: TestP4K1QueueOrder/ipc (1.88s)
+    --- PASS: TestP4K1QueueOrder/bridge (1.84s)
+    --- PASS: TestP4K1QueueOrder/wails (1.82s)
+=== RUN   TestP4K1LocalPairingApproval
+=== RUN   TestP4K1LocalPairingApproval/ipc
+=== RUN   TestP4K1LocalPairingApproval/bridge
+=== RUN   TestP4K1LocalPairingApproval/wails
+--- PASS: TestP4K1LocalPairingApproval (6.16s)
+    --- PASS: TestP4K1LocalPairingApproval/ipc (1.88s)
+    --- PASS: TestP4K1LocalPairingApproval/bridge (2.09s)
+    --- PASS: TestP4K1LocalPairingApproval/wails (2.19s)
+=== RUN   TestP4K1AnchorReport
+=== RUN   TestP4K1AnchorReport/lan
+=== RUN   TestP4K1AnchorReport/ipc
+=== RUN   TestP4K1AnchorReport/bridge
+=== RUN   TestP4K1AnchorReport/wails
+--- PASS: TestP4K1AnchorReport (8.02s)
+    --- PASS: TestP4K1AnchorReport/lan (2.06s)
+    --- PASS: TestP4K1AnchorReport/ipc (2.08s)
+    --- PASS: TestP4K1AnchorReport/bridge (1.95s)
+    --- PASS: TestP4K1AnchorReport/wails (1.94s)
+PASS
+ok  	ux-music-sidecar/internal/contracttest	37.216s

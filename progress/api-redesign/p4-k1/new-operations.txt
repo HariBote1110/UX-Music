@@ -1,0 +1,4 @@
+approvePairingSession
+listPairingSessions
+listPlaylistRecommendationTracks
+rejectPairingSession

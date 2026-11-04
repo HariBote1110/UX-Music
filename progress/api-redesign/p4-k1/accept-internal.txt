@@ -1,0 +1,7 @@
+?   	ux-music-sidecar/internal/analyzer	[no test files]
+ok  	ux-music-sidecar/internal/apicore	0.842s
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ok  	ux-music-sidecar/internal/apihttp	3.893s
+ok  	ux-music-sidecar/internal/application	3.111s
+?   	ux-music-sidecar/internal/config	[no test files]

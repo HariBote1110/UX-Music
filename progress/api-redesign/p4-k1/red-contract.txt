@@ -1,0 +1,15 @@
+--- FAIL: TestP4K1Contract (0.14s)
+    p4_k1_test.go:19: missing QueueEntry.playPosition
+    p4_k1_test.go:19: missing GetQueueQuery.order
+    p4_k1_test.go:19: missing ListPlaybackSessionsQuery.target
+    p4_k1_test.go:19: missing PlaybackSession.currentEntryId
+    p4_k1_test.go:19: missing PlaybackSession.volume
+    p4_k1_test.go:19: missing PlaybackSession.positionAnchor
+    p4_k1_test.go:18: missing schema PlaybackPositionAnchor
+    p4_k1_test.go:29: missing operation listPlaylistRecommendationTracks
+    p4_k1_test.go:29: missing operation listPairingSessions
+    p4_k1_test.go:29: missing operation approvePairingSession
+    p4_k1_test.go:29: missing operation rejectPairingSession
+FAIL
+FAIL	ux-music/tools/apigen	0.516s
+FAIL
