@@ -1,0 +1,13 @@
+server/repository.sqlite* の残留なし。一時 archive ディレクトリの残留なし。
+担当ファイルの空白・整形検査に問題なし。依存ファイルと追跡済みバイナリの差分なし。
+ M UX-Music-Mobile/UX-Music-Mobile/Models/ServerConfig.swift
+ M cmd/uxcore/abi_v2.go
+ M cmd/uxcore/main.go
+ M server/apiruntime.go
+ M server/apiruntime_serving.go
+ M server/app.go
+?? UX-Music-Mobile/UX-Music-Mobile/Services/ContractTransport.swift
+?? UX-Music-Mobile/UX-Music-Mobile/Services/DeviceTokenStore.swift
+?? cmd/uxcore/gui_startup_test.go
+?? progress/api-redesign/p4-a4/
+?? server/app_gui_startup_test.go

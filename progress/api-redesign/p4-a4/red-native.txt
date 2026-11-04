@@ -1,0 +1,51 @@
+# ux-music-sidecar/cmd/uxcore.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestGUIStartupAudioOrder (12.79s)
+    --- FAIL: TestGUIStartupAudioOrder/wails/mode=1 (1.66s)
+        app_gui_startup_test.go:111: players=0 callbacks=0 samePlayer=false
+        app_gui_startup_test.go:111: host attached=false mode="1"
+        app_gui_startup_test.go:111: volume=-1 want saved 0.37
+        app_gui_startup_test.go:41: GUI services: players=0 callbacks=0 samePlayer=false
+        app_gui_startup_test.go:128: host attached=false mode="1"
+    --- FAIL: TestGUIStartupAudioOrder/wails/mode=0 (1.35s)
+        app_gui_startup_test.go:111: players=0 callbacks=0 samePlayer=false
+        app_gui_startup_test.go:111: volume=-1 want saved 0.37
+        app_gui_startup_test.go:41: GUI services: players=0 callbacks=0 samePlayer=false
+    --- FAIL: TestGUIStartupAudioOrder/wails/mode= (1.64s)
+        app_gui_startup_test.go:111: players=0 callbacks=0 samePlayer=false
+        app_gui_startup_test.go:111: volume=-1 want saved 0.37
+        app_gui_startup_test.go:41: GUI services: players=0 callbacks=0 samePlayer=false
+    --- FAIL: TestGUIStartupAudioOrder/native/mode=1 (1.37s)
+        app_gui_startup_test.go:41: GUI services: players=0 callbacks=0 samePlayer=false
+        app_gui_startup_test.go:128: host attached=false mode="1"
+    --- FAIL: TestGUIStartupAudioOrder/native/mode=0 (1.46s)
+        app_gui_startup_test.go:41: GUI services: players=0 callbacks=0 samePlayer=false
+    --- FAIL: TestGUIStartupAudioOrder/native/mode= (1.40s)
+        app_gui_startup_test.go:41: GUI services: players=0 callbacks=0 samePlayer=false
+    --- FAIL: TestGUIStartupAudioOrder/native-v2/mode=1 (1.33s)
+        app_gui_startup_test.go:124: players=0 callbacks=0 samePlayer=false
+        app_gui_startup_test.go:124: host attached=false mode="1"
+        app_gui_startup_test.go:124: volume=-1 want saved 0.37
+        app_gui_startup_test.go:41: GUI services: players=0 callbacks=0 samePlayer=false
+        app_gui_startup_test.go:128: host attached=false mode="1"
+    --- FAIL: TestGUIStartupAudioOrder/native-v2/mode=0 (1.31s)
+        app_gui_startup_test.go:124: players=0 callbacks=0 samePlayer=false
+        app_gui_startup_test.go:124: volume=-1 want saved 0.37
+        app_gui_startup_test.go:41: GUI services: players=0 callbacks=0 samePlayer=false
+    --- FAIL: TestGUIStartupAudioOrder/native-v2/mode= (1.27s)
+        app_gui_startup_test.go:124: players=0 callbacks=0 samePlayer=false
+        app_gui_startup_test.go:124: volume=-1 want saved 0.37
+        app_gui_startup_test.go:41: GUI services: players=0 callbacks=0 samePlayer=false
+--- FAIL: TestGUIAudioInitialisationDoesNotOverwriteExecutorCallback (1.27s)
+    app_gui_startup_test.go:41: GUI services: players=0 callbacks=0 samePlayer=false
+    app_gui_startup_test.go:172: Startup overwrote executor callback: registrations=1
+FAIL
+FAIL	ux-music-sidecar/server	15.932s
+--- FAIL: TestV2GUIUsesAppRuntime (3.06s)
+    gui_startup_test.go:38: v2 created a separate runtime: GUI starts=0 sameRuntime=false
+uxcore instance lock: user data directory is already in use by wails (serve, pid 50605)
+FAIL
+FAIL	ux-music-sidecar/cmd/uxcore	5.583s
+FAIL

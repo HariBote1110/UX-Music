@@ -1,0 +1,3 @@
+uxcore ABI verified: legacy=14 v2=15 union=29 symbols and snapshot fields
+
+exit_code=0
