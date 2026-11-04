@@ -55,6 +55,16 @@ Codex の同時実行は 4 本まで。Xcode のビルドとシミュレータ�
 | B2 | おすすめプレイリストの曲を読む操作がない（`listPlaylistRecommendations` は一覧だけ） | `GET /v1/remote/situation-playlists` を残す |
 | B2 | media の profile が `original` だけで、TV の stream 再生に要る AAC の rendition がない（Phase 3 から送った transcoding と同じ件） | `GET /v1/remote/file?stream=aac` を残す（C2 で扱う） |
 
+| B1a・B3a | `getPlaybackSession`・`getQueue` に現在の entry と音量がない。再読込のあとは次の `playback.transitioned` まで現在の曲が分からない | event 待ち |
+| B3a | shuffle 中の `getQueue` が元の順で返り、再生順を表示できない | 元の順で表示 |
+| B1a・B3a | `replaceQueue` に track id を直接渡しているため、アルバム・プレイリストごとの shuffle 既定値が効かない（CollectionRef で渡す形が要る） | 既定値なしで再生 |
+| B1a・B3a | 再生位置・長さ・再生中かを読む手段：native は `uxm_read_clock`/`uxm_read_fft` を Go が更新しておらず sequence 0 のまま。Wails は旧 `AudioGetStatus` のポーリング | 旧 snapshot・旧 FFT に fallback |
+| B1a | `uxm_v2_start_gui` が instance lock の衝突を `UXM_FAILED` にまとめ、`uxm_v2_instance_lock_holder` は常に null を返す | 旧 `uxm_instance_lock_holder` で判定 |
+| B1a | v2 の `selectLocalFiles` の dialog が「取消」を返すだけの仮実装 | — |
+| B3a | repeat を一つ先へ進める操作がなく、off → all → one の循環が renderer に残る（D071）。Mac は Menu で明示選択に変えた | Wails は B3b で Mac と同じ Menu にする |
+| B4 | headless のホストで、保留中の pairing session を一覧・承認・拒否する操作がない | `--pairing-approve` は「契約不足」で失敗させる |
+| 台帳 | 関数名を残したまま Go に任せる形にした判断を、検査が「解消」と数えられない | 消した symbol だけ resolved にしている |
+
 `POST /v1/remote/command` は TV 自身の control server に向けたもので、C2 で control server ごと消す。iOS の全テストで落ちる 3 クラス（LocalizationCatalogCompleteness・ReleaseBundleIdentity・WatchBackgroundAudioInfoPlist）は B2 より前からの失敗で、main にもある。
 
 ## 担当の分け方
