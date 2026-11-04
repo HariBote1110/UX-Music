@@ -16,10 +16,10 @@ def declarations(header):
 
 legacy = set((root / 'cmd/uxcore/ctest_v2/legacy-symbols.txt').read_text().split())
 assert declarations(root / 'cmd/uxcore/uxcore.h') == legacy
-assert symbols(out / 'uxcore_old.a') == legacy
-expected = declarations(root / 'api/abi/uxm_abi.h')
-assert expected and symbols(out / 'libuxcore_v2.a') == expected
-print(f'ABI symbols: legacy={len(legacy)} v2={len(expected)} OK')
+aliases = dict(re.findall(r'^#define\s+(uxm_\w+)\s+(uxm_\w+)$', (root / 'cmd/uxcore/uxcore_v2.h').read_text(), re.M))
+expected = {aliases.get(name, name) for name in declarations(root / 'api/abi/uxm_abi.h')}
+assert expected and symbols(out / 'libuxcore.a') == legacy | expected
+print(f'ABI symbols: legacy={len(legacy)} v2={len(expected)} union={len(legacy | expected)} OK')
 
 golden = json.loads((root / 'api/generated/c/layout.golden.json').read_text())
 source = ['#include "uxcore_v2.h"', '#include <stdio.h>', 'int main(void) {']

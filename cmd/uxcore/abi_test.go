@@ -1,5 +1,3 @@
-//go:build !uxm_abi_v2
-
 package main
 
 import (

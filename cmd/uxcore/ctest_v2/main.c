@@ -46,9 +46,9 @@ static void *invoke_many(void *arg) {
 int main(void) {
  assert(uxm_abi_version()==1);
  assert(uxm_read_clock(NULL)==UXM_INVALID);
- assert(uxm_start_gui(NULL,0)==UXM_OK);
+ assert(uxm_v2_start_gui(NULL,0)==UXM_OK);
  assert(uxm_set_completion_handler(completion,&token)==UXM_OK);
- assert(uxm_set_dialog_handler(dialog,&token)==UXM_OK);
+ assert(uxm_v2_set_dialog_handler(dialog,&token)==UXM_OK);
  const char request[]="{\"requestId\":\"dialog\",\"operationId\":\"selectLocalFiles\",\"input\":{\"body\":{\"kind\":\"file\",\"purpose\":\"import\"}}}";
  assert(uxm_invoke((const uint8_t *)request,sizeof(request)-1,DIALOG_HANDLE)==UXM_OK);
  for(int i=0;i<5000&&!atomic_load(&opened);i++) delay();
@@ -56,7 +56,7 @@ int main(void) {
  for(int i=0;i<5000&&!atomic_load(&dialog_completed);i++) delay();
  assert(atomic_load(&dialog_completed));
  const char late[]="{\"cancelled\":false,\"grants\":[]}";
- assert(uxm_dialog_result(DIALOG_HANDLE,(const uint8_t *)late,sizeof(late)-1)==UXM_INVALID);
+ assert(uxm_v2_dialog_result(DIALOG_HANDLE,(const uint8_t *)late,sizeof(late)-1)==UXM_INVALID);
  assert(uxm_cancel(DIALOG_HANDLE)==UXM_OK);
  pthread_t threads[THREADS];
  for(size_t i=0;i<THREADS;i++) assert(pthread_create(&threads[i],NULL,invoke_many,(void*)i)==0);
@@ -67,10 +67,10 @@ int main(void) {
  uxm_fft_t fft={.abiVersion=1,.structSize=sizeof(fft)};
  assert(uxm_read_fft(&fft)==UXM_OK && fft.length==0);
  uxm_buffer_t buffer={.abiVersion=1,.structSize=sizeof(buffer)};
- assert(uxm_catalogue(&buffer)==UXM_BUFFER_TOO_SMALL && buffer.length>0);
+ assert(uxm_v2_catalogue(&buffer)==UXM_BUFFER_TOO_SMALL && buffer.length>0);
  buffer.data=malloc(buffer.length);buffer.capacity=buffer.length;
- assert(uxm_catalogue(&buffer)==UXM_OK);free(buffer.data);
- assert(uxm_shutdown(2000)==UXM_OK);
+ assert(uxm_v2_catalogue(&buffer)==UXM_OK);free(buffer.data);
+ assert(uxm_v2_shutdown(2000)==UXM_OK);
  int n=atomic_load(&completed);for(int i=0;i<30;i++) delay();
  assert(atomic_load(&completed)==n && n==atomic_load(&accepted));
  assert(n+atomic_load(&rejected)==TOTAL && n>0 && atomic_load(&rejected)>0);
