@@ -15,6 +15,8 @@ import (
 )
 
 type Options struct {
+	// ChangeLogWatermark uses the attached repository sequence for public watermarks.
+	ChangeLogWatermark   bool
 	InvalidationCapacity int
 	ProgressCapacity     int
 	DirectiveCapacity    int
@@ -40,6 +42,7 @@ type Broker struct {
 	epoch         string
 	key           []byte
 	sequence      uint64
+	watermark     uint64
 	replayFloor   uint64
 	history       []Envelope
 	subscriptions map[*Subscription]struct{}
@@ -108,6 +111,9 @@ func (b *Broker) Close() {
 func (b *Broker) Watermark() string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	if b.options.ChangeLogWatermark {
+		return format(b.watermark)
+	}
 	return format(b.sequence)
 }
 func (b *Broker) Publish(ctx context.Context, e Envelope) error {
@@ -127,7 +133,11 @@ func (b *Broker) prepare(e Envelope) (Envelope, error) {
 		e.ResourceId = e.ResourceID
 	}
 	e.EventId = b.epoch + "_" + format(b.sequence+1)
-	e.Sequence = format(b.sequence + 1)
+	e.position = b.sequence + 1
+	e.Sequence = format(e.position)
+	if b.options.ChangeLogWatermark {
+		e.Sequence = format(b.watermark)
+	}
 	e.Cursor = nil
 	if e.OccurredAt.IsZero() {
 		e.OccurredAt = time.Now().UTC()
@@ -166,7 +176,7 @@ func (b *Broker) publishLocked(e Envelope) error {
 func (b *Broker) pruneHistoryLocked() {
 	now := time.Now()
 	for len(b.history) > 0 && (len(b.history) > b.options.ReplayCapacity || now.Sub(b.history[0].publishedAt) > b.options.ReplayLifetime) {
-		b.replayFloor, _ = decimal(b.history[0].Sequence)
+		b.replayFloor, _ = envelopePosition(b.history[0]), error(nil)
 		b.history[0] = Envelope{}
 		b.history = b.history[1:]
 	}
@@ -244,17 +254,21 @@ func (b *Broker) Subscribe(ctx context.Context, r SubscribeRequest) (*Subscripti
 	b.pruneHistoryLocked()
 	key := binding(r)
 	after := b.sequence
+	changeSequence := b.watermark
 	if r.After != "" {
 		after, err = b.parseCursor(r.After, key)
+		if err == nil {
+			changeSequence = cursorChangeSequence(r.After)
+		}
 		if err != nil {
 			return nil, err
 		}
 	}
-	s := &Subscription{broker: b, request: r, binding: key, notify: make(chan struct{}, 1), done: make(chan struct{}), progress: map[string]Envelope{}, cursor: b.cursor(after, key), watermark: after}
+	s := &Subscription{broker: b, request: r, binding: key, notify: make(chan struct{}, 1), done: make(chan struct{}), progress: map[string]Envelope{}, cursor: b.cursor(after, key), watermark: after, changeSequence: changeSequence}
 	b.subscriptions[s] = struct{}{}
 	if r.After != "" {
 		for _, e := range b.history {
-			n, _ := decimal(e.Sequence)
+			n := envelopePosition(e)
 			if n > after && e.Lane != Directive && s.accepts(e) {
 				s.enqueueLocked(e)
 			}
@@ -298,7 +312,7 @@ func (b *Broker) AttachRepository(repo repository.Repository) error {
 	detach := repo.Subscribe(func(c repository.CommitResult) {
 		n, err := decimal(c.Revision)
 		if err == nil {
-			b.advance(n)
+			b.observeRepository(repo, n)
 		}
 	})
 	snapshot, err := repo.Snapshot(context.Background())
@@ -327,7 +341,7 @@ func (b *Broker) AttachRepository(repo repository.Repository) error {
 	}
 	b.detach = detach
 	b.mu.Unlock()
-	b.advance(revision)
+	b.observeRepository(repo, revision)
 	return nil
 }
 func (b *Broker) advance(revision uint64) {
@@ -386,4 +400,48 @@ func (b *Broker) Enqueue(ctx context.Context, revision string, e Envelope) error
 	}
 	b.pending = append(b.pending, queued{n, prepared})
 	return nil
+}
+
+func envelopePosition(e Envelope) uint64 {
+	if e.position != 0 {
+		return e.position
+	}
+	n, _ := decimal(e.Sequence)
+	return n
+}
+func (b *Broker) observeRepository(repo repository.Repository, revision uint64) {
+	if b.options.ChangeLogWatermark {
+		snap, err := repo.Snapshot(context.Background())
+		if err != nil {
+			return
+		}
+		b.mu.Lock()
+		sequence := b.watermark
+		b.mu.Unlock()
+		after := format(sequence)
+		for {
+			entries, next := snap.ChangeLog(after, 1000)
+			for _, e := range entries {
+				n, err := decimal(e.Sequence)
+				if err == nil && n > sequence {
+					sequence = n
+				}
+				after = e.Sequence
+			}
+			if next == "" {
+				break
+			}
+		}
+		err = snap.Err()
+		snap.Close()
+		if err != nil {
+			return
+		}
+		b.mu.Lock()
+		if sequence > b.watermark {
+			b.watermark = sequence
+		}
+		b.mu.Unlock()
+	}
+	b.advance(revision)
 }

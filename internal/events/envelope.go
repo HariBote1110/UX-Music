@@ -32,6 +32,7 @@ type Envelope struct {
 	RequiredScope string
 	OwnerDeviceID string
 	publishedAt   time.Time
+	position      uint64
 }
 
 type Frame struct {

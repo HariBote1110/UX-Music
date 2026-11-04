@@ -11,19 +11,20 @@ import (
 // has its own bound. Overflow discards buffered frames and returns one terminal
 // resync frame, then EOF. Clients must also treat an abrupt disconnect as resync.
 type Subscription struct {
-	broker        *Broker
-	request       SubscribeRequest
-	binding       string
-	invalidations []Envelope
-	directives    []Envelope
-	progress      map[string]Envelope
-	notify        chan struct{}
-	done          chan struct{}
-	stop          func() bool
-	closed        bool
-	terminal      *apicore.APIError
-	cursor        string
-	watermark     uint64
+	broker         *Broker
+	request        SubscribeRequest
+	binding        string
+	invalidations  []Envelope
+	directives     []Envelope
+	progress       map[string]Envelope
+	notify         chan struct{}
+	done           chan struct{}
+	stop           func() bool
+	closed         bool
+	terminal       *apicore.APIError
+	cursor         string
+	watermark      uint64
+	changeSequence uint64
 }
 
 func (s *Subscription) accepts(e Envelope) bool {
@@ -83,7 +84,7 @@ func (s *Subscription) enqueueLocked(e Envelope) {
 			oldest := ""
 			var minimum uint64
 			for k, v := range s.progress {
-				n, _ := decimal(v.Sequence)
+				n := envelopePosition(v)
 				if oldest == "" || n < minimum {
 					oldest = k
 					minimum = n
@@ -116,6 +117,11 @@ func (s *Subscription) Done() <-chan struct{} { return s.done }
 func (s *Subscription) Cursor() string {
 	s.broker.mu.Lock()
 	defer s.broker.mu.Unlock()
+	if s.broker.options.ChangeLogWatermark && len(s.invalidations) == 0 && len(s.directives) == 0 && len(s.progress) == 0 {
+		s.watermark = s.broker.sequence
+		s.changeSequence = s.broker.watermark
+		s.cursor = s.broker.cursor(s.watermark, s.binding)
+	}
 	return s.cursor
 }
 
@@ -143,7 +149,7 @@ func (s *Subscription) Next(ctx context.Context) (Frame, error) {
 		source := ""
 		key := ""
 		consider := func(e Envelope, from, k string) {
-			n, _ := decimal(e.Sequence)
+			n := envelopePosition(e)
 			if source == "" || n < sequence {
 				best = e
 				sequence = n
@@ -175,7 +181,13 @@ func (s *Subscription) Next(ctx context.Context) (Frame, error) {
 				sequence = s.watermark
 			}
 			s.watermark = sequence
-			s.cursor = b.cursor(sequence, s.binding)
+			publicSequence := sequence
+			if b.options.ChangeLogWatermark {
+				publicSequence, _ = decimal(best.Sequence)
+				publicSequence = max(publicSequence, s.changeSequence)
+				s.changeSequence = publicSequence
+			}
+			s.cursor = b.cursorAt(sequence, publicSequence, s.binding)
 			e := copyEnvelope(best).EventEnvelope
 			c := s.cursor
 			e.Cursor = &c

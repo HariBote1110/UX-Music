@@ -35,7 +35,7 @@ func (o *DirectiveOutbox) pending(session string) []Envelope {
 			out = append(out, copyEnvelope(e))
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { a, _ := decimal(out[i].Sequence); b, _ := decimal(out[j].Sequence); return a < b })
+	sort.Slice(out, func(i, j int) bool { a := envelopePosition(out[i]); b := envelopePosition(out[j]); return a < b })
 	return out
 }
 

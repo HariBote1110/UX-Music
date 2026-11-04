@@ -24,6 +24,7 @@ func cursorKey() ([]byte, error) {
 }
 
 type cursorData struct {
+	Position string `json:"position,omitempty"`
 	Epoch    string `json:"epoch"`
 	Sequence string `json:"sequence"`
 	Binding  string `json:"binding"`
@@ -60,7 +61,18 @@ func binding(r SubscribeRequest) string {
 	return base64.RawURLEncoding.EncodeToString(sum[:])
 }
 func (b *Broker) cursor(sequence uint64, key string) string {
-	raw, _ := json.Marshal(cursorData{b.epoch, format(sequence), key, time.Now().Unix()})
+	watermark := sequence
+	if b.options.ChangeLogWatermark {
+		watermark = b.watermark
+	}
+	return b.cursorAt(sequence, watermark, key)
+}
+func (b *Broker) cursorAt(position, watermark uint64, key string) string {
+	data := cursorData{Epoch: b.epoch, Sequence: format(watermark), Binding: key, IssuedAt: time.Now().Unix()}
+	if b.options.ChangeLogWatermark {
+		data.Position = format(position)
+	}
+	raw, _ := json.Marshal(data)
 	mac := hmac.New(sha256.New, b.key)
 	_, _ = mac.Write(raw)
 	return base64.RawURLEncoding.EncodeToString(raw) + "." + base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
@@ -91,9 +103,22 @@ func (b *Broker) parseCursor(value, key string) (uint64, error) {
 	if json.Unmarshal(raw, &c) != nil || c.Epoch != b.epoch || c.Binding != key || time.Since(time.Unix(c.IssuedAt, 0)) > b.options.ReplayLifetime {
 		return 0, bad
 	}
-	n, err := decimal(c.Sequence)
+	sequence := c.Sequence
+	if b.options.ChangeLogWatermark {
+		sequence = c.Position
+	}
+	n, err := decimal(sequence)
 	if err != nil || n > b.sequence || n < b.replayFloor {
 		return 0, bad
 	}
 	return n, nil
+}
+
+// The caller has already verified the signature and binding through parseCursor.
+func cursorChangeSequence(value string) uint64 {
+	raw, _ := base64.RawURLEncoding.DecodeString(strings.Split(value, ".")[0])
+	var c cursorData
+	_ = json.Unmarshal(raw, &c)
+	n, _ := decimal(c.Sequence)
+	return n
 }
