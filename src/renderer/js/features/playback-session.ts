@@ -24,12 +24,25 @@ export interface PlaybackView {
     sessionRevision: string;
     phase: Session['phase'];
     policy: QueuePolicy;
-    /** Queue entries in the order Go returns them (entry order, not play order). */
+    /** Queue entries in the play order Go resolved (shuffled when shuffle is on). */
     entryIds: string[];
     trackIds: string[];
     currentEntryId: string | null;
     /** Index of the current entry in `entryIds`, or -1 when nothing is current. */
     currentIndex: number;
+    /** Session volume (0..1) as Go holds it. */
+    volume: number;
+    /** Where Go says playback was at `anchoredAt`; the UI interpolates from it with `rate`. */
+    anchor: PositionAnchor;
+}
+
+export type PositionAnchor = components['schemas']['PlaybackPositionAnchor'];
+export type PlaybackProcessing = components['schemas']['PlaybackProcessing'];
+export type Output = components['schemas']['Output'];
+/** A library collection the renderer knows by title; Go's id and revision come from its own listing. */
+export interface CollectionTitle {
+    kind: 'album' | 'playlist';
+    title: string;
 }
 
 export interface PlaybackSessionDeps {
@@ -39,6 +52,8 @@ export interface PlaybackSessionDeps {
 }
 
 const QUEUE_PAGE_LIMIT = 200;
+const COLLECTION_PAGE_LIMIT = 200;
+const COLLECTION_MAX_PAGES = 25;
 const RESUBSCRIBE_DELAYS_MS = [500, 2000, 5000, 10000];
 
 function defaultKey(): string {
@@ -58,8 +73,7 @@ export function createPlaybackSessionController(deps: PlaybackSessionDeps) {
     let sessionId = '';
     let stream: EventStream | null = null;
     let stopped = false;
-    let currentEntryId: string | null = null;
-    let queueCache: { queueRevision: string; entries: QueueEntry[] } | null = null;
+    let queueCache: { key: string; entries: QueueEntry[] } | null = null;
     let view: PlaybackView | null = null;
     let inflight: Promise<void> | null = null;
     let dirty = false;
@@ -77,7 +91,7 @@ export function createPlaybackSessionController(deps: PlaybackSessionDeps) {
                 do {
                     const page = await client.invoke('getQueue', {
                         path: { id: sessionId },
-                        query: { limit: QUEUE_PAGE_LIMIT, ...(cursor ? { cursor } : {}), ...(pinned ? { snapshotRevision: pinned } : {}) },
+                        query: { limit: QUEUE_PAGE_LIMIT, order: 'play', ...(cursor ? { cursor } : {}), ...(pinned ? { snapshotRevision: pinned } : {}) },
                     });
                     entries.push(...page.items);
                     pinned ??= page.revision;
@@ -94,6 +108,7 @@ export function createPlaybackSessionController(deps: PlaybackSessionDeps) {
 
     function buildView(session: Session, entries: QueueEntry[]): PlaybackView {
         const entryIds = entries.map((entry) => entry.entryId);
+        const currentEntryId = session.currentEntryId ?? null;
         return {
             sessionId: session.sessionId,
             sessionRevision: session.revision,
@@ -103,13 +118,17 @@ export function createPlaybackSessionController(deps: PlaybackSessionDeps) {
             trackIds: entries.map((entry) => entry.trackId),
             currentEntryId,
             currentIndex: currentEntryId ? entryIds.indexOf(currentEntryId) : -1,
+            volume: session.volume,
+            anchor: session.positionAnchor,
         };
     }
 
     async function refreshOnce(): Promise<void> {
         const session = await fetchSession();
-        if (!queueCache || queueCache.queueRevision !== session.queueRevision) {
-            queueCache = { queueRevision: session.queueRevision, entries: await fetchEntries() };
+        // The play order changes with shuffle even when the entries do not.
+        const key = `${session.queueRevision}|${session.resolvedPolicy.shuffle}`;
+        if (!queueCache || queueCache.key !== key) {
+            queueCache = { key, entries: await fetchEntries() };
         }
         view = buildView(session, queueCache.entries);
         for (const listener of [...listeners]) listener(view);
@@ -164,7 +183,6 @@ export function createPlaybackSessionController(deps: PlaybackSessionDeps) {
         const event = classified.event;
         if (event.kind === 'playback.transitioned') {
             if (event.payload.sessionId !== sessionId) return;
-            currentEntryId = event.payload.entryId ?? null;
             refreshQuietly();
         } else if (event.kind === 'queue.changed') {
             if (event.payload.sessionId !== sessionId) return;
@@ -195,6 +213,34 @@ export function createPlaybackSessionController(deps: PlaybackSessionDeps) {
         }
     }
 
+    async function replaceAndPlay(source: components['schemas']['QueueSource'], startIndex: number): Promise<void> {
+        await withRevision((revision) => client.invoke('replaceQueue', {
+            path: { id: sessionId },
+            body: { source, expectedRevision: revision, startTrackIndex: startIndex },
+        }));
+        if ((await fetchSession()).phase !== 'playing') {
+            await sendCommand({ kind: 'play' });
+        }
+        await refresh();
+    }
+
+    /** Looks the collection up in Go's own album/playlist listing (id and revision are Go's). */
+    async function findCollection(collection: CollectionTitle): Promise<components['schemas']['CollectionRef'] | null> {
+        const wanted = collection.title.trim().toLowerCase();
+        let cursor: string | undefined;
+        for (let page = 0; page < COLLECTION_MAX_PAGES; page++) {
+            const query = { limit: COLLECTION_PAGE_LIMIT, ...(cursor ? { cursor } : {}) };
+            const result = collection.kind === 'album'
+                ? await client.invoke('listAlbums', { query })
+                : await client.invoke('listPlaylists', { query });
+            const hit = result.items.find((item) => item.title.trim().toLowerCase() === wanted);
+            if (hit) return { kind: collection.kind, id: hit.id, revision: hit.revision };
+            cursor = result.nextCursor;
+            if (!cursor) break;
+        }
+        return null;
+    }
+
     return {
         /**
          * Finds this device's open session (or creates one) and starts
@@ -215,7 +261,6 @@ export function createPlaybackSessionController(deps: PlaybackSessionDeps) {
             const session = found ?? await client.invoke('createPlaybackSession', { body: { targetDeviceId: identity.deviceId } });
             sessionId = session.sessionId;
             queueCache = null;
-            currentEntryId = null;
             await subscribe();
             await refresh();
             return { created };
@@ -244,15 +289,46 @@ export function createPlaybackSessionController(deps: PlaybackSessionDeps) {
 
         /** Replaces the queue with `trackIds`, positioned at `startIndex`, and starts playing it. */
         async playQueue(trackIds: string[], startIndex: number): Promise<void> {
-            const snapshot = await withRevision((revision) => client.invoke('replaceQueue', {
+            await replaceAndPlay({ kind: 'inlineTrackIds', trackIds }, startIndex);
+        },
+
+        /**
+         * Starts a library album/playlist from `startIndex` (its original order). Go applies
+         * the collection's shuffle preference. Returns false, touching nothing, when Go's own
+         * listing has no collection with that title (the caller then falls back to the track ids).
+         */
+        async playCollection(collection: CollectionTitle, startIndex: number): Promise<boolean> {
+            const ref = await findCollection(collection);
+            if (!ref) return false;
+            await replaceAndPlay(ref, startIndex);
+            return true;
+        },
+
+        async listOutputs(): Promise<Output[]> {
+            const outputs: Output[] = [];
+            let cursor: string | undefined;
+            do {
+                const page = await client.invoke('listOutputs', { query: { limit: 200, ...(cursor ? { cursor } : {}) } });
+                outputs.push(...page.items);
+                cursor = page.nextCursor;
+            } while (cursor);
+            return outputs;
+        },
+
+        async setOutput(outputId: string): Promise<void> {
+            await withRevision((revision) => client.invoke('setPlaybackOutput', {
                 path: { id: sessionId },
-                body: { source: { kind: 'inlineTrackIds', trackIds }, expectedRevision: revision, startTrackIndex: startIndex },
+                body: { expectedRevision: revision, outputId },
             }));
-            currentEntryId = snapshot.currentEntryId ?? null;
-            if ((await fetchSession()).phase !== 'playing') {
-                await sendCommand({ kind: 'play' });
-            }
-            await refresh();
+            refreshQuietly();
+        },
+
+        async setProcessing(processing: PlaybackProcessing): Promise<void> {
+            await withRevision((revision) => client.invoke('setPlaybackProcessing', {
+                path: { id: sessionId },
+                body: { expectedRevision: revision, processing },
+            }));
+            refreshQuietly();
         },
 
         async command(kind: TransportCommand): Promise<void> {
@@ -262,10 +338,12 @@ export function createPlaybackSessionController(deps: PlaybackSessionDeps) {
 
         async seek(positionSeconds: number): Promise<void> {
             await sendCommand({ kind: 'seek', positionSeconds });
+            refreshQuietly();
         },
 
         async setVolume(volume: number): Promise<void> {
             await sendCommand({ kind: 'setVolume', volume });
+            refreshQuietly();
         },
 
         /** Jumps to the queue entry shown at `index`. */
@@ -277,20 +355,18 @@ export function createPlaybackSessionController(deps: PlaybackSessionDeps) {
         },
 
         async setShuffle(shuffle: boolean): Promise<void> {
-            const snapshot = await withRevision((revision) => client.invoke('setQueuePolicy', {
+            await withRevision((revision) => client.invoke('setQueuePolicy', {
                 path: { id: sessionId },
                 body: { expectedRevision: revision, shuffle: { kind: 'set', value: shuffle } },
             }));
-            currentEntryId = snapshot.currentEntryId ?? currentEntryId;
             await refresh();
         },
 
         async setRepeat(repeat: RepeatMode): Promise<void> {
-            const snapshot = await withRevision((revision) => client.invoke('setQueuePolicy', {
+            await withRevision((revision) => client.invoke('setQueuePolicy', {
                 path: { id: sessionId },
                 body: { expectedRevision: revision, repeat: { kind: 'set', value: repeat } },
             }));
-            currentEntryId = snapshot.currentEntryId ?? currentEntryId;
             await refresh();
         },
     };

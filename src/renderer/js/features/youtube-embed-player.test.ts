@@ -29,6 +29,7 @@ function localTrackView() {
         sessionId: 'ps_1', sessionRevision: '1', phase: 'playing' as const,
         policy: { shuffle: false, repeat: 'off' as const, analysed: false },
         entryIds: ['qe_0'], trackIds: ['local-1'], currentEntryId: 'qe_0', currentIndex: 0,
+        volume: 1, anchor: { positionMs: 0, anchoredAt: '2026-01-01T00:00:00Z', playing: false, rate: 1 },
     };
 }
 
