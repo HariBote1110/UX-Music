@@ -16,7 +16,11 @@ vi.mock('../features/player.js', () => ({
     setAudioOutput: mocks.setAudioOutput,
     setVisualizerTarget: vi.fn(),
 }));
-vi.mock('../core/bridge.js', () => ({ getWailsApp: vi.fn(() => ({})), isWailsMode: mocks.isWailsMode }));
+vi.mock('../core/bridge.js', () => ({
+    getWailsApp: vi.fn(() => ({})),
+    isWailsMode: mocks.isWailsMode,
+    musicApi: { saveSettings: vi.fn() },
+}));
 vi.mock('../core/settings-helpers.js', () => ({ loadNormalizedSettings: mocks.loadNormalizedSettings }));
 
 const output = (overrides: Record<string, unknown>) => ({

@@ -168,7 +168,7 @@ export async function seek(time) {
 export async function setAudioOutput(deviceId) {
     console.log('[Player] setAudioOutput called with deviceId:', deviceId);
     if (isWails) {
-        await getWailsApp()?.AudioSetDevice?.(deviceId);
+        await getPlaybackSession().setOutput(deviceId);
         musicApi.saveSettings({ audioOutputId: deviceId });
     } else {
         await setAudioOutputDevice(deviceId, localPlayer);

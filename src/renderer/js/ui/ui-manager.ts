@@ -6,7 +6,8 @@ import { playSong } from '../features/playback-manager.js';
 import { createQueueItem } from './element-factory.js';
 import { showView } from '../core/navigation.js';
 import { setAudioOutput, setVisualizerTarget } from '../features/player.js';
-import { getWailsApp, isWailsMode } from '../core/bridge.js';
+import { isWailsMode } from '../core/bridge.js';
+import { getPlaybackSession } from '../features/playback-session.js';
 import { showNotification, hideNotification } from './notification.js';
 import { showContextMenu, formatBytes } from './utils.js';
 import {
@@ -328,45 +329,29 @@ export async function updateAudioDevices() {
 
         const settings = await loadNormalizedSettings();
 
-        const wailsApp = getWailsApp();
-        if (wailsApp?.AudioListDevices) {
-            const activeDeviceId = (settings.audioOutputId as string | undefined) || 'default';
+        if (isWailsMode()) {
+            // 出力の一覧と既定は Go の契約（listOutputs）が決める。ここは表示と選択の送信だけを行う。
             elements.devicePopup.innerHTML = '';
-
             try {
-                const goDevices = await wailsApp.AudioListDevices();
-                console.log('[AudioDevices] Go devices:', goDevices);
+                const outputs = (await getPlaybackSession().listOutputs()).filter((output) => output.availability === 'available');
+                const savedId = settings.audioOutputId as string | undefined;
+                const activeId = outputs.some((output) => output.outputId === savedId)
+                    ? savedId
+                    : outputs.find((output) => output.isDefault)?.outputId;
 
-                if (!Array.isArray(goDevices)) {
-                    console.warn('[AudioDevices] Go AudioListDevices did not return an array');
-                    return;
-                }
-
-                // システムデフォルト追従エントリ
-                const defaultItem = document.createElement('div');
-                defaultItem.className = 'device-popup-item';
-                defaultItem.textContent = 'システムデフォルト';
-                defaultItem.dataset.deviceId = 'default';
-                if (activeDeviceId === 'default') defaultItem.classList.add('active');
-                defaultItem.style.borderBottom = '1px solid #334';
-                defaultItem.addEventListener('click', async () => {
-                    await applyOutputDeviceChange(defaultItem, 'default');
-                });
-                elements.devicePopup.appendChild(defaultItem);
-
-                goDevices.forEach(d => {
+                outputs.forEach((output) => {
                     const item = document.createElement('div');
                     item.className = 'device-popup-item';
-                    item.textContent = d.isDefault ? `${d.name} ★` : d.name;
-                    item.dataset.deviceId = d.id;
-                    if (d.id === activeDeviceId) item.classList.add('active');
+                    item.textContent = output.isDefault ? `${output.displayName} ★` : output.displayName;
+                    item.dataset.deviceId = output.outputId;
+                    if (output.outputId === activeId) item.classList.add('active');
 
                     item.addEventListener('click', async () => {
                         await applyOutputDeviceChange(item, item.dataset.deviceId);
                     });
                     elements.devicePopup.appendChild(item);
                 });
-            } catch (e) { console.error("Failed to list audio devices via Go:", e); }
+            } catch (e) { console.error('Failed to list outputs via the contract:', e); }
             return;
         }
 
