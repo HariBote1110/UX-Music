@@ -230,7 +230,7 @@ function renderQueue() {
         info.appendChild(artist);
         item.appendChild(info);
 
-        item.addEventListener('click', () => playSong(i, null, true));
+        item.addEventListener('click', () => playSong(i));
         queueEl!.appendChild(item);
     });
 

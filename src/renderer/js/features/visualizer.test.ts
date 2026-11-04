@@ -157,7 +157,7 @@ describe('computeBarHeights', () => {
 
         // Feed the same loud broadband level for many frames so both the envelope
         // and the smoothed height have time to converge to their steady state.
-        let heights = heightsAfterFrames(state, () => makeBroadbandLoud(), 200);
+        const heights = heightsAfterFrames(state, () => makeBroadbandLoud(), 200);
 
         heights.forEach((h) => {
             expect(h).toBeLessThan(17);

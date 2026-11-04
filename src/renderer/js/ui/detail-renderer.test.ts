@@ -78,7 +78,7 @@ describe('detail-renderer のコレクション連携', () => {
         expect(document.querySelector('.detail-actions button:not(.play-all-btn)')).toBeTruthy();
     });
 
-    it('プレイリスト詳細の「すべて再生」がプレイリスト名付きの collection を渡す', async () => {
+    it('プレイリスト詳細の「すべて再生」は先頭から一覧全体を渡す', async () => {
         const { renderPlaylistDetailView } = await import('./detail-renderer.js');
 
         renderPlaylistDetailView({ name: '朝の曲', songs: [], artworks: [] });
@@ -86,7 +86,7 @@ describe('detail-renderer のコレクション連携', () => {
         const btn = document.querySelector('.play-all-btn') as HTMLButtonElement;
         btn.click();
 
-        expect(mocks.playSong).toHaveBeenCalledWith(0, [], false, { collection: { kind: 'playlist', key: '朝の曲' } });
+        expect(mocks.playSong).toHaveBeenCalledWith(0, []);
         expect(mocks.createCollectionShuffleControl).toHaveBeenCalledWith({ kind: 'playlist', key: '朝の曲' });
     });
 });

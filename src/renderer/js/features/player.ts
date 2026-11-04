@@ -23,16 +23,15 @@ import {
 import {
     initAudioGraph,
     resumeAudioContext,
-    setBaseGain,
     applyEqualizerSettings,
     setAudioOutput as setAudioOutputDevice,
-    activateAudioGraph,
     analyser,
     dataArray
 } from './audio-graph.js';
 import { musicApi, getWailsApp, isWailsMode } from '../core/bridge.js';
 import { deriveArtworkIdFromArtworkFilename } from './now-playing-metadata.js';
-import { resolveYouTubePlaybackRoute, extractYouTubeVideoId } from './youtube-embed-route.js';
+import { extractYouTubeVideoId } from './youtube-embed-route.js';
+import { getPlaybackSession } from './playback-session.js';
 import { resolveRelayThumbnailCandidate } from './youtube-thumbnail.js';
 import {
     mountEmbedPlayer,
@@ -55,23 +54,7 @@ import { loadRendererSettings } from '../core/settings-helpers.js';
 const electronAPI = window.electronAPI;
 
 let localPlayer; // Web用（Go環境ではnullまたは未使用）
-let currentSongType = 'local';
 let isWails = false; // Wails環境フラグ
-
-// Go の再生キュー（server/app_queue.go）がアクティブかどうか。
-// playback-manager.ts の handleQueueStateChangedEvent が
-// "queue-state-changed" の payload.active を反映して更新する。
-// embed（YouTube公式埋め込み）の自然終了を Go は自分では観測できない
-// （startQueueItem の embed 経路参照）ため、キューがアクティブなときは
-// QueueAdvanceFinished() を呼んで Go 側に進行を委ね、非アクティブ
-// （レガシー、Go 移行前の単発 embed 再生）なら従来どおりレンダラー内で
-// 完結させる。
-let goQueueActive = false;
-
-/** playback-manager.ts の handleQueueStateChangedEvent から呼ばれる。 */
-export function setGoQueueActive(active: boolean): void {
-    goQueueActive = !!active;
-}
 
 // Goバックエンドの状態キャッシュ
 const goState = {
@@ -128,7 +111,7 @@ export async function playCurrent() {
         embedPlay();
         reportEmbedPlaybackState(embedGetCurrentTime(), embedGetDuration(), true);
     } else if (isWails) {
-        await getWailsApp()?.AudioResume?.();
+        await getPlaybackSession().command('play');
         // ポーリングでUI更新されるのでここでは状態強制更新しない
     } else if (localPlayer) {
         try {
@@ -144,7 +127,7 @@ export async function pauseCurrent() {
         embedPause();
         reportEmbedPlaybackState(embedGetCurrentTime(), embedGetDuration(), false);
     } else if (isWails) {
-        await getWailsApp()?.AudioPause?.();
+        await getPlaybackSession().command('pause');
     } else if (localPlayer) {
         localPlayer.pause();
     }
@@ -173,7 +156,7 @@ export async function seek(time) {
         updateSeekUI(seekTime);
         reportEmbedPlaybackState(seekTime, duration, embedIsPlaying());
     } else if (isWails) {
-        await getWailsApp()?.AudioSeek?.(seekTime);
+        await getPlaybackSession().seek(seekTime);
         lastSeekAtMs = Date.now();
         goState.currentTime = seekTime; // 即時反映
         updateSeekUI(seekTime);
@@ -208,8 +191,6 @@ function attachPlayerListeners(player) {
     if (!player) return;
 
     player.onended = () => {
-        const finishedSong = state.playbackQueue[state.currentSongIndex];
-        if (state.analysedQueue.enabled && finishedSong) musicApi.songFinished(finishedSong);
         if (typeof savedCallbacks.onSongEnded === 'function') savedCallbacks.onSongEnded();
         updateLrcEditorControls(false, getDuration(), getDuration());
     };
@@ -417,17 +398,6 @@ export async function initPlayer(playerElement, callbacks, sinkId = null) {
 
         startGoStatePolling();
 
-        // Goからのイベントリスナー設定
-        if (window.runtime) {
-            window.runtime.EventsOn("audio-playback-finished", () => {
-                console.log('[Player] audio-playback-finished received');
-                const finishedSong = state.playbackQueue[state.currentSongIndex];
-                if (state.analysedQueue.enabled && finishedSong) musicApi.songFinished(finishedSong);
-                if (typeof savedCallbacks.onSongEnded === 'function') savedCallbacks.onSongEnded();
-                updateLrcEditorControls(false, getDuration(), getDuration());
-            });
-        }
-
     } else {
         localPlayer = playerElement;
         await initAudioGraph(localPlayer, sinkId);
@@ -553,76 +523,6 @@ async function updateOSNowPlayingMetadata(song) {
 }
 
 /**
- * @param {number} [gainLinear=1.0] — Wails: linear gain from playback-manager (loudness). Non-Wails browser fallback: ignored; Web Audio `setBaseGain` applies.
- * @returns {Promise<boolean>} true if output playback actually started (Wails: AudioPlay resolved).
- */
-export async function play(song, gainLinear = 1.0) {
-    await stop();
-    if (!song) return false;
-
-    const filePath = typeof song.path === 'string' ? song.path.trim() : '';
-    if (!filePath) {
-        console.warn('[Player] play() skipped: no file path on song', song?.title);
-        return false;
-    }
-
-    try {
-        // In Wails mode, loudness is applied in Go via `gainLinear`; keep the non-Wails browser fallback path below.
-        if (!isWails) {
-            const settings = await loadRendererSettings();
-            const TARGET_LOUDNESS =
-                typeof settings.targetLoudness === 'number' && Number.isFinite(settings.targetLoudness)
-                    ? settings.targetLoudness
-                    : -18.0;
-            const savedLoudness = await electronAPI.invoke('get-loudness-value', filePath);
-            let newBaseGain = 1.0;
-            if (typeof savedLoudness === 'number' && Number.isFinite(savedLoudness)) {
-                const gainDb = TARGET_LOUDNESS - savedLoudness;
-                newBaseGain = Math.pow(10, gainDb / 20);
-            }
-            setBaseGain(newBaseGain);
-        }
-
-        setMediaSessionMetadata(song).catch(() => { });
-        if (isWails) {
-            try {
-                await updateOSNowPlayingMetadata(song);
-            } catch (err) {
-                console.warn('[Player] updateOSNowPlayingMetadata failed:', err);
-            }
-        }
-
-        if (song.type === 'youtube' && isWails) {
-            const settings = await loadRendererSettings();
-            const route = resolveYouTubePlaybackRoute(song.type, settings.youtubePlaybackMode);
-            if (route === 'embed') {
-                return await playEmbed(song, filePath);
-            }
-            // ストリーミング再生: 都度 googlevideo の直接 URL を解決し（数時間で
-            // 失効するため保存しない）、Go 側のネイティブパイプラインで再生する。
-            const sourceUrl = typeof song.sourceURL === 'string' && song.sourceURL.trim() !== ''
-                ? song.sourceURL.trim()
-                : filePath;
-            const streamUrl = await getWailsApp()?.ResolveYouTubeStreamURL?.(sourceUrl);
-            if (typeof streamUrl !== 'string' || streamUrl.trim() === '') {
-                console.error('[Player] YouTube ストリーム URL の解決に失敗しました:', sourceUrl);
-                return false;
-            }
-            currentSongType = 'youtube';
-            await playLocal({ ...song, path: streamUrl }, gainLinear);
-            return true;
-        }
-
-        currentSongType = 'local';
-        await playLocal({ ...song, path: filePath }, gainLinear);
-        return true;
-    } catch (err) {
-        console.error('[Player] play failed:', err);
-        return false;
-    }
-}
-
-/**
  * 公式再生（embed）: Now Playing 領域に YouTube 公式プレイヤーを表示して
  * 再生し、その音声を Core Audio プロセスタップ経由でネイティブ
  * パイプライン（EQ・音量・ビジュアライザー）から出力する。
@@ -650,7 +550,8 @@ function notifyRelayPlaybackState(active: boolean, title: string, thumbnailURL: 
  * ここでは無条件に embed で再生する。
  */
 export async function playQueueEmbedItem(song): Promise<boolean> {
-    await stop();
+    await releaseEmbed();
+    resetPlayerState();
     if (!song) return false;
 
     const filePath = typeof song.path === 'string' ? song.path.trim() : '';
@@ -662,7 +563,6 @@ export async function playQueueEmbedItem(song): Promise<boolean> {
         console.warn('[Player] updateOSNowPlayingMetadata failed:', err);
     }
 
-    currentSongType = 'youtube';
     return await playEmbed(song, filePath);
 }
 
@@ -676,7 +576,6 @@ async function playEmbed(song, sourceCandidate) {
         return false;
     }
 
-    currentSongType = 'youtube';
     webViewTapStarted = false;
 
     // ラウドネス取得は再生開始と並行して先に走らせておく（正規化なしでも
@@ -720,18 +619,9 @@ async function playEmbed(song, sourceCandidate) {
         },
         onEnded: () => {
             notifyRelayPlaybackState(false, '', '');
-            if (goQueueActive) {
-                // Go の queue-advanced に reason "finished" を出させる
-                // （QueueNext() 経由だと reason "user" になり、
-                // analysed-queue のスコアリングが誤ってスキップ扱いになる）。
-                void getWailsApp()?.QueueAdvanceFinished?.();
-                return;
-            }
-            // 既存の曲終了導線（playback-manager の次曲遷移）に接続する
-            // （Go キュー未導入のレガシー経路。単体 embed 再生時のみ到達）
-            const finishedSong = state.playbackQueue[state.currentSongIndex];
-            if (state.analysedQueue.enabled && finishedSong) musicApi.songFinished(finishedSong);
-            if (typeof savedCallbacks.onSongEnded === 'function') savedCallbacks.onSongEnded();
+            // embed の自然終了は Go が観測できないため、次の曲へ進める依頼を session に送る
+            // （再生履歴の報告は B3b で reportEmbedEngine に移す）。
+            void getPlaybackSession().command('next').catch((err) => console.warn('[Player] embed 終了後の next に失敗:', err));
             updateLrcEditorControls(false, getDuration(), getDuration());
         }
     });
@@ -784,101 +674,47 @@ async function applyEmbedNormalisationGain(loudnessPromise: Promise<number | nul
     }
 }
 
-export async function stop() {
-    if (isWails) {
-        const wasEmbed = isEmbedPlayerActive() || webViewTapStarted;
-        destroyEmbedPlayer();
+/** 公式再生（embed）のタップ・正規化・LAN 中継を畳む。embed でなければ何もしない。 */
+async function releaseEmbed() {
+    const wasEmbed = isEmbedPlayerActive() || webViewTapStarted;
+    destroyEmbedPlayer();
+    if (isWails && wasEmbed) {
         try {
-            if (wasEmbed) {
-                notifyRelayPlaybackState(false, '', '');
-                // 実測補正は曲に紐づく状態なので、次の曲へ持ち越さない。
-                await getWailsApp()?.AudioStopLiveLoudnessCorrection?.();
-                // タップ捕捉を停止する（内部で Player.Stop も行われる）
-                await getWailsApp()?.AudioStopWebViewTap?.();
-                // embed 用の正規化ゲインを解除する（ローカル曲は AudioPlay が
-                // 曲ごとにゲインを設定するが、明示的に 1.0 へ戻しておく）。
-                await getWailsApp()?.AudioSetNormalisationGain?.(1.0);
-            } else {
-                await WailsApp.AudioStop();
-            }
+            notifyRelayPlaybackState(false, '', '');
+            // 実測補正は曲に紐づく状態なので、次の曲へ持ち越さない。
+            await getWailsApp()?.AudioStopLiveLoudnessCorrection?.();
+            // タップ捕捉を停止する（内部で Player.Stop も行われる）
+            await getWailsApp()?.AudioStopWebViewTap?.();
+            // embed 用の正規化ゲインを解除する。
+            await getWailsApp()?.AudioSetNormalisationGain?.(1.0);
         } catch (err) {
-            console.warn('[Player] AudioStop:', err);
+            console.warn('[Player] embed の後始末:', err);
         }
-        webViewTapStarted = false;
-        goState.isPlaying = false;
-        goState.isPaused = false;
-        goState.currentTime = 0;
-    } else if (localPlayer) {
-        localPlayer.pause();
     }
+    webViewTapStarted = false;
+}
+
+function resetPlayerState() {
+    goState.isPlaying = false;
+    goState.isPaused = false;
+    goState.currentTime = 0;
     stopVisualizerLoop();
     resetPlaybackUI();
     updateMediaSessionState('none');
 }
 
-async function playLocal(song, gainLinear = 1.0) {
+export async function stop() {
+    await releaseEmbed();
     if (isWails) {
-        const path = typeof song.path === 'string' ? song.path.trim() : '';
-        if (!path) {
-            console.warn('[Player] playLocal(Wails): empty path');
-            return;
+        try {
+            await getPlaybackSession().command('stop');
+        } catch (err) {
+            console.warn('[Player] stop:', err);
         }
-        const g = Number.isFinite(gainLinear) && gainLinear > 0 ? gainLinear : 1.0;
-        console.log(`[Player] Playing with Go Backend: ${path}`);
-        // 新しい曲の再生開始前に前曲の位置情報を必ず落としておく。
-        // （ポーリング側のガードは曲送りを識別するが、念のため状態自体もリセットする）
-        goState.currentTime = 0;
-        goState.duration = 0;
-        await WailsApp.AudioPlay(path, g);
-        const slider = elements.volumeSlider;
-        const rawVol = slider && typeof slider.value === 'string' ? parseFloat(slider.value) : 1;
-        const volume = Number.isFinite(rawVol) ? Math.min(1, Math.max(0, rawVol)) : 1;
-        await WailsApp.AudioSetVolume(volume);
-
-        updatePlayingIndicators();
-        updatePlaybackStateUI(true);
-        updateMediaSessionState('playing');
-        return;
+    } else if (localPlayer) {
+        localPlayer.pause();
     }
-
-    const rate = song.sampleRate || 44100;
-    const graph = await activateAudioGraph(rate);
-    const newPlayer = graph.audioElement;
-
-    if (localPlayer !== newPlayer) {
-        console.log(`[Player] Swapping player element for ${rate}Hz.`);
-        if (localPlayer) {
-            localPlayer.pause();
-            localPlayer.removeAttribute('src');
-        }
-
-        const oldEl = document.getElementById('main-player');
-        newPlayer.id = 'main-player';
-        newPlayer.volume = localPlayer ? localPlayer.volume : 1.0;
-
-        if (oldEl) {
-            oldEl.replaceWith(newPlayer);
-        } else {
-            newPlayer.style.display = 'none';
-            document.body.appendChild(newPlayer);
-        }
-
-        localPlayer = newPlayer;
-        attachPlayerListeners(localPlayer);
-    }
-
-    const normalizedPath = song.path.replace(/\\/g, '/');
-    const safePath = normalizedPath.split('/').map(encodeURIComponent).join('/');
-    localPlayer.src = `file://${safePath}`;
-
-    try {
-        await localPlayer.play();
-    } catch (error) {
-        if ((error as Error).name !== 'AbortError') {
-            console.error(`Playback failed for ${song.title}:`, error, 'Path:', localPlayer.src);
-            savedCallbacks.onSongEnded();
-        }
-    }
+    resetPlayerState();
 }
 
 export async function togglePlayPause() {
@@ -891,12 +727,7 @@ export async function togglePlayPause() {
         return;
     }
     if (isWails) {
-        const isPlaying = goState.isPlaying;
-        if (isPlaying) {
-            await getWailsApp()?.AudioPause?.();
-        } else {
-            await getWailsApp()?.AudioResume?.();
-        }
+        await getPlaybackSession().command('toggle');
         return;
     }
 

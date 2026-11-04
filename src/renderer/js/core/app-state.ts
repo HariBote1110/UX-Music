@@ -1,4 +1,4 @@
-import type { DetailViewState, PlayCountsMap, Song, SongWaitingContext } from '../../types/domain.js';
+import type { DetailViewState, PlayCountsMap, Song } from '../../types/domain.js';
 
 export const PLAYBACK_MODES = {
     NORMAL: 'normal',
@@ -16,11 +16,9 @@ export interface AppState {
     playCounts: PlayCountsMap;
     currentSongIndex: number;
     playbackQueue: Song[];
-    originalQueueSource: Song[];
     playbackMode: string;
     isShuffled: boolean;
     /** Playback queue context while loudness analysis runs (shape used by ipc / playback-manager). */
-    songWaitingForAnalysis: SongWaitingContext | null;
     mtpDevice: unknown | null;
     mtpStorages: unknown[] | null;
     currentLyrics: unknown;
@@ -72,10 +70,8 @@ export const state: AppState = {
     playCounts: {},
     currentSongIndex: -1,
     playbackQueue: [],
-    originalQueueSource: [],
     playbackMode: PLAYBACK_MODES.NORMAL,
     isShuffled: false,
-    songWaitingForAnalysis: null,
     mtpDevice: null,
     mtpStorages: null,
     currentLyrics: null,

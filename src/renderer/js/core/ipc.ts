@@ -1,4 +1,3 @@
-import { playSong, markLoudnessAnalysisCompleted } from '../features/playback-manager.js';
 import { showNotification, hideNotification } from '../ui/notification.js';
 import { state } from './state.js';
 import { showModal } from '../ui/modal.js';
@@ -24,13 +23,11 @@ export function initIPC(callbacks) {
     console.log('[IPC] initIPC called');
     logPerf("initIPC called.");
 
+    // 再生の待ち合わせはしない（ラウドネスは Go が session の directive に載せる）。結果の記録だけ行う。
     electronAPI.on('loudness-analysis-result', (rawResult) => {
         const result = rawResult as Record<string, unknown>;
         const filePath = typeof result?.filePath === 'string' ? result.filePath : '';
         const fileName = filePath ? filePath.split(/[/\\]/).pop() : 'Unknown';
-        markLoudnessAnalysisCompleted(filePath);
-
-        const waitingSong = state.songWaitingForAnalysis;
         const loudness = Number(result?.loudness);
 
         if (result.success) {
@@ -40,21 +37,8 @@ export function initIPC(callbacks) {
                 'color: inherit;',
                 'color: blue; font-weight: bold;'
             );
-
-            if (waitingSong && waitingSong.sourceList[waitingSong.index]?.path === filePath) {
-                playSong(waitingSong.index, null, true);
-            }
-
         } else {
             console.error(`[ラウドネス解析失敗] ${fileName}: ${result.error as string}`);
-
-            if (waitingSong && waitingSong.sourceList[waitingSong.index]?.path === filePath) {
-                showNotification(`「${fileName}」の解析に失敗したため、ノーマライズなしで再生します。`);
-                hideNotification(3000);
-
-                state.songWaitingForAnalysis = null;
-                playSong(waitingSong.index, null, true);
-            }
         }
     });
 

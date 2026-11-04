@@ -15,13 +15,6 @@ export interface Song {
   [key: string]: unknown;
 }
 
-/** Context stored while waiting for loudness analysis to finish. */
-export interface SongWaitingContext {
-  index: number;
-  sourceList: Song[];
-  [key: string]: unknown;
-}
-
 export interface ArtworkRef {
   full?: string;
   thumb?: string;
@@ -70,11 +63,6 @@ export interface RenamePlaylistPayload {
 export interface AddSongsToPlaylistPayload {
   playlistName?: string;
   songIds?: string[];
-  [key: string]: unknown;
-}
-
-export interface SongSkippedPayload {
-  song?: Song;
   [key: string]: unknown;
 }
 

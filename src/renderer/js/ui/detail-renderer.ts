@@ -88,7 +88,7 @@ export function renderAlbumDetailView(album) {
     if (artImg) artImg.dataset.src = resolveArtworkPath(artworkToUse, false);
 
     viewWrapper.querySelector('.play-all-btn')?.addEventListener('click', () => {
-        playSong(0, albumSongs, false, albumKey ? { collection: { kind: 'album', key: albumKey } } : {});
+        playSong(0, albumSongs);
     });
 
     if (albumKey) {
@@ -207,7 +207,7 @@ export function renderPlaylistDetailView(playlistDetails: Record<string, unknown
     prependDetailBackButton(viewWrapper);
 
     viewWrapper.querySelector('.play-all-btn').addEventListener('click', () => {
-        playSong(0, songs, false, { collection: { kind: 'playlist', key: playlistName } });
+        playSong(0, songs);
     });
 
     const shuffleControl = createCollectionShuffleControl({ kind: 'playlist', key: playlistName });

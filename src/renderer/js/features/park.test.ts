@@ -20,10 +20,7 @@ import { describe, expect, it } from 'vitest';
 // timers in hidden/occluded pages, so a JS setTimeout here could not be
 // trusted to fire on time, or at all. See park.ts's file header and
 // progress/webview-parking.md's Phase 3 root-cause-correction section.
-const {
-    classifyPendingIntent,
-    parseParkedUIState,
-} = await import('./park.js');
+const { parseParkedUIState } = await import('./park.js');
 
 describe('parseParkedUIState', () => {
     it('accepts a valid object as returned by ConsumeParkedUIState (Go binding)', () => {

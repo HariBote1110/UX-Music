@@ -14,6 +14,7 @@ import {
 import { applyMasterVolume } from '../features/audio-graph.js';
 import { formatTime } from './utils.js';
 import { getWailsApp } from '../core/bridge.js';
+import { getPlaybackSession } from '../features/playback-session.js';
 
 let isSeeking = false;
 let wasPlayingBeforeSeek = false;
@@ -25,6 +26,12 @@ let volumeSaveTimer = null;
 /** @type {number | null} */
 let volumeApplyRaf = null;
 let shuffleAnimationRunning = false;
+
+/** Volume is a session command; Go applies it to the host output. */
+function sendVolume(volume: number) {
+    if (!Number.isFinite(volume)) return;
+    getPlaybackSession().setVolume(volume).catch((err) => console.warn('[PlayerUI] setVolume failed:', err));
+}
 
 function getCurrentQueueSong() {
     if (!Array.isArray(state.playbackQueue) || state.currentSongIndex < 0) {
@@ -352,7 +359,7 @@ export function initPlayerControls(initialPlayer, _callbacks) {
             volumeApplyRaf = requestAnimationFrame(() => {
                 volumeApplyRaf = null;
                 const volume = parseFloat(elements.volumeSlider.value);
-                getWailsApp()?.AudioSetVolume?.(volume)?.catch?.(() => { });
+                sendVolume(volume);
             });
         } else {
             applyMasterVolume();
@@ -366,7 +373,7 @@ export function initPlayerControls(initialPlayer, _callbacks) {
         }
         const volume = parseFloat(elements.volumeSlider.value);
         if (getWailsApp()) {
-            getWailsApp()?.AudioSetVolume?.(volume)?.catch?.(() => { });
+            sendVolume(volume);
         }
         if (volumeSaveTimer) {
             clearTimeout(volumeSaveTimer);

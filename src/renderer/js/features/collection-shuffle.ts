@@ -28,19 +28,6 @@ function isPreference(value: unknown): value is Exclude<ShufflePreference, null>
     return value === 'on' || value === 'off';
 }
 
-// 新規キューだけがコレクション既定値を採用する。既存キュー内の移動では、
-// ライブキューのシャッフル状態を変えない。
-export function resolveEffectiveShuffle(
-    baseline: boolean,
-    preference: ShufflePreference,
-    isNewQueue: boolean,
-): boolean {
-    if (isNewQueue && preference != null) {
-        return preference === 'on';
-    }
-    return baseline;
-}
-
 export async function loadCollectionShufflePreferences(): Promise<void> {
     const app = getApp();
     const raw = await app?.GetCollectionShufflePreferences?.() ?? {};

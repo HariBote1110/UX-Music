@@ -90,10 +90,6 @@ async function initApp() {
         // ▼▼▼ 修正: player.js のコールバックで playback-manager の関数を呼ぶように変更 ▼▼▼
         // これにより、曲遷移時に state.currentSongIndex が正しく更新され、UIが同期されます。
         await initPlayer(mainPlayer, {
-            onSongEnded: () => {
-                console.log('[Renderer] 曲が終了しました。次を再生します。');
-                playNextSong();
-            },
             onNextSong: () => {
                 console.log('[Renderer] 次へボタンが押されました。');
                 playNextSong();

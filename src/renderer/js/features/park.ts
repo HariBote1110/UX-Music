@@ -34,33 +34,18 @@
 //     not subject to the same timer throttling that broke the old design).
 //
 // This file's only remaining responsibilities are that best-effort push and
-// restoreFromPark — draining the UI snapshot and any pending intent once
-// the SPA reboots after Go recreates the webview (see server/app_park.go's
-// ConsumeParkedUIState/ConsumePendingIntent).
+// restoreFromPark — draining the UI snapshot once the SPA reboots after Go
+// recreates the webview (see server/app_park.go's ConsumeParkedUIState).
+// Playback needs no replay: the host playback session keeps running through
+// a park and the SPA re-reads it on start (playback-session.ts).
 
 import { getWailsApp, recordParkUIState } from '../core/bridge.js';
 import { showView } from '../core/navigation.js';
 import { getActiveScrollElement } from '../ui/view-renderer.js';
-import { handleQueuePlayEmbedEvent, handleRemotePlaySongEvent } from './playback-manager.js';
 
 export interface ParkedUIState {
     viewId: string;
     scrollTop: number;
-}
-
-/** What ConsumePendingIntent() returned actually is, or null if there was nothing pending / it is unrecognised. */
-export type PendingIntentKind = 'queue-play-embed' | 'remote-play-song' | null;
-
-/**
- * Classifies a raw ConsumePendingIntent() result (see app_park.go's
- * emitOrQueueIntent — only these two event names are ever queued) so the
- * caller knows which existing handler to replay it through.
- */
-export function classifyPendingIntent(intent: { event?: unknown; payload?: unknown } | null | undefined): PendingIntentKind {
-    if (!intent) return null;
-    if (intent.event === 'queue-play-embed') return 'queue-play-embed';
-    if (intent.event === 'remote-play-song') return 'remote-play-song';
-    return null;
 }
 
 /**
@@ -116,14 +101,12 @@ export function initParkBridge() {
 
 /**
  * The single restore action: called once on every SPA startup (see
- * playback-manager.ts's initGoQueueBridge, right after QueueGetState()),
- * regardless of whether this startup followed a park cycle or is the
- * app's very first launch. Tells Go the SPA is live again
+ * playback-manager.ts's initPlaybackSession, once the playback session has
+ * been read), regardless of whether this startup followed a park cycle or is
+ * the app's very first launch. Tells Go the SPA is live again
  * (WindowSetParked(false) — clears any stale pending-intent/UI-state on
- * the Go side too, see app_park.go), restores the best-effort UI snapshot
- * Go handed back if one was saved, then drains and replays exactly one
- * pending intent (there is at most one — see app_park.go's single-slot
- * design).
+ * the Go side too, see app_park.go) and restores the best-effort UI
+ * snapshot Go handed back if one was saved.
  */
 export async function restoreFromPark() {
     void getWailsApp()?.WindowSetParked?.(false);
@@ -140,17 +123,5 @@ export async function restoreFromPark() {
         } catch (e) {
             console.error('[Park] Failed to restore UI state:', e);
         }
-    }
-
-    const intent = await getWailsApp()?.ConsumePendingIntent?.();
-    switch (classifyPendingIntent(intent)) {
-        case 'queue-play-embed':
-            await handleQueuePlayEmbedEvent(intent.payload);
-            break;
-        case 'remote-play-song':
-            handleRemotePlaySongEvent(intent.payload);
-            break;
-        default:
-            break;
     }
 }

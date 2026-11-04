@@ -52,6 +52,8 @@ beforeEach(() => {
     session.getView.mockReturnValue(view());
     elements.shuffleBtn = document.createElement('button');
     elements.loopBtn = document.createElement('button');
+    elements.notificationText = document.createElement('span');
+    elements.notificationToast = document.createElement('div');
 });
 
 describe('playSong', () => {
@@ -197,6 +199,7 @@ describe('applyPlaybackView', () => {
             updatePlayingIndicators: noop, renderQueueView: noop, updateNowPlayingView: noop, loadLyricsForSong: noop,
             updateShuffleLoopButtons: noop, syncEmbedPlayerForTrack: noop, startEmbed,
         };
+        applyPlaybackView(view({ trackIds: ['l1'], entryIds: ['qe_0'], currentEntryId: 'qe_0', currentIndex: 0 }), deps);
         const youtubeView = view({ trackIds: ['l1', 'yt1'], entryIds: ['qe_0', 'qe_1'], currentEntryId: 'qe_1', currentIndex: 1 });
 
         applyPlaybackView(youtubeView, deps);

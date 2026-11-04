@@ -11,7 +11,6 @@ import type {
   AddSongsToPlaylistPayload,
   RenamePlaylistPayload,
   Song,
-  SongSkippedPayload,
 } from '../../types/domain.js';
 
 const api = window.electronAPI;
@@ -91,26 +90,14 @@ export const musicApi = {
     }
     return api && api.send(CHANNELS.SEND.REQUEST_INITIAL_PLAY_COUNTS);
   },
+  // 公式再生（embed）の再生回数計上だけがここに残る。ローカル再生の履歴は Go が
+  // session の報告から記録する。embed は B3b で reportEmbedEngine に移る。
   playbackStarted: (song: Song) => {
     const app = getWailsApp();
     if (app) {
       return app.IncrementPlayCount(song as Record<string, unknown>);
     }
     return api && api.send(CHANNELS.SEND.PLAYBACK_STARTED, song);
-  },
-  songFinished: (song: Song) => {
-    const app = getWailsApp();
-    if (app) {
-      return app.SongFinished(song as Record<string, unknown>);
-    }
-    return api && api.send(CHANNELS.SEND.SONG_FINISHED, song);
-  },
-  songSkipped: (data: SongSkippedPayload) => {
-    const app = getWailsApp();
-    if (app) {
-      return app.SongSkipped(data as Record<string, unknown>);
-    }
-    return api && api.send(CHANNELS.SEND.SONG_SKIPPED, data);
   },
 
   // --- Two-way (Invoke) ---
