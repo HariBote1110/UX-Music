@@ -12,6 +12,7 @@ const session = vi.hoisted(() => ({
     refresh: vi.fn(async () => undefined),
     settled: vi.fn(async () => undefined),
     playQueue: vi.fn(async () => undefined),
+    playCollection: vi.fn(async () => false),
     command: vi.fn(async () => undefined),
     seek: vi.fn(async () => undefined),
     setVolume: vi.fn(async () => undefined),
@@ -134,17 +135,51 @@ describe('transport and policy', () => {
         saveSettings.mockRestore();
     });
 
-    it('toggleLoopMode requests the repeat after the one Go reported', async () => {
+    it('setRepeatMode sends exactly the chosen repeat and saves the user preference', async () => {
         const bridge = await import('../core/bridge.js');
-        const { toggleLoopMode } = await import('./playback-manager.js');
+        const { setRepeatMode } = await import('./playback-manager.js');
         const saveSettings = vi.spyOn(bridge.musicApi, 'saveSettings').mockImplementation(() => undefined as any);
-        session.getView.mockReturnValue(view({ policy: { shuffle: false, repeat: 'all', analysed: false } }));
 
-        toggleLoopMode();
+        setRepeatMode('one');
 
         expect(session.setRepeat).toHaveBeenCalledWith('one');
         expect(saveSettings).toHaveBeenCalledWith({ playbackMode: PLAYBACK_MODES.LOOP_ONE });
         saveSettings.mockRestore();
+    });
+
+    it('currentRepeat reports the repeat Go holds', async () => {
+        const { currentRepeat } = await import('./playback-manager.js');
+        session.getView.mockReturnValue(view({ policy: { shuffle: false, repeat: 'all', analysed: false } }));
+
+        expect(currentRepeat()).toBe('all');
+    });
+
+    it('no longer exports a cycling toggle or the playback-work helper', async () => {
+        const manager = await import('./playback-manager.js') as Record<string, unknown>;
+
+        expect(manager.toggleLoopMode).toBeUndefined();
+        expect(manager.runPlaySongWork).toBeUndefined();
+    });
+});
+
+describe('playSong with a collection', () => {
+    it('starts an album or playlist by reference and sends no track ids when Go knows it', async () => {
+        const { playSong } = await import('./playback-manager.js');
+        session.playCollection.mockResolvedValueOnce(true);
+
+        await playSong(2, [{ id: 'a' }, { id: 'b' }, { id: 'c' }], { kind: 'album', title: 'Blue Album' });
+
+        expect(session.playCollection).toHaveBeenCalledWith({ kind: 'album', title: 'Blue Album' }, 2);
+        expect(session.playQueue).not.toHaveBeenCalled();
+    });
+
+    it('falls back to the track ids when Go does not list the collection', async () => {
+        const { playSong } = await import('./playback-manager.js');
+        session.playCollection.mockResolvedValueOnce(false);
+
+        await playSong(1, [{ id: 'a' }, { id: 'b' }], { kind: 'playlist', title: 'Night Drive' });
+
+        expect(session.playQueue).toHaveBeenCalledWith(['a', 'b'], 1);
     });
 });
 

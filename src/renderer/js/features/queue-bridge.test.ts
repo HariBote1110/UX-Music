@@ -3,7 +3,6 @@ import {
     fromGoLoopMode,
     hydrateTrack,
     mapViewToQueueState,
-    repeatAfter,
     toGoLoopMode,
 } from './queue-bridge.js';
 import { PLAYBACK_MODES } from '../core/state.js';
@@ -45,14 +44,6 @@ describe('toGoLoopMode / fromGoLoopMode', () => {
     it('falls back to NORMAL for an unknown/missing value', () => {
         expect(fromGoLoopMode('bogus')).toBe(PLAYBACK_MODES.NORMAL);
         expect(fromGoLoopMode(undefined)).toBe(PLAYBACK_MODES.NORMAL);
-    });
-});
-
-describe('repeatAfter', () => {
-    it('names the value the repeat button requests next, from the repeat Go reported', () => {
-        expect(repeatAfter('off')).toBe('all');
-        expect(repeatAfter('all')).toBe('one');
-        expect(repeatAfter('one')).toBe('off');
     });
 });
 
