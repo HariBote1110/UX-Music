@@ -30,16 +30,13 @@ struct OutputDevicesTests {
         #expect(OutputDeviceList.entries(devices: [], hiddenIDs: [], activeID: "default").map(\.id) == ["default"])
     }
 
-    @Test func theActiveDeviceIsTheSavedOneOnlyWhileGoReportsTheSameDevice() {
+    @Test func theActiveDeviceIsTheSavedOneWhileGoStillListsIt() {
         let devices = [speakers, dac]
-        #expect(OutputDeviceList.activeID(saved: nil, currentName: "", devices: devices) == "default")
-        #expect(OutputDeviceList.activeID(saved: "default", currentName: "USB DAC", devices: devices) == "default")
-        #expect(OutputDeviceList.activeID(saved: "2", currentName: "USB DAC", devices: devices) == "2")
-        // Saved a device earlier, but Go started on the default output (it does not restore the choice).
-        #expect(OutputDeviceList.activeID(saved: "2", currentName: "", devices: devices) == "default")
-        // The index changed since it was saved; Go's own device name wins.
-        #expect(OutputDeviceList.activeID(saved: "7", currentName: "USB DAC", devices: devices) == "2")
-        #expect(OutputDeviceList.activeID(saved: "9", currentName: "Gone", devices: devices) == "default")
+        #expect(OutputDeviceList.activeID(saved: nil, devices: devices) == "default")
+        #expect(OutputDeviceList.activeID(saved: "default", devices: devices) == "default")
+        #expect(OutputDeviceList.activeID(saved: "2", devices: devices) == "2")
+        // The saved output is gone from Go's list.
+        #expect(OutputDeviceList.activeID(saved: "9", devices: devices) == "default")
     }
 
     @Test func rightClickHidingAppendsOnce() {

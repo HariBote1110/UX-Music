@@ -73,12 +73,6 @@ struct EqualiserMathsTests {
         #expect(EqualiserMaths.readoutText(frequency: 1000, db: -2.5) == "1kHz-2.5dB")
         #expect(EqualiserMaths.readoutText(frequency: 8000, db: 0) == "8kHz0.0dB")
     }
-
-    @Test func legacyBassMidTrebleFoldsIntoTheBandsWithTheHistoricWeights() {
-        let zero = [Double](repeating: 0, count: 10)
-        #expect(EqualiserMaths.legacyBands(zero, bass: 4, mid: 2, treble: 1) == [4, 4, 2, 1, 2, 2, 1, 0.5, 1, 1])
-        #expect(EqualiserMaths.legacyBands([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], bass: 0, mid: 0, treble: 0) == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
-    }
 }
 
 struct EqualiserSettingsTests {
@@ -119,14 +113,14 @@ struct EqualiserSettingsTests {
         #expect(loaded.bands == [2, 0, 0, 0, 0, 0, 0, 0, 0, 0]) // padded to ten, non-numbers become 0
     }
 
-    @Test func legacySimpleControlsAreFoldedIntoTheBandsOnce() {
+    @Test func legacySimpleControlsAreNotFoldedIntoTheBandsBySwift() {
         let legacy: JSONValue = .object([
             "active": .bool(true), "preamp": .number(0),
             "bands": .array([Double](repeating: 0, count: 10).map { .number($0) }),
             "bass": .number(4), "mid": .number(2), "treble": .number(1)
         ])
         let loaded = EqualiserSettings(saved: legacy)
-        #expect(loaded.bands == [4, 4, 2, 1, 2, 2, 1, 0.5, 1, 1])
+        #expect(loaded.bands == [Double](repeating: 0, count: 10))
         #expect(loaded.bass == 0 && loaded.mid == 0 && loaded.treble == 0)
     }
 

@@ -93,4 +93,66 @@ struct GeneratedPlaybackAPITests {
         #expect(source["kind"] as? String == "inlineTrackIds")
         #expect(source["trackIds"] as? [String] == ["a", "b"])
     }
+
+    // MARK: Settings, outputs and processing
+
+    private let settingsJSON = #"""
+    {"revision":"3","playback":{"defaultShuffle":false,"defaultRepeat":"off","defaultVolume":0.8,"normalisation":true,"liveCorrection":false,"targetLufs":-18,"equaliser":{"enabled":false,"bands":[{"frequencyHz":31,"gainDb":0,"q":1},{"frequencyHz":62,"gainDb":0,"q":1.2}]},"selectionPolicy":"normal"},"library":{"scanPolicy":"manual","importPolicy":"copy"},"import":{"cdRipMode":"secure","discEncoding":{"format":"flac"}},"cache":{"minimumFreeBytes":"0","quotaBytes":"0","evictionPolicy":"lru","preferredProfile":"original"},"platform":{"hiddenOutputIds":["x"],"preferredOutputId":"o2"}}
+    """#
+
+    @Test func theDefaultVolumeIsSavedAsASettingsPatchOnTheCurrentRevision() async throws {
+        let invoker = FakeInvoker()
+        let settings = settingsJSON
+        try await api(invoker) { _ in settings }.setDefaultVolume(0.5)
+        let sent = invoker.sent.map { $0.request }
+        #expect(sent.map { $0["operationId"] as? String } == ["getSettings", "updateSettings"])
+        let body = try #require((sent[1]["input"] as? [String: Any])?["body"] as? [String: Any])
+        #expect(body["expectedRevision"] as? String == "3")
+        let volume = try #require((body["playback"] as? [String: Any])?["defaultVolume"] as? [String: Any])
+        #expect(volume["kind"] as? String == "set")
+        #expect(volume["value"] as? Double == 0.5)
+    }
+
+    @Test func outputsAreListedWithGosIdsAndNames() async throws {
+        let invoker = FakeInvoker()
+        let page = #"{"items":[{"outputId":"o1","targetDeviceId":"dev","displayName":"Speakers","kind":"hostAudio","isDefault":true,"availability":"available","capabilities":[]},{"outputId":"o2","targetDeviceId":"dev","displayName":"DAC","kind":"hostAudio","isDefault":false,"availability":"available","capabilities":[]}],"revision":"1","snapshotCursor":"c","eventWatermark":"0"}"#
+        let outputs = try await api(invoker) { _ in page }.listOutputs()
+        #expect(outputs.map(\.id) == ["o1", "o2"])
+        #expect(outputs.map(\.name) == ["Speakers", "DAC"])
+        #expect(outputs.map(\.isDefault) == [true, false])
+    }
+
+    @Test func theOutputIsSetOnTheSessionWithItsRevision() async throws {
+        let invoker = FakeInvoker()
+        try await api(invoker) { _ in sessionWithEntry }.setOutput(sessionID: "s1", expectedRevision: "3", outputID: "o2")
+        let request = try #require(invoker.sent.first?.request)
+        #expect(request["operationId"] as? String == "setPlaybackOutput")
+        let input = try #require(request["input"] as? [String: Any])
+        #expect((input["path"] as? [String: String]) == ["id": "s1"])
+        let body = try #require(input["body"] as? [String: Any])
+        #expect(body["outputId"] as? String == "o2")
+        #expect(body["expectedRevision"] as? String == "3")
+    }
+
+    @Test func theEqualiserKeepsGosBandsAndSetsTheirGains() async throws {
+        let invoker = FakeInvoker()
+        let settings = settingsJSON
+        let processing = #"{"equaliser":{"enabled":true,"bands":[]},"normalisation":true,"liveCorrection":false,"targetLufs":-18}"#
+        let reply = api(invoker) { $0 == "getSettings" ? settings : processing }
+        try await reply.setEqualiser(sessionID: "s1", expectedRevision: "9", payload: EqualiserBackendPayload(active: true, preamp: 0, bands: [3, -2, 5]))
+        let sent = invoker.sent.map { $0.request }
+        #expect(sent.map { $0["operationId"] as? String } == ["getSettings", "setPlaybackProcessing"])
+        let body = try #require((sent[1]["input"] as? [String: Any])?["body"] as? [String: Any])
+        #expect(body["expectedRevision"] as? String == "9")
+        let sentProcessing = try #require(body["processing"] as? [String: Any])
+        #expect(sentProcessing["normalisation"] as? Bool == true)
+        #expect(sentProcessing["targetLufs"] as? Double == -18)
+        let equaliser = try #require(sentProcessing["equaliser"] as? [String: Any])
+        #expect(equaliser["enabled"] as? Bool == true)
+        let bands = try #require(equaliser["bands"] as? [[String: Any]])
+        #expect(bands.count == 2)
+        #expect(bands.map { $0["gainDb"] as? Double } == [3, -2])
+        #expect(bands.map { $0["frequencyHz"] as? Double } == [31, 62])
+        #expect(bands.map { $0["q"] as? Double } == [1, 1.2])
+    }
 }
