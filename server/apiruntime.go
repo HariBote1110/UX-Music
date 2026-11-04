@@ -337,8 +337,8 @@ func (a *App) startAPIRuntime(ctx context.Context) {
 	if a.apiRuntime != nil {
 		return
 	}
-	o := APIRuntimeOptions{Headless: CurrentServerMode() == ModeHeadless}
-	// Read the opt-in once, after Startup has created the App's player and
+	o := APIRuntimeOptions{Headless: CurrentServerMode() == ModeHeadless, Ports: application.Deps{Platform: a.apiPlatform}}
+	// Read the opt-in once, after GUI preparation has created the App's player and
 	// installed the legacy callback. Headless mode never owns host audio.
 	if hostExecutorOptedIn() && !o.Headless && a.audioPlayer != nil {
 		player, err := a.acquireHostPlayback()

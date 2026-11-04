@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"sync"
 	"sync/atomic"
+	"ux-music-sidecar/internal/application"
 	"ux-music-sidecar/internal/config"
 	"ux-music-sidecar/internal/playlist"
 	"ux-music-sidecar/internal/store"
@@ -25,6 +26,8 @@ var eventsEmitFunc = func(context.Context, string, interface{}) {}
 // App struct
 type App struct {
 	apiRuntime         *APIRuntime
+	apiPlatform        application.PlatformService
+	guiAudioOnce       sync.Once
 	apiServingFallback sync.Once
 	ctx                context.Context
 	// playCountsEmitter is the injectable event emitter backing emit below.
@@ -129,14 +132,27 @@ func (a *App) emit(name string, data interface{}) {
 // Startup is called when the app starts. The context is saved
 // so we can call the runtime methods
 func (a *App) Startup(ctx context.Context) {
-	a.startup(ctx, a.wireWailsRuntime)
+	a.startup(ctx, func() { wireWailsGUI(a) })
 }
+
+// Startup seams keep orchestration tests independent of devices and GUI frameworks.
+var (
+	newGUIAudioPlayer     = audio.NewPlayer
+	setGUIAudioOnFinished = (*audio.Player).SetOnFinished
+	setGUIAudioVolume     = (*audio.Player).SetVolume
+	wireWailsGUI          = (*App).wireWailsRuntime
+	startGUIAppServices   = (*App).startGUIServices
+)
 
 func (a *App) startup(ctx context.Context, wire func()) {
 	a.ctx = ctx
+	a.initialiseGUIAudio()
 	a.startAPIRuntime(ctx)
 	wire()
+	startGUIAppServices(a, ctx)
+}
 
+func (a *App) startGUIServices(ctx context.Context) {
 	// Before binding the LAN server, check whether a resident `--serve` LaunchAgent
 	// is already holding it and hand off if so (Phase 0-3; see
 	// app_handoff.go). If another GUI instance holds it instead, this
@@ -156,38 +172,6 @@ func (a *App) startup(ctx context.Context, wire func()) {
 	a.initAppVisibilityObserver()
 	a.initTray()
 
-	// Initialize Audio Player
-	audio.SetFFmpegPaths(config.FFmpegPath, config.FFprobePath)
-	player, err := audio.NewPlayer()
-	if err != nil {
-		println("Error initializing audio player:", err.Error())
-	}
-	a.audioPlayer = player
-
-	if a.audioPlayer != nil {
-		// handlePlaybackFinished (app_queue.go) preserves the exact previous
-		// behaviour (update OS state, push Discord presence, emit
-		// "audio-playback-finished") while the Go queue is inactive, and
-		// takes over auto-advance entirely in Go once something has called
-		// QueueSet — see its doc comment for the double-count rationale.
-		a.audioPlayer.SetOnFinished(a.handlePlaybackFinished)
-
-		// Apply the saved master volume up front (see resolveInitialVolume's
-		// doc comment). The player otherwise boots at volume 1.0, and since
-		// the native queue cutover Go's startQueueItem can start playback
-		// directly without the renderer ever pushing its saved volume — this
-		// used to only be masked because the renderer's legacy playLocal()
-		// pushed AudioSetVolume on every playback start. Applying it here
-		// makes the saved volume take effect regardless of whether the
-		// renderer's UI (playLocal) or the Go queue (startQueueItem) starts
-		// playback first.
-		if settings, err := store.Instance.LoadMap("settings"); err == nil {
-			if volume, ok := resolveInitialVolume(settings); ok {
-				a.audioPlayer.SetVolume(volume)
-			}
-		}
-	}
-
 	// Start MTP device monitor
 	a.startMTPMonitor()
 
@@ -204,3 +188,42 @@ func (a *App) Ping() string {
 
 // pushDiscordPresence updates Discord Rich Presence state.
 func (a *App) pushDiscordPresence(_ bool) {}
+
+func (a *App) initialiseGUIAudio() {
+	if CurrentServerMode() == ModeHeadless {
+		return
+	}
+	a.guiAudioOnce.Do(func() {
+		// Initialise the player before any runtime can acquire playback ownership.
+		audio.SetFFmpegPaths(config.FFmpegPath, config.FFprobePath)
+		player, err := newGUIAudioPlayer()
+		if err != nil {
+			println("Error initialising audio player:", err.Error())
+		}
+		a.audioPlayer = player
+
+		if a.audioPlayer != nil {
+			// handlePlaybackFinished (app_queue.go) preserves the exact previous
+			// behaviour (update OS state, push Discord presence, emit
+			// "audio-playback-finished") while the Go queue is inactive, and
+			// takes over auto-advance entirely in Go once something has called
+			// QueueSet — see its doc comment for the double-count rationale.
+			setGUIAudioOnFinished(a.audioPlayer, a.handlePlaybackFinished)
+
+			// Apply the saved master volume up front (see resolveInitialVolume's
+			// doc comment). The player otherwise boots at volume 1.0, and since
+			// the native queue cutover Go's startQueueItem can start playback
+			// directly without the renderer ever pushing its saved volume — this
+			// used to only be masked because the renderer's legacy playLocal()
+			// pushed AudioSetVolume on every playback start. Applying it here
+			// makes the saved volume take effect regardless of whether the
+			// renderer's UI (playLocal) or the Go queue (startQueueItem) starts
+			// playback first.
+			if settings, err := store.Instance.LoadMap("settings"); err == nil {
+				if volume, ok := resolveInitialVolume(settings); ok {
+					setGUIAudioVolume(a.audioPlayer, volume)
+				}
+			}
+		}
+	})
+}

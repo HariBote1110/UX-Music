@@ -23,6 +23,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"unsafe"
+	"ux-music-sidecar/internal/application"
 	"ux-music-sidecar/internal/config"
 	"ux-music-sidecar/internal/diagnostics"
 	"ux-music-sidecar/internal/instancelock"
@@ -190,7 +191,9 @@ func releaseInstanceLock() {
 //export uxm_start_gui
 func uxm_start_gui() C.int32_t { return C.int32_t(startGUI()) }
 
-func startGUI() (result int32) {
+func startGUI() int32 { return startGUIWithPlatform(nil) }
+
+func startGUIWithPlatform(platform application.PlatformService) (result int32) {
 	result = 1
 	defer func() {
 		if v := recover(); v != nil {
@@ -239,9 +242,15 @@ func startGUI() (result int32) {
 			state.ctx = nil
 			state.cancel = nil
 			state.Unlock()
+			a.Shutdown(ctx)
 			cancel()
 		}
 	}()
+	runtime := server.NativeAPIRuntime(a, ctx, platform)
+	// Bind the dialog core before IPC or LAN can reach the platform adapter.
+	if dialogs, ok := platform.(*v2Dialogs); ok && runtime != nil {
+		dialogs.core = runtime.NativeBridge
+	}
 	server.StartNative(a, ctx, emit, server.NewNativeDialogProvider(broker))
 	state.Lock()
 	state.app = a

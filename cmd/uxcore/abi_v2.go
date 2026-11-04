@@ -40,9 +40,27 @@ var v2 struct {
 	core       *nativebridge.Core
 	runtime    *server.APIRuntime
 	dispatcher *apicore.Dispatcher
+	gui        bool
 }
 var v2Clock nativebridge.Clock
 var v2FFT nativebridge.FFT
+
+var startNativeGUI = startV2GUI
+
+func startV2GUI(platform application.PlatformService) (*server.APIRuntime, int32) {
+	if code := startGUIWithPlatform(platform); code != 0 {
+		return nil, code
+	}
+	state.RLock()
+	app, ctx := state.app, state.ctx
+	state.RUnlock()
+	runtime := server.NativeAPIRuntime(app, ctx, platform)
+	if runtime == nil {
+		uxm_shutdown()
+		return nil, nativebridge.Failed
+	}
+	return runtime, nativebridge.OK
+}
 
 func v2Current() *nativebridge.Core { v2.Lock(); defer v2.Unlock(); return v2.core }
 func v2Bytes(p *C.uxm_input_byte, n C.uint64_t) ([]byte, bool) {
@@ -83,11 +101,20 @@ func v2Start(p *C.uxm_input_byte, n C.uint64_t, headless bool) C.int32_t {
 	}
 	var runtime *server.APIRuntime
 	dialogs := &v2Dialogs{core: func() *nativebridge.Core { return runtime.NativeBridge() }}
-	var e error
-	runtime, e = server.NewAPIRuntime(context.Background(), server.APIRuntimeOptions{Headless: headless, DataDir: dataDir, Ports: application.Deps{Platform: dialogs}})
-	if e != nil {
-		return C.UXM_FAILED
+	if headless {
+		var err error
+		runtime, err = server.NewAPIRuntime(context.Background(), server.APIRuntimeOptions{Headless: true, DataDir: dataDir, Ports: application.Deps{Platform: dialogs}})
+		if err != nil {
+			return C.UXM_FAILED
+		}
+	} else {
+		var code int32
+		runtime, code = startNativeGUI(dialogs)
+		if code != nativebridge.OK || runtime == nil {
+			return C.UXM_FAILED
+		}
 	}
+	v2.gui = !headless
 	v2.core = runtime.NativeBridge()
 	v2.runtime = runtime
 	v2.dispatcher = runtime.Dispatcher
@@ -209,6 +236,10 @@ func uxm_v2_shutdown(ms C.uint32_t) C.int32_t {
 		v2.core = nil
 		v2.runtime = nil
 		v2.dispatcher = nil
+		if v2.gui {
+			uxm_shutdown()
+			v2.gui = false
+		}
 	}
 	v2.Unlock()
 	return C.int32_t(rc)

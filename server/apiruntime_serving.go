@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"path/filepath"
 
+	"ux-music-sidecar/internal/application"
 	"ux-music-sidecar/internal/config"
 	"ux-music-sidecar/internal/localipc"
 	"ux-music-sidecar/internal/wailsapi"
@@ -56,6 +57,9 @@ func WailsBindings(app *App) []interface{} {
 }
 
 func wailsBindings(ctx context.Context, app *App) []interface{} {
+	if app.apiRuntime == nil && ctx.Err() == nil {
+		app.initialiseGUIAudio()
+	}
 	app.startAPIRuntime(ctx)
 	bindings := []interface{}{app}
 	if app.apiRuntime == nil {
@@ -64,6 +68,19 @@ func wailsBindings(ctx context.Context, app *App) []interface{} {
 	}
 	facade := app.apiRuntime.Wails(appAPIEmitter{app})
 	return append(bindings, facade, &WailsAPI{facade: facade, lifetime: app.apiRuntime.ctx})
+}
+
+// NativeAPIRuntime prepares the App runtime before native clients can invoke it.
+// A platform adapter must be supplied before the first construction.
+func NativeAPIRuntime(app *App, ctx context.Context, platform application.PlatformService) *APIRuntime {
+	if app.apiRuntime == nil {
+		if ctx.Err() == nil {
+			app.initialiseGUIAudio()
+		}
+		app.apiPlatform = platform
+		app.startAPIRuntime(ctx)
+	}
+	return app.apiRuntime
 }
 
 // WailsAPI supplies the Go context that Wails v2 does not inject into methods.
