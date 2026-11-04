@@ -254,7 +254,7 @@ function updateUiTime(current, duration) {
     if (elements.progressBar.max != duration) elements.progressBar.max = duration;
 }
 
-function updateVolumeIcon() {
+export function updateVolumeIcon() {
     const volume = parseFloat(elements.volumeSlider.value);
     const volumeIcon = document.getElementById('volume-icon') as HTMLImageElement | null;
     if (!volumeIcon) return;

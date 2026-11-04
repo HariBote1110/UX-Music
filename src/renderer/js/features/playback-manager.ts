@@ -19,6 +19,7 @@ import { syncEmbedPlayerForTrack } from './youtube-embed-player.js';
 import { updatePlayingIndicators, renderQueueView } from '../ui/ui-manager.js';
 import { showNotification, hideNotification } from '../ui/notification.js';
 import { updateNowPlayingView } from '../ui/now-playing.js';
+import { updateVolumeIcon } from '../ui/player-ui.js';
 import { loadLyricsForSong } from './lyrics-manager.js';
 import { musicApi, isWailsMode } from '../core/bridge.js';
 import { getSongById } from '../core/library-model.js';
@@ -81,6 +82,9 @@ export async function initPlaybackSession(deps: {
             }
             if (typeof settings.playbackMode === 'string') {
                 await session.setRepeat(toGoLoopMode(settings.playbackMode));
+            }
+            if (typeof settings.volume === 'number' && Number.isFinite(settings.volume)) {
+                await session.setVolume(Math.min(1, Math.max(0, settings.volume)));
             }
         }
     } catch (error) {
@@ -201,6 +205,15 @@ export function playPrevSong() {
     void getPlaybackSession().command('previous').catch((err) => console.warn('[Playback] previous failed:', err));
 }
 
+/** The slider shows the volume Go holds, except while the user is holding it. */
+function showSessionVolume(volume: number | undefined) {
+    const slider = elements.volumeSlider;
+    if (!slider || typeof volume !== 'number' || !Number.isFinite(volume)) return;
+    if (document.activeElement === slider) return;
+    slider.value = String(volume);
+    updateVolumeIcon();
+}
+
 /** state.isShuffled/state.playbackMode を shuffle/loop ボタンの見た目に反映する。 */
 function updateShuffleLoopButtonsUI(isShuffled: boolean, playbackMode: string) {
     elements.shuffleBtn.classList.toggle('active', isShuffled);
@@ -262,6 +275,7 @@ export function applyPlaybackView(view: PlaybackView | null | undefined, deps: a
     state.playbackMode = mapped.playbackMode;
 
     doUpdateShuffleLoopButtons(mapped.isShuffled, mapped.playbackMode);
+    showSessionVolume(view?.volume);
     doUpdatePlayingIndicators();
     doRenderQueueView();
 
