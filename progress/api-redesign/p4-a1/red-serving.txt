@@ -1,0 +1,12 @@
+# ux-music-sidecar/server [ux-music-sidecar/server.test]
+server/apiruntime_host_test.go:67:21: undefined: audioHostPlayerForApp
+server/apiruntime_host_test.go:68:2: undefined: audioHostPlayerForApp
+server/apiruntime_host_test.go:74:21: undefined: audioHostPlayerForApp
+server/apiruntime_host_test.go:112:23: undefined: errHostExecutorOwnsPlayback
+server/apiruntime_serving_test.go:16:2: "ux-music-sidecar/internal/wailsapi" imported and not used
+server/apiruntime_serving_test.go:33:16: app.startLocalIPC undefined (type *App has no field or method startLocalIPC)
+server/apiruntime_serving_test.go:67:14: undefined: WailsBindings
+server/apiruntime_serving_test.go:102:14: undefined: WailsBindingsWithContext
+server/apiruntime_serving_test.go:104:17: app.startLocalIPC undefined (type *App has no field or method startLocalIPC)
+FAIL	ux-music-sidecar/server [build failed]
+FAIL

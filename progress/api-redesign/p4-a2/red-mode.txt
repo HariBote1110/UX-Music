@@ -1,0 +1,8 @@
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestAppHostExecutorMode (20.36s)
+    --- FAIL: TestAppHostExecutorMode/on (2.76s)
+        apiruntime_host_test.go:39: host attached = false, want true
+FAIL
+FAIL	ux-music-sidecar/server	20.990s
+FAIL

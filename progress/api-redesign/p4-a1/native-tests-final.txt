@@ -1,0 +1,26 @@
+# ux-music-sidecar/cmd/uxcore.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+=== RUN   TestABIArchives
+    abi_test.go:12: ABI symbols: legacy=14 v2=15 union=29 OK
+        C layout: all sizeof/alignof/offsetof match layout.golden.json
+        C harness: N=1200 accepted=72 completed=72 rejected=1128; cancel/late-result/exactly-once/barrier OK
+        
+--- PASS: TestABIArchives (13.52s)
+=== RUN   TestStartConflictReturnsHolder
+=== RUN   TestStartConflictReturnsHolder/gui
+uxcore instance lock: user data directory is already in use by wails (gui, pid 4774)
+=== RUN   TestStartConflictReturnsHolder/headless
+uxcore instance lock: user data directory is already in use by wails (serve, pid 4774)
+--- PASS: TestStartConflictReturnsHolder (0.00s)
+    --- PASS: TestStartConflictReturnsHolder/gui (0.00s)
+    --- PASS: TestStartConflictReturnsHolder/headless (0.00s)
+=== RUN   TestCoreLockReleaseAndFailure
+uxcore instance lock: mkdir /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCoreLockReleaseAndFailure1242953650/002/file: not a directory
+--- PASS: TestCoreLockReleaseAndFailure (0.00s)
+=== RUN   TestGUIAcquireRetainsResidentHandoff
+--- PASS: TestGUIAcquireRetainsResidentHandoff (0.00s)
+=== RUN   TestGUIHandoffTimeoutReturnsResidentHolder
+uxcore instance lock: user data directory is already in use by wails (serve, pid 4774)
+--- PASS: TestGUIHandoffTimeoutReturnsResidentHolder (0.00s)
+PASS
+ok  	ux-music-sidecar/cmd/uxcore	14.114s

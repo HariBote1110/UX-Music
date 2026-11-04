@@ -1,0 +1,7 @@
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestProductionContractIdentityHandoff (2.59s)
+    apiruntime_serving_test.go:128: contract handoff: bootedOut=false stopped=false err=user data directory is already in use by native (serve, pid 8062)
+FAIL
+FAIL	ux-music-sidecar/server	3.117s
+FAIL

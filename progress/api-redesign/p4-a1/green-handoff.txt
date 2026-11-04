@@ -1,0 +1,3 @@
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ok  	ux-music-sidecar/server	11.072s

@@ -1,0 +1,4 @@
+uxcore ABI verified: 14 symbols and snapshot fields
+Traceback (most recent call last):
+  File "<stdin>", line 4, in <module>
+AssertionError: shipped header has no uxm_invoke

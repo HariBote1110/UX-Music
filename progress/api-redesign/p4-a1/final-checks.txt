@@ -1,0 +1,4 @@
+全体 race: 既知の TestMetadataLibrarySaveFailureRestoresFiles のみ失敗
+DATA RACE / panic: なし
+server/repository.sqlite*: なし
+go.mod/go.sum: 変更なし

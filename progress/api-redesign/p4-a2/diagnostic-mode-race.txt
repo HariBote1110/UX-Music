@@ -1,0 +1,9 @@
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ld: warning: '/private/var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/go-link-2957265389/000037.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+=== RUN   TestAppHostExecutorMode
+=== RUN   TestAppHostExecutorMode/on
+--- PASS: TestAppHostExecutorMode (31.96s)
+    --- PASS: TestAppHostExecutorMode/on (31.96s)
+PASS
+ok  	ux-music-sidecar/server	33.483s

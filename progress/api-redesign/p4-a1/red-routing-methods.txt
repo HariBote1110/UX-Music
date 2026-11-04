@@ -1,0 +1,14 @@
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+[API] runtime construction failed: context canceled
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+--- FAIL: TestProductionLANExactMethodAndPath (0.00s)
+    --- FAIL: TestProductionLANExactMethodAndPath/PATCH_/v1/tracks/track-id/metadata (0.00s)
+        lan_routing_test.go:82: reached "legacy"; want "contract"
+    --- FAIL: TestProductionLANExactMethodAndPath/POST_/v1/local/shutdown (0.00s)
+        lan_routing_test.go:82: reached "contract"; want "legacy"
+[API] runtime unavailable; serving legacy API only
+FAIL
+FAIL	ux-music-sidecar/server	10.026s
+FAIL

@@ -1,0 +1,95 @@
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestClientDecisionLedger (0.19s)
+    client_decisions_test.go:119: D001: status mismatch: status=resolved, symbol present=true (UX-Music-Mac/Sources/Core/Presentation/TrackListPresentation.swift:ordered)
+    client_decisions_test.go:123: open D001 [mac/order] UX-Music-Mac/Sources/Core/Presentation/TrackListPresentation.swift:ordered -> delegate:listTracks
+    client_decisions_test.go:123: open D002 [mac/order] UX-Music-Mac/Sources/Core/Presentation/TrackListPresentation.swift:sortedAlbum -> delegate:listAlbumTracks
+    client_decisions_test.go:123: open D003 [mac/gain] UX-Music-Mac/Sources/Core/Normalize/NormalizeLogic.swift:gain -> delegate:normaliseAudio
+    client_decisions_test.go:123: open D004 [mac/gain] UX-Music-Mac/Sources/Core/Normalize/NormalizeLogic.swift:clips -> delegate:normaliseAudio
+    client_decisions_test.go:123: open D005 [mac/gain] UX-Music-Mac/Sources/Core/Normalize/NormalizeLogic.swift:clippingSafeGain -> delegate:normaliseAudio
+    client_decisions_test.go:123: open D006 [mac/gain] UX-Music-Mac/Sources/Core/Normalize/NormalizeLogic.swift:jobFiles -> delegate:normaliseAudio
+    client_decisions_test.go:123: open D007 [mac/gain] UX-Music-Mac/Sources/Core/Normalize/NormalizeModels.swift:record -> delegate:normaliseAudio
+    client_decisions_test.go:123: open D008 [mac/gain] UX-Music-Mac/Sources/Core/Equaliser/EqualiserMaths.swift:legacyBands -> delete
+    client_decisions_test.go:123: open D009 [mac/selection] UX-Music-Mac/Sources/UI/Stores/PlayerStore.swift:togglePlayPause -> delegate:commandPlayback
+    client_decisions_test.go:123: open D010 [mac/shuffle] UX-Music-Mac/Sources/UI/Stores/PlayerStore.swift:toggleShuffle -> delegate:setQueuePolicy
+    client_decisions_test.go:123: open D011 [mac/repeat] UX-Music-Mac/Sources/UI/Stores/PlayerStore.swift:cycleLoopMode -> delegate:setQueuePolicy
+    client_decisions_test.go:123: open D012 [mac/repeat] UX-Music-Mac/Sources/Core/Presentation/PlaybackPresentation.swift:next -> delegate:setQueuePolicy
+    client_decisions_test.go:123: open D013 [mac/embedPolicy] UX-Music-Mac/Sources/UI/Stores/YouTubeEmbedSession.swift:receive -> delegate:reportEmbedEngine
+    client_decisions_test.go:123: open D014 [mac/embedPolicy] UX-Music-Mac/Sources/Core/YouTube/EmbedSessionMachine.swift:observe -> delegate:reportEmbedEngine
+    client_decisions_test.go:123: open D015 [ios/gain] UX-Music-Mobile/UX-Music-Mobile/Services/MusicPlayerService.swift:linearGain -> delegate:listPlaybackDirectives
+    client_decisions_test.go:123: open D016 [ios/gain] UX-Music-Mobile/UX-Music-Mobile/Services/MusicPlayerService.swift:applyLoudnessGain -> delegate:listPlaybackDirectives
+    client_decisions_test.go:123: open D017 [ios/repeat] UX-Music-Mobile/UX-Music-Mobile/Services/MusicPlayerService.swift:cycleRepeatMode -> delegate:setQueuePolicy
+    client_decisions_test.go:123: open D018 [ios/shuffle] UX-Music-Mobile/UX-Music-Mobile/Services/MusicPlayerService.swift:setShuffleEnabled -> delegate:setQueuePolicy
+    client_decisions_test.go:123: open D019 [ios/selection] UX-Music-Mobile/UX-Music-Mobile/Services/MusicPlayerService.swift:play -> delegate:replaceQueue
+    client_decisions_test.go:123: open D020 [ios/next] UX-Music-Mobile/UX-Music-Mobile/Services/MusicPlayerService.swift:next -> delegate:commandPlayback
+    client_decisions_test.go:123: open D021 [ios/previous] UX-Music-Mobile/UX-Music-Mobile/Services/MusicPlayerService.swift:previous -> delegate:commandPlayback
+    client_decisions_test.go:123: open D022 [ios/next] UX-Music-Mobile/UX-Music-Mobile/Services/MusicPlayerService.swift:advanceAfterEnd -> delegate:reportPlaybackEngine
+    client_decisions_test.go:123: open D023 [ios/next] UX-Music-Mobile/UX-Music-Mobile/Core/WatchPlaybackLogic.swift:nextIndex -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D024 [ios/previous] UX-Music-Mobile/UX-Music-Mobile/Core/WatchPlaybackLogic.swift:previousIndex -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D025 [ios/previous] UX-Music-Mobile/UX-Music-Mobile/Core/WatchPlaybackLogic.swift:shouldRestartOnPrevious -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D026 [ios/repeat] UX-Music-Mobile/UX-Music-Mobile/Core/WatchPlaybackLogic.swift:autoAdvance -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D027 [ios/repeat] UX-Music-Mobile/UX-Music-Mobile/Core/WatchPlaybackLogic.swift:PlaybackRepeatMode -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D028 [ios/shuffle] UX-Music-Mobile/UX-Music-Mobile/Core/WatchPlaybackLogic.swift:applyShuffle -> delegate:listOfflinePlanEntries
+    client_decisions_test.go:123: open D029 [ios/shuffle] UX-Music-Mobile/UX-Music-Mobile/Core/PlaybackQueueEditing.swift:applyShuffle -> delegate:replaceQueue
+    client_decisions_test.go:123: open D030 [ios/order] UX-Music-Mobile/UX-Music-Mobile/Core/PlaybackQueueEditing.swift:moveElement -> delegate:editQueue
+    client_decisions_test.go:123: open D031 [ios/order] UX-Music-Mobile/UX-Music-Mobile/Core/PlaybackQueueEditing.swift:currentIndexAfterMoving -> delegate:editQueue
+    client_decisions_test.go:123: open D032 [ios/selection] UX-Music-Mobile/UX-Music-Mobile/Core/PlaybackQueueEditing.swift:currentIndexAfterRemoving -> delegate:editQueue
+    client_decisions_test.go:123: open D033 [ios/shuffle] UX-Music-Mobile/UX-Music-Mobile/Core/PlaybackCollectionShuffleLogic.swift:effectiveShuffleEnabled -> delegate:replaceQueue
+    client_decisions_test.go:123: open D034 [ios/downloadFirst] UX-Music-Mobile/UX-Music-Mobile/App/AppModel.swift:downloadSong -> delegate:downloadTracks
+    client_decisions_test.go:123: open D035 [ios/downloadFirst] UX-Music-Mobile/UX-Music-Mobile/App/AppModel.swift:downloadAlbum -> delegate:downloadTracks
+    client_decisions_test.go:123: open D036 [ios/downloadFirst] UX-Music-Mobile/UX-Music-Mobile/Core/DownloadAudioQuality.swift:AACVariantFinalisePlan -> delegate:resolveMedia
+    client_decisions_test.go:123: open D037 [ios/selection] UX-Music-Mobile/UX-Music-Mobile/Models/Song.swift:rowTapAction -> delegate:replaceQueue
+    client_decisions_test.go:123: open D038 [ios/selection] UX-Music-Mobile/UX-Music-Mobile/Views/RemoteLibraryScreen.swift:playDownloaded -> delegate:createOfflinePlaybackPlan
+    client_decisions_test.go:123: open D039 [ios/downloadFirst] UX-Music-Mobile/UX-Music-Mobile/Services/WatchTransferBridge.swift:WatchTransferRestoreReconciliation -> delegate:createOfflinePlaybackPlan
+    client_decisions_test.go:123: open D040 [ios/downloadFirst] UX-Music-Mobile/UX-Music-Mobile/Services/WatchTransferBridge.swift:send -> delegate:createOfflinePlaybackPlan
+    client_decisions_test.go:123: open D041 [ios/downloadFirst] UX-Music-Mobile/UX-Music-Mobile/Services/WatchTransferBridge.swift:downloadThenQueue -> delegate:downloadTracks
+    client_decisions_test.go:123: open D042 [ios/selection] UX-Music-Mobile/UX-Music-Mobile/Core/SituationPlaylistResolver.swift:resolve -> delegate:createOfflinePlaybackPlan
+    client_decisions_test.go:123: open D043 [watch/selection] UX-Music-Mobile/UX-Music-Watch/WatchAudioPlayerService.swift:play -> delegate:createOfflinePlaybackPlan
+    client_decisions_test.go:123: open D044 [watch/next] UX-Music-Mobile/UX-Music-Watch/WatchAudioPlayerService.swift:next -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D045 [watch/previous] UX-Music-Mobile/UX-Music-Watch/WatchAudioPlayerService.swift:previous -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D046 [watch/repeat] UX-Music-Mobile/UX-Music-Watch/WatchAudioPlayerService.swift:cycleRepeatMode -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D047 [watch/shuffle] UX-Music-Mobile/UX-Music-Watch/WatchAudioPlayerService.swift:toggleShuffle -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D048 [watch/selection] UX-Music-Mobile/UX-Music-Watch/WatchPlaylistModel.swift:queue -> delegate:createOfflinePlaybackPlan
+    client_decisions_test.go:123: open D049 [tv/next] UX-Music-Mobile/UX-Music-TV/TVPlaybackController.swift:advanceStreamingQueue -> delegate:commandPlayback
+    client_decisions_test.go:123: open D050 [tv/next] UX-Music-Mobile/UX-Music-TV/TVPlaybackController.swift:advanceAfterStreamEnd -> delegate:reportPlaybackEngine
+    client_decisions_test.go:123: open D051 [tv/gain] UX-Music-Mobile/UX-Music-TV/TVPlaybackController.swift:linearLoudnessGain -> delegate:listPlaybackDirectives
+    client_decisions_test.go:123: open D052 [tv/prefetch] UX-Music-Mobile/UX-Music-TV/TVPrefetchPlanner.swift:songIdsToPrefetch -> delegate:planPrefetch
+    client_decisions_test.go:123: open D053 [tv/cacheEviction] UX-Music-Mobile/UX-Music-TV/TVPlaybackCache.swift:entriesToEvict -> delegate:evictCache
+    client_decisions_test.go:123: open D054 [tv/downloadFirst] UX-Music-Mobile/UX-Music-TV/TVSongStreamPlaybackReducer.swift:shouldStream -> delegate:resolveMedia
+    client_decisions_test.go:123: open D055 [tv/selection] UX-Music-Mobile/UX-Music-TV/TVPlaylistQueueBuilder.swift:TVPlaylistQueueBuilder -> delegate:replaceQueue
+    client_decisions_test.go:123: open D056 [wails/shuffle] src/renderer/js/features/collection-shuffle.ts:resolveEffectiveShuffle -> delegate:replaceQueue
+    client_decisions_test.go:123: open D057 [wails/selection] src/renderer/js/features/playback-manager.ts:runPlaySongWorkWails -> delegate:replaceQueue
+    client_decisions_test.go:123: open D058 [wails/downloadFirst] src/renderer/js/features/playback-manager.ts:resolveRemotePlaybackDownload -> delegate:downloadTracks
+    client_decisions_test.go:123: open D059 [wails/prefetch] src/renderer/js/features/playback-manager.ts:remoteQueuePrefetchRefs -> delegate:planPrefetch
+    client_decisions_test.go:123: open D060 [wails/shuffle] src/renderer/js/features/playback-manager.ts:toggleShuffle -> delegate:setQueuePolicy
+    client_decisions_test.go:123: open D061 [wails/repeat] src/renderer/js/features/playback-manager.ts:toggleLoopMode -> delegate:setQueuePolicy
+    client_decisions_test.go:123: open D062 [wails/shuffle] src/renderer/js/features/playback-manager.ts:runPlaySongWork -> delete
+    client_decisions_test.go:123: open D063 [wails/next] src/renderer/js/features/playback-manager.ts:playNextSong -> delete
+    client_decisions_test.go:123: open D064 [wails/previous] src/renderer/js/features/playback-manager.ts:playPrevSong -> delete
+    client_decisions_test.go:123: open D065 [wails/repeat] src/renderer/js/features/queue-bridge.ts:nextLoopMode -> delegate:setQueuePolicy
+    client_decisions_test.go:123: open D066 [wails/gain] src/renderer/js/features/playback-gain.ts:resolveEmbedPlaybackGain -> delegate:listPlaybackDirectives
+    client_decisions_test.go:123: open D067 [wails/gain] src/renderer/js/features/playback-gain.ts:resolveLocalPlaybackGain -> delegate:listPlaybackDirectives
+    client_decisions_test.go:123: open D068 [wails/gain] src/renderer/js/features/player.ts:play -> delegate:listPlaybackDirectives
+    client_decisions_test.go:123: open D069 [wails/gain] src/renderer/js/features/player.ts:applyEmbedNormalisationGain -> delegate:listPlaybackDirectives
+    client_decisions_test.go:123: open D070 [wails/gain] src/renderer/js/features/youtube-embed-e2e.ts:runYouTubeEmbedE2E -> delete
+    client_decisions_test.go:130: client mac: 14 rows
+    client_decisions_test.go:130: client ios: 28 rows
+    client_decisions_test.go:130: client watch: 6 rows
+    client_decisions_test.go:130: client tv: 7 rows
+    client_decisions_test.go:130: client wails: 15 rows
+    client_decisions_test.go:133: kind selection: 10 rows
+    client_decisions_test.go:133: kind order: 4 rows
+    client_decisions_test.go:133: kind next: 7 rows
+    client_decisions_test.go:133: kind previous: 5 rows
+    client_decisions_test.go:133: kind shuffle: 9 rows
+    client_decisions_test.go:133: kind repeat: 8 rows
+    client_decisions_test.go:133: kind gain: 14 rows
+    client_decisions_test.go:133: kind prefetch: 2 rows
+    client_decisions_test.go:133: kind cacheEviction: 1 rows
+    client_decisions_test.go:133: kind downloadFirst: 8 rows
+    client_decisions_test.go:133: kind embedPolicy: 2 rows
+    client_decisions_test.go:135: decision rows: 70; resolved: 0; open: 70
+FAIL
+FAIL	ux-music-sidecar/internal/contracttest	0.568s
+FAIL
+exit=1

@@ -1,0 +1,31 @@
+extern char* uxm_call(char* method, char* argsJSON);
+extern int32_t uxm_invoke(uxm_input_byte* p, uint64_t n, uint64_t handle);
+uxm_abi_version
+uxm_audio_fft
+uxm_audio_snapshot
+uxm_call
+uxm_call_async
+uxm_cancel
+uxm_catalogue
+uxm_dialog_result
+uxm_free
+uxm_instance_lock_holder
+uxm_invoke
+uxm_read_clock
+uxm_read_fft
+uxm_run_headless
+uxm_set_async_handler
+uxm_set_completion_handler
+uxm_set_dialog_handler
+uxm_set_event_handler
+uxm_shutdown
+uxm_start_gui
+uxm_v2_catalogue
+uxm_v2_dialog_result
+uxm_v2_free
+uxm_v2_instance_lock_holder
+uxm_v2_run_headless
+uxm_v2_set_dialog_handler
+uxm_v2_set_event_handler
+uxm_v2_shutdown
+uxm_v2_start_gui

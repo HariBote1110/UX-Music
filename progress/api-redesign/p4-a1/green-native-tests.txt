@@ -1,0 +1,3 @@
+# ux-music-sidecar/cmd/uxcore.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ok  	ux-music-sidecar/cmd/uxcore	7.227s

@@ -1,0 +1,11 @@
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestProductionLANContractAndLegacy (6.50s)
+    --- FAIL: TestProductionLANContractAndLegacy//v1/identity (0.04s)
+        lan_routing_test.go:34: contract response: 200 {"deviceId":"dev_f229d7cc80ec503babbc6c7ea05b84d3","displayName":"YukinoMac-mini","hostname":"YukinoMac-mini.local","protocolVersion":"1.0","minCompatibleProtocolVersion":"1.0","schemaVersion":"2026-06-09","capabilities":["identity.v1","discovery.mdns.v1","pairing.code.v1","pairing.redeem.v1","library.events.v1","library.snapshot.v1","library.asset-file.v1","library.artwork.v1","library.import.v1","library.storage-safety.v1","library.transfer-progress.v1","library.transcode.mp3-320.v1","library.auto-sync.v1","remote.relay.v1"],"roles":["LibraryHost","PlaybackTarget","Controller","gui"],"negotiation":{"selectedProtocolVersion":"1.0","selectedSchemaVersion":"2026-06-09","acceptedCapabilities":["identity.v1","discovery.mdns.v1","pairing.code.v1","pairing.redeem.v1","library.events.v1","library.snapshot.v1","library.asset-file.v1","library.artwork.v1","library.import.v1","library.storage-safety.v1","library.transfer-progress.v1","library.transcode.mp3-320.v1","library.auto-sync.v1"],"compatible":true}}
+            ; direct router: 200 {"apiMajor":1,"requestId":"aed9c52814a9ec3a2e9b8e17956dd79c","operation":"getIdentity","result":{"apiMajor":1,"contractFingerprint":"ad9ebc737a6a3774ba120e86ecf1d0423414436113d6e01ddffac0f20589b0b5","contractVersion":"1.0.0","deviceId":"dev_53b624d4-398f-4ee2-b99e-607c081f4931","displayName":"YukinoMac-mini.local","roles":["host"]},"snapshotCursor":"cjE6Mg","eventWatermark":"1"}
+    --- FAIL: TestProductionLANContractAndLegacy//v1/tracks (0.00s)
+        lan_routing_test.go:32: invalid character 'p' after top-level value
+FAIL
+FAIL	ux-music-sidecar/server	7.301s
+FAIL

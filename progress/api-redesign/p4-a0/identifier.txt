@@ -1,0 +1,16 @@
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+=== RUN   TestClientDecisionIdentifier
+=== RUN   TestClientDecisionIdentifier/identifier
+=== RUN   TestClientDecisionIdentifier/longer_identifier
+=== RUN   TestClientDecisionIdentifier/line_comment
+=== RUN   TestClientDecisionIdentifier/trailing_comment
+=== RUN   TestClientDecisionIdentifier/URL_before_identifier
+--- PASS: TestClientDecisionIdentifier (0.00s)
+    --- PASS: TestClientDecisionIdentifier/identifier (0.00s)
+    --- PASS: TestClientDecisionIdentifier/longer_identifier (0.00s)
+    --- PASS: TestClientDecisionIdentifier/line_comment (0.00s)
+    --- PASS: TestClientDecisionIdentifier/trailing_comment (0.00s)
+    --- PASS: TestClientDecisionIdentifier/URL_before_identifier (0.00s)
+PASS
+ok  	ux-music-sidecar/internal/contracttest	0.371s

@@ -1,0 +1,8 @@
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+[API] runtime unavailable; serving legacy API only
+--- FAIL: TestProductionLANUnknownPathWithoutCredentials (2.47s)
+    lan_routing_test.go:121: unknown path: 401 {"error":{"code":"unauthorized","message":"Unauthorized"}}
+FAIL
+FAIL	ux-music-sidecar/server	3.005s
+FAIL
