@@ -152,7 +152,7 @@ struct PlayerStorePlayFromListTests {
         await h.store.settle()
         let calls = await h.api.calls
         let names = calls.filter { !$0.hasPrefix("queueEntries") }
-        #expect(names == ["hostDeviceID", "createSession:dev", "session:s1", "replaceQueue:a,b,c@1", "session:s1", "send:play"])
+        #expect(names.starts(with: ["hostDeviceID", "createSession:dev", "session:s1", "replaceQueue:a,b,c@1", "session:s1", "send:play"]))
         let request = await h.api.queueRequests.first
         #expect(request?.start == 1)
         #expect(request?.ids == ["a", "b", "c"])

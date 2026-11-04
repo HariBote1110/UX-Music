@@ -1,0 +1,135 @@
+import Foundation
+
+/// Go's phase of a playback session. Only Go moves it; the app reads it.
+enum PlaybackPhase: String, Equatable, Sendable {
+    case idle, preparing, playing, paused, stopped, interrupted
+}
+
+/// The parts of a `PlaybackSession` the Mac UI shows.
+struct PlaybackSessionState: Equatable, Sendable {
+    var sessionID: String
+    var revision: String
+    var phase: PlaybackPhase
+    var queueRevision: String
+    var shuffle: Bool
+    var repeatMode: QueueLoopMode
+    /// The host audio executor has claimed the session (`engineInstanceId` is set).
+    var engineAttached: Bool
+}
+
+/// One entry of Go's queue, in the order Go returned it.
+struct QueueEntryRef: Equatable, Sendable {
+    let entryID: String
+    let trackID: String
+}
+
+/// A `commandPlayback` request. What each one does (including what `toggle` means in each phase) is Go's decision.
+enum PlaybackControl: Equatable, Sendable {
+    case play, pause, stop, toggle, next, previous
+    case jump(entryID: String)
+    case seek(seconds: Double)
+    case setVolume(Double)
+}
+
+/// The playback operations of the contract the Mac app uses. The real implementation is generated-client backed;
+/// tests use an in-memory fake.
+protocol PlaybackAPI: Sendable {
+    /// `getIdentity.deviceId`: the host device the session targets.
+    func hostDeviceID() async throws -> String
+    func createSession(targetDeviceID: String) async throws -> PlaybackSessionState
+    func session(id: String) async throws -> PlaybackSessionState
+    /// `replaceQueue` with the given tracks. Go decides the resulting order, shuffle and which entry starts.
+    func replaceQueue(sessionID: String, expectedRevision: String, trackIDs: [String], startIndex: Int) async throws
+    func send(_ control: PlaybackControl, sessionID: String, expectedRevision: String, idempotencyKey: String) async throws
+    /// `setQueuePolicy`: a `nil` field is left as it is.
+    func setPolicy(sessionID: String, expectedRevision: String, shuffle: Bool?, repeatMode: QueueLoopMode?) async throws
+    /// Every page of `getQueue`, in Go's order.
+    func queueEntries(sessionID: String) async throws -> [QueueEntryRef]
+}
+
+/// Playback-related events, decoded from `EventEnvelope`s on the `playback` and `queue` topics.
+enum PlaybackEvent: Equatable, Sendable {
+    case queueChanged(sessionID: String, queueRevision: String, totalEntries: Int)
+    /// `entryID == nil`: nothing is current any more.
+    case transitioned(sessionID: String, entryID: String?, reason: String)
+    /// The stream closed, overflowed or carried something unknown: refetch the snapshot.
+    case resync
+}
+
+enum PlaybackEventDecoder {
+    private struct Header: Decodable {
+        let kind: String
+        let topic: String?
+    }
+    private struct Transition: Decodable {
+        let sessionId: String
+        let entryId: String?
+        let reason: String
+    }
+    private struct QueueChange: Decodable {
+        let sessionId: String
+        let queueRevision: String
+        let totalEntries: Int
+    }
+    private struct Wrapped<Payload: Decodable>: Decodable { let payload: Payload }
+
+    /// `nil` for events that are not about playback. Anything on a playback topic that cannot be decoded asks for a resync.
+    static func decode(_ data: Data) -> PlaybackEvent? {
+        let decoder = JSONDecoder()
+        guard let header = try? decoder.decode(Header.self, from: data) else { return .resync }
+        let isPlayback = header.topic == "playback" || header.topic == "queue"
+            || header.kind.hasPrefix("playback.") || header.kind.hasPrefix("queue.")
+        guard isPlayback else { return nil }
+        switch header.kind {
+        case "playback.transitioned":
+            guard let payload = try? decoder.decode(Wrapped<Transition>.self, from: data).payload else { return .resync }
+            return .transitioned(sessionID: payload.sessionId, entryID: payload.entryId, reason: payload.reason)
+        case "queue.changed":
+            guard let payload = try? decoder.decode(Wrapped<QueueChange>.self, from: data).payload else { return .resync }
+            return .queueChanged(sessionID: payload.sessionId, queueRevision: payload.queueRevision, totalEntries: payload.totalEntries)
+        default:
+            return .resync
+        }
+    }
+
+    static func stream(from frames: AsyncStream<ContractEventFrame>) -> AsyncStream<PlaybackEvent> {
+        AsyncStream { continuation in
+            let task = Task {
+                for await frame in frames {
+                    switch frame {
+                    case .data(let data):
+                        if let event = decode(data) { continuation.yield(event) }
+                    case .closed:
+                        continuation.yield(.resync)
+                    }
+                }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+}
+
+enum PlaybackEventSource {
+    /// Events for as long as the consumer listens. When Go closes a subscription (overflow, scope change) the
+    /// stream asks for a resync and subscribes again after `retryDelay`.
+    static func stream(retryDelay: Duration = .seconds(1), subscribe: @escaping @Sendable () async throws -> ContractSubscription) -> AsyncStream<PlaybackEvent> {
+        AsyncStream { continuation in
+            let task = Task {
+                while !Task.isCancelled {
+                    do {
+                        let subscription = try await subscribe()
+                        for await event in PlaybackEventDecoder.stream(from: subscription.frames) { continuation.yield(event) }
+                    } catch is CancellationError {
+                        break
+                    } catch {
+                        // Not started yet or shutting down; try again.
+                    }
+                    try? await Task.sleep(for: retryDelay)
+                }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+}

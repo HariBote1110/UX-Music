@@ -37,14 +37,6 @@ struct GridDensityTests {
     }
 }
 
-struct LoopModeTests {
-    @Test func cyclesOffAllOne() {
-        #expect(QueueLoopMode.off.next == .all)
-        #expect(QueueLoopMode.all.next == .one)
-        #expect(QueueLoopMode.one.next == .off)
-    }
-}
-
 struct VolumeLevelTests {
     @Test func readsAndClampsTheSavedVolume() {
         #expect(VolumeLevel.initial(from: ["volume": .number(0.4)]) == 0.4)

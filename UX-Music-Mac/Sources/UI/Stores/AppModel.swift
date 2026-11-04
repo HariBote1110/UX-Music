@@ -198,6 +198,17 @@ final class AppModel {
         guard !started else { return }
         started = true
         fullscreen.attach(self)
+        player.itemResolver = { [library] id in
+            guard let song = library.index.song(forID: id) else { return PlayerStore.unresolvedItem(id) }
+            return QueueItem(id: song.id, type: (song.sourceType ?? .local).rawValue, path: song.path ?? "", title: song.title ?? "",
+                             artist: song.artist ?? "", album: song.album ?? "", artworkId: song.artworkId ?? "")
+        }
+        player.onCurrentItemChanged = { [weak self] in
+            guard let self else { return }
+            lyrics.sync(to: player.currentItem)
+            fullscreen.songDidChange(to: player.currentItem)
+            embed.currentItemChanged(player.currentItem)
+        }
         player.errorReporter = { [toasts] message in toasts.show("プレイヤーの操作に失敗しました: \(message)", duration: 4) }
         let report: @MainActor (String) -> Void = { [toasts] message in toasts.show(message, duration: 4) }
         settings.errorReporter = report
@@ -237,6 +248,7 @@ final class AppModel {
             return
         }
         let events = UXCore.shared.events.stream()
+        if let api = UXCore.shared.playbackAPI { player.connect(api: api, events: UXCore.shared.playbackEvents()) }
         player.loadInitialState()
         Task { await mtp.restore() }
         lyrics.sync(to: player.currentItem)
@@ -245,6 +257,7 @@ final class AppModel {
         equaliser.load(saved: settings.raw["equalizer"])
         Task { await player.runClockPolling() }
         await library.reload()
+        player.rebuildQueueItems()
         #if DEBUG
         DebugLaunch.apply(to: self)
         #endif
@@ -254,15 +267,7 @@ final class AppModel {
     }
 
     private func handle(_ event: CoreEvent) async {
-        if event.name == "queue-state-changed" {
-            if let state = try? event.queueState() {
-                player.apply(state)
-                lyrics.sync(to: player.currentItem)
-                fullscreen.songDidChange(to: player.currentItem)
-                embed.currentItemChanged(player.currentItem)
-            }
-            return
-        }
+        if event.name == "queue-state-changed" { return } // the contract session owns the queue now
         if embed.handle(event) { return }
         if handleMTP(event) { return }
         if await handleNormalize(event) { return }

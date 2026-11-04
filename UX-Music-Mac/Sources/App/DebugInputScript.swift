@@ -263,7 +263,7 @@ final class DebugInputScript {
                 model.player.play(songIDs: songs.map(\.id), startIndex: index)
             } else { emit("play-title: no match") }
         case "seek": if let seconds = rest.first.flatMap(Double.init) { model.player.seek(to: seconds) }
-        case "toggle-play": model.player.togglePlayPause()
+        case "toggle-play": model.player.requestPlayPause()
         case "next": model.player.next()
         case "window-mini": window?.miniaturize(nil)
         case "window-unmini": window?.deminiaturize(nil)

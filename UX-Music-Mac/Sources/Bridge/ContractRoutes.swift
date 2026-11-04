@@ -1,0 +1,56 @@
+import Foundation
+
+/// The generated client renders a request's path before the transport sees it, but the bridge wants the
+/// path parameters as named input. The templates below let the transport take them back out.
+/// `ContractTransportTests.routeTemplatesMatchTheContract` checks this table against `api/openapi.yaml`.
+struct ContractRoute: Equatable, Sendable {
+    let method: String
+    let template: String
+
+    /// Path parameter names in template order, e.g. `["id"]` for `/v1/playback-sessions/{id}`.
+    var parameterNames: [String] {
+        template.split(separator: "/").compactMap { segment in
+            segment.hasPrefix("{") && segment.hasSuffix("}") ? String(segment.dropFirst().dropLast()) : nil
+        }
+    }
+
+    /// The named path parameters of a rendered path (without its query string), or `nil` when it does not fit.
+    func parameters(in path: String) -> [String: String]? {
+        let templateSegments = template.split(separator: "/", omittingEmptySubsequences: true)
+        let pathSegments = path.split(separator: "/", omittingEmptySubsequences: true)
+        guard templateSegments.count == pathSegments.count else { return nil }
+        var values: [String: String] = [:]
+        for (templateSegment, pathSegment) in zip(templateSegments, pathSegments) {
+            if templateSegment.hasPrefix("{"), templateSegment.hasSuffix("}") {
+                let name = String(templateSegment.dropFirst().dropLast())
+                values[name] = String(pathSegment).removingPercentEncoding ?? String(pathSegment)
+            } else if templateSegment != pathSegment {
+                return nil
+            }
+        }
+        return values
+    }
+}
+
+enum ContractRoutes {
+    private static let table: [String: ContractRoute] = [
+        "getIdentity": .init(method: "GET", template: "/v1/identity"),
+        "createPlaybackSession": .init(method: "POST", template: "/v1/playback-sessions"),
+        "listPlaybackSessions": .init(method: "GET", template: "/v1/playback-sessions"),
+        "getPlaybackSession": .init(method: "GET", template: "/v1/playback-sessions/{id}"),
+        "closePlaybackSession": .init(method: "DELETE", template: "/v1/playback-sessions/{id}"),
+        "commandPlayback": .init(method: "POST", template: "/v1/playback-sessions/{id}/commands"),
+        "getQueue": .init(method: "GET", template: "/v1/playback-sessions/{id}/queue"),
+        "replaceQueue": .init(method: "PUT", template: "/v1/playback-sessions/{id}/queue"),
+        "setQueuePolicy": .init(method: "PATCH", template: "/v1/playback-sessions/{id}/queue-policy"),
+        "editQueue": .init(method: "POST", template: "/v1/playback-sessions/{id}/queue-edits"),
+        "subscribeEvents": .init(method: "GET", template: "/v1/events"),
+        "readEventBatch": .init(method: "GET", template: "/v1/event-batches"),
+    ]
+
+    static func route(for operationID: String) -> ContractRoute? { table[operationID] }
+
+    /// Query parameters whose contract type is not a string. Every other query parameter is a string.
+    static let integerQueryParameters: Set<String> = ["limit"]
+    static let arrayQueryParameters: Set<String> = ["topics"]
+}

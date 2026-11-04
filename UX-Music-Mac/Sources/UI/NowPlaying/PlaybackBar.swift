@@ -97,14 +97,14 @@ private struct TransportControls: View {
         HStack(spacing: 16) {
             modeButton(isOn: player.isShuffled, badge: nil, label: player.isShuffled ? "シャッフル: オン" : "シャッフル: オフ") {
                 AnimatedModeIcon(kind: .shuffle, trigger: shuffleTrigger)
-            } action: { shuffleTrigger += 1; player.toggleShuffle() }
+            } action: { shuffleTrigger += 1; player.setShuffle(!player.isShuffled) }
 
             Button { player.previous() } label: { WebIconView(icon: .skipBack) }
                 .buttonStyle(IconButtonStyle(tint: Theme.textSecondaryRaised))
                 .help("前の曲")
                 .accessibilityLabel("前の曲")
 
-            Button { player.togglePlayPause() } label: {
+            Button { player.requestPlayPause() } label: {
                 PlayPauseShape(progress: player.isPlaying ? 1 : 0)
                     .fill(Theme.bgDark)
                     .frame(width: 24, height: 24)
@@ -121,9 +121,7 @@ private struct TransportControls: View {
                 .help("次の曲")
                 .accessibilityLabel("次の曲")
 
-            modeButton(isOn: player.loopMode != .off, badge: player.loopMode == .one ? "1" : nil, label: loopLabel(player.loopMode)) {
-                AnimatedModeIcon(kind: .loop, trigger: loopTrigger)
-            } action: { loopTrigger += 1; player.cycleLoopMode() }
+            loopMenu(player)
         }
         .frame(maxWidth: .infinity)
     }
@@ -152,6 +150,34 @@ private struct TransportControls: View {
         .help(label)
         .accessibilityLabel(label)
         .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    /// The user picks the repeat mode; Go applies it.
+    private func loopMenu(_ player: PlayerStore) -> some View {
+        let isOn = player.loopMode != .off
+        return Menu {
+            ForEach(QueueLoopMode.allCases, id: \.self) { mode in
+                Button(loopLabel(mode)) { loopTrigger += 1; player.setRepeat(mode) }
+            }
+        } label: {
+            AnimatedModeIcon(kind: .loop, trigger: loopTrigger)
+                .overlay(alignment: .bottom) {
+                    if isOn {
+                        if player.loopMode == .one {
+                            Text("1").font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.bgDark)
+                                .frame(width: 14, height: 14).background(Circle().fill(Theme.highlightPink)).offset(y: 17)
+                        } else {
+                            Circle().fill(Theme.highlightPink).frame(width: 5, height: 5).offset(y: 13)
+                        }
+                    }
+                }
+        }
+        .menuStyle(.button)
+        .buttonStyle(IconButtonStyle(tint: isOn ? Theme.highlightPink : Theme.textSecondaryRaised))
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(loopLabel(player.loopMode))
+        .accessibilityLabel(loopLabel(player.loopMode))
     }
 
     private func loopLabel(_ mode: QueueLoopMode) -> String {

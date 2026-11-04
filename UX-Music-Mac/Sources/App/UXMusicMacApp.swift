@@ -121,15 +121,19 @@ private struct PlaybackCommands: Commands {
 
     var body: some Commands {
         CommandMenu("コントロール") {
-            Button(model.player.isPlaying ? "一時停止" : "再生") { model.player.togglePlayPause() }
+            Button(model.player.isPlaying ? "一時停止" : "再生") { model.player.requestPlayPause() }
                 .keyboardShortcut(.return, modifiers: .command)
             Button("次の曲") { model.player.next() }
                 .keyboardShortcut(.rightArrow, modifiers: .command)
             Button("前の曲") { model.player.previous() }
                 .keyboardShortcut(.leftArrow, modifiers: .command)
             Divider()
-            Button(model.player.isShuffled ? "シャッフルをオフ" : "シャッフルをオン") { model.player.toggleShuffle() }
-            Button("リピートを切り替え") { model.player.cycleLoopMode() }
+            Button(model.player.isShuffled ? "シャッフルをオフ" : "シャッフルをオン") { model.player.setShuffle(!model.player.isShuffled) }
+            Menu("リピート") {
+                Button("オフ") { model.player.setRepeat(.off) }
+                Button("すべて") { model.player.setRepeat(.all) }
+                Button("1曲") { model.player.setRepeat(.one) }
+            }
         }
     }
 }

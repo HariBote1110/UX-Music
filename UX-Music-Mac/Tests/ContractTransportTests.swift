@@ -33,7 +33,7 @@ private final class FakeInvoker: ContractInvoker, @unchecked Sendable {
 private func json(_ text: String) -> Data { Data(text.utf8) }
 
 private func successCompletion(_ requestID: String, operation: String, result: String) -> Data {
-    json(#"{"requestId":"\#(requestID)","ok":true,"status":200,"result":{"apiMajor":1,"requestId":"\#(requestID)","operation":"\#(operation)","result":\#(result)}}"#)
+    json(#"{"requestId":"\#(requestID)","ok":true,"status":200,"result":{"apiMajor":1,"requestId":"\#(requestID)","operation":"\#(operation)","result":\#(result),"snapshotCursor":"c","eventWatermark":"0"}}"#)
 }
 
 private let sessionJSON = #"""

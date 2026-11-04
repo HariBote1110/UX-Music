@@ -152,7 +152,7 @@ final class KeyCommandMonitor {
             model.confirmDeleteSelection()
             return true
         case 49 where !isEditingText: // Space
-            model.player.togglePlayPause()
+            model.player.requestPlayPause()
             return true
         case 29 where !isEditingText: // 0 (main row)
             model.player.seek(to: 0)

@@ -166,9 +166,9 @@ private struct FullscreenControls: View {
         HStack(spacing: 24) {
             modeButton(isOn: player.isShuffled, badge: nil, label: player.isShuffled ? "シャッフル: オン" : "シャッフル: オフ") {
                 StrokeIconView(shape: ShuffleShape(), size: 26)
-            } action: { player.toggleShuffle() }
+            } action: { player.setShuffle(!player.isShuffled) }
             FullscreenIconButton(label: "前の曲") { player.previous() } content: { WebIconView(icon: .skipBack, size: 26) }
-            Button { player.togglePlayPause() } label: {
+            Button { player.requestPlayPause() } label: {
                 PlayPauseShape(progress: player.isPlaying ? 1 : 0)
                     .fill(Color(hex: 0x111111))
                     .frame(width: 30, height: 30)
@@ -181,9 +181,27 @@ private struct FullscreenControls: View {
             .help(player.isPlaying ? "一時停止" : "再生")
             .accessibilityLabel(player.isPlaying ? "一時停止" : "再生")
             FullscreenIconButton(label: "次の曲") { player.next() } content: { WebIconView(icon: .skipNext, size: 26) }
-            modeButton(isOn: player.loopMode != .off, badge: player.loopMode == .one ? "1" : nil, label: loopLabel(player.loopMode)) {
+            Menu {
+                ForEach(QueueLoopMode.allCases, id: \.self) { mode in
+                    Button(loopLabel(mode)) { player.setRepeat(mode) }
+                }
+            } label: {
                 StrokeIconView(shape: LoopShape(), size: 26)
-            } action: { player.cycleLoopMode() }
+                    .overlay(alignment: .bottom) {
+                        if player.loopMode == .one {
+                            Text("1").font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.highlightPink).offset(y: 18)
+                        } else if player.loopMode != .off {
+                            Circle().fill(Theme.highlightPink).frame(width: 5, height: 5).offset(y: 14)
+                        }
+                    }
+            }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
+            .foregroundStyle(player.loopMode != .off ? Theme.highlightPink : .white)
+            .fixedSize()
+            .help(loopLabel(player.loopMode))
+            .accessibilityLabel(loopLabel(player.loopMode))
         }
     }
 

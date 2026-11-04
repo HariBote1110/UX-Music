@@ -37,16 +37,6 @@ enum SeekBarMath {
     }
 }
 
-extension QueueLoopMode {
-    /// The loop button cycles off → all → one → off, as in the web UI.
-    var next: QueueLoopMode {
-        switch self {
-        case .off: .all
-        case .all: .one
-        case .one: .off
-        }
-    }
-}
 
 enum VolumeLevel {
     /// The saved master volume (`GetSettings().volume`), clamped to 0...1; `nil` when absent.

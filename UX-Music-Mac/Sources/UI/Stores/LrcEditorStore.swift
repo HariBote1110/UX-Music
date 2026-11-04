@@ -47,7 +47,7 @@ final class LrcEditorStore {
 
     var isPlaying: Bool { app?.player.isPlaying ?? false }
     func timing() -> (position: Double, duration: Double) { app?.player.timing() ?? (0, 0) }
-    func togglePlayPause() { app?.player.togglePlayPause() }
+    func togglePlayPause() { app?.player.requestPlayPause() }
     func seek(to seconds: Double) { app?.player.seek(to: seconds) }
 
     /// `getTimelineDuration` with the live track length.

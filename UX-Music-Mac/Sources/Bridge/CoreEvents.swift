@@ -9,8 +9,6 @@ struct CoreEvent: Sendable {
     }
     var isNativeTrayShow: Bool { name == "native-tray-show" }
     var isNativeTrayQuit: Bool { name == "native-tray-quit" }
-    func queueState() throws -> QueueState? { name == "queue-state-changed" ? try decode(QueueState.self) : nil }
-    func queueAdvanced() throws -> QueueAdvanced? { name == "queue-advanced" ? try decode(QueueAdvanced.self) : nil }
     func loadLibrary() throws -> JSONValue? { name == "load-library" ? try decode(JSONValue.self) : nil }
     func scanComplete() throws -> JSONValue? { name == "scan-complete" ? try decode(JSONValue.self) : nil }
     func playlistsUpdated() throws -> JSONValue? { name == "playlists-updated" ? try decode(JSONValue.self) : nil }

@@ -40,16 +40,35 @@ final class UXCore {
     private let requestCounter = OSAllocatedUnfairLock(initialState: UInt64(0))
     private var pending: [UInt64: CheckedContinuation<Data, Error>] = [:]
     private var started = false
+    /// The contract transport (`uxm_invoke`), usable once `start()` has returned.
+    let transport = ContractTransport(invoker: NativeContractInvoker())
+    private(set) var playbackAPI: (any PlaybackAPI)?
 
     func start() throws {
         guard !started else { return }
+        // Read once, when the runtime is built during GUI start: the host audio executor owns playback.
+        setenv("UXM_HOST_EXECUTOR", "1", 1)
+        // The legacy callbacks still serve every feature that has not moved to the contract.
         uxm_set_event_handler(eventCallback)
         uxm_set_async_handler(asyncCallback)
         uxm_set_dialog_handler(dialogCallback)
-        let status = uxm_start_gui()
-        if status == 2 { throw InstanceLockedError(holderJSON: Self.lockHolderJSON()) }
-        guard status == 0 else { throw CoreError(code: "start_failed", message: "Go core could not start") }
+        let status = uxm_v2_start_gui(nil, 0)
+        guard status == 0 else {
+            // The contract start reports every failure as UXM_FAILED, so a lock conflict is recognised by the holder record.
+            if let holder = Self.lockHolderJSON() { throw InstanceLockedError(holderJSON: holder) }
+            throw CoreError(code: "start_failed", message: "Go core could not start")
+        }
+        ContractBridge.activate(transport)
+        _ = uxm_set_completion_handler(ContractBridge.completionCallback, nil)
+        _ = uxm_v2_set_event_handler(ContractBridge.eventCallback, nil)
+        _ = uxm_v2_set_dialog_handler(ContractBridge.dialogCallback, nil)
+        playbackAPI = GeneratedPlaybackAPI(transport: transport)
         started = true
+    }
+
+    /// Playback events for the lifetime of the core: the subscription is reopened if Go closes it.
+    func playbackEvents() -> AsyncStream<PlaybackEvent> {
+        PlaybackEventSource.stream { [transport] in try await transport.subscribe(topics: ["playback", "queue"]) }
     }
     /// Another process holds the data directory's instance lock (`uxm_start_gui` / `uxm_run_headless` returned 2).
     struct InstanceLockedError: Error { let holderJSON: String? }
@@ -64,7 +83,9 @@ final class UXCore {
         started = false
         for continuation in pending.values { continuation.resume(throwing: CancellationError()) }
         pending.removeAll()
-        uxm_shutdown()
+        transport.shutdown()
+        ContractBridge.activate(nil)
+        _ = uxm_v2_shutdown(5000)
     }
     nonisolated static func runHeadlessIfRequested(arguments: [String]) -> Bool {
         guard arguments.contains("--serve") else { return false }
