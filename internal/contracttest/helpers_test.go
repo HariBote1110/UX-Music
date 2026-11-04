@@ -93,7 +93,10 @@ func newFixture(t *testing.T, o server.APIRuntimeOptions) *fixture {
 	if o.DataDir == "" {
 		o.DataDir = t.TempDir()
 	}
-	o.Clock = func() time.Time { return fixedTime }
+	if o.Clock == nil {
+		o.Clock = func() time.Time { return fixedTime }
+	}
+	o.Phase3 = phase3TestOptions(o.Phase3)
 	if o.Verifier == nil {
 		o.Verifier = credentialVerifier{}
 	}
@@ -116,6 +119,10 @@ func newFixture(t *testing.T, o server.APIRuntimeOptions) *fixture {
 	f.runtime, err = server.NewAPIRuntime(context.Background(), o)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if o.Phase3.Repository != nil {
+		f.repo = o.Phase3.Repository
+		return f
 	}
 	f.repo, err = instance.Repository()
 	if err != nil {
@@ -284,6 +291,7 @@ func requestURL(t *testing.T, op registry.Operation, input []byte) (string, []by
 	return path, groups["body"]
 }
 func (e *endpoint) call(t *testing.T, id, key string, input []byte) response {
+	recordInvocation(id, e.tr)
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), waitLimit)
 	defer cancel()
@@ -500,6 +508,7 @@ func requireNoEffect(t *testing.T, before, after state) {
 
 // Each subscription is opened through the transport under test before invoking.
 func (e *endpoint) subscribe(t *testing.T, topics []string) func() {
+	recordInvocation("subscribeEvents", e.tr)
 	t.Helper()
 	e.settingsRevision = fmt.Sprint(snapshot(t, e.f.repo).revision + 1)
 	query := map[string]any{"topics": topics}
@@ -748,6 +757,18 @@ func validateCompletion(t *testing.T, id string, raw []byte) response {
 		}
 		if err := doc.Components.Schemas["ApiError"].Value.VisitJSON(r.Error); err != nil {
 			t.Fatalf("%s error violates contract: %v; %s", id, err, raw)
+		}
+	} else if id == "readRelay" {
+		doc, err := responseSpec()
+		if err != nil {
+			t.Fatal(err)
+		}
+		var value any
+		if err := json.Unmarshal(r.Result, &value); err != nil {
+			t.Fatal(err)
+		}
+		if err := doc.Components.Schemas[operation(t, id).ResponseSchema].Value.VisitJSON(value); err != nil {
+			t.Fatalf("native relay descriptor violates contract: %v", err)
 		}
 	} else if id == "subscribeEvents" {
 		// Native stream establishment returns a transport handle, not an HTTP

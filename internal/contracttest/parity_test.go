@@ -32,7 +32,7 @@ func TestTransportParity(t *testing.T) {
 		{name: "unknownSession", id: "getPlaybackSession", input: `{"path":{"id":"session_unknown"}}`, code: "not_found"},
 		{name: "unknownPlan", id: "getOfflinePlaybackPlan", input: `{"path":{"id":"plan_unknown"}}`, code: "capability_unavailable", reason: "offline_plan_unknown"},
 		{name: "unknownJob", id: "getJob", input: `{"path":{"id":"job_unknown"}}`, code: "not_found"},
-		{name: "nilPort", id: "listTracks", input: `{}`, code: "capability_unavailable", reason: "missingService"},
+		{name: "emptyTracks", id: "listTracks", input: `{}`},
 		{name: "invalidBody", id: "updateSettings", input: `{"body":{"expectedRevision":false}}`, code: "invalid_request"},
 		{name: "headlessGUI", id: "selectLocalFiles", input: `{"body":{"kind":"files","purpose":"import"}}`, code: "capability_unavailable", reason: "headless"},
 	}
