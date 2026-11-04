@@ -4,6 +4,10 @@ options:
   developmentLanguage: ja
   deploymentTarget:
     macOS: '14.2'
+# Generated Swift API package (api/generated/swift, owned by the contract generator).
+packages:
+  UXMAPI:
+    path: ../api/generated/swift
 settings:
   base:
     ARCHS: arm64
@@ -22,6 +26,11 @@ targets:
     platform: macOS
     sources:
       - Sources
+    dependencies:
+      - package: UXMAPI
+        product: UXMAPITypes
+      - package: UXMAPI
+        product: UXMAPIClient
     # A real Info.plist: with GENERATE_INFOPLIST_FILE alone Xcode does not emit INFOPLIST_KEY_NSAudioCaptureUsageDescription,
     # and tccd then refuses the audio-capture permission (the process tap would deliver silence). The generated keys still merge in.
     info:
