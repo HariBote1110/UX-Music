@@ -90,7 +90,7 @@ describe('list-renderer のコレクション付き再生', () => {
         } as any;
     });
 
-    it('アルバム詳細のリスト行クリックは album collection を伴って再生する', async () => {
+    it('アルバム詳細のリスト行クリックは一覧全体と行位置を渡して再生する', async () => {
         const { createSongItem } = await import('./element-factory.js');
         (createSongItem as any).mockImplementation(() => document.createElement('div'));
         const { playSong } = await import('../features/playback-manager.js');
@@ -103,10 +103,10 @@ describe('list-renderer のコレクション付き再生', () => {
         const songItem = renderItem(songList[0], 0);
         songItem.dispatchEvent(new MouseEvent('click'));
 
-        expect(playSong).toHaveBeenCalledWith(0, songList, false, { collection: { kind: 'album', key: 'album-key-1' } });
+        expect(playSong).toHaveBeenCalledWith(0, songList);
     });
 
-    it('プレイリスト詳細のリスト行クリックは playlist collection を伴って再生する', async () => {
+    it('プレイリスト詳細のリスト行クリックは一覧全体と行位置を渡して再生する', async () => {
         const { createSongItem } = await import('./element-factory.js');
         (createSongItem as any).mockImplementation(() => document.createElement('div'));
         const { playSong } = await import('../features/playback-manager.js');
@@ -119,10 +119,10 @@ describe('list-renderer のコレクション付き再生', () => {
         const songItem = renderItem(songList[0], 0);
         songItem.dispatchEvent(new MouseEvent('click'));
 
-        expect(playSong).toHaveBeenCalledWith(0, songList, false, { collection: { kind: 'playlist', key: '朝の曲' } });
+        expect(playSong).toHaveBeenCalledWith(0, songList);
     });
 
-    it('右クリックメニューの「再生」も album collection を伴って再生する', async () => {
+    it('右クリックメニューの「再生」も一覧全体と行位置を渡して再生する', async () => {
         const { createSongItem } = await import('./element-factory.js');
         (createSongItem as any).mockImplementation(() => document.createElement('div'));
         const { playSong } = await import('../features/playback-manager.js');
@@ -139,10 +139,10 @@ describe('list-renderer のコレクション付き再生', () => {
         const menuItems = (showContextMenu as any).mock.calls[0][2];
         menuItems.find((i: any) => i.label === '再生').action();
 
-        expect(playSong).toHaveBeenCalledWith(0, songList, false, { collection: { kind: 'album', key: 'album-key-1' } });
+        expect(playSong).toHaveBeenCalledWith(0, songList);
     });
 
-    it('queue-view 由来（contextView 未指定）では collection を付けずに再生する', async () => {
+    it('queue-view 由来（contextView 未指定）でも同じく一覧全体を渡して再生する', async () => {
         const { createSongItem } = await import('./element-factory.js');
         (createSongItem as any).mockImplementation(() => document.createElement('div'));
         const { playSong } = await import('../features/playback-manager.js');
@@ -155,6 +155,6 @@ describe('list-renderer のコレクション付き再生', () => {
         const songItem = renderItem(songList[0], 0);
         songItem.dispatchEvent(new MouseEvent('click'));
 
-        expect(playSong).toHaveBeenCalledWith(0, songList, false, {});
+        expect(playSong).toHaveBeenCalledWith(0, songList);
     });
 });

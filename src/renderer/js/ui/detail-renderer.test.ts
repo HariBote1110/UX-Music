@@ -53,7 +53,7 @@ describe('detail-renderer のコレクション連携', () => {
         (globalThis as any).window.observeNewArtworks = vi.fn();
     });
 
-    it('アルバム詳細の「すべて再生」がアルバムキー付きの collection を渡す', async () => {
+    it('アルバム詳細の「すべて再生」は先頭から一覧全体を渡す', async () => {
         const album = { title: 'Album A', artist: 'Artist A' };
         albumsMap.set('album-key-1', album);
         const { renderAlbumDetailView } = await import('./detail-renderer.js');
@@ -63,7 +63,7 @@ describe('detail-renderer のコレクション連携', () => {
         const btn = document.querySelector('.play-all-btn') as HTMLButtonElement;
         btn.click();
 
-        expect(mocks.playSong).toHaveBeenCalledWith(0, [], false, { collection: { kind: 'album', key: 'album-key-1' } });
+        expect(mocks.playSong).toHaveBeenCalledWith(0, []);
     });
 
     it('アルバム詳細ヘッダーに既定シャッフルコントロールを設置し、離脱時に破棄登録する', async () => {

@@ -42,22 +42,3 @@ describe('parseParkedUIState', () => {
         expect(parseParkedUIState({})).toBeNull();
     });
 });
-
-describe('classifyPendingIntent', () => {
-    it('recognises queue-play-embed', () => {
-        expect(classifyPendingIntent({ event: 'queue-play-embed', payload: {} })).toBe('queue-play-embed');
-    });
-
-    it('recognises remote-play-song', () => {
-        expect(classifyPendingIntent({ event: 'remote-play-song', payload: 'song-1' })).toBe('remote-play-song');
-    });
-
-    it('returns null for an empty/missing intent (nothing pending)', () => {
-        expect(classifyPendingIntent(null)).toBeNull();
-        expect(classifyPendingIntent(undefined)).toBeNull();
-    });
-
-    it('returns null for an unrecognised event name', () => {
-        expect(classifyPendingIntent({ event: 'something-else' })).toBeNull();
-    });
-});

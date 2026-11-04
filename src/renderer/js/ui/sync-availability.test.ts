@@ -44,11 +44,3 @@ describe('resolveSongArtworkForList', () => {
         expect(resolveSongArtworkForList({ syncAvailability: 'remote', artwork: { full: 'remote.webp', thumbnail: 'remote-thumb.webp' } })).toBe(DEFAULT_ARTWORK_URL);
     });
 });
-
-describe('canStartPlayback', () => {
-    it('excludes remote catalog songs from playback', async () => {
-        const { canStartPlayback } = await import('../features/playback-manager.js');
-        expect(canStartPlayback({ syncAvailability: 'remote', title: 'Remote' })).toBe(false);
-        expect(canStartPlayback({ syncAvailability: 'local', path: '/Music/local.flac' })).toBe(true);
-    });
-});

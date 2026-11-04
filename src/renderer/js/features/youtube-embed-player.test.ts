@@ -4,6 +4,34 @@ const app = {
     GetYouTubeEmbedURL: async () => 'http://127.0.0.1:1234/embed?v=dQw4w9WgXcQ',
 };
 
+const session = vi.hoisted(() => ({
+    command: vi.fn(async () => undefined),
+    seek: vi.fn(async () => undefined),
+    setVolume: vi.fn(async () => undefined),
+    getView: vi.fn(() => null),
+    onView: vi.fn(() => () => undefined),
+    refresh: vi.fn(async () => undefined),
+}));
+vi.mock('./playback-session.js', () => ({ getPlaybackSession: () => session }));
+
+const noop = () => undefined;
+const noopViewDeps = {
+    findSong: () => ({ id: 'local-1', type: 'local', path: '/Music/local.flac', title: 'Local' }),
+    updatePlayingIndicators: noop,
+    renderQueueView: noop,
+    updateNowPlayingView: noop,
+    loadLyricsForSong: noop,
+    updateShuffleLoopButtons: noop,
+    startEmbed: noop,
+};
+function localTrackView() {
+    return {
+        sessionId: 'ps_1', sessionRevision: '1', phase: 'playing' as const,
+        policy: { shuffle: false, repeat: 'off' as const, analysed: false },
+        entryIds: ['qe_0'], trackIds: ['local-1'], currentEntryId: 'qe_0', currentIndex: 0,
+    };
+}
+
 const nativeResizeObserver = globalThis.ResizeObserver;
 const nativeRequestAnimationFrame = window.requestAnimationFrame;
 const nativeCancelAnimationFrame = window.cancelAnimationFrame;
@@ -91,58 +119,28 @@ afterEach(async () => {
 });
 
 describe('YouTube embed player lifecycle', () => {
-    it('キュー通知で current track がローカル曲になったら embed を破棄する', async () => {
+    it('session view の current track がローカル曲になったら embed を破棄する', async () => {
         const player = await import('./youtube-embed-player.js');
-        const { handleQueueStateChangedEvent } = await import('./playback-manager.js');
+        const { applyPlaybackView } = await import('./playback-manager.js');
 
         await player.mountEmbedPlayer('dQw4w9WgXcQ', { onPlaying: () => {}, onEnded: () => {} });
         expect(player.isEmbedPlayerActive()).toBe(true);
 
-        handleQueueStateChangedEvent({
-            items: [{ id: 'local-1', type: 'local', path: '/Music/local.flac', title: 'Local' }],
-            index: 0,
-            active: true,
-        }, {
-            findSong: () => null,
-            updatePlayingIndicators: () => {},
-            renderQueueView: () => {},
-            updateNowPlayingView: () => {},
-            loadLyricsForSong: () => {},
-            prefetchUpcomingRemoteTracks: () => {},
-            updateShuffleLoopButtons: () => {},
-        });
+        applyPlaybackView(localTrackView(), noopViewDeps);
 
         expect(player.isEmbedPlayerActive()).toBe(false);
     });
 
-    it('embed 破棄後の transport controls は Go のローカルプレイヤーへ送る', async () => {
+    it('embed 破棄後の transport controls は Go の playback session へ送る', async () => {
         const player = await import('./youtube-embed-player.js');
-        const { handleQueueStateChangedEvent } = await import('./playback-manager.js');
+        const { applyPlaybackView } = await import('./playback-manager.js');
         const { initElements } = await import('../core/state.js');
         const { initPlayer, playCurrent, pauseCurrent, seek, togglePlayPause } = await import('./player.js');
 
-        handleQueueStateChangedEvent({
-            items: [{ id: 'local-1', type: 'local', path: '/Music/local.flac', title: 'Local' }],
-            index: 0,
-            active: true,
-        }, {
-            findSong: () => null,
-            updatePlayingIndicators: () => {},
-            renderQueueView: () => {},
-            updateNowPlayingView: () => {},
-            loadLyricsForSong: () => {},
-            prefetchUpcomingRemoteTracks: () => {},
-            updateShuffleLoopButtons: () => {},
-        });
+        applyPlaybackView(localTrackView(), noopViewDeps);
         expect(player.isEmbedPlayerActive()).toBe(false);
 
-        const audioResume = vi.fn(async () => {});
-        const audioPause = vi.fn(async () => {});
-        const audioSeek = vi.fn(async () => {});
         Object.assign(app, {
-            AudioResume: audioResume,
-            AudioPause: audioPause,
-            AudioSeek: audioSeek,
             AudioGetStatus: async () => ({ position: 0, duration: 0, playing: false, paused: true }),
         });
         document.body.innerHTML += `
@@ -163,9 +161,10 @@ describe('YouTube embed player lifecycle', () => {
         await seek(12);
         await togglePlayPause();
 
-        expect(audioResume).toHaveBeenCalledTimes(2);
-        expect(audioPause).toHaveBeenCalledOnce();
-        expect(audioSeek).toHaveBeenCalledWith(12);
+        expect(session.command).toHaveBeenNthCalledWith(1, 'play');
+        expect(session.command).toHaveBeenNthCalledWith(2, 'pause');
+        expect(session.seek).toHaveBeenCalledWith(12);
+        expect(session.command).toHaveBeenNthCalledWith(3, 'toggle');
     });
 
     it('フルスクリーン切替では iframe と閉じるボタンを re-parent せず、表示矩形だけを更新する', async () => {
