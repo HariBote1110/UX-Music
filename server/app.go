@@ -24,8 +24,9 @@ var eventsEmitFunc = func(context.Context, string, interface{}) {}
 
 // App struct
 type App struct {
-	apiRuntime *APIRuntime
-	ctx        context.Context
+	apiRuntime         *APIRuntime
+	apiServingFallback sync.Once
+	ctx                context.Context
 	// playCountsEmitter is the injectable event emitter backing emit below.
 	// The name predates its generalisation to all events (Phase 0-1); it is
 	// kept so existing tests can inject a spy without depending on internals.
@@ -142,6 +143,7 @@ func (a *App) startup(ctx context.Context, wire func()) {
 	// deliberately does not take over — StartLANServer's bind failure is
 	// logged but non-fatal.
 	a.performGUIHandoff()
+	a.startLocalIPC(ctx)
 
 	// Start the LAN HTTP server for Apple Watch / iPhone / Mobile companion.
 	// Binding is synchronous, so the renderer receives the actual port (or a

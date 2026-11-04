@@ -112,9 +112,7 @@ func main() {
 		// which is what lets the app really quit (as opposed to hiding via
 		// HideWindowOnClose above).
 		Menu: menu.NewMenuFromItems(menu.AppMenu(), menu.EditMenu()),
-		Bind: []interface{}{
-			app,
-		},
+		Bind: server.WailsBindings(app),
 		Debug: options.Debug{
 			OpenInspectorOnStartup: true,
 		},

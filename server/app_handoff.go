@@ -45,10 +45,16 @@ func probeIdentity(baseURL string) identityProbeResult {
 		return identityProbeResult{}
 	}
 	var body struct {
-		Roles []string `json:"roles"`
+		Roles  []string `json:"roles"`
+		Result *struct {
+			Roles []string `json:"roles"`
+		} `json:"result"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
 		return identityProbeResult{}
+	}
+	if body.Result != nil {
+		body.Roles = body.Result.Roles
 	}
 	return identityProbeResult{reachable: true, roles: body.Roles}
 }
@@ -108,6 +114,10 @@ func probeHandoffTargets(baseURLs []string) []handoffProbeResult {
 //     means the caller ends up running without a LAN server, which is the
 //     intended degraded state.
 func performGUIHandoff() bool {
+	return performGUIHandoffWithResident(false)
+}
+
+func performGUIHandoffWithResident(knownHeadless bool) bool {
 	results := probeHandoffTargets(handoffProbeBaseURLsFunc())
 	var headlessBaseURL string
 	for _, candidate := range results {
@@ -118,7 +128,11 @@ func performGUIHandoff() bool {
 			fmt.Println("[Handoff] another GUI instance already holds a LAN server port; not attempting takeover, starting without it")
 			return false
 		}
-		if headlessBaseURL == "" && rolesContain(candidate.result.roles, ModeHeadless) {
+		// Contract identity advertises "host", not the process mode. Only an
+		// existing headless instance lock authorises taking over that host.
+		isHeadless := rolesContain(candidate.result.roles, ModeHeadless) ||
+			(knownHeadless && rolesContain(candidate.result.roles, "host"))
+		if headlessBaseURL == "" && isHeadless {
 			headlessBaseURL = candidate.baseURL
 		}
 	}
@@ -182,7 +196,7 @@ func acquireGUIInstanceLock(userDataPath, app string, timeout time.Duration) (fu
 		return release, false, err
 	}
 
-	bootedOut := performGUIHandoff()
+	bootedOut := performGUIHandoffWithResident(true)
 	// Port shutdown can precede process exit and flock release. Retry even when
 	// no resident answered the probe, as it may already be shutting down.
 	deadline := time.Now().Add(timeout)

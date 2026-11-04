@@ -1,5 +1,3 @@
-//go:build uxm_abi_v2
-
 package main
 
 /*
@@ -46,7 +44,6 @@ var v2 struct {
 var v2Clock nativebridge.Clock
 var v2FFT nativebridge.FFT
 
-func main()                         {}
 func v2Current() *nativebridge.Core { v2.Lock(); defer v2.Unlock(); return v2.core }
 func v2Bytes(p *C.uxm_input_byte, n C.uint64_t) ([]byte, bool) {
 	if n > nativebridge.MaxRequestBytes || (p == nil && n != 0) {
@@ -100,11 +97,11 @@ func v2Start(p *C.uxm_input_byte, n C.uint64_t, headless bool) C.int32_t {
 //export uxm_abi_version
 func uxm_abi_version() C.uint32_t { return C.UXM_ABI_VERSION }
 
-//export uxm_start_gui
-func uxm_start_gui(p *C.uxm_input_byte, n C.uint64_t) C.int32_t { return v2Start(p, n, false) }
+//export uxm_v2_start_gui
+func uxm_v2_start_gui(p *C.uxm_input_byte, n C.uint64_t) C.int32_t { return v2Start(p, n, false) }
 
-//export uxm_run_headless
-func uxm_run_headless(p *C.uxm_input_byte, n C.uint64_t) C.int32_t { return v2Start(p, n, true) }
+//export uxm_v2_run_headless
+func uxm_v2_run_headless(p *C.uxm_input_byte, n C.uint64_t) C.int32_t { return v2Start(p, n, true) }
 
 //export uxm_set_completion_handler
 func uxm_set_completion_handler(h C.uxm_completion_fn, ctx unsafe.Pointer) C.int32_t {
@@ -123,8 +120,8 @@ func uxm_set_completion_handler(h C.uxm_completion_fn, ctx unsafe.Pointer) C.int
 	return C.int32_t(c.SetCompletionHandler(cb))
 }
 
-//export uxm_set_event_handler
-func uxm_set_event_handler(h C.uxm_event_fn, ctx unsafe.Pointer) C.int32_t {
+//export uxm_v2_set_event_handler
+func uxm_v2_set_event_handler(h C.uxm_event_fn, ctx unsafe.Pointer) C.int32_t {
 	c := v2Current()
 	if c == nil {
 		return C.UXM_NOT_STARTED
@@ -140,8 +137,8 @@ func uxm_set_event_handler(h C.uxm_event_fn, ctx unsafe.Pointer) C.int32_t {
 	return C.int32_t(c.SetEventHandler(cb))
 }
 
-//export uxm_set_dialog_handler
-func uxm_set_dialog_handler(h C.uxm_dialog_fn, ctx unsafe.Pointer) C.int32_t {
+//export uxm_v2_set_dialog_handler
+func uxm_v2_set_dialog_handler(h C.uxm_dialog_fn, ctx unsafe.Pointer) C.int32_t {
 	c := v2Current()
 	if c == nil {
 		return C.UXM_NOT_STARTED
@@ -179,8 +176,8 @@ func uxm_cancel(handle C.uint64_t) C.int32_t {
 	return C.int32_t(c.Cancel(uint64(handle)))
 }
 
-//export uxm_dialog_result
-func uxm_dialog_result(handle C.uint64_t, p *C.uxm_input_byte, n C.uint64_t) C.int32_t {
+//export uxm_v2_dialog_result
+func uxm_v2_dialog_result(handle C.uint64_t, p *C.uxm_input_byte, n C.uint64_t) C.int32_t {
 	b, ok := v2Bytes(p, n)
 	if !ok {
 		return C.UXM_INVALID
@@ -192,8 +189,8 @@ func uxm_dialog_result(handle C.uint64_t, p *C.uxm_input_byte, n C.uint64_t) C.i
 	return C.int32_t(c.DialogResult(uint64(handle), b))
 }
 
-//export uxm_shutdown
-func uxm_shutdown(ms C.uint32_t) C.int32_t {
+//export uxm_v2_shutdown
+func uxm_v2_shutdown(ms C.uint32_t) C.int32_t {
 	// Lifecycle calls have a single owner. Keep the current core visible during drain.
 	v2.Lock()
 	c := v2.core
@@ -233,11 +230,11 @@ func v2Buffer(out *C.uxm_buffer_t, b []byte) C.int32_t {
 	return C.UXM_OK
 }
 
-//export uxm_instance_lock_holder
-func uxm_instance_lock_holder(out *C.uxm_buffer_t) C.int32_t { return v2Buffer(out, []byte("null")) }
+//export uxm_v2_instance_lock_holder
+func uxm_v2_instance_lock_holder(out *C.uxm_buffer_t) C.int32_t { return v2Buffer(out, []byte("null")) }
 
-//export uxm_catalogue
-func uxm_catalogue(out *C.uxm_buffer_t) C.int32_t {
+//export uxm_v2_catalogue
+func uxm_v2_catalogue(out *C.uxm_buffer_t) C.int32_t {
 	if v2Current() == nil {
 		return C.UXM_NOT_STARTED
 	}
@@ -273,8 +270,8 @@ func uxm_read_fft(out *C.uxm_fft_t) C.int32_t {
 	return C.int32_t(rc)
 }
 
-//export uxm_free
-func uxm_free(p unsafe.Pointer) { /* Current ABI calls transfer no buffers. */ }
+//export uxm_v2_free
+func uxm_v2_free(p unsafe.Pointer) { /* Current ABI calls transfer no buffers. */ }
 
 // The ABI retains its existing host-supplied dialog callback. Other platform
 // operations remain unavailable, matching the default composition root.

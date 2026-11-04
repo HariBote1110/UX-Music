@@ -177,7 +177,19 @@ func NewLANHTTPHandler(app *App) http.Handler {
 	registerRemoteRoutes(mux, ls)
 	registerSyncRoutes(mux, app)
 	registerLocalRoutes(mux)
-	return corsMiddleware(deviceAuthMiddleware(mux))
+	authenticated := deviceAuthMiddleware(mux)
+	legacy := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, pattern := mux.Handler(r); pattern == "" {
+			http.NotFound(w, r)
+			return
+		}
+		authenticated.ServeHTTP(w, r)
+	})
+	if app.apiRuntime == nil {
+		app.logLegacyAPIFallback()
+		return corsMiddleware(legacy)
+	}
+	return corsMiddleware(routeLANContract(app.apiRuntime.LANHandler(), legacy))
 }
 
 func registerRemoteRoutes(mux *http.ServeMux, ls *LANServer) {
@@ -1002,8 +1014,8 @@ func writeJSON(w http.ResponseWriter, v interface{}) {
 func corsMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Device-Name")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Device-Name, X-Request-Id")
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusNoContent)
 			return

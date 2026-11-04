@@ -42,6 +42,7 @@ func RunHeadlessServe() error {
 		}
 	}()
 
+	app.startLocalIPC(ctx)
 	StartLANServer(ctx, app)
 	fmt.Printf("[Serve] LAN server address: %s\n", GetLANServerAddress())
 
