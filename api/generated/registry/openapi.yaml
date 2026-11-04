@@ -5459,8 +5459,6 @@ paths:
         A lease token authorises the stream, but does not authorise issuing a new lease.
       x-transports:
       - lan
-      - bridge
-      - wails
       x-scopes:
       - media.read
       x-capabilities: []
@@ -9597,8 +9595,6 @@ paths:
       operationId: proposeSyncMutation
       x-transports:
       - lan
-      - bridge
-      - wails
       x-scopes:
       - sync.write
       x-capabilities: []
