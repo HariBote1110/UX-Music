@@ -1,0 +1,6 @@
+--- FAIL: TestExposure (0.17s)
+    contract_test.go:287: catalogue transports for readRelay: [lan] != [bridge lan wails]
+    contract_test.go:287: catalogue transports for proposeSyncMutation: [lan] != [bridge lan wails]
+FAIL
+FAIL	ux-music/tools/apigen	22.265s
+FAIL

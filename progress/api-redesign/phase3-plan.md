@@ -40,8 +40,19 @@ SSoT は [README.md](README.md)。完了条件（README §3）は「旧機能す
 | G | P3-RF2 各 service が P3-C3・P3-INF を採用（syncrunner・syncprotocol・mediadownloads・relayservice・deviceservice・mtpservice・discservice・officialyoutube・platformservice） | F |
 | H1 | P3-16a 合成の骨格：application の port と facade を全 operation に広げ、`internal/phase3adapters` で全 service を組み立てる（composite・共有資源・定期処理・hook・importLegacyDevicePreferences） | G |
 | H2 | P3-16b 接続：`server/apiruntime*` を phase3adapters に切り替える。公開イベントの射影と非公開記録の除外、eventWatermark、特殊な body の operation、全 transport の fixture、strict 台帳 | H1 |
+| H3 | 仕上げ：`readRelay`・`proposeSyncMutation` を LAN 専用に改め、bridge/Wails の skip を「非公開」の検査に置換。固定日付の時計に依存した単体テストを実時計基準に修正 | H2 |
 
 Codex の使用上限を考え、同時に走らせるのは 4 本までとする。
+
+## 完了（2026-11-04）
+
+Phase 3 は H3 で完了した。受入の結果（HEAD 起点の作業ツリーで確認）:
+
+- `UXM_LEDGER_STRICT=1` の `TestLegacyCoverageLedger` が通過。GAP の残りは 0、operation は 143。
+- 全 operation を少なくとも一つの transport で実際に呼び出す（143/143）。skip は 0。
+- `go test ./internal/...` は全件通過。主要 9 package は `-race` でも通過。
+- `go test ./server` で落ちるのは旧 App の `TestMetadataLibrarySaveFailureRestoresFiles` だけ（Phase 4 で旧 App と一緒に撤去する）。
+- 報告は [p3-16/H2.md](p3-16/H2.md)・[p3-16/H3.md](p3-16/H3.md)。下の引継ぎのうち「Phase 4 に送るもの」と Round G の依頼は未着手のまま残る。
 
 ## 合成単位（P3-16）への引継ぎ
 

@@ -192,7 +192,7 @@ scope は `public`, `library.read`, `library.write`, `playback.read`, `playback.
 | uploads | POST `/uploads`、PUT `/uploads/{id}/content`、POST `/uploads/{id}/commit`、DELETE `/uploads/{id}` → `createUpload`, `writeUpload`, `commitUpload`, `cancelUpload` | ✓/descriptor/descriptor | library.write 又は sync.write | UploadCreate / UploadBytes / UploadCommit / UploadIdRequest → Upload / UploadOffset / Asset / MutationReceipt |
 | local file ingestion | POST `/local/file-imports` → `importLocalFiles` | —/✓/✓ | local | LocalFileImport（grant、用途）→ Job。byte を JSON に載せない |
 | relay session | POST/GET `/relays`、DELETE `/relays/{id}` → `createRelay`, `listRelays`, `stopRelay` | ✓/✓/✓ | playback.control / playback.read | RelayCreate（sessionId、source）/ RelayQuery / RelayIdRequest → Relay / RelayPage / MutationReceipt。source は G |
-| relay bytes | GET `/relays/{id}/stream` → `readRelay` | ✓/byte adapter/byte adapter | media.read | RelayRead → audio/aac stream |
+| relay bytes | GET `/relays/{id}/stream` → `readRelay` | ✓/—/— | media.read | RelayRead → audio/aac stream |
 | loudness | GET `/loudness` → `listLoudness` | ✓/✓/✓ | library.read | LoudnessQuery（trackIds/page）→ LoudnessPage |
 | normalise jobs | POST `/local/loudness-analyses`、POST `/local/normalisations` → `analyseLoudness`, `normaliseAudio` | —/✓/✓ | local | LoudnessAnalysisCreate / NormalisationCreate（selection、output grant、profile）→ Job |
 | dependency status | GET `/local/dependencies` → `getDependencies` | —/✓/✓ | local | Empty → DependencyStatus（ffmpeg 等） |

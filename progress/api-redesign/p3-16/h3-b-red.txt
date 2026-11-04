@@ -1,0 +1,16 @@
+--- FAIL: TestAtomicMutations (0.25s)
+    service_test.go:352: replay {Available:false Cues:[] Format:<nil> Revision: Text:<nil> TrackId: Translation:<nil>} revision_conflict: revision conflict
+FAIL
+FAIL	ux-music-sidecar/internal/lyricsservice	3.463s
+--- FAIL: TestAtomicAcceptanceAndIdempotency (0.34s)
+    service_test.go:831: resource_busy: resource busy
+--- FAIL: TestCommandIdempotency (0.27s)
+    service_test.go:858: command replay committed
+--- FAIL: TestEndCommandReceiptReplay (0.69s)
+    --- FAIL: TestEndCommandReceiptReplay/false (0.35s)
+        service_test.go:1256: replay: {AcceptedRevision: CommitId: RequestId:} not_found: not found
+    --- FAIL: TestEndCommandReceiptReplay/true (0.34s)
+        service_test.go:1256: replay: {AcceptedRevision: CommitId: RequestId:} not_found: not found
+FAIL
+FAIL	ux-music-sidecar/internal/mtpservice	10.084s
+FAIL

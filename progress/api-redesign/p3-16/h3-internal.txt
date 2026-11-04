@@ -1,0 +1,208 @@
+?   	ux-music-sidecar/internal/analyzer	[no test files]
+ok  	ux-music-sidecar/internal/apicore	1.099s
+ok  	ux-music-sidecar/internal/apihttp	3.388s
+ok  	ux-music-sidecar/internal/application	3.558s
+?   	ux-music-sidecar/internal/config	[no test files]
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+2026/11/04 12:50:46 ERROR Phase 3 task failed task=expireUploads
+2026/11/04 12:50:47 ERROR Phase 3 task failed task=expireUploads
+2026/11/04 12:50:48 ERROR Phase 3 task failed task=expireUploads
+2026/11/04 12:50:50 ERROR Phase 3 task failed task=expireUploads
+--- FAIL: TestPhase3StreamPortOverrides (5.24s)
+    --- FAIL: TestPhase3StreamPortOverrides/bridge (1.31s)
+        phase3_ports_test.go:32: error code = "not_found", want "": {"statusClass":4,"error":{"code":"not_found","message":"not found","retryable":false}}
+    --- FAIL: TestPhase3StreamPortOverrides/wails (1.30s)
+        phase3_ports_test.go:32: error code = "not_found", want "": {"statusClass":4,"error":{"code":"not_found","message":"not found","retryable":false}}
+--- FAIL: TestPhase3Relay (5.37s)
+    --- FAIL: TestPhase3Relay/ipc (1.30s)
+        phase3_relay_test.go:133: relay stream status=404
+    --- FAIL: TestPhase3Relay/bridge (1.37s)
+        phase3_relay_test.go:133: relay stream status=404
+    --- FAIL: TestPhase3Relay/wails (1.36s)
+        phase3_relay_test.go:133: relay stream status=404
+FAIL
+operation invocation: ackOfflinePlaybackPlan map[bridge:1 lan:4 wails:1]
+operation invocation: ackSyncChanges map[bridge:1 wails:1]
+operation invocation: activateOfflinePlaybackPlan map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: addPlaylistEntries map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: analyseLoudness map[bridge:2 ipc:2 wails:2]
+operation invocation: appendPlayObservations map[bridge:1 wails:1]
+operation invocation: attachPlaybackEngine map[bridge:1 lan:32 wails:1]
+operation invocation: beginEmbedSession map[bridge:2 ipc:1 wails:2]
+operation invocation: cancelJob map[bridge:1 lan:1 wails:1]
+operation invocation: cancelPairingInvitation map[bridge:1 wails:1]
+operation invocation: cancelUpload map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: claimPlaybackTarget map[bridge:7 ipc:6 lan:4 wails:7]
+operation invocation: closeMtpSession map[bridge:2 ipc:1 wails:2]
+operation invocation: closePlaybackSession map[bridge:1 lan:1 wails:1]
+operation invocation: commandPlayback map[bridge:14 ipc:13 lan:13 wails:14]
+operation invocation: commitUpload map[bridge:5 ipc:4 lan:2 wails:5]
+operation invocation: confirmPairingSession map[bridge:1 wails:1]
+operation invocation: createMtpDirectory map[bridge:1 wails:1]
+operation invocation: createOfflinePlaybackPlan map[bridge:4 ipc:3 lan:3 wails:4]
+operation invocation: createPairingInvitation map[bridge:2 ipc:1 wails:2]
+operation invocation: createPlaybackSession map[bridge:12 ipc:11 lan:10 wails:12]
+operation invocation: createPlaylist map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: createRelay map[bridge:3 ipc:2 lan:3 wails:3]
+operation invocation: createSyncSnapshot map[bridge:1 ipc:6 lan:3 wails:1]
+operation invocation: createUpload map[bridge:7 ipc:6 lan:4 wails:7]
+operation invocation: deleteMtpEntry map[bridge:1 wails:1]
+operation invocation: deletePlaylist map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: deleteTracks map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: detachPlaybackEngine map[bridge:1 lan:4 wails:1]
+operation invocation: discoverDevices map[bridge:1 wails:1]
+operation invocation: downloadTracks map[bridge:3 ipc:2 lan:3 wails:3]
+operation invocation: editQueue map[bridge:1 wails:1]
+operation invocation: ejectDisc map[bridge:2 ipc:1 wails:2]
+operation invocation: ejectMtpDevice map[bridge:2 ipc:1 wails:2]
+operation invocation: endEmbedSession map[bridge:2 ipc:1 wails:2]
+operation invocation: evictCache map[bridge:2 ipc:1 wails:2]
+operation invocation: exportLyrics map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: getAlbum map[bridge:4 ipc:3 lan:3 wails:4]
+operation invocation: getArtist map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: getCache map[bridge:3 ipc:2 wails:3]
+operation invocation: getCapabilities map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: getCollectionPreferences map[bridge:1 wails:1]
+operation invocation: getDependencies map[bridge:2 ipc:1 wails:2]
+operation invocation: getDiagnostics map[bridge:2 ipc:1 wails:2]
+operation invocation: getIdentity map[bridge:8 ipc:14 lan:4 wails:8]
+operation invocation: getJob map[bridge:4938 ipc:4961 lan:982 wails:5069]
+operation invocation: getLibraryRoots map[bridge:5 ipc:14 wails:5]
+operation invocation: getLocalInstanceStatus map[bridge:2 ipc:1 wails:2]
+operation invocation: getLyrics map[bridge:3 ipc:2 lan:2 wails:3]
+operation invocation: getNetworkStatus map[bridge:1 wails:1]
+operation invocation: getOfflinePlaybackPlan map[bridge:3 ipc:2 lan:2 wails:3]
+operation invocation: getPairingInvitation map[bridge:1 wails:1]
+operation invocation: getPairingSession map[bridge:1 wails:1]
+operation invocation: getPlaybackSession map[bridge:48 ipc:46 lan:149 wails:47]
+operation invocation: getPlaylist map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: getQueue map[bridge:53 ipc:52 lan:60 wails:53]
+operation invocation: getSettings map[bridge:4 ipc:3 wails:4]
+operation invocation: getSidecarAssignment map[bridge:1 wails:1]
+operation invocation: getSyncPolicy map[bridge:3 ipc:2 wails:3]
+operation invocation: getTrack map[bridge:7 ipc:6 lan:2 wails:7]
+operation invocation: getTrackMetadata map[bridge:1 wails:1]
+operation invocation: getVisualisation map[bridge:1 wails:1]
+operation invocation: importLegacyDevicePreferences map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: importLocalFiles map[bridge:2 ipc:2 wails:2]
+operation invocation: importLyrics map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: importSyncChanges map[bridge:1 wails:1]
+operation invocation: importYouTubePlaylist map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: inspectMedia map[bridge:1 wails:1]
+operation invocation: listAlbumTracks map[bridge:1 wails:1]
+operation invocation: listAlbums map[bridge:1 wails:1]
+operation invocation: listArtists map[bridge:1 wails:1]
+operation invocation: listDevices map[bridge:2 ipc:1 wails:2]
+operation invocation: listDiscs map[bridge:2 ipc:1 wails:2]
+operation invocation: listJobItems map[bridge:25 ipc:37 lan:11 wails:25]
+operation invocation: listJobs map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: listLoudness map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: listMtpDevices map[bridge:2 ipc:1 wails:2]
+operation invocation: listMtpEntries map[bridge:2 ipc:1 wails:2]
+operation invocation: listMtpStorages map[bridge:2 ipc:1 wails:2]
+operation invocation: listOfflinePlanEntries map[bridge:3 ipc:2 lan:2 wails:3]
+operation invocation: listOfflinePlanTransitions map[bridge:13 ipc:12 lan:12 wails:13]
+operation invocation: listOutputs map[bridge:1 lan:4 wails:1]
+operation invocation: listPairingInvitations map[bridge:1 wails:1]
+operation invocation: listPlayHistory map[bridge:12 ipc:11 lan:11 wails:12]
+operation invocation: listPlaybackDirectives map[bridge:1 wails:1]
+operation invocation: listPlaybackSessions map[bridge:2 ipc:1 lan:9 wails:2]
+operation invocation: listPlaylistEntries map[bridge:3 ipc:2 lan:2 wails:3]
+operation invocation: listPlaylistRecommendations map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: listPlaylists map[bridge:3 ipc:2 lan:2 wails:3]
+operation invocation: listRelays map[bridge:1 wails:1]
+operation invocation: listSyncChanges map[bridge:1 ipc:6 lan:3 wails:1]
+operation invocation: listTracks map[bridge:9 ipc:14 lan:8 wails:9]
+operation invocation: normaliseAudio map[bridge:1 wails:1]
+operation invocation: openMtpSession map[bridge:3 ipc:2 wails:3]
+operation invocation: pairPeer map[bridge:1 wails:1]
+operation invocation: planMtpTransfer map[bridge:2 ipc:1 wails:2]
+operation invocation: planPrefetch map[bridge:2 ipc:1 lan:3 wails:2]
+operation invocation: proposeSyncMutation map[lan:1]
+operation invocation: putLyrics map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: readEventBatch map[bridge:4 ipc:3 lan:3 wails:4]
+operation invocation: readMedia map[bridge:1 ipc:3 lan:3 wails:1]
+operation invocation: readRelay map[lan:9]
+operation invocation: readSyncSnapshot map[bridge:1 ipc:6 lan:3 wails:1]
+operation invocation: redeemPairingInvitation map[lan:3]
+operation invocation: registerYouTube map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: reloadTrackTags map[bridge:1 wails:1]
+operation invocation: removePlaylistEntry map[bridge:1 wails:1]
+operation invocation: replaceQueue map[bridge:14 ipc:13 lan:11 wails:14]
+operation invocation: reportEmbedEngine map[bridge:2 ipc:1 wails:2]
+operation invocation: reportPlaybackEngine map[bridge:1 ipc:4 lan:220 wails:1]
+operation invocation: resolveMedia map[bridge:3 ipc:5 lan:12 wails:3]
+operation invocation: resolveYouTube map[bridge:3 ipc:2 lan:2 wails:3]
+operation invocation: retireOfflinePlaybackPlan map[bridge:1 wails:1]
+operation invocation: revokeDevice map[bridge:2 ipc:2 wails:2]
+operation invocation: ripDisc map[bridge:2 ipc:1 wails:2]
+operation invocation: rotateCredential map[lan:3]
+operation invocation: runSync map[bridge:4 ipc:3 wails:4]
+operation invocation: scanLibrary map[bridge:5 ipc:14 wails:5]
+operation invocation: searchDiscMetadata map[bridge:2 ipc:1 wails:2]
+operation invocation: selectDiscMetadata map[bridge:2 ipc:1 wails:2]
+operation invocation: selectLocalFiles map[bridge:10 ipc:20 wails:10]
+operation invocation: setAlbumArtwork map[bridge:3 ipc:2 lan:2 wails:3]
+operation invocation: setAlbumTrackOrder map[bridge:1 wails:1]
+operation invocation: setCachePolicy map[bridge:2 ipc:1 wails:2]
+operation invocation: setCollectionPreferences map[bridge:1 wails:1]
+operation invocation: setLibraryRoots map[bridge:5 ipc:14 wails:5]
+operation invocation: setPlaybackOutput map[bridge:1 wails:1]
+operation invocation: setPlaybackProcessing map[bridge:1 wails:1]
+operation invocation: setPlaylistEntryOrder map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: setQueuePolicy map[bridge:1 wails:1]
+operation invocation: setSidecarAssignment map[bridge:1 wails:1]
+operation invocation: setSyncPeerAuthorisation map[bridge:3 ipc:9 wails:3]
+operation invocation: setSyncPolicy map[bridge:3 ipc:2 wails:3]
+operation invocation: shutdownLocalInstance map[bridge:1 wails:1]
+operation invocation: startPairingSession map[bridge:1 wails:1]
+operation invocation: stopRelay map[bridge:1 lan:1 wails:1]
+operation invocation: subscribeEvents map[bridge:57 ipc:30 lan:30 wails:29]
+operation invocation: transferMtpFiles map[bridge:2 ipc:1 wails:2]
+operation invocation: updateDevice map[bridge:2 ipc:1 wails:2]
+operation invocation: updatePlaylist map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: updateSettings map[bridge:15 ipc:14 wails:15]
+operation invocation: updateTrackMetadata map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: writeUpload map[bridge:7 ipc:6 lan:4 wails:7]
+operation coverage: 143/143; missing=[]
+FAIL	ux-music-sidecar/internal/contracttest	314.216s
+ok  	ux-music-sidecar/internal/deviceservice	17.237s
+ok  	ux-music-sidecar/internal/diagnostics	1.545s
+ok  	ux-music-sidecar/internal/discservice	17.169s
+ok  	ux-music-sidecar/internal/events	2.513s
+ok  	ux-music-sidecar/internal/instancelock	2.989s
+ok  	ux-music-sidecar/internal/jobs	19.602s
+ok  	ux-music-sidecar/internal/librarycatalog	12.285s
+ok  	ux-music-sidecar/internal/libraryjobs	22.451s
+ok  	ux-music-sidecar/internal/librarymetadata	27.704s
+ok  	ux-music-sidecar/internal/localipc	2.643s
+ok  	ux-music-sidecar/internal/loudnessjobs	20.803s
+ok  	ux-music-sidecar/internal/lyrics	1.742s
+ok  	ux-music-sidecar/internal/lyricsservice	7.787s
+ok  	ux-music-sidecar/internal/media	7.474s
+ok  	ux-music-sidecar/internal/mediadownloads	39.746s
+ok  	ux-music-sidecar/internal/migration	26.236s
+ok  	ux-music-sidecar/internal/mtpservice	27.956s
+ok  	ux-music-sidecar/internal/nativebridge	0.767s
+ok  	ux-music-sidecar/internal/officialyoutube	14.225s
+ok  	ux-music-sidecar/internal/offline	21.560s
+ok  	ux-music-sidecar/internal/pairingservice	10.618s
+ok  	ux-music-sidecar/internal/pathutil	0.324s
+ok  	ux-music-sidecar/internal/phase3adapters	29.591s
+ok  	ux-music-sidecar/internal/platformservice	5.862s
+ok  	ux-music-sidecar/internal/playback	19.837s
+ok  	ux-music-sidecar/internal/playlist	0.387s
+ok  	ux-music-sidecar/internal/playlistservice	2.950s
+ok  	ux-music-sidecar/internal/relayservice	7.617s
+ok  	ux-music-sidecar/internal/repository	9.179s
+ok  	ux-music-sidecar/internal/scanner	0.350s
+?   	ux-music-sidecar/internal/storage	[no test files]
+ok  	ux-music-sidecar/internal/store	4.995s
+ok  	ux-music-sidecar/internal/syncprotocol	21.692s
+ok  	ux-music-sidecar/internal/syncrunner	38.740s
+ok  	ux-music-sidecar/internal/uploadservice	19.098s
+ok  	ux-music-sidecar/internal/uxsync	0.837s
+ok  	ux-music-sidecar/internal/wailsapi	1.442s
+ok  	ux-music-sidecar/internal/youtube	1.543s
+FAIL

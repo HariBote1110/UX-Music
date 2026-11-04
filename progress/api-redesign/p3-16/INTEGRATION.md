@@ -119,7 +119,7 @@ H1で不足していた共通pinning client、到達通知、歌詞export、comm
 ## writeUpload・stream・イベント：H2 の配線
 
 - writeUpload は dispatcher の本文付き preflight を通り、apihttp.UploadSink が WithUploadBody(ctx, reader) を付けて composition.Uploads().WriteUpload へ渡す。LAN/IPC は HTTP body、nativebridge/Wails は InvokeUpload の別引数 bytes。同じ sink と completion 検証を通す。通常の JSON Invoke では本文付きと認めない。Ports.Upload があればその port を優先する。
-- relay の stream は composition.Relays() を apihttp.RelaySource へ渡す。LeaseVerifier は readRelay を Relays、readMedia を media に振り分ける。HTTP の bearer 読取りは内部 descriptor から lease を得て ADTS を流す。native descriptor は registry の ResponseSchema を使う。local principal を拒否する既存 relay service の不一致は H2.md の service bug として記録した。
+- relay の stream は composition.Relays() を apihttp.RelaySource へ渡す。LeaseVerifier は readRelay を Relays、readMedia を media に振り分ける。HTTP の bearer 読取りは内部 descriptor から lease を得て ADTS を流す。H3 で readRelay と proposeSyncMutation は peer device 専用の LAN 操作へ訂正した。IPC/bridge/Wails の操作呼出は not_found、既発行 lease による本文取得は従来どおり検証する。
 - readMedia/subscribeEvents の既存 server handler は維持する。ローカル発行 media lease の HTTP 消費は media.read の device principal に限定し、local 権限を渡さない。
 - Repository の射影は公開 collection の明示 allowlist。playlist は library.playlistChanged。PairingSecrets、JobDefinitions/JobItems、ReplicaProvenance、Receipt、staging などは射影しない。Jobs は同じ Notifier で通知する。
 - Broker の公開 sequence、EventBatch.eventWatermark、snapshotCursor.sequence は Repository ChangeLog の sequence。配送 position を別に持ち、同一 commit の複数 frame と directive の再配送を扱う。再起動後も永続 sequence を使い、directive 単独で増加・後退させない。

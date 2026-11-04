@@ -386,7 +386,7 @@ operationId直後の括弧が **x-call-class**。`query`=200読取、`command`=2
 |＝ uploads|POST `/uploads`、PUT `/uploads/{id}/content`、POST `/uploads/{id}/commit`、DELETE `/uploads/{id}` → `createUpload`（command）, `writeUpload`（transfer）, `commitUpload`（command）, `cancelUpload`（command）|✓/descriptor/descriptor|library.write 又は sync.write|UploadCreate / UploadBytes / UploadCommit / UploadIdRequest → Upload / UploadOffset / Asset / MutationReceipt|
 |＝ local file ingestion|POST `/local/file-imports` → `importLocalFiles`（job）|—/✓/✓|local|LocalFileImport（grant、用途）→ Job。byte を JSON に載せない|
 |Δ relay session|POST/GET `/relays`、DELETE `/relays/{id}` → `createRelay`（command）, `listRelays`（query）, `stopRelay`（command）|✓/✓/✓|playback.control / playback.read|RelayCreate（sessionId、source、primaryReceiverDeviceId）/ RelayQuery / RelayIdRequest → Relay / RelayPage / MutationReceipt。一台primary、sourceはG|
-|Δ relay bytes|GET `/relays/{id}/stream` → `readRelay`（transfer）|✓/byte adapter/byte adapter|media.read|RelayRead → audio/aac ADTS frame stream。遅いreceiverは明示切断、Range不可、lease/revoke検査|
+|Δ relay bytes|GET `/relays/{id}/stream` → `readRelay`（transfer）|✓/—/—|media.read|RelayRead → audio/aac ADTS frame stream。遅いreceiverは明示切断、Range不可、lease/revoke検査|
 |＝ loudness|GET `/loudness` → `listLoudness`（query）|✓/✓/✓|library.read|LoudnessQuery（trackIds/page）→ LoudnessPage|
 |＝ normalise jobs|POST `/local/loudness-analyses`、POST `/local/normalisations` → `analyseLoudness`（job）, `normaliseAudio`（job）|—/✓/✓|local|LoudnessAnalysisCreate / NormalisationCreate（selection、output grant、profile）→ Job|
 |＝ dependency status|GET `/local/dependencies` → `getDependencies`（query）|—/✓/✓|local|Empty → DependencyStatus（ffmpeg 等）|
@@ -435,7 +435,7 @@ operationId直後の括弧が **x-call-class**。`query`=200読取、`command`=2
 |＋ offline receipt|POST `/offline-playback-plans/{id}/acks` → `ackOfflinePlaybackPlan`（command）|✓/✓/✓|receiver.report＋本人target又は検証済み中継|OfflinePlanAck（executionEpoch、manifestHash、assetReceipts）→ OfflinePlanTransferState|
 |＋ offline activation|POST `/offline-playback-plans/{id}/activations` → `activateOfflinePlaybackPlan`（command）|✓/✓/✓|playback.control|OfflinePlanActivate（expectedRevision、targetDeviceId）→ CommandReceipt（activation directive）|
 |＋ offline retirement|DELETE `/offline-playback-plans/{id}` → `retireOfflinePlaybackPlan`（command）|✓/✓/✓|playback.control＋対象又は作成者|OfflinePlanRetire → OfflinePlanState（retiring/retired、offline実行中の停止は未確認表示）|
-|＋ sync owner proposal|POST `/sync/mutation-proposals` → `proposeSyncMutation`（job）|✓/✓/✓|sync.write＋owner許可＋該当library.write/playback.control|SyncMutationProposal → Job（OwnerMutationResult）|
+|＋ sync owner proposal|POST `/sync/mutation-proposals` → `proposeSyncMutation`（job）|✓/—/—|sync.write＋owner許可＋該当library.write/playback.control|SyncMutationProposal → Job（OwnerMutationResult）|
 |＋ sync peer authorisation|PUT `/local/sync-peers/{id}/authorisation` → `setSyncPeerAuthorisation`（command）|—/✓/✓|local＋devices.manage|PeerAuthorisationSet（expectedRevision、allowlists、mayRelay）→ PeerAuthorisation|
 |＋ legacy device preferences|POST `/device-preference-imports` → `importLegacyDevicePreferences`（command）|✓/✓/✓|playback.control＋本人target|LegacyDevicePreferenceImport → MutationReceipt（migration一回、移行window終了後capability_unavailable）|
 |＋ local instance status|GET `/local/instance-status` → `getLocalInstanceStatus`（query）|—/✓/✓|local|Empty → LocalInstanceStatus|

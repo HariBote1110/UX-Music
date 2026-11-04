@@ -1,0 +1,43 @@
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+=== RUN   TestPhase3Relay
+=== RUN   TestPhase3Relay/lan
+=== RUN   TestPhase3Relay/ipc
+=== RUN   TestPhase3Relay/ipc/descriptor
+    phase3_relay_test.go:115: receiver descriptor exposed on local transport
+    phase3_relay_test.go:117: error code = "unauthenticated", want "not_found": {"statusClass":4,"error":{"code":"unauthenticated","message":"unauthenticated","retryable":false}}
+=== RUN   TestPhase3Relay/bridge
+=== RUN   TestPhase3Relay/bridge/descriptor
+    phase3_relay_test.go:115: receiver descriptor exposed on local transport
+    phase3_relay_test.go:117: error code = "unauthenticated", want "not_found": {"statusClass":4,"error":{"code":"unauthenticated","message":"unauthenticated","retryable":false}}
+=== RUN   TestPhase3Relay/wails
+=== RUN   TestPhase3Relay/wails/descriptor
+    phase3_relay_test.go:115: receiver descriptor exposed on local transport
+    phase3_relay_test.go:117: error code = "unauthenticated", want "not_found": {"statusClass":4,"error":{"code":"unauthenticated","message":"unauthenticated","retryable":false}}
+--- FAIL: TestPhase3Relay (5.89s)
+    --- PASS: TestPhase3Relay/lan (1.78s)
+    --- FAIL: TestPhase3Relay/ipc (1.39s)
+        --- FAIL: TestPhase3Relay/ipc/descriptor (0.00s)
+    --- FAIL: TestPhase3Relay/bridge (1.34s)
+        --- FAIL: TestPhase3Relay/bridge/descriptor (0.00s)
+    --- FAIL: TestPhase3Relay/wails (1.37s)
+        --- FAIL: TestPhase3Relay/wails/descriptor (0.00s)
+=== RUN   TestPhase3SyncProposal
+=== RUN   TestPhase3SyncProposal/lan
+=== RUN   TestPhase3SyncProposal/ipc
+    phase3_sync_test.go:153: peer proposal exposed on local transport
+    phase3_sync_test.go:157: error code = "invalid_request", want "not_found": {"statusClass":4,"error":{"code":"invalid_request","details":{"fields":[{"message":"Value does not match the request schema","pointer":"/body"}],"kind":"validation"},"message":"invalid request","retryable":false}}
+=== RUN   TestPhase3SyncProposal/bridge
+    phase3_sync_test.go:153: peer proposal exposed on local transport
+    phase3_sync_test.go:157: error code = "invalid_request", want "not_found": {"statusClass":4,"error":{"code":"invalid_request","details":{"fields":[{"message":"Value does not match the request schema","pointer":"/body"}],"kind":"validation"},"message":"invalid request","retryable":false}}
+=== RUN   TestPhase3SyncProposal/wails
+    phase3_sync_test.go:153: peer proposal exposed on local transport
+    phase3_sync_test.go:157: error code = "invalid_request", want "not_found": {"statusClass":4,"error":{"code":"invalid_request","details":{"fields":[{"message":"Value does not match the request schema","pointer":"/body"}],"kind":"validation"},"message":"invalid request","retryable":false}}
+--- FAIL: TestPhase3SyncProposal (5.12s)
+    --- PASS: TestPhase3SyncProposal/lan (1.33s)
+    --- FAIL: TestPhase3SyncProposal/ipc (1.28s)
+    --- FAIL: TestPhase3SyncProposal/bridge (1.27s)
+    --- FAIL: TestPhase3SyncProposal/wails (1.24s)
+FAIL
+FAIL	ux-music-sidecar/internal/contracttest	11.684s
+FAIL

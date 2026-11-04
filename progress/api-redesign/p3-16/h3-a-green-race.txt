@@ -1,0 +1,41 @@
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ld: warning: '/private/var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/go-link-2635244247/000037.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+=== RUN   TestLegacyCoverageLedger
+    ledger_test.go:182: legacy rows: map[appMethod:155 cAbi:14 dto:82 event:44 lanRoute:26 musicApi:39 rendererListener:6 tvosRoute:3]; operations: 143; new operations: 48; GAP targets: 0
+--- PASS: TestLegacyCoverageLedger (1.73s)
+=== RUN   TestPhase3Relay
+=== RUN   TestPhase3Relay/lan
+=== RUN   TestPhase3Relay/ipc
+=== RUN   TestPhase3Relay/ipc/descriptor
+=== NAME  TestPhase3Relay/ipc
+    phase3_relay_test.go:133: relay stream status=404
+=== RUN   TestPhase3Relay/bridge
+=== RUN   TestPhase3Relay/bridge/descriptor
+=== NAME  TestPhase3Relay/bridge
+    phase3_relay_test.go:133: relay stream status=404
+=== RUN   TestPhase3Relay/wails
+=== RUN   TestPhase3Relay/wails/descriptor
+=== NAME  TestPhase3Relay/wails
+    phase3_relay_test.go:133: relay stream status=404
+--- FAIL: TestPhase3Relay (70.93s)
+    --- PASS: TestPhase3Relay/lan (24.90s)
+    --- FAIL: TestPhase3Relay/ipc (16.05s)
+        --- PASS: TestPhase3Relay/ipc/descriptor (0.00s)
+    --- FAIL: TestPhase3Relay/bridge (14.39s)
+        --- PASS: TestPhase3Relay/bridge/descriptor (0.00s)
+    --- FAIL: TestPhase3Relay/wails (15.60s)
+        --- PASS: TestPhase3Relay/wails/descriptor (0.00s)
+=== RUN   TestPhase3SyncProposal
+=== RUN   TestPhase3SyncProposal/lan
+=== RUN   TestPhase3SyncProposal/ipc
+=== RUN   TestPhase3SyncProposal/bridge
+=== RUN   TestPhase3SyncProposal/wails
+--- PASS: TestPhase3SyncProposal (72.55s)
+    --- PASS: TestPhase3SyncProposal/lan (23.03s)
+    --- PASS: TestPhase3SyncProposal/ipc (18.06s)
+    --- PASS: TestPhase3SyncProposal/bridge (16.61s)
+    --- PASS: TestPhase3SyncProposal/wails (14.86s)
+FAIL
+FAIL	ux-music-sidecar/internal/contracttest	145.904s
+FAIL
