@@ -288,6 +288,10 @@
 		9CFC36ED55844B3686A53DC0 /* WatchPlaylistListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB050A06169748EF8FA409BD /* WatchPlaylistListView.swift */; };
 		A86C02BD0F444626918BA444 /* WatchPlaylistQueueBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33383A1C4ECB4612A3DFBA1B /* WatchPlaylistQueueBuilderTests.swift */; };
 		D96961CB80953129E4AA2200 /* WatchPlaylistTransferEncodingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D3100DC91EA37ED58CD1255 /* WatchPlaylistTransferEncodingTests.swift */; };
+		300EBDECB8845590FB35B457 /* UXMAPITypes in Frameworks */ = {isa = PBXBuildFile; productRef = A7C2516A0D97A687FC3EDEE6 /* UXMAPITypes */; };
+		DEF696608FF6CA68E3412000 /* UXMAPIClient in Frameworks */ = {isa = PBXBuildFile; productRef = 2A889B25FCDAC30159F04647 /* UXMAPIClient */; };
+		9BFEADF7061A5B1D23898371 /* UXMAPITypes in Frameworks */ = {isa = PBXBuildFile; productRef = 7BD6300E29FA0C13724F519B /* UXMAPITypes */; };
+		ADC3EEACD636293B967D71DB /* UXMAPIClient in Frameworks */ = {isa = PBXBuildFile; productRef = 7E16C827571796602584F38F /* UXMAPIClient */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -581,6 +585,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				300EBDECB8845590FB35B457 /* UXMAPITypes in Frameworks */,
+				DEF696608FF6CA68E3412000 /* UXMAPIClient in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -602,6 +608,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				9BFEADF7061A5B1D23898371 /* UXMAPITypes in Frameworks */,
+				ADC3EEACD636293B967D71DB /* UXMAPIClient in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -972,6 +980,10 @@
 				1D4F61A55E6A4C35AF7473CE /* PBXTargetDependency */,
 			);
 			name = "UX-Music-Mobile";
+			packageProductDependencies = (
+				A7C2516A0D97A687FC3EDEE6 /* UXMAPITypes */,
+				2A889B25FCDAC30159F04647 /* UXMAPIClient */,
+			);
 			productName = "UX-Music-Mobile";
 			productReference = a69b6b50c77c42d5883861b6 /* UX-Music-Mobile.app */;
 			productType = "com.apple.product-type.application";
@@ -1023,6 +1035,10 @@
 			dependencies = (
 			);
 			name = "UX-Music-TV";
+			packageProductDependencies = (
+				7BD6300E29FA0C13724F519B /* UXMAPITypes */,
+				7E16C827571796602584F38F /* UXMAPIClient */,
+			);
 			productName = "UX-Music-TV";
 			productReference = 4CCF760A7E8443E390EC0086 /* UX-Music-TV.app */;
 			productType = "com.apple.product-type.application";
@@ -1085,6 +1101,9 @@
 			);
 			mainGroup = c5bf75e4838545658653a7b1;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				18BF75655D6124AF1CCA82FD /* XCLocalSwiftPackageReference "../api/generated/swift" */,
+			);
 			productRefGroup = c1727cf5369148288cb55f42 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -1901,6 +1920,31 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+/* Begin XCLocalSwiftPackageReference section */
+		18BF75655D6124AF1CCA82FD /* XCLocalSwiftPackageReference "../api/generated/swift" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../api/generated/swift;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		2A889B25FCDAC30159F04647 /* UXMAPIClient */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = UXMAPIClient;
+		};
+		7E16C827571796602584F38F /* UXMAPIClient */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = UXMAPIClient;
+		};
+		A7C2516A0D97A687FC3EDEE6 /* UXMAPITypes */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = UXMAPITypes;
+		};
+		7BD6300E29FA0C13724F519B /* UXMAPITypes */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = UXMAPITypes;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 966a652ae0af40ccbcea75dc /* Project object */;
 }
