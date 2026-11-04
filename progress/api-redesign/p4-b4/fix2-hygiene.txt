@@ -1,0 +1,7 @@
+最終 race の失敗一覧:
+--- FAIL: TestMetadataLibrarySaveFailureRestoresFiles (0.23s)
+data race の報告: なし
+server/repository.sqlite* の残留: 0 件
+差分の空白検査: 終了値 0
+依存ファイル・tracked binary の差分: 終了値 0
+Go 整形: 終了値 0

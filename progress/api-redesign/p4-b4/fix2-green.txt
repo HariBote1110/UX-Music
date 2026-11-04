@@ -1,0 +1,12 @@
+# ux-music-sidecar/cmd/synctest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ld: warning: '/private/var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/go-link-3658309323/000037.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ld: warning: '/private/var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/go-link-1767576172/000037.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+--- FAIL: TestServiceCLIPairingSessions (14.23s)
+    cli_services_test.go:292: confirmPairingSession: invalid_request: invalid request
+FAIL
+FAIL	ux-music-sidecar/server	293.343s
+ok  	ux-music-sidecar/cmd/synctest	2.169s
+FAIL

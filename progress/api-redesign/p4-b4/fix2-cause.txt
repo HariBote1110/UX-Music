@@ -1,0 +1,8 @@
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ld: warning: '/private/var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/go-link-3754730417/000037.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+=== RUN   TestServiceCLICodePairRequiresLocalApproval
+    cli_services_test.go:121: unapproved confirm: HTTP 409, API resource_busy; pairPeer exposes dependency_unavailable: dependency unavailable
+--- PASS: TestServiceCLICodePairRequiresLocalApproval (40.40s)
+PASS
+ok  	ux-music-sidecar/server	42.053s

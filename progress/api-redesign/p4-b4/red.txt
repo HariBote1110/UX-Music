@@ -1,0 +1,5 @@
+# ux-music-sidecar/server [ux-music-sidecar/server.test]
+server/cli_services_test.go:45:9: undefined: runServiceCLI
+server/cli_services_test.go:96:12: undefined: waitCLIJob
+FAIL	ux-music-sidecar/server [build failed]
+FAIL

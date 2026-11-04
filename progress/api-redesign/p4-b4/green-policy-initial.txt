@@ -1,0 +1,10 @@
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestServiceCLIPairAndAutoSyncPinnedTLS (3.50s)
+    cli_services_test.go:153: unreachable peer must fail with its resumable result: runSync job 95f38a49-ebaa-4508-a98c-6695cb620018: succeeded, completed items: 0
+        Resumable: false
+        Peer dev_ce7eedae-8d55-4764-85b2-36238d1cb5ad push: succeeded, imported 0, deferred 0, rejected 0
+         <nil>
+FAIL
+FAIL	ux-music-sidecar/server	10.617s
+FAIL

@@ -1,0 +1,12 @@
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ld: warning: '/private/var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/go-link-3605771293/000037.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+--- FAIL: TestServiceCLIIPCJobAndPagination (38.35s)
+    cli_ipc_client_test.go:44: IPC pairing job: dependency_unavailable: dependency unavailable
+        Peer SPKI fingerprint: Invitation ID: Invitation code or secret: pairPeer job 45c8b0ef-17c6-476b-a28f-ab4b4720bd5b: failed, completed items: 0
+--- FAIL: TestServiceCLIPairAndAutoSyncPinnedTLS (27.96s)
+    cli_services_test.go:97: pair: dependency_unavailable: dependency unavailable
+        Peer SPKI fingerprint: Invitation ID: Invitation code or secret: pairPeer job 5ab67bfe-18a5-46e8-9680-249d9efee5d1: failed, completed items: 0
+FAIL
+FAIL	ux-music-sidecar/server	66.869s
+FAIL

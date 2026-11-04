@@ -1,0 +1,264 @@
+# ux-music-sidecar/cmd/synctest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ld: warning: '/private/var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/go-link-3705220524/000037.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ld: warning: '/private/var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/go-link-3482880824/000037.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+[API] runtime construction failed: context canceled
+[API] host playback ownership failed: stop failed
+2026/11/05 06:02:05 ERROR Response contract validation failed operation=updateSettings requestId=invalid-settings detail="Error at \"/cache/evictionPolicy\": value is not one of the allowed values [\"lru\",\"leastPlayed\",\"manual\"]\nSchema:\n  {\n    \"enum\": [\n      \"lru\",\n      \"leastPlayed\",\n      \"manual\"\n    ],\n    \"type\": \"string\"\n  }\n\nValue:\n  \"\"\n"
+[Handoff] resident headless instance detected at http://127.0.0.1:63856; taking over
+[Handoff] launchctl bootout failed (simulated launchctl bootout failure); falling back to POST /v1/local/shutdown
+[API] runtime construction failed: context canceled
+[API] runtime unavailable; serving legacy API only
+[Audio] Default device changed to: Headphones (stream switched: true)
+[Audio] Default device changed to: Headphones (stream switched: false)
+[Audio] Failed to follow default device "Headphones": rescan failed
+[Wails] Starting rip of 3 tracks to /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipImportsPartialAndCancelledResultsfalse1884715364/002
+[Ripper] Running cdparanoia for track 1 (mode: paranoia)
+[Ripper] Encoding track 1 to /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipImportsPartialAndCancelledResultsfalse1884715364/002/CD Rips/Artist/Album/01 - One.wav
+[Ripper] Running cdparanoia for track 2 (mode: paranoia)
+[Ripper] Running cdparanoia for track 3 (mode: paranoia)
+[Ripper] Encoding track 3 to /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipImportsPartialAndCancelledResultsfalse1884715364/002/CD Rips/Unknown Artist/Unknown Album/03 - Three.wav
+[Wails] Rip completed — 2 files created
+[Wails] Starting rip of 1 tracks to /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipImportsPartialAndCancelledResultsfalse1884715364/002
+[Ripper] Running cdparanoia for track 1 (mode: paranoia)
+[Ripper] Encoding track 1 to /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipImportsPartialAndCancelledResultsfalse1884715364/002/CD Rips/Artist/Album/01 - One.wav
+[Wails] Rip completed — 1 files created
+[Wails] Starting rip of 3 tracks to /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipImportsPartialAndCancelledResultstrue1856932093/002
+[Ripper] Running cdparanoia for track 1 (mode: paranoia)
+[Ripper] Encoding track 1 to /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipImportsPartialAndCancelledResultstrue1856932093/002/CD Rips/Artist/Album/01 - One.wav
+[Ripper] Running cdparanoia for track 2 (mode: paranoia)
+[Wails] Rip completed — 1 files created
+[Wails] Starting rip of 1 tracks to /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipImportsPartialAndCancelledResultstrue1856932093/002
+[Ripper] Running cdparanoia for track 1 (mode: paranoia)
+[Ripper] Encoding track 1 to /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipImportsPartialAndCancelledResultstrue1856932093/002/CD Rips/Artist/Album/01 - One.wav
+[Wails] Rip completed — 1 files created
+[Wails] Starting rip of 1 tracks to /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipSaveFailureNotification491407427/002
+[Ripper] Running cdparanoia for track 1 (mode: paranoia)
+[Ripper] Encoding track 1 to /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipSaveFailureNotification491407427/002/CD Rips/Unknown Artist/Unknown Album/01 - _.m4a
+[Wails] Rip completed — 1 files created
+[CDRip] Failed to save library: repository committed at revision 2; legacy mirror: rename /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipSaveFailureNotification491407427/001/.legacy-2671798665 /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipSaveFailureNotification491407427/001/library.json: file exists
+[Wails] Starting rip of 3 tracks to /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipAnalysesOnlySuccessfulTracks2325780364/002
+[Ripper] Running cdparanoia for track 1 (mode: paranoia)
+[Ripper] Encoding track 1 to /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipAnalysesOnlySuccessfulTracks2325780364/002/CD Rips/Unknown Artist/Unknown Album/01 - One.m4a
+[Ripper] Running cdparanoia for track 2 (mode: paranoia)
+[Ripper] Running cdparanoia for track 3 (mode: paranoia)
+[Ripper] Encoding track 3 to /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipAnalysesOnlySuccessfulTracks2325780364/002/CD Rips/Unknown Artist/Unknown Album/03 - Three.m4a
+[Wails] Rip completed — 2 files created
+[Audio] WebView tap: targeting own WebKit helper PIDs [42]
+[Queue] auto-advance play failed for "", skipping: failed start
+[Embed] No live input signal after 3 seconds of playing; muting song yt; check system audio recording permission
+[Embed] No live input signal after 3 seconds of playing; muting song yt; check system audio recording permission
+[Embed] No live input signal after 3 seconds of playing; muting song yt; check system audio recording permission
+[Embed] No live input signal after 3 seconds of playing; muting song yt; check system audio recording permission
+[Embed] No live input signal after 3 seconds of playing; muting song yt; check system audio recording permission
+[Embed] No live input signal after 3 seconds of playing; muting song yt; check system audio recording permission
+[Embed] No live input signal after 3 seconds of playing; muting song yt; check system audio recording permission
+[Handoff] resident headless instance detected at http://127.0.0.1:64455; taking over
+[Handoff] resident headless instance detected at http://127.0.0.1:64457; taking over
+[Handoff] launchctl bootout failed (simulated launchctl bootout failure); falling back to POST /v1/local/shutdown
+[Handoff] another GUI instance already holds a LAN server port; not attempting takeover, starting without it
+[Handoff] resident headless instance detected at http://127.0.0.1:64462; taking over
+[Handoff] resident headless instance detected at http://127.0.0.1:64465; taking over
+[Handoff] launchctl bootout failed (simulated launchctl bootout failure); falling back to POST /v1/local/shutdown
+[Handoff] resident headless instance detected at http://127.0.0.1:64468; taking over
+[Handoff] launchctl bootout failed (simulated launchctl bootout failure); falling back to POST /v1/local/shutdown
+[Handoff] resident headless instance detected at http://127.0.0.1:64471; taking over
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[LAN] HTTP server listening on :64475
+[Sync] mDNS advertising YukinoMac-mini on _uxmusic-sync._tcp.local.:64475
+[API] runtime unavailable; serving legacy API only
+[LAN] HTTP server unavailable: failed to bind LAN server; tried ports [64486, 64487, 64488]; last error: listen tcp 0.0.0.0:64488: bind: address already in use
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[Wails] MTPUploadFilesWithStructure: storage=7, items=6
+[Wails] MTPUploadFilesWithStructure: storage=7, items=6
+[Wails] MTPUploadFilesWithStructure: storage=7, items=6
+[Wails] MTPUploadFilesWithStructure: storage=7, items=6
+[Wails] MTPUploadFilesWithStructure: storage=7, items=6
+[Wails] MTPUploadFilesWithStructure: storage=7, items=6
+[Wails] MTPUploadFilesWithStructure: storage=7, items=6
+[Wails] MTPUploadFilesWithStructure: storage=7, items=26
+[Wails] Upload error to /Music: 転送失敗
+[Wails] MTPUploadFilesWithStructure: storage=7, items=1
+[Wails] Upload error to /Music: 転送失敗
+[MTP Monitor] Device connected, fetching info...
+[MTP Monitor] Fetched 1 storages: [{ID:7 Info:{StorageDescription: MaxCapability:0 FreeSpaceInBytes:0}}]
+[MTP Monitor] Device connected: Test phone
+[MTP Monitor] Hotplug initial connection attempt
+[MTP Monitor] Device connected, fetching info...
+[MTP Monitor] Fetched 1 storages: [{ID:7 Info:{StorageDescription: MaxCapability:0 FreeSpaceInBytes:0}}]
+[MTP Monitor] Device connected: Test phone
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device left
+[MTP Monitor] USB device arrived
+[MTP Monitor] Hotplug connection attempt 1
+[MTP Monitor] Device connected, fetching info...
+[MTP Monitor] Fetched 1 storages: [{ID:7 Info:{StorageDescription: MaxCapability:0 FreeSpaceInBytes:0}}]
+[MTP Monitor] Device connected: Test phone
+[Wails] Scan complete: 1 files found on device
+[Wails] Found 1 untransferred songs
+[Wails] MTPUploadFilesWithStructure: storage=7, items=0
+[Wails] MTPUploadFilesWithStructure: storage=7, items=3
+[Wails] MTPUploadFilesWithStructure: storage=7, items=2
+[MTP Monitor] Hotplug initial connection attempt
+[MTP Monitor] Device connected, fetching info...
+[MTP Monitor] Fetched 1 storages: [{ID:7 Info:{StorageDescription: MaxCapability:0 FreeSpaceInBytes:0}}]
+[MTP Monitor] Device connected: Test phone
+[MTP Monitor] Device connected, fetching info...
+[MTP Monitor] Fetched 1 storages: [{ID:7 Info:{StorageDescription: MaxCapability:0 FreeSpaceInBytes:0}}]
+[MTP Monitor] Device connected: Test phone
+[MTP Monitor] Hotplug initial connection attempt
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] Hotplug connection attempt 1
+[MTP Monitor] Device connected, fetching info...
+[MTP Monitor] Fetched 1 storages: [{ID:7 Info:{StorageDescription: MaxCapability:0 FreeSpaceInBytes:0}}]
+[MTP Monitor] Device connected: Test phone
+[MTP Monitor] Hotplug initial connection attempt
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] Hotplug connection attempt 1
+[MTP Monitor] Hotplug connection attempt 2
+[MTP Monitor] Device connected, fetching info...
+[MTP Monitor] Fetched 1 storages: [{ID:7 Info:{StorageDescription: MaxCapability:0 FreeSpaceInBytes:0}}]
+[MTP Monitor] Device connected: Test phone
+[MTP Monitor] Hotplug initial connection attempt
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] Hotplug connection attempt 1
+[MTP Monitor] Hotplug connection attempt 2
+[MTP Monitor] Hotplug connection attempt 3
+[MTP Monitor] USB device arrived
+[MTP Monitor] Hotplug connection attempt 1
+[MTP Monitor] Hotplug initial connection attempt
+[MTP Monitor] Device connected, fetching info...
+[MTP Monitor] Fetched 1 storages: [{ID:7 Info:{StorageDescription: MaxCapability:0 FreeSpaceInBytes:0}}]
+[MTP Monitor] Device connected: Test phone
+[MTP Monitor] USB device left
+[MTP Monitor] Hotplug initial connection attempt
+[MTP Monitor] Device connected, fetching info...
+[MTP Monitor] Fetched 1 storages: [{ID:7 Info:{StorageDescription: MaxCapability:0 FreeSpaceInBytes:0}}]
+[MTP Monitor] Device connected: Test phone
+[MTP Monitor] USB device left
+[MTP Monitor] Device disconnected
+[MTP Monitor] Hotplug initial connection attempt
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device left
+[API] runtime unavailable; serving legacy API only
+[LAN] HTTP server listening on :64489
+[Sync] mDNS advertising YukinoMac-mini on _uxmusic-sync._tcp.local.:64489
+[Wails] LoadLibrary current
+[Wails] LoadLibrary current
+[Wails] LoadLibrary current
+[Queue] auto-advance play failed for "/music/b.mp3", skipping: fake start failure for b
+[Queue] auto-advance play failed for "/music/c.mp3", skipping: fake start failure for c
+[Queue] auto-advance play failed for "/music/b.mp3", skipping: fake start failure for b
+[Queue] auto-advance play failed for "/music/c.mp3", skipping: fake start failure for c
+[Queue] auto-advance play failed for "/music/a.mp3", skipping: fake start failure for a
+[Queue] auto-advance exhausted 3 attempt(s) with no successful start; stopping
+[Queue] auto-advance play failed for "/music/b.mp3", skipping: fake start failure for b
+[Queue] auto-advance play failed for "/music/c.mp3", skipping: fake start failure for c
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[Remote] GET /v1/remote/file id="yt-1" from 192.0.2.1:1234
+[Remote] GET /v1/remote/file id="stream-1" from 192.0.2.1:1234
+[API] runtime unavailable; serving legacy API only
+[Remote] GET /v1/remote/file id="stream-2" from 127.0.0.1:64515
+[API] runtime unavailable; serving legacy API only
+[Remote] GET /v1/remote/file id="stream-3" from 127.0.0.1:64517
+[Remote] GET /v1/remote/file id="yt-stream-1" from 192.0.2.1:1234
+[Remote] GET /v1/remote/file id="stream-4" from 192.0.2.1:1234
+[Wails] Scanning library: [/var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestMetadataManagedRescanKeepsSingleSong3679631038/001]
+--- FAIL: TestMetadataLibrarySaveFailureRestoresFiles (0.20s)
+    app_song_metadata_test.go:621: cache changed [map[fileSize:7818 id:one metadataRevision:1 path:/var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestMetadataLibrarySaveFailureRestoresFiles3752154038/001/sample.flac title:changed]]
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[Wails] IncrementPlayCount called for: Song
+[Wails] IncrementPlayCount called for: Portable Song
+[Wails] IncrementPlayCount called for: Portable Song
+[Wails] IncrementPlayCount called for: Legacy Song
+[Wails] IncrementPlayCount called for: Synced Song
+[Wails] IncrementPlayCount called for: Converge
+[Wails] IncrementPlayCount called for: converge
+[Wails] LoadLibrary current
+[Wails] LoadLibrary current
+[Wails] LoadLibrary current
+[Wails] LoadLibrary current
+[Wails] LoadLibrary current
+[Wails] LoadLibrary current
+[Wails] LoadLibrary current
+[Wails] LoadLibrary current
+[YouTube][App] AddYouTubeLink url="https://youtu.be/abcdefghijk" captionMode=auto captionLanguage="" captionVssId=""
+[YouTube][App] lyrics not generated
+[YouTube][App] AddYouTubeLink url="https://youtu.be/abcdefghijk" captionMode=auto captionLanguage="" captionVssId=""
+[YouTube][App] AddYouTubeLink url="https://youtu.be/abcdefghijk" captionMode=auto captionLanguage="" captionVssId=""
+[YouTube][App] AddYouTubeLink url="https://youtu.be/abcdefghijk" captionMode=auto captionLanguage="" captionVssId=""
+[YouTube][App] AddYouTubeLink url="https://youtu.be/abcdefghijk" captionMode=auto captionLanguage="" captionVssId=""
+[YouTube][App] download failed: download sentinel
+[YouTube][App] AddYouTubeLink url="https://youtu.be/abcdefghijk" captionMode=auto captionLanguage="" captionVssId=""
+[YouTube][App] download failed: download sentinel
+--- FAIL: TestServiceCLIPairingSessions (19.91s)
+    cli_services_test.go:292: confirmPairingSession: invalid_request: invalid request
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+FAIL
+FAIL	ux-music-sidecar/server	1379.841s
+ok  	ux-music-sidecar/cmd/synctest	1.392s
+FAIL

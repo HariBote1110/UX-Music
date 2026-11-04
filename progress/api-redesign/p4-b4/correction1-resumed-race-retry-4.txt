@@ -1,0 +1,7 @@
+# ux-music-sidecar/internal/pairingservice
+internal/pairingservice/approval.go:19:42: syntax error: cannot use state := s.project(invitation).State as value
+# ux-music-sidecar/internal/playback
+internal/playback/queue.go:155:58: track.ArtistIds undefined (type apitypes.Track has no field or method ArtistIds)
+FAIL	ux-music-sidecar/server [build failed]
+FAIL	ux-music-sidecar/cmd/synctest [build failed]
+FAIL

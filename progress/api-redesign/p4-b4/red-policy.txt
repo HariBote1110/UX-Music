@@ -1,0 +1,11 @@
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestServiceCLIPairAndAutoSyncPinnedTLS (3.43s)
+    cli_services_test.go:148: manual auto-sync must use the policy direction for every authorised peer, even when scheduling is disabled: runSync job 405a485a-85c8-4302-9d0e-fbc32ad3e109: succeeded, completed items: 0
+        Resumable: false
+        Peer dev_7e7f099a-c608-4cbd-b91c-37e495483bf5 pull: succeeded, imported 0, deferred 0, rejected 0
+        Peer dev_7e7f099a-c608-4cbd-b91c-37e495483bf5 push: succeeded, imported 0, deferred 0, rejected 0
+         <nil>
+FAIL
+FAIL	ux-music-sidecar/server	3.969s
+FAIL

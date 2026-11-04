@@ -1,0 +1,10 @@
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestRunSyncCLIPairStoresTokenAndKnownPeer (2.20s)
+    app_sync_cli_test.go:65: sync pair cli: peer URL must be an HTTPS origin
+No authorised sync peers.
+--- FAIL: TestRunSyncCLIAutoOnceRunsAutoSyncPairedDevices (1.69s)
+    app_sync_cli_test.go:145: expected one pushed play event, got []uxsync.PlayEvent(nil)
+FAIL
+FAIL	ux-music-sidecar/server	4.515s
+FAIL

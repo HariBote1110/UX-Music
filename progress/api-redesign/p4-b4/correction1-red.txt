@@ -1,0 +1,23 @@
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestRunSyncCLIResidentUsesIPCWithoutRecoveringHostJobs (8.16s)
+    --- FAIL: TestRunSyncCLIResidentUsesIPCWithoutRecoveringHostJobs/gui (2.98s)
+        app_sync_cli_test.go:80: resident job changed: before={CancelOutcome:<nil> Error:<nil> ItemsPageRef:<nil> JobId:3845a408-364b-4765-83a2-1141ad9da401 OperationId:scanLibrary OwnerDeviceId:dev_18500708-106f-4731-8f7e-9861f33b42bd Progress:{BytesDone:<nil> BytesTotal:<nil> ItemsDone:0 ItemsTotal:<nil> Stage:queued} Result:<nil> ResultKind:<nil> ResumeCapability:none Revision:2 Status:running} after={CancelOutcome:<nil> Error:<nil> ItemsPageRef:<nil> JobId:3845a408-364b-4765-83a2-1141ad9da401 OperationId:scanLibrary OwnerDeviceId:dev_18500708-106f-4731-8f7e-9861f33b42bd Progress:{BytesDone:<nil> BytesTotal:<nil> ItemsDone:0 ItemsTotal:<nil> Stage:queued} Result:<nil> ResultKind:<nil> ResumeCapability:none Revision:3 Status:interrupted}
+        app_sync_cli_test.go:83: resident CLI: not_found: not found
+            Invitation invite_5wjCveT3Bdd3Cfggw3W4R8tl4bZqBBMu: awaitingCandidate, expires 2026-11-04T14:16:40Z
+            The contract cannot enumerate pending sessions; provide known session IDs after --pairing-list.
+    --- FAIL: TestRunSyncCLIResidentUsesIPCWithoutRecoveringHostJobs/serve (2.57s)
+        app_sync_cli_test.go:80: resident job changed: before={CancelOutcome:<nil> Error:<nil> ItemsPageRef:<nil> JobId:15098b1d-dbd5-4f1a-87d8-005ff5afc70d OperationId:scanLibrary OwnerDeviceId:dev_fd4cf4f1-710d-4344-bb45-e52336fa7f00 Progress:{BytesDone:<nil> BytesTotal:<nil> ItemsDone:0 ItemsTotal:<nil> Stage:queued} Result:<nil> ResultKind:<nil> ResumeCapability:none Revision:2 Status:running} after={CancelOutcome:<nil> Error:<nil> ItemsPageRef:<nil> JobId:15098b1d-dbd5-4f1a-87d8-005ff5afc70d OperationId:scanLibrary OwnerDeviceId:dev_fd4cf4f1-710d-4344-bb45-e52336fa7f00 Progress:{BytesDone:<nil> BytesTotal:<nil> ItemsDone:0 ItemsTotal:<nil> Stage:queued} Result:<nil> ResultKind:<nil> ResumeCapability:none Revision:3 Status:interrupted}
+        app_sync_cli_test.go:83: resident CLI: not_found: not found
+            Invitation invite_xXloVCaH025OeoJaSPRfycqboncabn3Q: awaitingCandidate, expires 2026-11-04T14:16:43Z
+            The contract cannot enumerate pending sessions; provide known session IDs after --pairing-list.
+    --- FAIL: TestRunSyncCLIResidentUsesIPCWithoutRecoveringHostJobs/headless (2.60s)
+        app_sync_cli_test.go:80: resident job changed: before={CancelOutcome:<nil> Error:<nil> ItemsPageRef:<nil> JobId:cb77819e-d4b0-4d5e-be01-cf6171299641 OperationId:scanLibrary OwnerDeviceId:dev_cb085245-f439-4e3c-bc0d-1eae7276d87b Progress:{BytesDone:<nil> BytesTotal:<nil> ItemsDone:0 ItemsTotal:<nil> Stage:queued} Result:<nil> ResultKind:<nil> ResumeCapability:none Revision:2 Status:running} after={CancelOutcome:<nil> Error:<nil> ItemsPageRef:<nil> JobId:cb77819e-d4b0-4d5e-be01-cf6171299641 OperationId:scanLibrary OwnerDeviceId:dev_cb085245-f439-4e3c-bc0d-1eae7276d87b Progress:{BytesDone:<nil> BytesTotal:<nil> ItemsDone:0 ItemsTotal:<nil> Stage:queued} Result:<nil> ResultKind:<nil> ResumeCapability:none Revision:3 Status:interrupted}
+        app_sync_cli_test.go:83: resident CLI: not_found: not found
+            Invitation invite_JhLHJGeNEE_al7DHzJrbk18jKOvsR5tm: awaitingCandidate, expires 2026-11-04T14:16:46Z
+            The contract cannot enumerate pending sessions; provide known session IDs after --pairing-list.
+--- FAIL: TestRunSyncCLIStandaloneHoldsInstanceLock (4.06s)
+    app_sync_cli_test.go:147: CLI runtime did not hold the instance lock: <nil>
+FAIL
+FAIL	ux-music-sidecar/server	12.769s
+FAIL

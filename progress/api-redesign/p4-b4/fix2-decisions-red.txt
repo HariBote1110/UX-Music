@@ -1,0 +1,11 @@
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ld: warning: '/private/var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/go-link-4071299438/000037.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+--- FAIL: TestServiceCLIPairingDecisions (36.18s)
+    --- FAIL: TestServiceCLIPairingDecisions/--pairing-approve (22.55s)
+        cli_services_test.go:266: decision did not reach session: before={Candidate:<nil> ExpiresAt:2026-11-04 20:58:10.541514 +0000 UTC InvitationId:<nil> SessionId:pair_yHg1OU8fx1tmpZOeYue2ZyryTC45CkJy State:awaitingCode} after={Candidate:0xc0061bce18 ExpiresAt:2026-11-04 20:58:10.541514 +0000 UTC InvitationId:0xc0061bce08 SessionId:pair_yHg1OU8fx1tmpZOeYue2ZyryTC45CkJy State:awaitingCode} output= err=--pairing-approve is unavailable: the contract has no host approval operation; confirmPairingSession requires the candidate's code and replacementToken. Display an invitation with --pairing-create instead
+    --- FAIL: TestServiceCLIPairingDecisions/--pairing-reject (13.63s)
+        cli_services_test.go:266: decision did not reach session: before={Candidate:<nil> ExpiresAt:2026-11-04 20:58:24.167819 +0000 UTC InvitationId:<nil> SessionId:pair_hT4XLZM2mcz7u3Ul-PCl5RpX8TIPDiO- State:awaitingCode} after={Candidate:0xc0051a19f8 ExpiresAt:2026-11-04 20:58:24.167819 +0000 UTC InvitationId:0xc0051a19e8 SessionId:pair_hT4XLZM2mcz7u3Ul-PCl5RpX8TIPDiO- State:awaitingCode} output= err=cannot reject invitation: not_found: not found; the contract cannot cancel a session by session ID
+FAIL
+FAIL	ux-music-sidecar/server	36.862s
+FAIL

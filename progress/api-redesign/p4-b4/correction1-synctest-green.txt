@@ -1,0 +1,3 @@
+# ux-music-sidecar/cmd/synctest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ok  	ux-music-sidecar/cmd/synctest	0.544s

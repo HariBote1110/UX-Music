@@ -1,0 +1,23 @@
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ld: warning: '/private/var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/go-link-535135834/000037.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+--- FAIL: TestRunSyncCLIResidentUsesIPCWithoutRecoveringHostJobs (44.28s)
+    --- FAIL: TestRunSyncCLIResidentUsesIPCWithoutRecoveringHostJobs/gui (16.33s)
+        app_sync_cli_test.go:87: resident CLI: <nil>
+            Invitation invite_yy0r9Nm1N86FIqKbEGzyubFNeMSoKGuq: awaitingCandidate, expires 2026-11-04T20:57:02Z
+            The contract cannot enumerate pending sessions; provide known session IDs after --pairing-list.
+    --- FAIL: TestRunSyncCLIResidentUsesIPCWithoutRecoveringHostJobs/serve (13.89s)
+        app_sync_cli_test.go:87: resident CLI: <nil>
+            Invitation invite_SKdMFw3PiPqVs3NdFQn8_BVPAECWE7r4: awaitingCandidate, expires 2026-11-04T20:57:16Z
+            The contract cannot enumerate pending sessions; provide known session IDs after --pairing-list.
+    --- FAIL: TestRunSyncCLIResidentUsesIPCWithoutRecoveringHostJobs/headless (14.06s)
+        app_sync_cli_test.go:87: resident CLI: <nil>
+            Invitation invite_x8pAt4Pznz4sSWtN0bFVFjMUJPWGj8qn: awaitingCandidate, expires 2026-11-04T20:57:30Z
+            The contract cannot enumerate pending sessions; provide known session IDs after --pairing-list.
+--- FAIL: TestServiceCLIPairingSessions (16.88s)
+    cli_services_test.go:201: pending list: Invitation invite_0Y6Xezo18heOyPVYFGDfq1VOJ1r-1RNw: awaitingCandidate, expires 2026-11-04T20:57:47Z
+        The contract cannot enumerate pending sessions; provide known session IDs after --pairing-list.
+         <nil>
+FAIL
+FAIL	ux-music-sidecar/server	61.842s
+FAIL

@@ -1,0 +1,5 @@
+# ux-music-sidecar/cmd/synctest [ux-music-sidecar/cmd/synctest.test]
+cmd/synctest/main_test.go:23:13: undefined: runCLI
+cmd/synctest/main_test.go:29:13: undefined: runCLI
+FAIL	ux-music-sidecar/cmd/synctest [build failed]
+FAIL
