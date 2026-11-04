@@ -40,38 +40,6 @@ final class DownloadAudioQualityTests: XCTestCase {
         XCTAssertEqual(DownloadAudioQuality.both.displayName, localizedString("Full + AAC"))
     }
 
-    // MARK: - Request-step derivation
-
-    func testStepsForOriginalIsSingleOriginalStep() {
-        XCTAssertEqual(DownloadRequestPlan.steps(for: .original), [DownloadRequestStep(preferOriginalAudio: true)])
-    }
-
-    func testStepsForAACIsSingleNonOriginalStep() {
-        XCTAssertEqual(DownloadRequestPlan.steps(for: .aac), [DownloadRequestStep(preferOriginalAudio: false)])
-    }
-
-    func testStepsForBothIsOriginalThenAAC() {
-        XCTAssertEqual(
-            DownloadRequestPlan.steps(for: .both),
-            [DownloadRequestStep(preferOriginalAudio: true), DownloadRequestStep(preferOriginalAudio: false)]
-        )
-    }
-
-    // MARK: - AACVariantFinalisePlan
-
-    func testM4aSniffStoresAsVariant() {
-        XCTAssertEqual(AACVariantFinalisePlan.plan(sniffedExtension: "m4a", originalAlreadyPresent: false), .storeAsVariant)
-        XCTAssertEqual(AACVariantFinalisePlan.plan(sniffedExtension: "m4a", originalAlreadyPresent: true), .storeAsVariant)
-    }
-
-    func testNonM4aSniffWithNoOriginalStoresAsOriginal() {
-        XCTAssertEqual(AACVariantFinalisePlan.plan(sniffedExtension: "flac", originalAlreadyPresent: false), .storeAsOriginal)
-    }
-
-    func testNonM4aSniffWithOriginalPresentDiscards() {
-        XCTAssertEqual(AACVariantFinalisePlan.plan(sniffedExtension: "flac", originalAlreadyPresent: true), .discard)
-    }
-
     // MARK: - DownloadAACBitrate
 
     func testAACBitrateRawValueRoundTrip() {

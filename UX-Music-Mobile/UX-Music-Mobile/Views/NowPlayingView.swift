@@ -99,15 +99,6 @@ func nowPlayingSettingsSheetShouldOpen(progress: CGFloat) -> Bool {
     progress > 0.22
 }
 
-/// Translates `List.onMove`'s `destination` — a "gap index in the original array" (the same
-/// convention as the classic `RangeReplaceableCollection.move(fromOffsets:toOffset:)` helper) —
-/// into the final resting index `MusicPlayerService.moveQueueItem(from:to:)` expects (the
-/// item's index in the *resulting* array). Moving forward past the vacated slot shifts every
-/// later index down by one; moving backward needs no adjustment.
-func nowPlayingQueueMoveDestination(from: Int, to: Int) -> Int {
-    from < to ? to - 1 : to
-}
-
 /// `ToolbarItem` can propose a short height; large frames get clipped and `Circle()` looks truncated.
 /// `internal` (not `private`) so the lyrics screen's close button can reuse the same chrome.
 struct NowPlayingNavIconButton<Content: View>: View {
@@ -703,7 +694,7 @@ private struct NowPlayingTransportSection: View {
                     inactiveTint: .white.opacity(0.55)
                 )
             } action: {
-                model.player.toggleShuffle()
+                Task { await model.offlinePlayback.toggleShuffle() }
             }
 
             transportIconButton(systemName: "backward.fill", size: 22) {
@@ -732,19 +723,45 @@ private struct NowPlayingTransportSection: View {
             }
             .accessibilityLabel("Next track")
 
-            transportToggleButton(
-                isActive: model.player.repeatMode != .off,
-                accessibilityLabel: "Repeat",
-                accessibilityValue: repeatModeAccessibilityValue
-            ) { resolvedAccent in
+            repeatMenu
+        }
+    }
+
+    /// Repeat is an explicit choice (off / all / one), like the Mac app's menu; nothing cycles.
+    private var repeatMenu: some View {
+        let resolvedAccent = AccentContrastFallback.resolvedAccent(for: accent)
+        let isActive = model.player.repeatMode != .off
+        return Menu {
+            repeatChoice(.off, title: String(localized: "Off"))
+            repeatChoice(.all, title: String(localized: "Repeat all"))
+            repeatChoice(.one, title: String(localized: "Repeat one"))
+        } label: {
+            VStack(spacing: 4) {
                 RepeatModeIcon(
                     repeatMode: model.player.repeatMode,
                     iconSize: 20,
                     activeTint: resolvedAccent,
                     inactiveTint: .white.opacity(0.55)
                 )
-            } action: {
-                model.player.cycleRepeatMode()
+                .frame(width: 44, height: 44)
+                .background(Circle().fill(isActive ? resolvedAccent.opacity(0.25) : .clear))
+                Circle()
+                    .fill(isActive ? resolvedAccent : .clear)
+                    .frame(width: 4, height: 4)
+            }
+        }
+        .accessibilityLabel("Repeat")
+        .accessibilityValue(repeatModeAccessibilityValue)
+    }
+
+    private func repeatChoice(_ mode: PlaybackRepeatMode, title: String) -> some View {
+        Button {
+            Task { await model.offlinePlayback.setRepeat(mode) }
+        } label: {
+            if model.player.repeatMode == mode {
+                Label(title, systemImage: "checkmark")
+            } else {
+                Text(title)
             }
         }
     }
@@ -1146,42 +1163,10 @@ private struct NowPlayingQueuePanel: View {
     @Environment(AppModel.self) private var model
     var topInset: CGFloat = 0
 
-    /// Drives `List`'s `.environment(\.editMode, _)`; the panel has no navigation bar of its
-    /// own to host a standard `EditButton`, so the custom header below toggles this directly.
-    @State private var editMode: EditMode = .inactive
-
-    private var queue: [Song] {
-        model.player.playbackQueue
-    }
-
-    /// Stable row identity for `ForEach`/`.onMove`. Plain `Array.indices` (as the read-only list
-    /// used to use) breaks reorder/delete animations: every edit shifts the offsets — and hence
-    /// the ids — of all subsequent rows, so SwiftUI can't tell they're the same row and tears down
-    /// / rebuilds them instead of animating a clean move or delete (visible as old row content
-    /// briefly flashing during the transition). `PlaybackQueueEditing.occurrenceIdentities` keys
-    /// each row on its song id plus how many earlier queue entries share that id, which stays
-    /// fixed across edits to *other* rows; only a duplicate of the same song shifts it.
-    private struct QueueRow: Identifiable {
-        let id: String
-        let index: Int
-        let song: Song
-    }
-
-    private var rows: [QueueRow] {
-        let ids = PlaybackQueueEditing.occurrenceIdentities(for: queue.map(\.id))
-        return queue.indices.map { offset in
-            QueueRow(id: ids[offset], index: offset, song: queue[offset])
-        }
-    }
-
-    /// Removes the queue row identified by `rowId`, looking its index up in the live queue at the
-    /// moment the button is tapped rather than trusting the `row.index` captured when the context
-    /// menu was built — the menu can stay open across a queue mutation triggered elsewhere, and an
-    /// offset captured earlier could point at a different row by the time this runs.
-    private func removeFromQueue(rowId: String) {
-        let ids = PlaybackQueueEditing.occurrenceIdentities(for: queue.map(\.id))
-        guard let index = ids.firstIndex(of: rowId) else { return }
-        Task { await model.player.removeQueueItem(at: index) }
+    /// The plan's entries in the order Go decided. The queue is read-only on the phone: a plan has
+    /// no queue edits, so the list only shows and jumps (a jump is the plan's own `select`).
+    private var items: [PlaybackSequenceItem] {
+        model.player.playbackItems
     }
 
     var body: some View {
@@ -1191,47 +1176,38 @@ private struct NowPlayingQueuePanel: View {
                     .font(.title2.weight(.bold))
                     .foregroundStyle(.white)
                 Spacer()
-                if !queue.isEmpty {
-                    Button(editMode == .active ? "Done" : "Reorder") {
-                        withAnimation(nowPlayingPanelSpring) {
-                            editMode = editMode == .active ? .inactive : .active
-                        }
-                    }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(nowPlayingFallbackAccent)
-                }
             }
             .padding(.horizontal, SongRowMetrics.horizontalInset)
             .padding(.top, topInset + 4)
             .padding(.bottom, 8)
             List {
-                if queue.isEmpty {
+                if items.isEmpty {
                     Text("The queue is empty.")
                         .foregroundStyle(.secondary)
                 } else {
-                    ForEach(rows) { row in
+                    ForEach(Array(items.enumerated()), id: \.element.id) { offset, item in
                         // Rebuilt from `SongRowView`'s metrics/typography (not `SongRowView`
                         // itself — the queue keeps its index-number / `waveform` indicator and
                         // shows no artwork) so these rows line up with the Favourites list.
                         HStack(spacing: 12) {
                             ZStack {
-                                if row.index == model.player.currentQueueIndex {
+                                if item.id == model.player.currentEntryId {
                                     Image(systemName: "waveform")
                                         .font(.system(size: 14, weight: .semibold))
                                         .foregroundStyle(nowPlayingFallbackAccent)
                                 } else {
-                                    Text("\(row.index + 1)")
+                                    Text("\(offset + 1)")
                                         .font(.system(size: 13, weight: .medium, design: .monospaced))
                                         .foregroundStyle(.secondary)
                                 }
                             }
                             .frame(width: SongRowMetrics.artworkSize)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(row.song.displayTitle)
+                                Text(item.song.displayTitle)
                                     .font(.body)
                                     .foregroundStyle(.primary)
                                     .lineLimit(1)
-                                Text(row.song.displayArtist)
+                                Text(item.song.displayArtist)
                                     .font(.subheadline)
                                     .foregroundStyle(.secondary)
                                     .lineLimit(1)
@@ -1242,7 +1218,7 @@ private struct NowPlayingQueuePanel: View {
                         .contentShape(Rectangle())
                         .onTapGesture {
                             Task {
-                                await model.player.playQueueItem(at: row.index)
+                                await model.player.playQueueItem(entryId: item.id)
                                 withAnimation(nowPlayingPanelSpring) {
                                     page = .main
                                 }
@@ -1251,27 +1227,13 @@ private struct NowPlayingQueuePanel: View {
                         .accessibilityAddTraits(.isButton)
                         .modifier(LibraryListRowStyle())
                         .contextMenu {
-                            WatchTransferSongMenuItem(song: row.song)
-                            Button(role: .destructive) {
-                                removeFromQueue(rowId: row.id)
-                            } label: {
-                                Label("Remove from Queue", systemImage: "trash")
-                            }
+                            WatchTransferSongMenuItem(song: item.song)
                         }
                     }
-                    .onMove { offsets, destination in
-                        guard let from = offsets.first else { return }
-                        let to = nowPlayingQueueMoveDestination(from: from, to: destination)
-                        model.player.moveQueueItem(from: from, to: to)
-                    }
-                    // Row-level swipe-to-delete used to live here, but it fought the panel's own
-                    // horizontal swipe-to-dismiss gesture (both read a horizontal drag on the same
-                    // row). Removal now lives only in the context menu above.
                 }
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
-            .environment(\.editMode, $editMode)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.black)
@@ -1312,7 +1274,7 @@ private struct NowPlayingFavouritesPanel: View {
                             onTap: {
                                 let list = model.favouriteSongsForPlayback()
                                 Task {
-                                    await model.player.play(song, newQueue: list)
+                                    await model.play(song, in: list)
                                     withAnimation(nowPlayingPanelSpring) {
                                         page = .main
                                     }

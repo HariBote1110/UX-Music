@@ -70,7 +70,6 @@ struct PlaylistDetailView: View {
                         )
                         .modifier(LibraryListRowStyle())
                         .contextMenu {
-                            SongQueueMenuItems(song: song.withPath(model.downloadManager.localPathString(songId: song.id)))
                             WatchTransferSongMenuItem(song: song)
                             Button(role: .destructive) {
                                 try? model.removeSongsFromPlaylist(playlistId: playlistId, songIds: [song.id])
@@ -115,11 +114,9 @@ struct PlaylistDetailView: View {
     }
 
     private func play(_ song: Song) {
-        let downloaded = songs.filter { model.isSongDownloaded(songId: $0.id) }
-        let localSong = song.withPath(model.downloadManager.localPathString(songId: song.id))
-        let queue = downloaded.map { $0.withPath(model.downloadManager.localPathString(songId: $0.id)) }
+        let list = model.playableList(for: song, in: songs)
         Task {
-            await model.player.play(localSong, newQueue: queue, collection: shuffleReference)
+            await model.play(song, in: list, collection: shuffleReference)
         }
     }
 }

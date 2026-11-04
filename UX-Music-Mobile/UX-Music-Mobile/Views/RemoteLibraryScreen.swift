@@ -110,14 +110,8 @@ struct RemoteLibraryScreen: View {
             .onAppear {
                 guard !didScheduleRemoteLoad else { return }
                 didScheduleRemoteLoad = true
-                if case .loaded = model.libraryState {
-                    Task { await model.refreshLoudnessOnly() }
-                    return
-                }
-                Task {
-                    await model.refreshLibrary()
-                    await model.refreshLoudnessOnly()
-                }
+                if case .loaded = model.libraryState { return }
+                Task { await model.refreshLibrary() }
             }
         }
     }
@@ -139,7 +133,6 @@ struct RemoteLibraryScreen: View {
             Button {
                 Task {
                     await model.refreshLibrary()
-                    await model.refreshLoudnessOnly()
                     if viewMode == .playlists {
                         await loadRemotePlaylists()
                     }
@@ -522,11 +515,8 @@ struct RemoteLibraryScreen: View {
     }
 
     private func rowTap(for song: Song, in list: [Song]) -> (() -> Void)? {
-        switch song.rowTapAction(isDownloaded: model.isSongDownloaded(songId: song.id)) {
-        case .openYouTubePlayer: return { playYouTube(song) }
-        case .playDownloaded: return { playDownloaded(song, in: list) }
-        case .none: return nil
-        }
+        if song.isYouTube { return { playYouTube(song) } }
+        return { playSong(song, in: list) }
     }
 
     /// Plays a YouTube library song as a normal single-song queue, exactly like tapping any local
@@ -535,16 +525,14 @@ struct RemoteLibraryScreen: View {
     /// `progress/mobile-youtube-embed.md`).
     private func playYouTube(_ song: Song) {
         Task {
-            await model.player.play(song, newQueue: [song])
+            await model.play(song, in: [song])
         }
     }
 
-    private func playDownloaded(_ song: Song, in list: [Song]) {
-        let downloaded = list.filter { model.isSongDownloaded(songId: $0.id) }
-        let localSong = song.withPath(model.downloadManager.localPathString(songId: song.id))
-        let queue = downloaded.map { $0.withPath(model.downloadManager.localPathString(songId: $0.id)) }
+    private func playSong(_ song: Song, in list: [Song]) {
+        let queue = model.playableList(for: song, in: list)
         Task {
-            await model.player.play(localSong, newQueue: queue)
+            await model.play(song, in: queue)
         }
     }
 }

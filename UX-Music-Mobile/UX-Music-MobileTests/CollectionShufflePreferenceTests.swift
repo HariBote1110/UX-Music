@@ -42,25 +42,4 @@ final class CollectionShufflePreferenceTests: XCTestCase {
 
         XCTAssertNil(preferences.preference(for: reference))
     }
-
-    func testEffectiveShuffleUsesCollectionPreferenceWhenPresent() {
-        XCTAssertTrue(
-            PlaybackCollectionShuffleLogic.effectiveShuffleEnabled(
-                baselineShuffleEnabled: false,
-                preference: .on
-            )
-        )
-        XCTAssertFalse(
-            PlaybackCollectionShuffleLogic.effectiveShuffleEnabled(
-                baselineShuffleEnabled: true,
-                preference: .off
-            )
-        )
-        XCTAssertTrue(
-            PlaybackCollectionShuffleLogic.effectiveShuffleEnabled(
-                baselineShuffleEnabled: true,
-                preference: nil
-            )
-        )
-    }
 }

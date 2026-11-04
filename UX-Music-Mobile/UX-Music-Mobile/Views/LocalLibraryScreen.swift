@@ -510,7 +510,6 @@ struct LocalLibraryScreen: View {
                 )
                 .modifier(LibraryListRowStyle())
                 .contextMenu {
-                    SongQueueMenuItems(song: resolvedForPlayback(song))
                     AddSongToPlaylistMenuItem(songId: song.id)
                     WatchTransferSongMenuItem(song: song)
                     Button(role: .destructive) {
@@ -580,10 +579,8 @@ struct LocalLibraryScreen: View {
 
     private func playLocal(song: Song, in list: [Song]) {
         let playable = list.filter { model.isLibrarySongMember(songId: $0.id) }
-        let localSong = resolvedForPlayback(song)
-        let queue = playable.map { resolvedForPlayback($0) }
         Task {
-            await model.player.play(localSong, newQueue: queue)
+            await model.play(resolvedForPlayback(song), in: playable.map { resolvedForPlayback($0) })
         }
     }
 }

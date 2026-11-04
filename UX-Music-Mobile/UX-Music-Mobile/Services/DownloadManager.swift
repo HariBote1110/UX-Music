@@ -15,8 +15,7 @@ final class DownloadManager {
     /// `mobile_perf_research/notes/baseline-microbench-2026-08.md`). Built once in `init` (reusing
     /// `loadMeta`'s existing enumeration, so `init` still does exactly one directory listing) and kept
     /// in sync incrementally by every method that changes which original file exists for a stem:
-    /// `finalizeDownloadedPart` (incl. `removeFinalisedTrackFiles`'s purge), `finalizeDownloadedAACPart`
-    /// (via `finalizeDownloadedPart` on its `.storeAsOriginal` branch), `remove(songId:)`, and
+    /// `finalizeDownloadedPart` (incl. `removeFinalisedTrackFiles`'s purge), `remove(songId:)`, and
     /// `register` (self-heal, see its doc comment).
     ///
     /// AAC-variant files (`<stem>_aac.m4a`) are deliberately NOT tracked here: `localAACVariantURLIfPresent`
@@ -77,39 +76,6 @@ final class DownloadManager {
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
 
-    /// After a successful "AAC" HTTP download (`DownloadAudioQuality.aac`/`.both`) into
-    /// `temporaryDownloadURL`, sniffs the header and applies `AACVariantFinalisePlan`: the desktop
-    /// server falls back to serving ORIGINAL bytes when its ffmpeg is unavailable, so what was
-    /// requested as AAC may actually be the original file's bytes.
-    func finalizeDownloadedAACPart(at tempURL: URL, song: Song) throws {
-        let fm = FileManager.default
-        guard fm.fileExists(atPath: tempURL.path) else {
-            throw CocoaError(.fileNoSuchFile)
-        }
-        let head = try Self.readFileHead(url: tempURL, maxBytes: 64)
-        let sniffedExt = DownloadedTrackFormatSniffer.preferredExtension(
-            header: head,
-            libraryPath: song.path,
-            fileType: song.fileType
-        )
-        let plan = AACVariantFinalisePlan.plan(
-            sniffedExtension: sniffedExt,
-            originalAlreadyPresent: resolvedExistingFileURL(songId: song.id) != nil
-        )
-        switch plan {
-        case .storeAsVariant:
-            let dest = aacVariantDestinationURL(songId: song.id)
-            if fm.fileExists(atPath: dest.path) {
-                try fm.removeItem(at: dest)
-            }
-            try fm.moveItem(at: tempURL, to: dest)
-        case .storeAsOriginal:
-            try finalizeDownloadedPart(at: tempURL, song: song)
-        case .discard:
-            try? fm.removeItem(at: tempURL)
-        }
-    }
-
     /// Hypothetical `.m4a` path when no resolved file exists (legacy callers / tests).
     func localFileURL(songId: String) -> URL {
         tracksDirectory.appendingPathComponent(Self.storedFileName(for: songId))
@@ -139,8 +105,8 @@ final class DownloadManager {
         downloadedSongs[song.id] = song
         let stem = Self.storedStem(for: song.id)
         if resolvedFileURLByStem[stem] == nil {
-            // Self-heal: in production every download calls `finalizeDownloadedPart`/
-            // `finalizeDownloadedAACPart` before `register`, so the index already has this stem and
+            // Self-heal: in production every download calls `finalizeDownloadedPart`
+            // before `register`, so the index already has this stem and
             // this branch is a single dictionary lookup that does nothing. It only does real work
             // when a file was placed under `tracksDirectory` without going through those methods
             // (e.g. test fixtures that `Data.write` straight to `localFileURL(songId:)`) — a single

@@ -76,11 +76,13 @@ final class OfflinePlaybackControllerTests: XCTestCase {
         directory = FileManager.default.temporaryDirectory.appendingPathComponent("OfflinePlaybackControllerTests-\(UUID().uuidString)")
         sequence = 0
         UserDefaults.standard.removeObject(forKey: OfflinePlaybackController.repeatChoiceKey)
+        UserDefaults.standard.removeObject(forKey: OfflinePlaybackController.shuffleChoiceKey)
     }
 
     override func tearDown() {
         try? FileManager.default.removeItem(at: directory)
         UserDefaults.standard.removeObject(forKey: OfflinePlaybackController.repeatChoiceKey)
+        UserDefaults.standard.removeObject(forKey: OfflinePlaybackController.shuffleChoiceKey)
         super.tearDown()
     }
 
@@ -107,13 +109,18 @@ final class OfflinePlaybackControllerTests: XCTestCase {
         var store: OfflinePlanStore
     }
 
-    private func makeRig(host: FakeOfflineHost? = nil, store: OfflinePlanStore? = nil) throws -> Rig {
+    private func makeRig(
+        host: FakeOfflineHost? = nil,
+        store: OfflinePlanStore? = nil,
+        shufflePreference: @escaping (PlaybackCollectionRef) -> Bool? = { _ in nil }
+    ) throws -> Rig {
         let host = try host ?? FakeOfflineHost(bundle: makeBundle())
         let assets = FakeOfflineAssets()
         let store = store ?? makeStore()
         let player = MusicPlayerService()
         let controller = OfflinePlaybackController(
-            player: player, host: host, assets: assets, store: store, deviceId: "dev_phone"
+            player: player, host: host, assets: assets, store: store, deviceId: "dev_phone",
+            shufflePreference: shufflePreference
         )
         return Rig(controller: controller, player: player, host: host, assets: assets, store: store)
     }
@@ -146,11 +153,13 @@ final class OfflinePlaybackControllerTests: XCTestCase {
         XCTAssertEqual(rig.host.requests.first?.startTrackIndex, 2)
     }
 
-    func testACollectionIsSentAsACollectionSoGoAppliesItsShufflePreference() async throws {
-        let rig = try makeRig()
+    func testAStoredShufflePreferenceForTheCollectionTravelsWithTheRequest() async throws {
+        let rig = try makeRig(shufflePreference: { $0.key == "alb_9" ? true : nil })
         let list = songs(["trk_0", "trk_1"])
         await rig.controller.play(list[0], in: list, collection: PlaybackCollectionRef(kind: .album, key: "alb_9"))
-        XCTAssertEqual(rig.host.requests.first?.source, .collection(kind: "album", id: "alb_9"))
+        XCTAssertEqual(rig.host.requests.first?.shuffle, true)
+        await rig.controller.play(list[0], in: list, collection: PlaybackCollectionRef(kind: .album, key: "other"))
+        XCTAssertNil(rig.host.requests.last?.shuffle)
     }
 
     func testAnAssetThatCannotBeVerifiedStopsBeforeAcknowledgingOrActivating() async throws {
@@ -172,6 +181,17 @@ final class OfflinePlaybackControllerTests: XCTestCase {
         let list = songs(["trk_0", "trk_1"])
         await rig.controller.play(list[0], in: list, collection: nil)
         XCTAssertEqual(rig.host.requests.first?.repeatMode, .all)
+    }
+
+    func testTheLastExplicitShuffleSwitchIsRememberedForTheNextPlan() async throws {
+        let rig = try makeRig()
+        let list = songs(["trk_0", "trk_1", "trk_2", "trk_3"])
+        await rig.controller.play(list[1], in: list, collection: nil)
+        XCTAssertNil(rig.host.requests.last?.shuffle)
+        await rig.controller.toggleShuffle()
+        XCTAssertTrue(rig.player.isShuffleEnabled)
+        await rig.controller.play(list[1], in: list, collection: nil)
+        XCTAssertEqual(rig.host.requests.last?.shuffle, true)
     }
 
     func testYouTubeSongsPlayAsASingleSongWithoutAPlan() async throws {

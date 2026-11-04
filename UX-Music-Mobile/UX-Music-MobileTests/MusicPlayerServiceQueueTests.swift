@@ -40,235 +40,129 @@ final class MusicPlayerServiceQueueTests: XCTestCase {
         XCTAssertEqual(player.lastNowPlayingPublicationIsPlayingForTesting, false)
     }
 
-    // MARK: - Repeat mode
+    // MARK: - The player asks the sequencer; it decides nothing itself
 
-    func testRepeatModeDefaultsToOff() {
-        UserDefaults.standard.removeObject(forKey: "uxmusic.playback.repeatMode")
+    func testAFreshPlayerHasNothingQueuedAndRepeatOff() {
         let player = MusicPlayerService()
+        XCTAssertTrue(player.playbackItems.isEmpty)
+        XCTAssertNil(player.currentEntryId)
         XCTAssertEqual(player.repeatMode, .off)
+        XCTAssertFalse(player.isShuffleEnabled)
     }
 
-    func testSetRepeatModePersistsAcrossInstances() {
+    func testBeginPlaysTheSequencersCurrentItem() async {
         let player = MusicPlayerService()
-        player.setRepeatMode(.all)
-        let reloaded = MusicPlayerService()
-        XCTAssertEqual(reloaded.repeatMode, .all)
-        player.setRepeatMode(.off)
+        let sequencer = StubSequencer(items: songs(["A", "B", "C"]), current: 1)
+        await player.begin(sequencer)
+        XCTAssertEqual(player.currentSong?.id, "B")
+        XCTAssertEqual(player.currentEntryId, "B")
+        XCTAssertEqual(player.playbackItems.map(\.id), ["A", "B", "C"])
     }
 
-    func testCycleRepeatModeGoesOffAllOneOff() {
+    func testNextAndPreviousForwardTheActionAndFollowTheAnswer() async {
         let player = MusicPlayerService()
-        player.setRepeatMode(.off)
-        player.cycleRepeatMode()
-        XCTAssertEqual(player.repeatMode, .all)
-        player.cycleRepeatMode()
+        let sequencer = StubSequencer(items: songs(["A", "B", "C"]), current: 0)
+        await player.begin(sequencer)
+
+        await player.next()
+        XCTAssertEqual(sequencer.actions, [.next])
+        XCTAssertEqual(player.currentSong?.id, "B")
+
+        await player.previous()
+        XCTAssertEqual(sequencer.actions, [.next, .previous])
+        XCTAssertEqual(player.currentSong?.id, "A")
+    }
+
+    func testAStopAnswerLeavesTheCurrentSongInPlace() async {
+        let player = MusicPlayerService()
+        let sequencer = StubSequencer(items: songs(["A", "B"]), current: 1)
+        sequencer.stopAtEnd = true
+        await player.begin(sequencer)
+        await player.next()
+        XCTAssertEqual(player.currentSong?.id, "B")
+        XCTAssertFalse(player.isPlaying)
+    }
+
+    func testRepeatAndShuffleAreForwardedAsExplicitActions() async {
+        let player = MusicPlayerService()
+        let sequencer = StubSequencer(items: songs(["A", "B"]), current: 0)
+        await player.begin(sequencer)
+
+        await player.setRepeatMode(.one)
+        await player.toggleShuffle()
+
+        XCTAssertEqual(sequencer.actions, [.setRepeat(.one), .toggleShuffle])
         XCTAssertEqual(player.repeatMode, .one)
-        player.cycleRepeatMode()
-        XCTAssertEqual(player.repeatMode, .off)
+        XCTAssertTrue(player.isShuffleEnabled)
     }
 
-    // MARK: - Shuffle
-
-    func testToggleShuffleOnReordersButKeepsCurrentSongPlaying() async {
+    func testPlayQueueItemSelectsByEntryId() async {
         let player = MusicPlayerService()
-        player.setShuffleEnabled(false)
-        let queue = songs(["A", "B", "C", "D", "E"])
-        await player.play(queue[2], newQueue: queue)
+        let sequencer = StubSequencer(items: songs(["A", "B", "C"]), current: 0)
+        await player.begin(sequencer)
+        await player.playQueueItem(entryId: "C")
+        XCTAssertEqual(sequencer.actions, [.select(entryId: "C")])
         XCTAssertEqual(player.currentSong?.id, "C")
-
-        player.setShuffleEnabled(true)
-
-        XCTAssertTrue(player.isShuffleEnabled)
-        XCTAssertEqual(player.currentSong?.id, "C")
-        XCTAssertEqual(player.playbackQueue[player.currentQueueIndex].id, "C")
-        XCTAssertEqual(Set(player.playbackQueue.map(\.id)), Set(["A", "B", "C", "D", "E"]))
     }
 
-    func testToggleShuffleOffRestoresOriginalOrderAndRecomputesIndex() async {
+    func testARefusedActionKeepsTheCurrentSongAndReportsTheError() async {
         let player = MusicPlayerService()
-        player.setShuffleEnabled(false)
-        let queue = songs(["A", "B", "C", "D"])
-        await player.play(queue[0], newQueue: queue)
-        player.setShuffleEnabled(true)
-
-        player.setShuffleEnabled(false)
-
-        XCTAssertFalse(player.isShuffleEnabled)
-        XCTAssertEqual(player.playbackQueue.map(\.id), ["A", "B", "C", "D"])
-        XCTAssertEqual(player.playbackQueue[player.currentQueueIndex].id, "A")
-    }
-
-    func testShuffleEnabledPersistsAcrossInstances() {
-        let player = MusicPlayerService()
-        player.setShuffleEnabled(true)
-        let reloaded = MusicPlayerService()
-        XCTAssertTrue(reloaded.isShuffleEnabled)
-        player.setShuffleEnabled(false)
-    }
-
-    func testCollectionOverrideChangesLiveShuffleWithoutPersistingBaseline() async {
-        UserDefaults.standard.set(false, forKey: "uxmusic.playback.shuffleEnabled")
-        let suiteName = "MusicPlayerServiceQueueTests.override.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
-        let preferences = CollectionShufflePreferenceStore(defaults: defaults)
-        let reference = PlaybackCollectionRef(kind: .album, key: "album-id")
-        preferences.setPreference(.on, for: reference)
-        let player = MusicPlayerService(collectionShufflePreferenceStore: preferences)
-        let queue = songs(["A", "B", "C"])
-
-        await player.play(queue[0], newQueue: queue, collection: reference)
-
-        XCTAssertTrue(player.isShuffleEnabled)
-        XCTAssertFalse(UserDefaults.standard.bool(forKey: "uxmusic.playback.shuffleEnabled"))
-    }
-
-    func testUnsetCollectionRevertsNewQueueToBaselineShuffle() async {
-        UserDefaults.standard.set(true, forKey: "uxmusic.playback.shuffleEnabled")
-        defer { UserDefaults.standard.set(false, forKey: "uxmusic.playback.shuffleEnabled") }
-        let suiteName = "MusicPlayerServiceQueueTests.revert.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
-        let preferences = CollectionShufflePreferenceStore(defaults: defaults)
-        let overriddenReference = PlaybackCollectionRef(kind: .playlist, key: "playlist-id")
-        preferences.setPreference(.off, for: overriddenReference)
-        let player = MusicPlayerService(collectionShufflePreferenceStore: preferences)
-        let queue = songs(["A", "B", "C"])
-
-        await player.play(queue[0], newQueue: queue, collection: overriddenReference)
-        XCTAssertFalse(player.isShuffleEnabled)
-
-        await player.play(queue[0], newQueue: queue, collection: PlaybackCollectionRef(kind: .album, key: "unset"))
-        XCTAssertTrue(player.isShuffleEnabled)
-    }
-
-    func testToggleDuringCollectionOverrideUpdatesPersistedBaseline() async {
-        UserDefaults.standard.set(false, forKey: "uxmusic.playback.shuffleEnabled")
-        defer { UserDefaults.standard.set(false, forKey: "uxmusic.playback.shuffleEnabled") }
-        let suiteName = "MusicPlayerServiceQueueTests.toggle.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
-        let preferences = CollectionShufflePreferenceStore(defaults: defaults)
-        let reference = PlaybackCollectionRef(kind: .desktopPlaylist, key: "Desktop mix")
-        preferences.setPreference(.off, for: reference)
-        let player = MusicPlayerService(collectionShufflePreferenceStore: preferences)
-        let queue = songs(["A", "B", "C"])
-
-        await player.play(queue[0], newQueue: queue, collection: reference)
-        XCTAssertFalse(player.isShuffleEnabled)
-
-        player.toggleShuffle()
-
-        XCTAssertTrue(player.isShuffleEnabled)
-        XCTAssertTrue(UserDefaults.standard.bool(forKey: "uxmusic.playback.shuffleEnabled"))
-        XCTAssertTrue(MusicPlayerService().isShuffleEnabled)
-    }
-
-    // MARK: - Queue editing: move
-
-    func testMoveQueueItemKeepsCurrentSongWhenMovingAnotherItem() async {
-        let player = MusicPlayerService()
-        let queue = songs(["A", "B", "C", "D"])
-        await player.play(queue[2], newQueue: queue) // current = C, index 2
-
-        player.moveQueueItem(from: 0, to: 3) // move A to the end
-
-        XCTAssertEqual(player.playbackQueue.map(\.id), ["B", "C", "D", "A"])
-        XCTAssertEqual(player.currentSong?.id, "C")
-        XCTAssertEqual(player.playbackQueue[player.currentQueueIndex].id, "C")
-    }
-
-    func testMoveQueueItemMovingCurrentSongTracksNewPosition() async {
-        let player = MusicPlayerService()
-        let queue = songs(["A", "B", "C", "D"])
-        await player.play(queue[0], newQueue: queue) // current = A, index 0
-
-        player.moveQueueItem(from: 0, to: 3)
-
-        XCTAssertEqual(player.playbackQueue.map(\.id), ["B", "C", "D", "A"])
-        XCTAssertEqual(player.currentQueueIndex, 3)
+        let sequencer = StubSequencer(items: songs(["A", "B"]), current: 0)
+        sequencer.failure = .actionUnavailable
+        await player.begin(sequencer)
+        await player.next()
         XCTAssertEqual(player.currentSong?.id, "A")
+        XCTAssertEqual(player.sequenceError as? PlaybackSequenceError, .actionUnavailable)
     }
 
-    // MARK: - Queue editing: remove
-
-    func testRemoveQueueItemBeforeCurrentShiftsIndexDown() async {
+    func testSkippingRecordsAUserSkipFinishForTheItemLeft() async {
         let player = MusicPlayerService()
-        let queue = songs(["A", "B", "C"])
-        await player.play(queue[2], newQueue: queue) // current = C, index 2
-
-        await player.removeQueueItem(at: 0)
-
-        XCTAssertEqual(player.playbackQueue.map(\.id), ["B", "C"])
-        XCTAssertEqual(player.currentQueueIndex, 1)
-        XCTAssertEqual(player.currentSong?.id, "C")
+        let sequencer = StubSequencer(items: songs(["A", "B"]), current: 0)
+        await player.begin(sequencer)
+        await player.next()
+        XCTAssertEqual(sequencer.finishes.map(\.itemId), ["A"])
+        XCTAssertEqual(sequencer.finishes.map(\.reason), [.userSkip])
     }
 
-    func testRemoveQueueItemAfterCurrentLeavesCurrentUnchanged() async {
+    func testPlayingSingleSongNeedsNoQueue() async {
         let player = MusicPlayerService()
-        let queue = songs(["A", "B", "C"])
-        await player.play(queue[0], newQueue: queue) // current = A, index 0
-
-        await player.removeQueueItem(at: 2)
-
-        XCTAssertEqual(player.playbackQueue.map(\.id), ["A", "B"])
-        XCTAssertEqual(player.currentQueueIndex, 0)
-        XCTAssertEqual(player.currentSong?.id, "A")
+        await player.playSingle(song("solo"))
+        XCTAssertEqual(player.playbackItems.map(\.id), ["solo"])
+        XCTAssertEqual(player.currentSong?.id, "solo")
     }
 
-    func testRemoveCurrentQueueItemAdvancesToWhatTakesItsPlace() async {
+    func testStopClearsTheSequence() async {
         let player = MusicPlayerService()
-        let queue = songs(["A", "B", "C"])
-        await player.play(queue[1], newQueue: queue) // current = B, index 1
-
-        await player.removeQueueItem(at: 1)
-
-        XCTAssertEqual(player.playbackQueue.map(\.id), ["A", "C"])
-        XCTAssertEqual(player.currentQueueIndex, 1)
-        XCTAssertEqual(player.currentSong?.id, "C")
-    }
-
-    func testRemovingLastRemainingQueueItemStopsPlayback() async {
-        let player = MusicPlayerService()
-        let queue = songs(["A"])
-        await player.play(queue[0], newQueue: queue)
-
-        await player.removeQueueItem(at: 0)
-
-        XCTAssertTrue(player.playbackQueue.isEmpty)
-        XCTAssertEqual(player.currentQueueIndex, -1)
+        await player.begin(StubSequencer(items: songs(["A", "B"]), current: 0))
+        player.stop()
+        XCTAssertTrue(player.playbackItems.isEmpty)
         XCTAssertNil(player.currentSong)
     }
 
-    // MARK: - Queue editing: insertNext / appendToQueue
+    // MARK: - Gain comes from the item, as given
 
-    func testInsertNextInsertsImmediatelyAfterCurrent() async {
+    func testTheItemsGainDbIsAppliedAsGivenAndTheSwitchTurnsItOff() async {
         let player = MusicPlayerService()
-        let queue = songs(["A", "B", "C"])
-        await player.play(queue[0], newQueue: queue) // current = A, index 0
+        var quiet = PlaybackSequenceItem(id: "q", song: song("q"), gainDb: 6)
+        quiet.gainDb = 6
+        let loud = PlaybackSequenceItem(id: "l", song: song("l"), gainDb: -6)
+        let sequencer = StubSequencer(rows: [quiet, loud], current: 0)
+        await player.begin(sequencer)
+        XCTAssertEqual(player.normalisationGainDecibelsForTesting, 6, accuracy: 0.001)
 
-        player.insertNext(song("X"))
+        await player.next()
+        XCTAssertEqual(player.normalisationGainDecibelsForTesting, -6, accuracy: 0.001)
 
-        XCTAssertEqual(player.playbackQueue.map(\.id), ["A", "X", "B", "C"])
-        XCTAssertEqual(player.currentQueueIndex, 0)
+        player.normaliseEnabled = false
+        XCTAssertEqual(player.normalisationGainDecibelsForTesting, 0, accuracy: 0.001)
+        player.normaliseEnabled = true
+        XCTAssertEqual(player.normalisationGainDecibelsForTesting, -6, accuracy: 0.001)
     }
 
-    func testAppendToQueueAddsAtEnd() async {
+    func testAnItemWithoutGainPlaysAtZeroDecibels() async {
         let player = MusicPlayerService()
-        let queue = songs(["A", "B"])
-        await player.play(queue[0], newQueue: queue)
-
-        player.appendToQueue(song("Z"))
-
-        XCTAssertEqual(player.playbackQueue.map(\.id), ["A", "B", "Z"])
-        XCTAssertEqual(player.currentQueueIndex, 0)
-    }
-
-    func testInsertNextOnEmptyQueueBecomesTheQueue() {
-        let player = MusicPlayerService()
-        player.insertNext(song("A"))
-        XCTAssertEqual(player.playbackQueue.map(\.id), ["A"])
-        XCTAssertEqual(player.currentQueueIndex, 0)
+        await player.begin(StubSequencer(items: songs(["A"]), current: 0))
+        XCTAssertEqual(player.normalisationGainDecibelsForTesting, 0, accuracy: 0.001)
     }
 
     // MARK: - localFileResolver
@@ -287,7 +181,7 @@ final class MusicPlayerServiceQueueTests: XCTestCase {
     func testNextInvokesResolverAndRewritesCurrentSongPathWhenFileIsMissing() async {
         let player = MusicPlayerService()
         let queue = songs(["A", "B"])
-        await player.play(queue[0], newQueue: queue) // current = A, index 0
+        await player.begin(StubSequencer(items: queue, current: 0))
 
         let resolvedURL = makeTempFile("B")
         var resolverCalls: [String] = []
@@ -303,7 +197,7 @@ final class MusicPlayerServiceQueueTests: XCTestCase {
         XCTAssertEqual(resolverCalls, ["B"])
         XCTAssertEqual(player.currentSong?.id, "B")
         XCTAssertEqual(player.currentSong?.path, resolvedURL.path)
-        XCTAssertEqual(player.playbackQueue[player.currentQueueIndex].path, resolvedURL.path)
+        XCTAssertEqual(player.playbackItems.first { $0.id == "B" }?.song.path, resolvedURL.path)
 
         try? FileManager.default.removeItem(at: resolvedURL)
     }
@@ -311,7 +205,7 @@ final class MusicPlayerServiceQueueTests: XCTestCase {
     func testNextLeavesPathUnchangedWhenResolverReturnsNil() async {
         let player = MusicPlayerService()
         let queue = songs(["A", "B"])
-        await player.play(queue[0], newQueue: queue) // current = A, index 0
+        await player.begin(StubSequencer(items: queue, current: 0))
 
         player.localFileResolver = { _ in nil }
 
@@ -325,7 +219,7 @@ final class MusicPlayerServiceQueueTests: XCTestCase {
         let player = MusicPlayerService()
         let existingURL = makeTempFile("B")
         let queue = [song("A"), Song(id: "B", path: existingURL.path, title: "B")]
-        await player.play(queue[0], newQueue: queue) // current = A, index 0
+        await player.begin(StubSequencer(items: queue, current: 0))
 
         var resolverCalled = false
         player.localFileResolver = { _ in
@@ -340,5 +234,69 @@ final class MusicPlayerServiceQueueTests: XCTestCase {
         XCTAssertEqual(player.currentSong?.path, existingURL.path)
 
         try? FileManager.default.removeItem(at: existingURL)
+    }
+}
+
+/// A sequencer that records what the player asks and answers from a fixed list. It orders nothing
+/// beyond "the next row", which is all the player-level tests need.
+@MainActor
+final class StubSequencer: PlaybackSequencing {
+    struct Finish: Equatable { var itemId: String; var reason: PlaybackFinishReason }
+
+    private var rows: [PlaybackSequenceItem]
+    private var index: Int
+    private(set) var actions: [PlaybackSequenceAction] = []
+    private(set) var finishes: [Finish] = []
+    private var repeatChoice: PlaybackRepeatMode = .off
+    private var shuffled = false
+    var failure: PlaybackSequenceError?
+    var stopAtEnd = false
+
+    init(items songs: [Song], current: Int) {
+        rows = songs.map { PlaybackSequenceItem(id: $0.id, song: $0, gainDb: nil) }
+        index = current
+    }
+
+    init(rows: [PlaybackSequenceItem], current: Int) {
+        self.rows = rows
+        index = current
+    }
+
+    var items: [PlaybackSequenceItem] { rows }
+    var currentItem: PlaybackSequenceItem? { rows.indices.contains(index) ? rows[index] : nil }
+    var repeatMode: PlaybackRepeatMode { repeatChoice }
+    var isShuffled: Bool { shuffled }
+
+    func apply(_ action: PlaybackSequenceAction) throws -> PlaybackSequenceStep {
+        if let failure { throw failure }
+        actions.append(action)
+        switch action {
+        case .next:
+            if stopAtEnd, index == rows.count - 1 { return PlaybackSequenceStep(effect: .stop, item: currentItem) }
+            index = min(index + 1, rows.count - 1)
+            return PlaybackSequenceStep(effect: .play, item: currentItem)
+        case .previous:
+            index = max(index - 1, 0)
+            return PlaybackSequenceStep(effect: .play, item: currentItem)
+        case .select(let entryId):
+            index = rows.firstIndex { $0.id == entryId } ?? index
+            return PlaybackSequenceStep(effect: .play, item: currentItem)
+        case .setRepeat(let mode):
+            repeatChoice = mode
+            return PlaybackSequenceStep(effect: .retain, item: currentItem)
+        case .toggleShuffle:
+            shuffled.toggle()
+            return PlaybackSequenceStep(effect: .retain, item: currentItem)
+        default:
+            return PlaybackSequenceStep(effect: .retain, item: currentItem)
+        }
+    }
+
+    func replaceSong(_ song: Song) {
+        if let found = rows.firstIndex(where: { $0.song.id == song.id }) { rows[found].song = song }
+    }
+
+    func recordFinish(of item: PlaybackSequenceItem, reason: PlaybackFinishReason, elapsedSeconds: Double) {
+        finishes.append(Finish(itemId: item.id, reason: reason))
     }
 }

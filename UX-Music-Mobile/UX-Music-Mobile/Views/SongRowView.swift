@@ -127,28 +127,6 @@ struct SongRowView<Trailing: View>: View {
     }
 }
 
-/// Queue actions offered by a song row's long-press menu. The library screens page horizontally
-/// between segments now, so row swipe actions are gone — the context menu is where every per-song
-/// control lives. `song` must already be resolved for playback (local path filled in) by the
-/// calling screen, exactly as it would be for `MusicPlayerService.play`.
-struct SongQueueMenuItems: View {
-    @Environment(AppModel.self) private var model
-    let song: Song
-
-    var body: some View {
-        Button {
-            model.player.insertNext(song)
-        } label: {
-            Label("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward")
-        }
-        Button {
-            model.player.appendToQueue(song)
-        } label: {
-            Label("Add to End of Queue", systemImage: "text.line.last.and.arrowtriangle.forward")
-        }
-    }
-}
-
 /// Long-press submenu that files a song into one of the user's playlists. Hidden entirely when
 /// there are no playlists yet, rather than showing an empty menu.
 struct AddSongToPlaylistMenuItem: View {

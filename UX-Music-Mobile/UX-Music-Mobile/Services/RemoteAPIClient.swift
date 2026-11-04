@@ -241,7 +241,7 @@ struct RemoteAPIClient: Sendable {
     private let token: String
     /// This device's contract id (`dev_…`); identifies it as the origin of play observations and
     /// as a relay's receiver.
-    private let deviceId: String
+    let deviceId: String
     private let session: URLSession
 
     init(
@@ -258,7 +258,7 @@ struct RemoteAPIClient: Sendable {
 
     // MARK: Plumbing
 
-    private func call<T>(_ operation: (UXMAPIClient.Client) async throws -> T) async throws -> T {
+    func call<T>(_ operation: (UXMAPIClient.Client) async throws -> T) async throws -> T {
         let api = try ContractAPI.client(baseURLString: baseURLString, token: token, session: session)
         return try await ContractAPI.run { try await operation(api) }
     }
@@ -269,7 +269,7 @@ struct RemoteAPIClient: Sendable {
     }
 
     /// Reads every page of a collection, pinning later pages to the first page's revision.
-    private func allPages<Item>(
+    func allPages<Item>(
         _ fetch: (_ cursor: String?, _ revision: String?) async throws -> (items: [Item], next: String?, revision: String)
     ) async throws -> [Item] {
         var items: [Item] = []
@@ -284,7 +284,7 @@ struct RemoteAPIClient: Sendable {
         return items
     }
 
-    private static let pageSize = 200
+    static let pageSize = 200
 
     // MARK: Identity and reachability
 
@@ -441,7 +441,7 @@ struct RemoteAPIClient: Sendable {
     }
 
     /// Polls `getJob` until the job leaves its running states (about 30 seconds at most).
-    private func finish(_ job: ContractSchemas.Job) async throws -> ContractSchemas.Job {
+    func finish(_ job: ContractSchemas.Job) async throws -> ContractSchemas.Job {
         var current = job
         for _ in 0 ..< 75 {
             switch current.status {
@@ -525,13 +525,11 @@ struct RemoteAPIClient: Sendable {
         }
     }
 
-    /// Writes to `destinationURL` (file is replaced if it exists). `preferOriginalAudio` and
-    /// `aacBitrateKbps` are kept for callers; the desktop only serves the original file today.
+    /// Writes to `destinationURL` (file is replaced if it exists). The host picks the rendition
+    /// (`resolveMedia`); only `original` exists today.
     func downloadFile(
         songId: String,
         to destinationURL: URL,
-        preferOriginalAudio: Bool = true,
-        aacBitrateKbps: Int = DownloadAACBitrate.defaultValue.rawValue,
         progress: @escaping @Sendable (Int64, Int64) -> Void
     ) async throws {
         let source = try await downloadURL(songId: songId)
@@ -888,6 +886,22 @@ final class PlayObservationLedger: @unchecked Sendable {
 
     init(defaults: UserDefaults) {
         self.defaults = defaults
+    }
+
+    /// The next device-wide sequence number, for records the host orders by it (offline plays).
+    func allocateSequence() -> UInt64 {
+        lock.lock(); defer { lock.unlock() }
+        let sequence = UInt64(max(0, defaults.integer(forKey: Self.counterKey))) + 1
+        defaults.set(Int(sequence), forKey: Self.counterKey)
+        return sequence
+    }
+
+    /// Makes the next allocation at least `sequence`; the host tells a plan where its execution
+    /// starts and everything the phone numbers afterwards must not fall behind that.
+    func ensure(atLeast sequence: UInt64) {
+        lock.lock(); defer { lock.unlock() }
+        let current = UInt64(max(0, defaults.integer(forKey: Self.counterKey)))
+        if current + 1 < sequence { defaults.set(Int(sequence - 1), forKey: Self.counterKey) }
     }
 
     func entry(for key: String) -> Entry {

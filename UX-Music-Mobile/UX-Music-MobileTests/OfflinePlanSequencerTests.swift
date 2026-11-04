@@ -14,15 +14,15 @@ final class OfflinePlanSequencerTests: XCTestCase {
 
     private func makeSequencer(
         initial: Schemas.OfflineState = OfflinePlanExecutorTests.offInitial,
-        songs: @escaping (Schemas.OfflineManifestEntry) -> Song? = { nil },
-        store: OfflineExecutionStoring = InMemoryOfflineExecutionStore()
+        songs: @escaping (Schemas.OfflineManifestEntry) -> Song? = { _ in nil },
+        store: OfflineExecutionStoring? = nil
     ) throws -> OfflinePlanSequencer {
         let executor = try OfflinePlanExecutor(
             plan: OfflinePlanExecutorTests.makePlan(initial: initial),
             entries: OfflinePlanExecutorTests.fixtureEntries(),
             transitions: OfflinePlanExecutorTests.fixtureTransitions()
         )
-        return OfflinePlanSequencer(executor: executor, songProvider: songs, store: store)
+        return OfflinePlanSequencer(executor: executor, songProvider: songs, store: store ?? InMemoryOfflineExecutionStore())
     }
 
     func testItemsAreTheSongsInGoPlayOrderWithTheEntryIdAsIdentity() throws {

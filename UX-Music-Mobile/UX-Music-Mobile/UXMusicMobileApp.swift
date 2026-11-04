@@ -102,8 +102,8 @@ struct UXMusicMobileApp: App {
             // Now Playing PiP / fullscreen buttons can be tapped by hand on a device.
             let openNowPlaying = ProcessInfo.processInfo.environment["UXM_DEBUG_YT_OPEN_NOW_PLAYING"] == "1"
             Task {
-                await player.play(song, newQueue: [song])
-                NSLog("[UXM_DEBUG_YT] service play(_:newQueue:) returned")
+                await player.playSingle(song)
+                NSLog("[UXM_DEBUG_YT] service playSingle returned")
                 if openNowPlaying {
                     model.isNowPlayingSheetPresented = true
                     NSLog("[UXM_DEBUG_YT] opened Now Playing")
@@ -172,7 +172,7 @@ struct UXMusicMobileApp: App {
                     return
                 }
                 let song = Song(id: "debug-perf-tone", path: url.path, title: "Perf Tone", artist: "Debug Artist", album: "Debug Album", duration: 600)
-                await model.player.play(song, newQueue: [song])
+                await model.player.playSingle(song)
                 NSLog("[UXM_DEBUG_PERF] play returned isPlaying=%d", model.player.isPlaying ? 1 : 0)
                 if scenario == "nowplaying_open" {
                     model.isNowPlayingSheetPresented = true
@@ -276,7 +276,7 @@ struct UXMusicMobileApp: App {
                 return
             }
             NSLog("[UXM_DEBUG_LYRICS] playing song id=%@ title=%@", song.id, song.title)
-            await model.player.play(song, newQueue: songs)
+            await model.play(song, in: songs)
             model.debugForceOpenLyrics = true
             model.isNowPlayingSheetPresented = true
         }

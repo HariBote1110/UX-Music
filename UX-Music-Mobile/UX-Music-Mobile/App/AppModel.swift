@@ -65,8 +65,6 @@ final class AppModel {
     }
 
     var libraryState: LibraryLoadState = .idle
-    var loudness: [String: Double] = [:]
-    private let loudnessDefaults: UserDefaults
 
     /// User-selected local Library sort order, persisted to `UserDefaults` so it survives relaunch.
     var librarySortOrder: LibrarySortOrder {
@@ -286,6 +284,8 @@ final class AppModel {
     let favouriteSongStore: FavouriteSongStore
     let watchTransferBridge: WatchTransferBridge
     let discovery: LANDiscoveryService
+    /// Starts playback from Go's offline plans and keeps the active plan for use without the host.
+    private(set) var offlinePlayback: OfflinePlaybackController!
 
     /// Locally persisted playlists (order matches `playlistStore`).
     private(set) var playlists: [Playlist] = []
@@ -295,11 +295,9 @@ final class AppModel {
     init(
         playlistStore: PlaylistStore? = nil,
         lyricsFileStore: LyricsFileStore? = nil,
-        discovery: LANDiscoveryService = LANDiscoveryService(),
-        loudnessDefaults: UserDefaults = .standard
+        discovery: LANDiscoveryService = LANDiscoveryService()
     ) {
         serverConfig = Self.loadSettings()
-        self.loudnessDefaults = loudnessDefaults
         self.discovery = discovery
         if let raw = UserDefaults.standard.string(forKey: AppConstants.librarySortOrderKey),
            let restored = LibrarySortOrder(rawValue: raw) {
@@ -339,15 +337,9 @@ final class AppModel {
         self.playlistStore = playlistStore ?? PlaylistStore(collectionShufflePreferenceStore: collectionShufflePreferenceStore)
         favouriteSongStore = FavouriteSongStore()
         favouriteSongIds = favouriteSongStore.orderedIds
-        player = MusicPlayerService(collectionShufflePreferenceStore: collectionShufflePreferenceStore)
+        player = MusicPlayerService()
         player.youtubeLowQualityOnCellular = youtubeLowQualityOnCellular
-        player.targetLoudness = AppConstants.defaultTargetLoudness
         RemoteArtworkSource.shared.configure(client())
-        if let data = loudnessDefaults.data(forKey: AppConstants.loudnessCacheKey),
-           let cached = try? JSONDecoder().decode([String: Double].self, from: data) {
-            loudness = cached
-            player.loudnessMap = cached
-        }
         player.loadArtworkImage = { [weak self] song in
             guard let self else { return nil }
             let s = self.artworkURL(for: song.artworkId)
@@ -359,6 +351,26 @@ final class AppModel {
             let url = song.sourceURL ?? song.path
             return try? await self.withFailover { try await $0.resolveYouTubeVideo(url: url).videoId }
         }
+        offlinePlayback = OfflinePlaybackController(
+            player: player,
+            host: ContractOfflineHost(model: self),
+            assets: DownloadedAssetStore(
+                downloadManager: downloadManager,
+                songLookup: { [weak self] in self?.knownSong(id: $0) },
+                download: { [weak self] song in await self?.downloadSong(song) }
+            ),
+            store: OfflinePlanStore(
+                directory: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+                    .appendingPathComponent("OfflinePlans", isDirectory: true),
+                allocateSequence: { PlayObservationLedger.shared.allocateSequence() }
+            ),
+            deviceId: DeviceIdentity.deviceId,
+            alignSequence: { PlayObservationLedger.shared.ensure(atLeast: $0) },
+            shufflePreference: { [weak self] reference in
+                self?.collectionShufflePreferenceStore.preference(for: reference).map { $0 == .on }
+            }
+        )
+        Task { await offlinePlayback.restoreSavedPlan() }
         refreshPlaylists()
         // Wired up after every stored property is initialised (not passed into
         // WatchTransferBridge's own initialiser) because downloading needs `withFailover`/
@@ -369,6 +381,25 @@ final class AppModel {
             await self.downloadSong(song)
             return self.downloadManager.isDownloaded(songId: song.id)
         }
+    }
+
+    /// Plays `song` as part of `list`. Go builds the order from the list the user was looking at;
+    /// without the host, the plan already on the phone plays.
+    func play(_ song: Song, in list: [Song], collection: PlaybackCollectionRef? = nil) async {
+        await offlinePlayback.play(song, in: list, collection: collection)
+    }
+
+    /// The songs a tap should queue: the ones already on the phone, plus the tapped song itself
+    /// (which Go's plan will have downloaded). The order is the order shown.
+    func playableList(for song: Song, in list: [Song]) -> [Song] {
+        list.filter { $0.id == song.id || isSongDownloaded(songId: $0.id) }
+    }
+
+    /// A song the app knows by id: downloaded, in the loaded desktop library, or added from YouTube.
+    func knownSong(id: String) -> Song? {
+        if let song = librarySongsById[id] { return song }
+        if case .loaded(let songs) = libraryState { return songs.first { $0.id == id } }
+        return nil
     }
 
     private func touchDownloadLibrary() {
@@ -588,9 +619,8 @@ final class AppModel {
             let songs = try await withFailover { try await $0.fetchSongs() }
             libraryState = .loaded(songs)
             remoteLibraryRevision &+= 1
-            if let map = try? await withFailover({ try await $0.fetchLoudness() }) {
-                updateLoudness(map)
-            }
+            // The host answered: tell it what the phone played while it was out of reach.
+            Task { await offlinePlayback.reportPendingPlays() }
         } catch is CancellationError {
             // Tab switched away (LazyTabRoot) or view replaced; avoid stuck `.loading`.
             if case .loading = libraryState {
@@ -601,70 +631,33 @@ final class AppModel {
         }
     }
 
-    func refreshLoudnessOnly() async {
-        do {
-            let map = try await withFailover { try await $0.fetchLoudness() }
-            updateLoudness(map)
-        } catch {
-            // Keep previous map (Flutter behaviour)
-        }
-    }
-
-    private func updateLoudness(_ map: [String: Double]) {
-        // Retain values for downloaded tracks even if the desktop no longer lists them.
-        loudness.merge(map) { _, latest in latest }
-        player.loudnessMap = loudness
-        if let data = try? JSONEncoder().encode(loudness) {
-            loudnessDefaults.set(data, forKey: AppConstants.loudnessCacheKey)
-        }
-    }
-
-    /// Downloads `song` according to `downloadAudioQuality`: one request for `.original`/`.aac`,
-    /// two sequential requests for `.both` (original, then AAC — see `DownloadRequestPlan`), sharing
-    /// a single `downloadProgress[song.id]` entry mapped 0–1 across whichever steps run. The song is
-    /// registered once its first step succeeds; if `.both`'s second (AAC) step then fails, the error
-    /// is surfaced via `downloadError` but the already-downloaded first file stays registered.
-    func downloadSong(_ song: Song) async {
+    /// Downloads `song`. The host decides what is served: `downloadTracks` has it prepare the
+    /// asset and `resolveMedia` names the rendition (only `original` exists today), so the phone
+    /// only fetches the lease it is given. `prepareFirst` is false when a bulk download already
+    /// prepared the whole batch in one `downloadTracks` call.
+    // P4-DELEGATED(D034)
+    func downloadSong(_ song: Song, prepareFirst: Bool = true) async {
         guard downloadProgress[song.id] == nil else { return }
         downloadError = nil
         downloadProgress[song.id] = 0
-        let steps = DownloadRequestPlan.steps(for: downloadAudioQuality)
-        var registered = false
-
-        for (index, step) in steps.enumerated() {
-            let tempDest = downloadManager.temporaryDownloadURL(songId: song.id)
-            let stepBase = Double(index) / Double(steps.count)
-            let stepSpan = 1.0 / Double(steps.count)
-            do {
-                try await withFailover { c in
-                    try await c.downloadFile(songId: song.id, to: tempDest, preferOriginalAudio: step.preferOriginalAudio, aacBitrateKbps: self.downloadAACBitrate.rawValue) { received, total in
-                        Task { @MainActor in
-                            guard total > 0 else { return }
-                            let fraction = stepBase + stepSpan * (Double(received) / Double(total))
-                            self.publishDownloadProgress(songId: song.id, fraction: fraction)
-                        }
+        let tempDest = downloadManager.temporaryDownloadURL(songId: song.id)
+        do {
+            try await withFailover { c in
+                if prepareFirst { try await c.prepareDownload(trackIds: [song.id]) }
+                try await c.downloadFile(songId: song.id, to: tempDest) { received, total in
+                    Task { @MainActor in
+                        guard total > 0 else { return }
+                        self.publishDownloadProgress(songId: song.id, fraction: Double(received) / Double(total))
                     }
                 }
-                if step.preferOriginalAudio {
-                    try downloadManager.finalizeDownloadedPart(at: tempDest, song: song)
-                } else {
-                    try downloadManager.finalizeDownloadedAACPart(at: tempDest, song: song)
-                }
-                if !registered {
-                    downloadManager.register(song)
-                    registered = true
-                }
-            } catch {
-                try? FileManager.default.removeItem(at: tempDest)
-                downloadError = error.localizedDescription
-                guard registered else {
-                    // First step failed: nothing was downloaded, matching the previous single-request behaviour.
-                    downloadProgress.removeValue(forKey: song.id)
-                    return
-                }
-                // `.both`'s second (AAC) step failed after the first succeeded: keep the first file.
-                break
             }
+            try downloadManager.finalizeDownloadedPart(at: tempDest, song: song)
+            downloadManager.register(song)
+        } catch {
+            try? FileManager.default.removeItem(at: tempDest)
+            downloadError = error.localizedDescription
+            downloadProgress.removeValue(forKey: song.id)
+            return
         }
 
         await cacheArtworkAfterDownloadIfNeeded(for: song)
@@ -692,6 +685,7 @@ final class AppModel {
     /// `bulkDownloadStatus` (see `BulkDownloadStatusReducer`) for the bulk download banner while
     /// more than zero tracks actually need downloading; cleared on every exit path, including an
     /// early return or a thrown error inside `downloadSong`.
+    // P4-DELEGATED(D035)
     func downloadAlbum(_ album: Album) async {
         await runBulkDownload(album.songs.filter { !$0.isYouTube && !downloadManager.isDownloaded(songId: $0.id) })
     }
@@ -704,10 +698,15 @@ final class AppModel {
         bulkDownloadStatus = status
         defer { bulkDownloadStatus = BulkDownloadStatusReducer.finish(status) }
 
+        // One `downloadTracks` call for the whole batch; a failure here is not fatal because the
+        // per-song `resolveMedia` answers with the real availability.
+        let ids = songs.map(\.id)
+        _ = try? await withFailover { try await $0.prepareDownload(trackIds: ids) }
+
         for song in songs {
             status = BulkDownloadStatusReducer.songStarted(status, title: song.displayTitle)
             bulkDownloadStatus = status
-            await downloadSong(song)
+            await downloadSong(song, prepareFirst: false)
             status = BulkDownloadStatusReducer.songFinished(status)
             bulkDownloadStatus = status
         }
@@ -805,7 +804,7 @@ final class AppModel {
     /// Loads `GET /v1/remote/situation-playlists` on demand. On a 404 (desktop predates the // LEGACY(P4-B2)
     /// endpoint) resolves to an empty list rather than surfacing an error — this is a graceful
     /// "feature not available yet" outcome, not a failure. Other errors leave the previous
-    /// `situationPlaylists` value in place (matching `refreshLoudnessOnly`'s failure handling).
+    /// `situationPlaylists` value in place (a failed refresh keeps the previous value).
     func refreshSituationPlaylists() async {
         do {
             situationPlaylists = try await withFailover { try await $0.fetchSituationPlaylists() }

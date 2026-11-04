@@ -4,13 +4,6 @@ import MediaPlayer
 import Observation
 import UIKit
 
-enum LoudnessNormalisation {
-    static func linearGain(songID: String?, map: [String: Double], target: Double, enabled: Bool) -> Double {
-        guard enabled, let songID, let lufs = map[songID], lufs.isFinite, target.isFinite else { return 1 }
-        return min(max(pow(10, (target - lufs) / 20), 0), 4)
-    }
-}
-
 /// Local playback with optional loudness normalisation and a 10-band graphic equaliser (`AVAudioEngine` + `AVAudioUnitEQ`).
 @MainActor
 @Observable
@@ -21,129 +14,148 @@ final class MusicPlayerService {
     /// A separate gain stage keeps normalisation active when the graphic equaliser is bypassed.
     private let normalisationUnit = AVAudioUnitEQ(numberOfBands: 0)
 
-    private var queue: [Song] = []
-    private var currentIndex: Int = -1
-    /// The queue's order before shuffle was turned on, so turning it back off is lossless. Empty
-    /// when shuffle is off.
-    private var originalQueue: [Song] = []
+    /// Decides what plays, in which order, and how loud. Never computed here: the player asks
+    /// the sequencer (Go's offline plan on the iPhone) and carries out the answer.
+    private(set) var sequencer: PlaybackSequencing = IdleSequencer()
+    /// Bumped after every sequencer answer so views reading `playbackItems`, `repeatMode` or
+    /// `isShuffleEnabled` refresh (the sequencer's own state is not observable).
+    private(set) var sequenceRevision = 0
 
-    /// Current playback queue (local files), in play order.
-    var playbackQueue: [Song] { queue }
-    /// Index of the current track in `playbackQueue`, or `-1` when idle.
-    var currentQueueIndex: Int { currentIndex }
-
-    // MARK: - Repeat / shuffle
-
-    private(set) var repeatMode: PlaybackRepeatMode = .off
-    /// The queue's current shuffle state. This can temporarily differ from the persisted baseline
-    /// while a collection-specific preference is active.
-    private(set) var isShuffleEnabled = false
-    private var baselineShuffleEnabled = false
-    private let repeatModeDefaultsKey = "uxmusic.playback.repeatMode"
-    private let shuffleEnabledDefaultsKey = "uxmusic.playback.shuffleEnabled"
-    private let collectionShufflePreferenceStore: CollectionShufflePreferenceStore
-
-    /// Cycles repeat off → all → one → off, matching a physical Walkman's repeat button.
-    func cycleRepeatMode() {
-        setRepeatMode(repeatMode.next())
+    /// Every queued item in the order the sequencer decided.
+    var playbackItems: [PlaybackSequenceItem] {
+        _ = sequenceRevision
+        return sequencer.items
     }
 
-    func setRepeatMode(_ mode: PlaybackRepeatMode) {
-        guard mode != repeatMode else { return }
-        repeatMode = mode
-        UserDefaults.standard.set(mode.rawValue, forKey: repeatModeDefaultsKey)
+    /// The entry id of the item being played, or `nil` when idle.
+    var currentEntryId: String? {
+        _ = sequenceRevision
+        return sequencer.currentItem?.id
     }
 
-    func toggleShuffle() {
-        setShuffleEnabled(!isShuffleEnabled)
+    var repeatMode: PlaybackRepeatMode {
+        _ = sequenceRevision
+        return sequencer.repeatMode
     }
 
-    /// Turning shuffle on reorders `queue` (keeping the currently-playing song at its current
-    /// position, not interrupting playback); turning it off restores `originalQueue` and recomputes
-    /// `currentIndex` for the currently-playing song.
-    func setShuffleEnabled(_ enabled: Bool) {
-        baselineShuffleEnabled = enabled
-        UserDefaults.standard.set(enabled, forKey: shuffleEnabledDefaultsKey)
-        guard enabled != isShuffleEnabled else { return }
-        let currentId = currentSong?.id
-        if enabled {
-            originalQueue = queue
-            let indices = Array(queue.indices).shuffled()
-            queue = PlaybackShuffleLogic.applyShuffle(queue: queue, shuffledIndices: indices, currentId: currentId)
-        } else {
-            queue = originalQueue
-            originalQueue = []
+    var isShuffleEnabled: Bool {
+        _ = sequenceRevision
+        return sequencer.isShuffled
+    }
+
+    /// The gain in decibels the current item carries; applied as given.
+    private var currentGainDb: Double?
+
+    /// Chooses an explicit repeat mode (the UI offers off / all / one directly; nothing cycles).
+    func setRepeatMode(_ mode: PlaybackRepeatMode) async {
+        await perform(.setRepeat(mode))
+    }
+
+    func toggleShuffle() async {
+        await perform(.toggleShuffle)
+    }
+
+    /// Installs `sequencer` and starts playing its current item.
+    func begin(_ sequencer: PlaybackSequencing) async {
+        let generation = playGeneration.bump()
+        releaseExternalPlaybackIfNeeded()
+        self.sequencer = sequencer
+        sequenceRevision &+= 1
+        guard let item = sequencer.currentItem else { return }
+        await present(item, generation: generation)
+    }
+
+    /// Installs `sequencer` and shows its current item without starting playback (a plan restored
+    /// at launch).
+    func load(_ sequencer: PlaybackSequencing) {
+        playGeneration.bump()
+        releaseExternalPlaybackIfNeeded()
+        self.sequencer = sequencer
+        sequenceRevision &+= 1
+        if let item = sequencer.currentItem {
+            currentGainDb = item.gainDb
+            currentSong = item.song
         }
-        if let currentId, let idx = queue.firstIndex(where: { $0.id == currentId }) {
-            currentIndex = idx
+    }
+
+    /// Plays one song with no queue (a YouTube library row).
+    func playSingle(_ song: Song) async {
+        await begin(SingleSongSequencer(song: song))
+    }
+
+    /// Jumps to a queue entry already in the sequence and starts playback.
+    func playQueueItem(entryId: String) async {
+        await perform(.select(entryId: entryId))
+    }
+
+    private func releaseExternalPlaybackIfNeeded() {
+        // A previous stream-first session may still be marked external (e.g. the cache finished
+        // downloading mid-stream and `TVPlaybackController` now hands off to the normal cached
+        // path) — this service's own engine is about to take over, so external mirroring must end
+        // first or `togglePlayPause`/`next`/`previous` would keep routing to a stream that's no
+        // longer relevant.
+        if isExternallyDriven {
+            isExternallyDriven = false
+            externalPlaybackCommandHandler = nil
         }
-        isShuffleEnabled = enabled
     }
 
-    private func loadPlaybackModesFromUserDefaults() {
-        let defaults = UserDefaults.standard
-        if let raw = defaults.string(forKey: repeatModeDefaultsKey), let mode = PlaybackRepeatMode(rawValue: raw) {
-            repeatMode = mode
-        }
-        baselineShuffleEnabled = defaults.bool(forKey: shuffleEnabledDefaultsKey)
-        isShuffleEnabled = baselineShuffleEnabled
-    }
-
-    // MARK: - Queue editing
-
-    /// Moves the item at `from` so it ends up at index `to` in the resulting queue, keeping
-    /// `currentIndex` pointing at the same song (playback is not interrupted — this never loads a
-    /// different track).
-    func moveQueueItem(from: Int, to: Int) {
-        guard queue.indices.contains(from) else { return }
-        let newCurrentIndex = PlaybackQueueEditing.currentIndexAfterMoving(from: from, to: to, currentIndex: currentIndex)
-        queue = PlaybackQueueEditing.moveElement(in: queue, from: from, to: to)
-        currentIndex = newCurrentIndex
-    }
-
-    /// Removes the item at `index`. Removing the currently-playing item advances playback to
-    /// whatever takes its place; removing the last remaining item stops playback entirely.
-    func removeQueueItem(at index: Int) async {
-        guard queue.indices.contains(index) else { return }
-        let wasCurrent = index == currentIndex
-        guard let newCurrentIndex = PlaybackQueueEditing.currentIndexAfterRemoving(
-            removedIndex: index,
-            currentIndex: currentIndex,
-            countBefore: queue.count
-        ) else {
-            stop()
+    /// Forwards `action` to the sequencer and carries out the answer.
+    private func perform(_ action: PlaybackSequenceAction) async {
+        if isExternallyDriven {
+            switch action {
+            case .next: externalPlaybackCommandHandler?(.next)
+            case .previous: externalPlaybackCommandHandler?(.previous)
+            default: break
+            }
             return
         }
-        queue.remove(at: index)
-        currentIndex = newCurrentIndex
-        if wasCurrent, queue.indices.contains(currentIndex) {
-            let generation = playGeneration.bump()
-            let s = queue[currentIndex]
-            currentSong = s
-            await loadActive(s, generation: generation)
+        let generation = playGeneration.bump()
+        if let leaving = sequencer.currentItem {
+            switch action {
+            case .next, .previous, .select:
+                sequencer.recordFinish(of: leaving, reason: .userSkip, elapsedSeconds: positionSeconds)
+            case .ended:
+                sequencer.recordFinish(of: leaving, reason: .ended, elapsedSeconds: max(positionSeconds, durationSeconds))
+            default: break
+            }
+        }
+        let step: PlaybackSequenceStep
+        do {
+            step = try sequencer.apply(action)
+        } catch {
+            sequenceError = error
+            return
+        }
+        sequenceError = nil
+        sequenceRevision &+= 1
+        switch step.effect {
+        case .play:
+            if let item = step.item { await present(item, generation: generation) }
+        case .stop:
+            // Sync state immediately so Now Playing reflects the paused/stopped state even when
+            // the background timer is throttled by iOS.
+            if action != .ended {
+                stopLocalPlaybackEngineOnly()
+                #if !os(tvOS)
+                stopYouTubeBackend()
+                #endif
+            }
+            syncIsPlayingFromNode()
+            updateNowPlayingCentre()
+        case .pause, .retain:
+            break
         }
     }
 
-    /// Inserts `song` immediately after the currently-playing item ("play next"). When the queue is
-    /// empty, becomes the new (unstarted) queue.
-    func insertNext(_ song: Song) {
-        guard currentIndex >= 0 else {
-            queue = [song]
-            currentIndex = 0
-            return
-        }
-        queue.insert(song, at: min(currentIndex + 1, queue.count))
-    }
+    /// The last sequencer refusal (missing audio, an action the plan does not allow); the UI may
+    /// show it.
+    private(set) var sequenceError: Error?
 
-    /// Appends `song` to the end of the queue. When the queue is empty, becomes the new
-    /// (unstarted) queue.
-    func appendToQueue(_ song: Song) {
-        guard currentIndex >= 0 else {
-            queue = [song]
-            currentIndex = 0
-            return
-        }
-        queue.append(song)
+    private func present(_ item: PlaybackSequenceItem, generation: UInt64) async {
+        currentGainDb = item.gainDb
+        currentSong = item.song
+        await loadActive(item.song, generation: generation)
     }
 
     private var positionTimer: Timer?
@@ -151,7 +163,7 @@ final class MusicPlayerService {
     private var routeChangeObserver: NSObjectProtocol?
 
     private(set) var currentSong: Song? {
-        didSet { applyLoudnessGain() }
+        didSet { applyGain() }
     }
     private(set) var isPlaying = false {
         didSet {
@@ -167,18 +179,22 @@ final class MusicPlayerService {
     private(set) var positionSeconds: Double = 0
     private(set) var durationSeconds: Double = 0
 
-    var loudnessMap: [String: Double] = [:] {
-        didSet { applyLoudnessGain() }
-    }
-    var targetLoudness: Double = AppConstants.defaultTargetLoudness {
-        didSet { applyLoudnessGain() }
-    }
+    /// User switch for loudness normalisation: off plays every item at 0 dB, on applies the gain
+    /// the plan states for the item. The gain itself is Go's (`OfflineManifestEntry.gainDb`).
     var normaliseEnabled = true {
-        didSet { applyLoudnessGain() }
+        didSet { applyGain() }
     }
     var masterVolume: Float = 1 {
-        didSet { applyLoudnessGain() }
+        didSet { applyGain() }
     }
+
+    #if os(tvOS)
+    // LEGACY(P4-C2): the TV still derives its own gain from loudness measurements. These three are
+    // read and written by `TVPlaybackController`; `LegacyQueueSequencer` turns them into the dB
+    // value the player applies. They go when the TV follows directives (unit C2).
+    var loudnessMap: [String: Double] = [:]
+    var targetLoudness: Double = AppConstants.defaultTargetLoudness
+    #endif
 
     /// Optional hook for platforms that keep audio files in a local cache rather than always
     /// having `song.path` point at something readable (tvOS: only the initially tapped song's
@@ -446,12 +462,10 @@ final class MusicPlayerService {
     /// bails out instead of clobbering the newer state. See `PlaybackGenerationGuard`.
     private var playGeneration = PlaybackGenerationGuard()
 
-    init(collectionShufflePreferenceStore: CollectionShufflePreferenceStore? = nil) {
-        self.collectionShufflePreferenceStore = collectionShufflePreferenceStore ?? CollectionShufflePreferenceStore()
+    init() {
         configureEqualiserBandsStatically()
         pushEqualiserToAudioUnit()
         loadEqualiserStateFromUserDefaults()
-        loadPlaybackModesFromUserDefaults()
         addAudioInterruptionObserver()
         addAudioRouteChangeObserver()
         installRemoteCommandHandlers()
@@ -769,9 +783,12 @@ final class MusicPlayerService {
                 self.positionSeconds = self.durationSeconds > 0
                     ? min(max(0, pos), self.durationSeconds) : max(0, pos)
             }
+            self.sequencer.checkpoint(positionSeconds: self.positionSeconds)
             self.updateNowPlayingCentre()
         }
     }
+
+    private var ticksSinceCheckpoint = 0
 
     private func tickPlaybackPosition() {
         guard currentSong != nil else { return }
@@ -795,6 +812,11 @@ final class MusicPlayerService {
         } else {
             positionSeconds = max(0, nextPos)
         }
+        ticksSinceCheckpoint += 1
+        if ticksSinceCheckpoint >= 40 {
+            ticksSinceCheckpoint = 0
+            sequencer.checkpoint(positionSeconds: positionSeconds)
+        }
         // Do NOT call syncIsPlayingFromNode() here: the timer must not override the
         // intentional isPlaying state set by explicit play/pause actions.
         updateNowPlayingCentre(force: false)
@@ -815,45 +837,24 @@ final class MusicPlayerService {
         return (Double(scheduledSegmentStartFrame) + Double(playerTime.sampleTime)) / sr
     }
 
-    func play(
-        _ song: Song,
-        newQueue: [Song],
-        collection: PlaybackCollectionRef? = nil
-    ) async {
-        let generation = playGeneration.bump()
-        // A previous stream-first session may still be marked external (e.g. the cache finished
-        // downloading mid-stream and `TVPlaybackController` now hands off to the normal cached
-        // path) — this service's own engine is about to take over, so external mirroring must end
-        // first or `togglePlayPause`/`next`/`previous` below would keep routing to a stream that's
-        // no longer relevant.
-        if isExternallyDriven {
-            isExternallyDriven = false
-            externalPlaybackCommandHandler = nil
-        }
-        let preference = collection.flatMap { collectionShufflePreferenceStore.preference(for: $0) }
-        let effectiveShuffleEnabled = PlaybackCollectionShuffleLogic.effectiveShuffleEnabled(
-            baselineShuffleEnabled: baselineShuffleEnabled,
-            preference: preference
-        )
-        if effectiveShuffleEnabled {
-            originalQueue = newQueue
-            let indices = Array(newQueue.indices).shuffled()
-            queue = PlaybackShuffleLogic.applyShuffle(queue: newQueue, shuffledIndices: indices, currentId: song.id)
-        } else {
-            originalQueue = []
-            queue = newQueue
-        }
-        isShuffleEnabled = effectiveShuffleEnabled
-        if let idx = queue.firstIndex(where: { $0.id == song.id }) {
-            currentIndex = idx
-        } else {
-            queue.append(song)
-            currentIndex = queue.count - 1
-        }
-        let active = queue[currentIndex]
-        currentSong = active
-        await loadActive(active, generation: generation)
+    #if os(tvOS)
+    // LEGACY(P4-C2): the TV hands the player a finished queue; see `LegacyQueueSequencer`.
+    func play(_ song: Song, newQueue: [Song]) async {
+        var queue = newQueue
+        if !queue.contains(where: { $0.id == song.id }) { queue.append(song) }
+        await begin(LegacyQueueSequencer(
+            songs: queue,
+            startingAt: song.id,
+            positionSeconds: { [weak self] in self?.positionSeconds ?? 0 },
+            gainDb: { [weak self] candidate in
+                guard let self else { return nil }
+                return LegacyTVLoudness.gainDb(
+                    lufs: self.loudnessMap[candidate.id], target: self.targetLoudness, enabled: self.normaliseEnabled
+                )
+            }
+        ))
     }
+    #endif
 
     func togglePlayPause() {
         if isExternallyDriven {
@@ -886,49 +887,15 @@ final class MusicPlayerService {
         }
     }
 
-    /// Explicit "skip forward" (UI button / remote command) — always wraps to the start of the
-    /// queue, regardless of `repeatMode` (classic media-player behaviour; only the *natural end of
-    /// track* path in `advanceAfterEnd()` respects "stop when repeat is off").
+    /// Skip forward (UI button / remote command). Where it goes is the plan's answer.
     func next() async {
-        if isExternallyDriven {
-            externalPlaybackCommandHandler?(.next)
-            return
-        }
-        let generation = playGeneration.bump()
-        guard !queue.isEmpty else { return }
-        currentIndex = PlaybackQueueNavigation.nextIndex(current: currentIndex, count: queue.count)
-        let s = queue[currentIndex]
-        currentSong = s
-        await loadActive(s, generation: generation)
+        await perform(.next)
     }
 
-    /// Explicit "skip back" — restarts the current track if more than a few seconds in, otherwise
-    /// wraps to the end of the queue (same wrap-always rule as `next()`).
+    /// Skip back. Whether that restarts the track or moves to the previous one is the plan's
+    /// answer too.
     func previous() async {
-        if isExternallyDriven {
-            externalPlaybackCommandHandler?(.previous)
-            return
-        }
-        let generation = playGeneration.bump()
-        guard !queue.isEmpty else { return }
-        if PlaybackQueueNavigation.shouldRestartOnPrevious(position: positionSeconds) {
-            seek(to: 0)
-        } else {
-            currentIndex = PlaybackQueueNavigation.previousIndex(current: currentIndex, count: queue.count)
-            let s = queue[currentIndex]
-            currentSong = s
-            await loadActive(s, generation: generation)
-        }
-    }
-
-    /// Jumps to a track already present in the queue and starts playback.
-    func playQueueItem(at index: Int) async {
-        guard index >= 0, index < queue.count else { return }
-        let generation = playGeneration.bump()
-        currentIndex = index
-        let s = queue[currentIndex]
-        currentSong = s
-        await loadActive(s, generation: generation)
+        await perform(.previous)
     }
 
     /// Routes to the local `AVAudioEngine` path or the YouTube embed backend depending on `song.isYouTube`,
@@ -1000,9 +967,13 @@ final class MusicPlayerService {
         #if !os(tvOS)
         stopYouTubeBackend()
         #endif
+        if let leaving = sequencer.currentItem, isPlaying {
+            sequencer.recordFinish(of: leaving, reason: .stopped, elapsedSeconds: positionSeconds)
+        }
         currentSong = nil
-        currentIndex = -1
-        queue = []
+        currentGainDb = nil
+        sequencer = IdleSequencer()
+        sequenceRevision &+= 1
         isPlaying = false
         positionSeconds = 0
         durationSeconds = 0
@@ -1437,9 +1408,7 @@ final class MusicPlayerService {
         if currentSong?.id == song.id {
             currentSong = song
         }
-        if let idx = queue.firstIndex(where: { $0.id == song.id }) {
-            queue[idx] = song
-        }
+        sequencer.replaceSong(song)
     }
 
     private func loadAndPlay(_ song: Song, generation: UInt64) async {
@@ -1503,7 +1472,7 @@ final class MusicPlayerService {
 
         playerNode.scheduleFile(file, at: nil, completionHandler: completion)
 
-        applyLoudnessGain()
+        applyGain()
         pushEqualiserToAudioUnit()
 
         do {
@@ -1547,7 +1516,7 @@ final class MusicPlayerService {
         engine.connect(normalisationUnit, to: engine.mainMixerNode, format: fmt)
         lastWireFormat = fmt
         engine.prepare()
-        applyLoudnessGain()
+        applyGain()
     }
 
     private func ensureEngineRunning() {
@@ -1562,7 +1531,7 @@ final class MusicPlayerService {
 
     private func ensureEngineRunningThrowing() throws {
         if !engine.isRunning {
-            applyLoudnessGain()
+            applyGain()
             try engine.start()
         }
     }
@@ -1626,15 +1595,7 @@ final class MusicPlayerService {
         if let finishedSong = currentSong {
             onTrackNaturallyFinished?(finishedSong)
         }
-        switch PlaybackQueueNavigation.autoAdvance(current: currentIndex, count: queue.count, repeatMode: repeatMode) {
-        case .stop:
-            // Sync state immediately so Now Playing reflects the paused/stopped state even when the
-            // background timer is throttled by iOS.
-            syncIsPlayingFromNode()
-            updateNowPlayingCentre()
-        case .index(let idx):
-            await playQueueItem(at: idx)
-        }
+        await perform(.ended)
     }
 
     // MARK: - Output route changes (Control Centre, Bluetooth, AirPlay, …)
@@ -1707,7 +1668,7 @@ final class MusicPlayerService {
         let completion = makeScheduleCompletionHandler()
         playerNode.scheduleSegment(file, startingFrame: start, frameCount: remaining, at: nil, completionHandler: completion)
 
-        applyLoudnessGain()
+        applyGain()
         pushEqualiserToAudioUnit()
 
         if shouldPlay {
@@ -1728,18 +1689,17 @@ final class MusicPlayerService {
         updateNowPlayingCentre()
     }
 
-    private func applyLoudnessGain() {
-        let linear = LoudnessNormalisation.linearGain(
-            songID: currentSong?.id, map: loudnessMap, target: targetLoudness, enabled: normaliseEnabled
-        )
-        // Mixer outputVolume only accepts 0...1; apply boosts in a dB-capable audio unit.
+    private func applyGain() {
+        // The plan's gain is already in decibels, which is what the gain stage takes. The mixer's
+        // output volume only accepts 0...1, so boosts live in the audio unit.
+        let decibels = normaliseEnabled ? (currentGainDb ?? 0) : 0
         normalisationUnit.bypass = false
-        normalisationUnit.globalGain = max(-96, Float(20 * log10(linear)))
+        normalisationUnit.globalGain = Float(min(max(decibels, -96), 24))
         engine.mainMixerNode.outputVolume = min(max(masterVolume, 0), 1)
     }
 
     func refreshVolumeForCurrentSong() {
-        applyLoudnessGain()
+        applyGain()
     }
 
     // MARK: - Lock screen / Control Centre / background session
@@ -1885,8 +1845,8 @@ final class MusicPlayerService {
         c.playCommand.isEnabled = commandState.playEnabled
         c.pauseCommand.isEnabled = commandState.pauseEnabled
         c.togglePlayPauseCommand.isEnabled = commandState.toggleEnabled
-        c.nextTrackCommand.isEnabled = active && queue.count > 1
-        c.previousTrackCommand.isEnabled = active && queue.count > 1
+        c.nextTrackCommand.isEnabled = active && sequencer.items.count > 1
+        c.previousTrackCommand.isEnabled = active && sequencer.items.count > 1
         c.changePlaybackPositionCommand.isEnabled = active
 
         let nowPlaying = MPNowPlayingInfoCenter.default()
@@ -1955,7 +1915,7 @@ final class MusicPlayerService {
             duration: max(max(durationSeconds, fromMetadata), 0.001),
             isPlaying: isPlaying,
             hasArtwork: nowPlayingArtworkImage != nil && artworkLoadedForSongId == song.id,
-            skipEnabled: queue.count > 1,
+            skipEnabled: sequencer.items.count > 1,
             elapsed: max(0, positionSeconds),
             publishedAt: Date()
         )

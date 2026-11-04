@@ -130,11 +130,8 @@ struct ArtistDetailView: View {
     }
 
     private func rowTap(for song: Song) -> (() -> Void)? {
-        switch song.rowTapAction(isDownloaded: model.isSongDownloaded(songId: song.id)) {
-        case .openYouTubePlayer: return { playYouTube(song) }
-        case .playDownloaded: return { play(song) }
-        case .none: return nil
-        }
+        if song.isYouTube { return { playYouTube(song) } }
+        return { play(song) }
     }
 
     /// Plays a YouTube song as a normal single-song queue, exactly like tapping any local
@@ -142,16 +139,14 @@ struct ArtistDetailView: View {
     /// `progress/mobile-youtube-embed.md`).
     private func playYouTube(_ song: Song) {
         Task {
-            await model.player.play(song, newQueue: [song])
+            await model.play(song, in: [song])
         }
     }
 
     private func play(_ song: Song) {
-        let downloaded = artist.songs.filter { model.isSongDownloaded(songId: $0.id) }
-        let localSong = song.withPath(model.downloadManager.localPathString(songId: song.id))
-        let queue = downloaded.map { $0.withPath(model.downloadManager.localPathString(songId: $0.id)) }
+        let list = model.playableList(for: song, in: artist.songs)
         Task {
-            await model.player.play(localSong, newQueue: queue)
+            await model.play(song, in: list)
         }
     }
 }

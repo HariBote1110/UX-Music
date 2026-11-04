@@ -192,55 +192,6 @@ final class AppModelDownloadTests: XCTestCase {
         XCTAssertNil(dm.localAACVariantURLIfPresent(songId: id))
     }
 
-    func testFinalizeDownloadedAACPartStoresM4aAsVariant() throws {
-        let dm = DownloadManager()
-        let id = "unit-aac-\(UUID().uuidString)"
-        let s = song(id: id)
-        let temp = dm.temporaryDownloadURL(songId: id)
-        // Minimal ISO-BMFF ("....ftyp") header so DownloadedTrackFormatSniffer sniffs "m4a".
-        var body = Data([0, 0, 0, 0x18])
-        body.append(Data("ftyp".utf8))
-        body.append(Data(repeating: 0, count: 40))
-        try body.write(to: temp, options: .atomic)
-        try dm.finalizeDownloadedAACPart(at: temp, song: s)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: temp.path))
-        XCTAssertNotNil(dm.localAACVariantURLIfPresent(songId: id))
-        try? FileManager.default.removeItem(at: dm.aacVariantDestinationURL(songId: id))
-    }
-
-    func testFinalizeDownloadedAACPartFallsBackToOriginalWhenServerFellBackToOriginalBytes() throws {
-        let dm = DownloadManager()
-        let id = "unit-aac-\(UUID().uuidString)"
-        let s = song(id: id)
-        let temp = dm.temporaryDownloadURL(songId: id)
-        let body = Data("fLaC".utf8) + Data(repeating: 0, count: 40)
-        try body.write(to: temp, options: .atomic)
-        try dm.finalizeDownloadedAACPart(at: temp, song: s)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: temp.path))
-        XCTAssertNil(dm.localAACVariantURLIfPresent(songId: id))
-        dm.register(s)
-        XCTAssertTrue(dm.localPathString(songId: id).hasSuffix(".flac"))
-        dm.remove(songId: id)
-    }
-
-    func testFinalizeDownloadedAACPartDiscardsWhenOriginalAlreadyPresent() throws {
-        let dm = DownloadManager()
-        let id = "unit-aac-\(UUID().uuidString)"
-        let s = song(id: id)
-        try Data("orig".utf8).write(to: dm.localFileURL(songId: id))
-        dm.register(s)
-
-        let temp = dm.temporaryDownloadURL(songId: id)
-        let body = Data("fLaC".utf8) + Data(repeating: 0, count: 40)
-        try body.write(to: temp, options: .atomic)
-        try dm.finalizeDownloadedAACPart(at: temp, song: s)
-
-        XCTAssertFalse(FileManager.default.fileExists(atPath: temp.path))
-        XCTAssertNil(dm.localAACVariantURLIfPresent(songId: id))
-        XCTAssertEqual(dm.localPathString(songId: id), dm.localFileURL(songId: id).path)
-        dm.remove(songId: id)
-    }
-
     // MARK: - Cache-correctness pins (resolvedExistingFileURL index — see Services/DownloadManager.swift)
     //
     // These pin behaviours that a per-call `contentsOfDirectory` enumeration satisfies trivially but

@@ -58,92 +58,9 @@ final class LoudnessNormalisationTests: XCTestCase {
         }
     }
 
-    func testBothRefreshPathsRestoreLoudnessForOfflineDownloadedPlayback() async throws {
-        let suiteName = "LoudnessNormalisationTests.\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
-        let originalConfig = UserDefaults.standard.data(forKey: AppConstants.serverConfigKey)
-        defer { UserDefaults.standard.set(originalConfig, forKey: AppConstants.serverConfigKey) }
-        let session = session(measurements: [("trk-1", -24)])
-        defer { session.invalidateAndCancel() }
-
-        for refreshLibrary in [true, false] {
-            defaults.removePersistentDomain(forName: suiteName)
-            let model = AppModel(loudnessDefaults: defaults)
-            model.urlSession = session
-            model.serverConfig = ServerConfig(host: "desktop.invalid", port: 8765)
-            if refreshLibrary {
-                await model.refreshLibrary()
-            } else {
-                await model.refreshLoudnessOnly()
-            }
-            XCTAssertEqual(model.player.loudnessMap["trk-1"], -24)
-
-            // Relaunch without any network request; a downloaded file rewrites only the path.
-            let restored = AppModel(loudnessDefaults: defaults)
-            let song = Song(id: "trk-1", path: "/Music/曲.flac")
-                .withPath("/DownloadedTracks/hashed-file.flac")
-            restored.player.configureForPreview(song: song, isPlaying: false, positionSeconds: 0, durationSeconds: 1)
-            restored.player.refreshVolumeForCurrentSong()
-
-            XCTAssertEqual(restored.loudness[song.id], -24)
-            XCTAssertEqual(restored.player.normalisationGainDecibelsForTesting, 6, accuracy: 0.001)
-        }
-    }
-
-    func testFailedRefreshRetainsPersistedLoudness() async throws {
-        let suiteName = "LoudnessNormalisationTests.failure.\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
-        defaults.set(try JSONEncoder().encode(["track": -12.0]), forKey: AppConstants.loudnessCacheKey)
-        let session = session(measurements: [], status: 401)
-        defer { session.invalidateAndCancel() }
-        let model = AppModel(loudnessDefaults: defaults)
-        model.urlSession = session
-
-        await model.refreshLoudnessOnly()
-
-        XCTAssertEqual(model.player.loudnessMap["track"], -12)
-        XCTAssertEqual(AppModel(loudnessDefaults: defaults).player.loudnessMap["track"], -12)
-    }
-
-    func testNativeGainIsIndependentOfMasterVolumeAndEqualiser() {
-        let keys = ["uxmusic.equaliser.enabled", "uxmusic.equaliser.preamp", "uxmusic.equaliser.bands", "uxmusic.equaliser.presetName"]
-        let saved = keys.map { UserDefaults.standard.object(forKey: $0) }
-        defer {
-            for (key, value) in zip(keys, saved) { UserDefaults.standard.set(value, forKey: key) }
-        }
-        let player = MusicPlayerService()
-        player.setEqualiserEnabled(false)
-        player.targetLoudness = -18
-        player.loudnessMap = ["quiet": -24, "loud": -12]
-        player.configureForPreview(song: Song(id: "quiet", path: "/DownloadedTracks/hash.flac"), isPlaying: false, positionSeconds: 0, durationSeconds: 1)
-        player.refreshVolumeForCurrentSong()
-
-        XCTAssertEqual(player.normalisationGainDecibelsForTesting, 6, accuracy: 0.001)
-        player.masterVolume = 0.4
-        player.refreshVolumeForCurrentSong()
-        XCTAssertEqual(player.masterOutputVolumeForTesting, 0.4, accuracy: 0.001)
-        XCTAssertEqual(player.normalisationGainDecibelsForTesting, 6, accuracy: 0.001)
-        player.resetEqualiserToFlat()
-        XCTAssertEqual(player.normalisationGainDecibelsForTesting, 6, accuracy: 0.001)
-
-        player.configureForPreview(song: Song(id: "loud", path: "/DownloadedTracks/other.flac"), isPlaying: false, positionSeconds: 0, durationSeconds: 1)
-        player.refreshVolumeForCurrentSong()
-        XCTAssertEqual(player.normalisationGainDecibelsForTesting, -6, accuracy: 0.001)
-        player.loudnessMap["loud"] = -9
-        XCTAssertEqual(player.normalisationGainDecibelsForTesting, -9, accuracy: 0.001)
-        player.targetLoudness = -20
-        XCTAssertEqual(player.normalisationGainDecibelsForTesting, -11, accuracy: 0.001)
-        player.normaliseEnabled = false
-        XCTAssertEqual(player.normalisationGainDecibelsForTesting, 0, accuracy: 0.001)
-    }
-
     func testNativeGainRemainsInSignalPathAfterGraphRebuild() async throws {
         let player = MusicPlayerService()
         defer { player.stop() }
-        player.targetLoudness = -18
-        player.loudnessMap = ["quiet": -24]
         var files: [URL] = []
         defer { for file in files { try? FileManager.default.removeItem(at: file) } }
 
@@ -163,22 +80,12 @@ final class LoudnessNormalisationTests: XCTestCase {
             }
             let song = Song(id: "quiet", path: url.path)
 
-            await player.play(song, newQueue: [song])
+            await player.begin(StubSequencer(rows: [PlaybackSequenceItem(id: "quiet", song: song, gainDb: 6)], current: 0))
 
             XCTAssertTrue(player.hasActiveLocalAudioFileForTesting)
             XCTAssertTrue(player.normalisationIsInSignalPathForTesting)
             XCTAssertEqual(player.normalisationGainDecibelsForTesting, 6, accuracy: 0.001)
         }
-    }
-
-    func testGainFormulaMissingDataAndExistingBoostLimit() {
-        let map = ["quiet": -24.0, "loud": -12, "veryQuiet": -60]
-        XCTAssertEqual(LoudnessNormalisation.linearGain(songID: "quiet", map: map, target: -18, enabled: true), pow(10, 6.0 / 20), accuracy: 0.0001)
-        XCTAssertEqual(LoudnessNormalisation.linearGain(songID: "loud", map: map, target: -18, enabled: true), pow(10, -6.0 / 20), accuracy: 0.0001)
-        XCTAssertEqual(LoudnessNormalisation.linearGain(songID: "veryQuiet", map: map, target: -18, enabled: true), 4)
-        XCTAssertEqual(LoudnessNormalisation.linearGain(songID: "quiet", map: map, target: -18, enabled: false), 1)
-        XCTAssertEqual(LoudnessNormalisation.linearGain(songID: "missing", map: map, target: -18, enabled: true), 1)
-        XCTAssertEqual(LoudnessNormalisation.linearGain(songID: nil, map: map, target: -18, enabled: true), 1)
     }
 }
 
