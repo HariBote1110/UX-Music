@@ -9,7 +9,10 @@ actor FakePlaybackAPI: PlaybackAPI {
     private(set) var sends: [(control: PlaybackControl, revision: String, key: String)] = []
     private(set) var policies: [(shuffle: Bool?, repeatMode: QueueLoopMode?, revision: String)] = []
     private(set) var queueRequests: [(ids: [String], start: Int, revision: String)] = []
+    private(set) var sources: [PlaybackSource] = []
     var failures: [ContractFailure] = []
+    /// The tracks Go would resolve a collection id to.
+    var collectionTracks: [String: [String]] = [:]
     /// Number of `session` polls that still report no attached engine.
     var pollsUntilEngine = 0
     var state = PlaybackSessionState(sessionID: "s1", revision: "1", phase: .idle, queueRevision: "0", shuffle: false, repeatMode: .off, engineAttached: false)
@@ -17,10 +20,23 @@ actor FakePlaybackAPI: PlaybackAPI {
     /// When set, `queueEntries` returns this order whatever was requested (Go owns the order).
     var goOrder: [String]?
     var deviceID = "dev"
+    /// What `hostSession` answers (a session that already exists when the app connects).
+    var existing: PlaybackSessionState?
 
     func script(failures: [ContractFailure]) { self.failures = failures }
+    func script(collectionTracks: [String: [String]]) { self.collectionTracks = collectionTracks }
     func script(pollsUntilEngine: Int) { self.pollsUntilEngine = pollsUntilEngine }
     func script(goOrder: [String]?) { self.goOrder = goOrder }
+    func script(existing: PlaybackSessionState?, entries: [QueueEntryRef]) {
+        self.existing = existing
+        self.entries = entries
+        if let existing { state = existing }
+    }
+    func script(currentEntryID: String?, volume: Double?) {
+        state.currentEntryID = currentEntryID
+        state.volume = volume
+        bump()
+    }
     func script(phase: PlaybackPhase, shuffle: Bool? = nil, repeatMode: QueueLoopMode? = nil) {
         state.phase = phase
         if let shuffle { state.shuffle = shuffle }
@@ -54,9 +70,20 @@ actor FakePlaybackAPI: PlaybackAPI {
         return state
     }
 
-    func replaceQueue(sessionID: String, expectedRevision: String, trackIDs: [String], startIndex: Int) async throws {
+    func hostSession() async throws -> PlaybackSessionState? {
+        calls.append("hostSession")
+        return existing
+    }
+
+    func replaceQueue(sessionID: String, expectedRevision: String, source: PlaybackSource, startIndex: Int) async throws {
+        let trackIDs: [String]
+        switch source {
+        case .tracks(let ids): trackIDs = ids
+        case .collection(let collection): trackIDs = collectionTracks[collection.id] ?? []
+        }
         calls.append("replaceQueue:\(trackIDs.joined(separator: ","))@\(startIndex)")
         try failIfScripted()
+        sources.append(source)
         queueRequests.append((trackIDs, startIndex, expectedRevision))
         let order = goOrder ?? trackIDs
         entries = order.enumerated().map { QueueEntryRef(entryID: "e\($0.offset)", trackID: $0.element) }
@@ -102,6 +129,19 @@ extension PlaybackControl {
     }
 }
 
+/// Stands in for the library lookups that turn an album or playlist of the Mac into a contract collection.
+final class FakeCollectionResolver: CollectionResolving, @unchecked Sendable {
+    var answers: [String: PlaybackCollection] = [:]
+    var failure: (any Error)?
+    private(set) var asked: [String] = []
+
+    func collection(for ref: CollectionRef, firstTrackID: String?) async throws -> PlaybackCollection? {
+        asked.append(ref.storeKey)
+        if let failure { throw failure }
+        return answers[ref.storeKey]
+    }
+}
+
 private func item(_ id: String) -> QueueItem {
     QueueItem(id: id, type: "local", path: "/music/\(id).flac", title: "Title \(id)", artist: "Artist", album: "Album", artworkId: "art-\(id)")
 }
@@ -119,6 +159,7 @@ private struct Harness {
     let events: AsyncStream<PlaybackEvent>.Continuation
     var errors: ErrorLog
     var keyCounter: KeyCounter
+    var resolver: FakeCollectionResolver
 
     final class ErrorLog: @unchecked Sendable { var messages: [String] = [] }
     final class KeyCounter: @unchecked Sendable {
@@ -132,6 +173,8 @@ private struct Harness {
         let store = PlayerStore(itemResolver: { item($0) }, idempotencyKey: { keys.next() }, engineWait: .milliseconds(500), enginePoll: .milliseconds(2))
         store.errorReporter = { errors.messages.append($0) }
         store.volumeSaver = { _ in }
+        let resolver = FakeCollectionResolver()
+        store.collectionResolver = resolver
         let api = FakePlaybackAPI()
         var continuation: AsyncStream<PlaybackEvent>.Continuation!
         let stream = AsyncStream<PlaybackEvent> { continuation = $0 }
@@ -141,6 +184,7 @@ private struct Harness {
         self.events = continuation
         self.errors = errors
         self.keyCounter = keys
+        self.resolver = resolver
     }
 }
 
@@ -422,5 +466,118 @@ struct PlayerStoreEventTests {
         titles["a"] = "Real title"
         store.rebuildQueueItems()
         #expect(store.queue?.items.first?.title == "Real title")
+    }
+}
+
+@MainActor
+struct PlayerStoreCollectionTests {
+    @Test func anAlbumIsPlayedFromItsCollectionSoGosShufflePreferenceApplies() async {
+        let h = Harness()
+        h.resolver.answers["album:Abbey"] = PlaybackCollection(kind: .album, id: "alb1", revision: "7")
+        await h.api.script(collectionTracks: ["alb1": ["a", "b", "c"]])
+        h.store.play(songIDs: ["a", "b", "c"], startIndex: 1, collection: CollectionRef(kind: .album, key: "Abbey"))
+        await h.store.settle()
+        let sources = await h.api.sources
+        #expect(sources == [.collection(PlaybackCollection(kind: .album, id: "alb1", revision: "7"))])
+        #expect((await h.api.queueRequests).first?.start == 1)
+    }
+
+    @Test func aPlaylistIsPlayedFromItsCollection() async {
+        let h = Harness()
+        h.resolver.answers["playlist:Mix"] = PlaybackCollection(kind: .playlist, id: "pl1", revision: "2")
+        await h.api.script(collectionTracks: ["pl1": ["a"]])
+        h.store.play(songIDs: ["a"], startIndex: 0, collection: CollectionRef(kind: .playlist, key: "Mix"))
+        await h.store.settle()
+        #expect((await h.api.sources).first == .collection(PlaybackCollection(kind: .playlist, id: "pl1", revision: "2")))
+    }
+
+    @Test func aCollectionGoDoesNotKnowFallsBackToTheListedTracks() async {
+        let h = Harness()
+        h.store.play(songIDs: ["a", "b"], startIndex: 1, collection: CollectionRef(kind: .album, key: "Unknown"))
+        await h.store.settle()
+        #expect((await h.api.sources).first == .tracks(["a", "b"]))
+        #expect(h.errors.messages.isEmpty)
+    }
+
+    @Test func aFailingLookupStillPlaysTheListedTracks() async {
+        let h = Harness()
+        h.resolver.failure = ContractFailure(code: "internal_error", message: "boom", retryable: false)
+        h.store.play(songIDs: ["a"], startIndex: 0, collection: CollectionRef(kind: .album, key: "X"))
+        await h.store.settle()
+        #expect((await h.api.sources).first == .tracks(["a"]))
+    }
+
+    @Test func playingASongListSendsInlineTracks() async {
+        let h = Harness()
+        h.store.play(songIDs: ["a", "b"], startIndex: 0)
+        await h.store.settle()
+        #expect((await h.api.sources).first == .tracks(["a", "b"]))
+        #expect(h.resolver.asked.isEmpty)
+    }
+}
+
+@MainActor
+struct PlayerStoreRestoreTests {
+    private func existing(current: String?) -> (PlaybackSessionState, [QueueEntryRef]) {
+        var state = PlaybackSessionState(sessionID: "s1", revision: "5", phase: .playing, queueRevision: "2", shuffle: true, repeatMode: .all, engineAttached: true)
+        state.currentEntryID = current
+        state.volume = 0.3
+        return (state, [QueueEntryRef(entryID: "e2", trackID: "c"), QueueEntryRef(entryID: "e0", trackID: "a"), QueueEntryRef(entryID: "e1", trackID: "b")])
+    }
+
+    @Test func theCurrentTrackAndQueueShowAfterReconnectWithoutWaitingForATransition() async {
+        let h = Harness()
+        let (state, entries) = existing(current: "e0")
+        await h.api.script(existing: state, entries: entries)
+        await h.store.restoreSession()
+        #expect(h.store.currentItem?.id == "a")
+        #expect(h.store.isPlaying)
+        #expect(h.store.isShuffled)
+        #expect(h.store.volume == 0.3)
+    }
+
+    @Test func theRestoredQueueIsInGosPlayOrder() async {
+        let h = Harness()
+        let (state, entries) = existing(current: "e0")
+        await h.api.script(existing: state, entries: entries)
+        await h.store.restoreSession()
+        #expect(h.store.rows.map(\.item.id) == ["c", "a", "b"])
+        #expect(h.store.queue?.index == 1)
+    }
+
+    @Test func noExistingSessionLeavesTheStoreEmpty() async {
+        let h = Harness()
+        await h.store.restoreSession()
+        #expect(h.store.queue == nil)
+        #expect(!(await h.api.calls.contains { $0.hasPrefix("createSession") }))
+    }
+
+    @Test func aSessionWithNothingCurrentShowsNoCurrentTrack() async {
+        let h = Harness()
+        let (state, entries) = existing(current: nil)
+        await h.api.script(existing: state, entries: entries)
+        await h.store.restoreSession()
+        #expect(h.store.currentItem == nil)
+        #expect(h.store.rows.count == 3)
+    }
+
+    @Test func theSessionsCurrentEntryFollowsEveryRefreshWithoutAnEvent() async {
+        let h = Harness()
+        h.store.play(songIDs: ["a", "b", "c"], startIndex: 0)
+        await h.store.settle()
+        await h.api.script(currentEntryID: "e2", volume: nil)
+        h.store.next()
+        await h.store.settle()
+        #expect(h.store.currentItem?.id == "c")
+    }
+
+    @Test func theMasterVolumeFollowsTheSession() async {
+        let h = Harness()
+        h.store.play(songIDs: ["a"], startIndex: 0)
+        await h.store.settle()
+        await h.api.script(currentEntryID: nil, volume: 0.65)
+        h.store.next()
+        await h.store.settle()
+        #expect(h.store.volume == 0.65)
     }
 }

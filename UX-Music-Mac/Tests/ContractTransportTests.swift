@@ -6,7 +6,7 @@ import UXMAPITypes
 @testable import UX_Music
 
 /// A `uxm_invoke` stand-in: records the request JSON and lets a test answer it.
-private final class FakeInvoker: ContractInvoker, @unchecked Sendable {
+final class FakeInvoker: ContractInvoker, @unchecked Sendable {
     private let lock = NSLock()
     private var _sent: [(request: [String: Any], handle: UInt64)] = []
     private var _cancelled: [UInt64] = []
@@ -30,9 +30,9 @@ private final class FakeInvoker: ContractInvoker, @unchecked Sendable {
     }
 }
 
-private func json(_ text: String) -> Data { Data(text.utf8) }
+func json(_ text: String) -> Data { Data(text.utf8) }
 
-private func successCompletion(_ requestID: String, operation: String, result: String) -> Data {
+func successCompletion(_ requestID: String, operation: String, result: String) -> Data {
     json(#"{"requestId":"\#(requestID)","ok":true,"status":200,"result":{"apiMajor":1,"requestId":"\#(requestID)","operation":"\#(operation)","result":\#(result),"snapshotCursor":"c","eventWatermark":"0"}}"#)
 }
 
@@ -179,9 +179,11 @@ struct ContractTransportTests {
         #expect((sent[0].request["requestId"] as? String) != (sent[1].request["requestId"] as? String))
     }
 
-    @Test func routesCoverEveryOperationThePlaybackPathUses() {
+    @Test func routesCoverEveryOperationTheMacUses() {
         for operation in ["getIdentity", "createPlaybackSession", "listPlaybackSessions", "getPlaybackSession", "closePlaybackSession",
-                          "commandPlayback", "getQueue", "replaceQueue", "setQueuePolicy", "editQueue", "readEventBatch"] {
+                          "commandPlayback", "getQueue", "replaceQueue", "setQueuePolicy", "editQueue", "readEventBatch",
+                          "listTracks", "getTrack", "getAlbum", "listAlbumTracks", "listPlaylists", "listOutputs", "setPlaybackOutput",
+                          "setPlaybackProcessing", "getSettings", "updateSettings"] {
             #expect(ContractRoutes.route(for: operation) != nil, "missing route for \(operation)")
         }
     }
@@ -192,8 +194,7 @@ struct ContractTransportTests {
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("api/openapi.yaml")
         let text = try String(contentsOf: url, encoding: .utf8)
-        for operation in ["getIdentity", "createPlaybackSession", "listPlaybackSessions", "getPlaybackSession", "closePlaybackSession",
-                          "commandPlayback", "getQueue", "replaceQueue", "setQueuePolicy", "editQueue", "readEventBatch", "subscribeEvents"] {
+        for operation in ContractRoutes.operationIDs {
             let route = try #require(ContractRoutes.route(for: operation))
             let escapedTemplate = route.template
             let lines = text.components(separatedBy: "\n")
