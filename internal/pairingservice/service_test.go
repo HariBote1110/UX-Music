@@ -292,15 +292,18 @@ func TestAttemptsAndRateLimit(t *testing.T) {
 	f := newFixture(t)
 	v := f.invite(t, "code")
 	session := f.start(t, v)
+	if _, err := f.s.ApprovePairingSession(ctx, f.caller(true), api.ApprovePairingSessionRequest{Path: api.ApprovePairingSessionPath{Id: session.SessionId}}); err != nil {
+		t.Fatal(err)
+	}
 	wrong := "000000"
 	if *v.Code == wrong {
 		wrong = "000001"
 	}
 	for i := 0; i < 5; i++ {
-		_, e := f.s.ConfirmPairingSession(ctx, f.caller(false), api.ConfirmPairingSessionRequest{Body: api.PairingConfirm{SessionId: session.SessionId, Code: wrong, ReplacementToken: token(1)}})
+		_, e := f.s.ConfirmPairingSession(ctx, f.caller(false), api.ConfirmPairingSessionRequest{Path: api.ConfirmPairingSessionPath{Id: session.SessionId}, Body: api.PairingConfirm{SessionId: session.SessionId, Code: wrong, ReplacementToken: token(1)}})
 		code(t, e, "not_found")
 	}
-	_, e := f.s.ConfirmPairingSession(ctx, f.caller(false), api.ConfirmPairingSessionRequest{Body: api.PairingConfirm{SessionId: session.SessionId, Code: *v.Code, ReplacementToken: token(1)}})
+	_, e := f.s.ConfirmPairingSession(ctx, f.caller(false), api.ConfirmPairingSessionRequest{Path: api.ConfirmPairingSessionPath{Id: session.SessionId}, Body: api.PairingConfirm{SessionId: session.SessionId, Code: *v.Code, ReplacementToken: token(1)}})
 	code(t, e, "not_found")
 	secret := readRecord[api.PairingSecretRecord](t, f.r, storage.PairingSecrets, v.InvitationId)
 	if secret.AttemptsRemaining != 0 {
@@ -332,9 +335,12 @@ func TestStartHidesCode(t *testing.T) {
 	if bytes.Contains(b, []byte(*v.Code)) || bytes.Contains(b, []byte("secret")) || bytes.Contains(b, []byte("code")) {
 		t.Fatal("start exposes a secret")
 	}
+	if _, err := f.s.ApprovePairingSession(ctx, f.caller(true), api.ApprovePairingSessionRequest{Path: api.ApprovePairingSessionPath{Id: session.SessionId}}); err != nil {
+		t.Fatal(err)
+	}
 	req := api.StartPairingSessionRequest{Body: api.PairingStart{InvitationId: "missing", Candidate: candidate(), Nonce: "nonce"}}
 	_, unknown := f.s.StartPairingSession(ctx, f.caller(false), req)
-	_, e := f.s.ConfirmPairingSession(ctx, f.caller(false), api.ConfirmPairingSessionRequest{Body: api.PairingConfirm{SessionId: session.SessionId, Code: *v.Code, ReplacementToken: token(1)}})
+	_, e := f.s.ConfirmPairingSession(ctx, f.caller(false), api.ConfirmPairingSessionRequest{Path: api.ConfirmPairingSessionPath{Id: session.SessionId}, Body: api.PairingConfirm{SessionId: session.SessionId, Code: *v.Code, ReplacementToken: token(1)}})
 	if e != nil {
 		t.Fatal(e)
 	}

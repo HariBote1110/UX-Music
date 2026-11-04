@@ -143,33 +143,35 @@ func TestLegacyCoverageLedger(t *testing.T) {
 			t.Errorf("%s count = %d, want %d", source, counts[source], want)
 		}
 	}
-	newFile, err := os.Open(filepath.Join(dir, "new-operations.txt"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer newFile.Close()
 	additions := map[string]bool{}
-	scanner := bufio.NewScanner(newFile)
-	for scanner.Scan() {
-		id := scanner.Text()
-		if id == "" || strings.TrimSpace(id) != id || additions[id] {
-			t.Errorf("invalid or duplicate new operation %q", id)
+	for _, path := range []string{filepath.Join(dir, "new-operations.txt"), filepath.Join(root, "progress", "api-redesign", "p4-k1", "new-operations.txt")} {
+		newFile, err := os.Open(path)
+		if err != nil {
+			t.Fatal(err)
 		}
-		additions[id] = true
-		for _, token := range forbidden {
-			if strings.Contains(id, token) {
-				t.Errorf("forbidden new operation %q", id)
+		defer newFile.Close()
+		scanner := bufio.NewScanner(newFile)
+		for scanner.Scan() {
+			id := scanner.Text()
+			if id == "" || strings.TrimSpace(id) != id || additions[id] {
+				t.Errorf("invalid or duplicate new operation %q", id)
+			}
+			additions[id] = true
+			for _, token := range forbidden {
+				if strings.Contains(id, token) {
+					t.Errorf("forbidden new operation %q", id)
+				}
+			}
+			if _, ok := registry.Lookup(id); !ok {
+				t.Errorf("unknown new operation %q", id)
+			}
+			if covered[id] {
+				t.Errorf("new operation %q already has a legacy predecessor", id)
 			}
 		}
-		if _, ok := registry.Lookup(id); !ok {
-			t.Errorf("unknown new operation %q", id)
+		if err := scanner.Err(); err != nil {
+			t.Fatal(err)
 		}
-		if covered[id] {
-			t.Errorf("new operation %q already has a legacy predecessor", id)
-		}
-	}
-	if err := scanner.Err(); err != nil {
-		t.Fatal(err)
 	}
 	for _, op := range registry.Operations {
 		if !covered[op.ID] && !additions[op.ID] {

@@ -940,3 +940,39 @@ func TestDurableJobAndIdentityProjection(t *testing.T) {
 		t.Fatal("identity projection did not use durable identity")
 	}
 }
+
+func (p *fakePorts) ListPlaylistRecommendationTracks(ctx context.Context, caller Caller, input apitypes.ListPlaylistRecommendationTracksRequest) (apitypes.TrackPage, error) {
+	var out apitypes.TrackPage
+	raw, err := p.result(ctx, "listPlaylistRecommendationTracks", "TrackPage", input)
+	if err == nil {
+		err = json.Unmarshal(raw, &out)
+	}
+	return out, err
+}
+
+func (p *fakePorts) ListPairingSessions(ctx context.Context, caller Caller, input apitypes.ListPairingSessionsRequest) (apitypes.PairingSessionPage, error) {
+	var out apitypes.PairingSessionPage
+	raw, err := p.result(ctx, "listPairingSessions", "PairingSessionPage", input)
+	if err == nil {
+		err = json.Unmarshal(raw, &out)
+	}
+	return out, err
+}
+
+func (p *fakePorts) ApprovePairingSession(ctx context.Context, caller Caller, input apitypes.ApprovePairingSessionRequest) (apitypes.PairingSession, error) {
+	var out apitypes.PairingSession
+	raw, err := p.result(ctx, "approvePairingSession", "PairingSession", input)
+	if err == nil {
+		err = json.Unmarshal(raw, &out)
+	}
+	return out, err
+}
+
+func (p *fakePorts) RejectPairingSession(ctx context.Context, caller Caller, input apitypes.RejectPairingSessionRequest) (apitypes.PairingSession, error) {
+	var out apitypes.PairingSession
+	raw, err := p.result(ctx, "rejectPairingSession", "PairingSession", input)
+	if err == nil {
+		err = json.Unmarshal(raw, &out)
+	}
+	return out, err
+}

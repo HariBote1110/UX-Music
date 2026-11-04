@@ -114,7 +114,7 @@ func TestClientDecisionLedger(t *testing.T) {
 			t.Errorf("%s: read source: %v", id, err)
 			continue
 		}
-		present := clientDecisionIdentifierPresent(string(source), symbol)
+		present := clientDecisionUnresolved(string(source), symbol, id)
 		if (status == "open") != present {
 			t.Errorf("%s: status mismatch: status=%s, symbol present=%t (%s:%s)", id, status, present, path, symbol)
 		}
@@ -166,3 +166,37 @@ func TestClientDecisionIdentifier(t *testing.T) {
 		})
 	}
 }
+
+func TestClientDecisionDelegation(t *testing.T) {
+	for _, tc := range []struct {
+		name, source, resolution string
+		unresolved               bool
+	}{
+		{"thin call", "// P4-DELEGATED(D009)\nfunc choose() { callGo() }", "delegate:commandPlayback", false},
+		{"block comment", "/* P4-DELEGATED(D009) */\nfunc choose() {}", "delegate:commandPlayback", false},
+		{"different id", "// P4-DELEGATED(D0090)\nfunc choose() {}", "delegate:commandPlayback", true},
+		{"quoted marker", `let text = "P4-DELEGATED(D009)"; choose()`, "delegate:commandPlayback", true},
+		{"deleted resolution", "// P4-DELEGATED(D009)\nfunc choose() {}", "delete", false},
+		{"unmarked", "func choose() {}", "delegate:commandPlayback", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := clientDecisionUnresolved(tc.source, "choose", "D009"); got != tc.unresolved {
+				t.Fatalf("unresolved=%t want %t", got, tc.unresolved)
+			}
+		})
+	}
+}
+
+func clientDecisionUnresolved(source, symbol, id string) bool {
+	if !clientDecisionIdentifierPresent(source, symbol) {
+		return false
+	}
+	for _, token := range clientDecisionComments.FindAllString(source, -1) {
+		if (strings.HasPrefix(token, "//") || strings.HasPrefix(token, "/*")) && strings.Contains(token, "P4-DELEGATED("+id+")") {
+			return false
+		}
+	}
+	return true
+}
+
+var clientDecisionComments = regexp.MustCompile(clientDecisionTokens.String() + `|/\*(?s:.*?)\*/`)
