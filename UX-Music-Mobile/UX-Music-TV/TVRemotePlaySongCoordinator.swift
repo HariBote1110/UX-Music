@@ -1,7 +1,7 @@
 import Foundation
 
 /// Side-effecting driver for the "PC経由で再生中" flow (`progress/tvos-relay-reception.md` 追記):
-/// posts `play-song` to the paired host, then polls `GET /v1/remote/state` until `relay.active`
+/// posts `play-song` to the paired host, then polls `GET /v1/remote/state` until `relay.active` // LEGACY(P4-B2)
 /// flips true (or a ~10s timeout elapses), and finally hands off to the existing
 /// `TVRelayPlaybackController`/`TVRelayStreamPlayer` reception path — the same one the "PCで再生中
 /// のYouTube" shelf entry already uses. The pure state transitions live in

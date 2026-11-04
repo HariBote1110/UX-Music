@@ -1,7 +1,7 @@
 import AVFoundation
 import Foundation
 
-/// Drives Task A's stream-first playback path for a cache miss: plays `GET /v1/remote/file?id=…
+/// Drives Task A's stream-first playback path for a cache miss: plays `GET /v1/remote/file?id=… // LEGACY(P4-B2)
 /// &stream=aac` immediately via a reused `TVRelayStreamPlayer` (same ADTS/AAC-LC 256kbps/44.1kHz
 /// format as the relay) while the original file downloads in the background into
 /// `TVPlaybackCacheStore` for the NEXT play. See `progress/tvos-playback.md` "ストリームファースト

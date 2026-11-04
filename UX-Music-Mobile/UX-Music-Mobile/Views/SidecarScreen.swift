@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Fullscreen "sidecar" now-playing display, pushed by the paired Mac (`sidecar.active` in
-/// `/v1/remote/state`, parsed by `SidecarDirective`). Display-only — playback stays on the
+/// `/v1/remote/state`, parsed by `SidecarDirective`). Display-only — playback stays on the // LEGACY(P4-B2)
 /// desktop; `AppModel`'s sidecar poller keeps `sidecarTitle`/`sidecarPosition`/… fresh while this
 /// screen is presented. Landscape-first (the screen forces landscape while presented — see
 /// `SidecarOrientationPolicy`): large artwork on the leading side, synced lyrics on the trailing
@@ -148,7 +148,7 @@ struct SidecarScreen: View {
     /// Resolves and caches the artwork palette feeding `SidecarAmbientBackground`. Only keyed off
     /// `model.sidecarArtworkId` (the directive's explicit artwork id) rather than duplicating
     /// `SidecarArtworkView`'s fuzzy title/artist library match — the fuzzy-match path is a
-    /// secondary fallback (no `artworkId` in `/v1/remote/state`), and the ambient background simply
+    /// secondary fallback (no `artworkId` in `/v1/remote/state`), and the ambient background simply // LEGACY(P4-B2)
     /// stays at its default near-black gradient in that case rather than every view independently
     /// re-deriving the resolved id.
     private func reloadAmbientPaletteIfNeeded() async {
@@ -408,7 +408,7 @@ private struct SidecarAmbientBackground: View {
 
 /// Resolves the sidecar's artwork: uses `artworkId` directly when the directive supplied one,
 /// otherwise falls back to fuzzy title/artist matching against the Remote library — mirroring
-/// `RemoteControlScreen.RemoteArtworkCard`, which has no `artworkId` in `/v1/remote/state` to work with.
+/// `RemoteControlScreen.RemoteArtworkCard`, which has no `artworkId` in `/v1/remote/state` to work with. // LEGACY(P4-B2)
 private struct SidecarArtworkView: View {
     @Environment(AppModel.self) private var model
     let songId: String?

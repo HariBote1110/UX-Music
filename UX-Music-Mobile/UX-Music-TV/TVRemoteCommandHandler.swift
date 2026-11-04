@@ -1,6 +1,6 @@
 import Foundation
 
-/// Pure request→action mapping for the TV's own `/v1/remote/command` receiver
+/// Pure request→action mapping for the TV's own `/v1/remote/command` receiver // LEGACY(P4-B2)
 /// (`markdown/appletv-servermode-plan.md` §3-1). Mirrors the desktop's action vocabulary
 /// (`server/app_remote.go`'s `remoteCommandHandler`: `toggle`/`play`/`pause`/`seek`/`next`/`prev`)
 /// so the iOS Remote tab's existing command-sending code (`RemoteAPIClient.sendCommand`) works
@@ -48,7 +48,7 @@ enum TVRemoteCommandHandler {
     }
 }
 
-/// Pure builder for the JSON body of `GET /v1/remote/state` as served by the TV, matching the
+/// Pure builder for the JSON body of `GET /v1/remote/state` as served by the TV, matching the // LEGACY(P4-B2)
 /// desktop's `remoteStateHandler` key set (`position`/`duration`/`playing`/`title`/`artist`/
 /// `album`) plus a TV-only `volume` key. Takes primitive values rather than a `MusicPlayerService`
 /// so it stays synchronous/testable without touching `AVAudioEngine`.

@@ -14,7 +14,7 @@ protocol TVRelayStreamPlayerDelegate: AnyObject {
     /// The track has finished PLAYING: the HTTP body ended with no error AND every buffer that was
     /// scheduled from it has finished rendering. The continuous YouTube relay never reaches this in
     /// practice (the host keeps the connection open for as long as it's relaying), but Task A's
-    /// per-song stream (`GET /v1/remote/file?id=…&stream=aac`) is finite, and the caller
+    /// per-song stream (`GET /v1/remote/file?id=…&stream=aac`) is finite, and the caller // LEGACY(P4-B2)
     /// (`TVSongStreamController` → `TVPlaybackController.advanceAfterStreamEnd`) treats this as
     /// "advance the queue".
     ///
@@ -35,11 +35,11 @@ extension TVRelayStreamPlayerDelegate {
     func relayStreamPlayerDidReachEndOfStream(_ player: TVRelayStreamPlayer) {}
 }
 
-/// Plays the host's YouTube LAN relay stream (`GET /v1/remote/relay`) by parsing and decoding the
+/// Plays the host's YouTube LAN relay stream (`GET /v1/remote/relay`) by parsing and decoding the // LEGACY(P4-B2)
 /// raw chunked ADTS AAC-LC elementary stream itself, rather than handing the URL to `AVPlayer`.
 ///
 /// **Why not `AVPlayer`** (confirmed on real hardware, see `progress/tvos-relay-reception.md`):
-/// `GET /v1/remote/relay` is a container-less chunked ADTS stream, and `AVPlayer` cannot play it —
+/// `GET /v1/remote/relay` is a container-less chunked ADTS stream, and `AVPlayer` cannot play it — // LEGACY(P4-B2)
 /// `AVURLAsset` never resolves a playable item. `AVAudioFile`/`AVPlayer` both expect either a
 /// real container (movie/CAF/WAV) or a locally-seekable file, neither of which a live chunked
 /// HTTP body provides.

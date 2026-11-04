@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Remote Control tab: mirrors the desktop transport (`/v1/remote/state` + `/v1/remote/command`) using the
+/// Remote Control tab: mirrors the desktop transport (`/v1/remote/state` + `/v1/remote/command`) using the // LEGACY(P4-B2)
 /// same visual language as `NowPlayingView` (ambient background, rounded artwork card, transport
 /// row) rather than a bare prototype-style layout.
 /// Selects which device the transport controls below actually operate on (Phase 3-1 Mobile side,
@@ -11,7 +11,7 @@ enum RemoteControlTarget: Hashable {
     case tv(TVRemoteTarget)
 }
 
-/// Everything `RemoteControlScreen` reads from `/v1/remote/state` other than playback position —
+/// Everything `RemoteControlScreen` reads from `/v1/remote/state` other than playback position — // LEGACY(P4-B2)
 /// the fields that realistically stay constant for dozens of consecutive 2s poll ticks while a
 /// track plays. `pollOnce()` compares snapshots and only writes the `@State` properties views
 /// actually observe when this changes, mirroring `SidecarMetadataSnapshot`'s guard in `AppModel`
@@ -73,7 +73,7 @@ struct RemoteControlStateSnapshot: Equatable {
     }
 }
 
-/// Decides whether the 2s `/v1/remote/state` poll loop should be running.
+/// Decides whether the 2s `/v1/remote/state` poll loop should be running. // LEGACY(P4-B2)
 ///
 /// `LazyTabRoot` keeps a visited tab alive with `.opacity(0)`, so `onDisappear` never fires on a
 /// tab switch, and iOS does not suspend the app while audio plays — without this gate the loop
@@ -108,13 +108,13 @@ struct RemoteControlScreen: View {
     @State private var position: Double = 0
     @State private var errorMessage: String?
     @State private var pollTask: Task<Void, Never>?
-    /// True after at least one successful `/v1/remote/state` fetch (matches Flutter “stale state + error” UX).
+    /// True after at least one successful `/v1/remote/state` fetch (matches Flutter “stale state + error” UX). // LEGACY(P4-B2)
     @State private var hasReceivedState = false
     @State private var showQueue = false
 
     /// A direct client against the selected TV's own control server, or `nil` when the desktop is
     /// the target (those calls use the Host's failover-aware contract client). LEGACY(P4-B2): the
-    /// TV's control server (`TVRemoteControlServer`) speaks the old `/v1/remote/*` protocol until
+    /// TV's control server (`TVRemoteControlServer`) speaks the old `/v1/remote/*` protocol until // LEGACY(P4-B2)
     /// unit C2 replaces it.
     private var tvClient: LegacyRemoteHTTP? {
         guard case .tv(let target) = selectedTarget else { return nil }
@@ -484,7 +484,7 @@ struct RemoteQueueRefreshKey: Equatable {
 }
 
 /// The desktop play queue as a list: current item highlighted and scrolled into view; tap jumps.
-/// `/v1/remote/queue` is only fetched while this sheet is open (open, after a jump, state change).
+/// `getQueue` is only fetched while this sheet is open (open, after a jump, state change).
 private struct RemoteQueueSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -656,7 +656,7 @@ private struct RemoteControlTargetPicker: View {
     }
 }
 
-/// Looks up the playing track's artwork by title/artist against the Remote library (`/v1/remote/state`
+/// Looks up the playing track's artwork by title/artist against the Remote library (`/v1/remote/state` // LEGACY(P4-B2)
 /// has no `artworkId`), and falls back to a placeholder card matching `NowPlayingArtworkBlock`'s
 /// styling when the track cannot be resolved.
 private struct RemoteArtworkCard: View {

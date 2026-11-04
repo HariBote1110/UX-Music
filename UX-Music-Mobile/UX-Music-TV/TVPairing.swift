@@ -33,8 +33,8 @@ protocol TVPairingClient: Sendable {
 /// 6-digit code full-screen.
 ///
 /// Trust-model note (see `progress/tvos-pairing.md`): the existing desktop-to-desktop flow does
-/// not require a separate host-side human approval step — `/v1/pairing/start` returns the code
-/// directly to whoever calls it, and that caller can immediately call `/v1/pairing/confirm` with
+/// not require a separate host-side human approval step — `startPairingSession` returns the code
+/// directly to whoever calls it, and that caller can immediately call `confirmPairingSession` with
 /// it. The TV flow reuses this unchanged: after `start` succeeds the code is shown on screen and
 /// `confirm` is issued automatically with the same code, exactly mirroring what the desktop
 /// settings UI does when a human clicks 開始 followed immediately by 確定.

@@ -155,7 +155,7 @@ struct TVRelayStreamPreviewHarness: View {
 ///
 /// Reads `UXTV_LIVE_HOST`/`UXTV_LIVE_PORT`/`UXTV_LIVE_TOKEN`/`UXTV_LIVE_SONG_ID`
 /// (`SIMCTL_CHILD_`-prefixed via `xcrun simctl launch`), fetches the real queue from
-/// `/v1/remote/songs`, mutes `MusicPlayerService.masterVolume` (no sound in the simulator), and
+/// `listTracks`, mutes `MusicPlayerService.masterVolume` (no sound in the simulator), and
 /// drives `TVPlaybackController.play` exactly as `TVBrowseView.play(_:queue:)` does in production,
 /// then presents the real `TVNowPlayingView` (not a stub).
 struct TVLiveNowPlayingHarness: View {
@@ -220,14 +220,14 @@ struct TVSongStreamPreviewHarness: View {
     init() {
         UXTVSongStreamMockURLProtocol.register()
         // `UXTV_SONGSTREAM_LYRICS` (`none|empty|lrc`, default `none`) drives the mock's
-        // `/v1/remote/lyrics` response so this harness can exercise `TVNowPlayingView`'s lyrics
+        // contract `getLyrics` response so this harness can exercise `TVNowPlayingView`'s lyrics
         // states while running the REAL stream-first path end to end (`progress/tvos-nowplaying-textcolumn.md`)
         // — unlike a bare `RemoteLyricsPayload` handed straight to `TVNowPlayingStageLayout`, this
         // goes through `MusicPlayerService.beginExternalPlayback` → `.task(id:)` → `loadLyrics()`
         // exactly like the real device does.
         UXTVSongStreamMockURLProtocol.lyricsVariant = ProcessInfo.processInfo.environment["UXTV_SONGSTREAM_LYRICS"] ?? "none"
         // Loopback port normally unreachable, but `UXTVSongStreamMockURLProtocol` now also serves
-        // `/v1/remote/lyrics` (see above), so `fetchLyrics` succeeds via the mock rather than
+        // `getLyrics` (see above), so `fetchLyrics` succeeds via the mock rather than
         // failing fast — everything else (`fetchLoudness()`/background cache download) still fails
         // fast against the real unreachable port, as before.
         let apiClient = RemoteAPIClient(
@@ -264,7 +264,7 @@ struct TVSongStreamPreviewHarness: View {
 }
 
 /// Serves the bundled `relay-sample.aac` fixture, chunked, for any request whose path is
-/// `/v1/remote/file` — matching `RemoteAPIClient.songStreamRequest`'s route — so
+/// `/v1/remote/file` — matching `RemoteAPIClient.songStreamRequest`'s route — so // LEGACY(P4-B2)
 /// `TVSongStreamPreviewHarness` can drive a real stream end to end with no live host. Mirrors
 /// `TVRelayStreamPlayerLifecycleTests`'s `ChunkedFixtureURLProtocol` (test target can't share code
 /// with the app target, hence the duplication).
@@ -285,13 +285,14 @@ final class UXTVSongStreamMockURLProtocol: URLProtocol {
     }
 
     override class func canInit(with request: URLRequest) -> Bool {
-        request.url?.path == "/v1/remote/file" || request.url?.path == "/v1/remote/lyrics"
+        request.url?.path == "/v1/remote/file" // LEGACY(P4-B2): AAC stream-first route
+            || (request.url?.path.hasSuffix("/lyrics") ?? false)
     }
 
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
-        if request.url?.path == "/v1/remote/lyrics" {
+        if request.url?.path.hasSuffix("/lyrics") == true {
             startLoadingLyrics()
             return
         }
@@ -324,21 +325,30 @@ final class UXTVSongStreamMockURLProtocol: URLProtocol {
     }
 
     private func startLoadingLyrics() {
-        let body: [String: Any?]
+        let trackId = request.url?.pathComponents.dropLast().last ?? "songstream-demo"
+        let result: [String: Any]
         switch Self.lyricsVariant {
         case "empty":
-            body = ["found": true, "type": "lrc", "content": ""]
+            result = ["available": true, "format": "lrc", "text": ""]
         case "lrc":
             let lrc = """
             [00:00.00]夜が明ける前に
             [00:10.00]この歌を君に届けたい
             [00:20.00]繋がっていると感じられるように
             """
-            body = ["found": true, "type": "lrc", "content": lrc]
+            result = ["available": true, "format": "lrc", "text": lrc]
         default: // "none"
-            body = ["found": false, "type": nil, "content": nil]
+            result = ["available": false]
         }
-        let data = try! JSONSerialization.data(withJSONObject: body.compactMapValues { $0 })
+        let envelope: [String: Any] = [
+            "apiMajor": 1,
+            "requestId": "req_harness",
+            "operation": "getLyrics",
+            "result": result.merging(["trackId": trackId, "revision": "1", "cues": [Any]()]) { current, _ in current },
+            "snapshotCursor": "snap",
+            "eventWatermark": "0",
+        ]
+        let data = try! JSONSerialization.data(withJSONObject: envelope)
         let response = HTTPURLResponse(
             url: request.url ?? URL(string: "https://mock.invalid")!,
             statusCode: 200,

@@ -13,7 +13,7 @@ enum TVRelayCapability {
     }
 }
 
-/// Pure parse of the additive `relay` block in `GET /v1/remote/state`
+/// Pure parse of the additive `relay` block in `GET /v1/remote/state` // LEGACY(P4-B2)
 /// (`{"active": Bool, "title": String, "thumbnail": String}`, see `server/app_remote.go`'s
 /// `remoteStateHandler`). Missing/malformed data degrades to `.inactive` rather than throwing —
 /// this block is additive and optional, so a host that hasn't started relaying anything (or an
@@ -35,7 +35,7 @@ struct TVRelayStateBlock: Equatable {
     }
 }
 
-/// Pure parse of the root-level `playing` key in `GET /v1/remote/state`
+/// Pure parse of the root-level `playing` key in `GET /v1/remote/state` // LEGACY(P4-B2)
 /// (`server/app_audio.go`'s `AudioGetStatus`) — the HOST's own transport state, which the relay
 /// banner's play/pause button reflects (`progress/tvos-relay-reception.md` 追記 — relay transport
 /// controls). Missing/malformed data defaults to `true` (the expected state right after a relay
@@ -47,7 +47,7 @@ enum TVRelayTransportState {
     }
 }
 
-/// Pure parse of the root-level `position`/`duration` keys in `GET /v1/remote/state`
+/// Pure parse of the root-level `position`/`duration` keys in `GET /v1/remote/state` // LEGACY(P4-B2)
 /// (`server/app_audio.go`'s `AudioGetStatus`, extended so the desktop reports the YouTube embed's
 /// own playback position — see `progress/tvos-relay-reception.md` "シークバー" 追記). Both keys are
 /// additive: an older host, or a host whose embed hasn't reported a duration yet, simply omits or
@@ -100,9 +100,9 @@ final class TVRelayModel: ObservableObject {
     @Published private(set) var isAvailable = false
     @Published private(set) var title = ""
     @Published private(set) var thumbnail = ""
-    /// Root-level `playing` key from `GET /v1/remote/state` (`server/app_audio.go`'s
+    /// Root-level `playing` key from `GET /v1/remote/state` (`server/app_audio.go`'s // LEGACY(P4-B2)
     /// `AudioGetStatus`) — reflects the HOST's own transport state (which the relay banner's
-    /// play/pause button drives via `POST /v1/remote/command`), not anything local to the TV.
+    /// play/pause button drives via `POST /v1/remote/command`), not anything local to the TV. // LEGACY(P4-B2)
     /// Defaults to `true` so the transport button shows "pause" (the expected state right after
     /// a relay starts) until the first poll tick resolves the real value.
     @Published private(set) var isPlaying = true
@@ -169,7 +169,7 @@ final class TVRelayModel: ObservableObject {
         }
     }
 
-    /// Sends `POST /v1/remote/command {"action":"seek","value":<seconds>}` (field name verified
+    /// Sends `POST /v1/remote/command {"action":"seek","value":<seconds>}` (field name verified // LEGACY(P4-B2)
     /// against `server/app_remote.go`'s seek case) and immediately shows the target position in
     /// the UI — the actual audio jump arrives ~1s later once the host's embed seeks and the relay
     /// jitter buffer refills, so waiting for a poll round-trip would make the bar feel laggy.

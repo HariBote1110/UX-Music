@@ -122,7 +122,7 @@ final class AppModel {
         }
     }
 
-    /// "For You" server-generated playlists (`GET /v1/remote/situation-playlists`), loaded on
+    /// "For You" server-generated playlists (`GET /v1/remote/situation-playlists`), loaded on // LEGACY(P4-B2)
     /// demand via `refreshSituationPlaylists()`. Empty (not an error state) when the desktop
     /// predates the endpoint (404) or hasn't been queried yet.
     private(set) var situationPlaylists: [SituationPlaylist] = []
@@ -136,7 +136,7 @@ final class AppModel {
 
     // MARK: - Sidecar (desktop-pushed fullscreen now-playing display)
 
-    /// Latest `sidecar.active` reading from `/v1/remote/state`, driven by `startSidecarPolling()`
+    /// Latest `sidecar.active` reading from `/v1/remote/state`, driven by `startSidecarPolling()` // LEGACY(P4-B2)
     /// while the app is foregrounded (see `SidecarDirective`). `SidecarScreen`'s `fullScreenCover`
     /// is bound to `isSidecarPresented`, not this property directly, so a local dismissal (the
     /// screen's close button) is respected even while the desktop keeps reporting `active == true`.
@@ -164,7 +164,7 @@ final class AppModel {
         SidecarPresentationPolicy.shouldPresent(active: sidecarActive, locallyDismissed: sidecarLocallyDismissed)
     }
 
-    /// Starts polling `/v1/remote/state` for the sidecar directive every 2s. Safe to call multiple
+    /// Starts polling `/v1/remote/state` for the sidecar directive every 2s. Safe to call multiple // LEGACY(P4-B2)
     /// times (cancels any previous task first) — intended to be driven by the app root's
     /// `scenePhase` becoming `.active`. Coexists with `RemoteControlScreen`'s own polling; both are
     /// read-only `GET`s against the same endpoint.
@@ -802,7 +802,7 @@ final class AppModel {
 
     // MARK: - For You (situation playlists)
 
-    /// Loads `GET /v1/remote/situation-playlists` on demand. On a 404 (desktop predates the
+    /// Loads `GET /v1/remote/situation-playlists` on demand. On a 404 (desktop predates the // LEGACY(P4-B2)
     /// endpoint) resolves to an empty list rather than surfacing an error — this is a graceful
     /// "feature not available yet" outcome, not a failure. Other errors leave the previous
     /// `situationPlaylists` value in place (matching `refreshLoudnessOnly`'s failure handling).
@@ -822,7 +822,7 @@ final class AppModel {
         return try await withFailover { try await $0.fetchDesktopPlaylists() }
     }
 
-    /// Imports desktop playlists from `GET /v1/remote/playlists`. Requires a configured server.
+    /// Imports desktop playlists from `listPlaylists`. Requires a configured server.
     func importDesktopPlaylists(missingPolicy: DesktopPlaylistMissingPolicy) async throws -> DesktopPlaylistImportOutcome {
         guard serverConfig.isConfigured else { throw DesktopPlaylistImportError.serverNotConfigured }
         var outcome = DesktopPlaylistImportOutcome(

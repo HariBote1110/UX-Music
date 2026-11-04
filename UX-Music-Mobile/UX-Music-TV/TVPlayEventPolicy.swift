@@ -3,7 +3,7 @@ import Foundation
 /// Pure decision logic for the TV play-event reporter (`markdown/appletv-servermode-plan.md`
 /// §3-2): given a song that `MusicPlayerService.onTrackNaturallyFinished` reported, decide whether
 /// it is worth telling the host about at all, and format the RFC3339 timestamp the host's
-/// `POST /v1/remote/play-event` requires (`progress/remote-play-event.md`). No networking, no
+/// `appendPlayObservations` requires (`progress/remote-play-event.md`). No networking, no
 /// dates read from `Date()` internally (the caller supplies `now`) — fully deterministic and
 /// XCTest-able.
 enum TVPlayEventPolicy {

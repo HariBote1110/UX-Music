@@ -25,7 +25,7 @@ enum SidecarLyricsDisplay {
     }
 }
 
-/// Chooses which `LyricsTranslationMerger` pairing to apply to a `/v1/remote/lyrics` response's
+/// Chooses which `LyricsTranslationMerger` pairing to apply to a `getLyrics` response's
 /// `translationContent`, mirroring `AppModel.localBilingualLyricsDisplay(for:)`'s file-based
 /// decision (`.ja.lrc` → timestamp-paired, `.ja.txt` → positional) but driven by the payload's own
 /// `translationFormat` string instead of which sidecar file exists on disk — the screens using this

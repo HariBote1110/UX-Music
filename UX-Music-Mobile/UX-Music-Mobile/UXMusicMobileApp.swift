@@ -291,7 +291,7 @@ struct UXMusicMobileApp: App {
     /// present, points `serverConfig` at that host/port with a dummy token so
     /// `startSidecarPolling()` (already running via the `scenePhase` handler above) drives
     /// `SidecarScreen`'s `fullScreenCover` against a local stub server
-    /// (`scripts/sidecar_stub_server.py` answers `/v1/remote/state` with `sidecar.active=true`).
+    /// (`scripts/sidecar_stub_server.py` answers `/v1/remote/state` with `sidecar.active=true`). // LEGACY(P4-B2)
     /// Left in place intentionally — harmless in normal launches since the environment variable
     /// is never set outside of manual debugging.
     private func installDebugSidecarHostHookIfRequested() {

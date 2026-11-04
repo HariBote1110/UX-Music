@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 import UIKit
 
-/// Parsed "sidecar" directive from `GET /v1/remote/state`'s `"sidecar": {"active": Bool}` field,
+/// Parsed "sidecar" directive from `GET /v1/remote/state`'s `"sidecar": {"active": Bool}` field, // LEGACY(P4-B2)
 /// plus the optional top-level `songId`/`artworkId` strings the desktop may include so
 /// `SidecarScreen` can resolve artwork directly instead of falling back to fuzzy title/artist
 /// matching (as `RemoteControlScreen`'s `RemoteArtworkCard` does).
@@ -13,7 +13,7 @@ struct SidecarDirective: Equatable, Sendable {
 
     static let inactive = SidecarDirective(active: false, songId: nil, artworkId: nil)
 
-    /// Parses a raw `/v1/remote/state` JSON dictionary (`[String: Any]`, as produced by
+    /// Parses a raw `/v1/remote/state` JSON dictionary (`[String: Any]`, as produced by // LEGACY(P4-B2)
     /// `JSONSerialization` in `RemoteAPIClient.fetchState`). Defensive by design: a missing
     /// `sidecar` key, a non-dictionary value, a missing/non-Bool `active`, or `active == false`
     /// all resolve to `.inactive` rather than throwing.

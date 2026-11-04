@@ -7,7 +7,7 @@ import Foundation
 enum DownloadAudioQuality: String, CaseIterable, Identifiable, Sendable {
     /// Full-quality original bytes only (current/legacy behaviour, and the default).
     case original
-    /// AAC-LC 128 kbps transcode only (`GET /v1/remote/file` without `source=original`).
+    /// AAC-LC 128 kbps transcode only (`GET /v1/remote/file` without `source=original`). // LEGACY(P4-B2)
     case aac
     /// Both variants: original for full-quality playback, AAC alongside for a fast Watch transfer.
     case both
@@ -54,7 +54,7 @@ enum DownloadRequestPlan {
 }
 
 /// User-selectable AAC bitrate for new AAC downloads from the desktop server (`GET
-/// /v1/remote/file?bitrate=…`, only meaningful when `preferOriginalAudio == false`). Persisted on
+/// /v1/remote/file?bitrate=…`, only meaningful when `preferOriginalAudio == false`). Persisted on // LEGACY(P4-B2)
 /// `AppModel.downloadAACBitrate` (mirrors `DownloadAudioQuality`'s `UserDefaults` pattern). Watch
 /// transfers are unaffected by this setting: `WatchTransferAudioPolicy` already passes ≤192 kbps m4a
 /// through unmodified and re-transcodes anything above that to 128 kbps on-device, so a 256/320 kbps

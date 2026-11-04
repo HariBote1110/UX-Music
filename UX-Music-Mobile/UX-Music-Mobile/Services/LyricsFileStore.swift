@@ -21,7 +21,7 @@ final class LyricsFileStore {
         try? fileManager.createDirectory(at: lyricsDirectory, withIntermediateDirectories: true)
     }
 
-    /// Saves lyrics text; `type` should be `lrc` or `txt` (as returned by `/v1/remote/lyrics`).
+    /// Saves lyrics text; `type` should be `lrc` or `txt` (as returned by `getLyrics`).
     /// Only replaces the main `<stem>.lrc`/`<stem>.txt` file — any translation sidecar for the same
     /// song is left untouched (see `saveTranslation`/`remove(for:)`).
     func saveLyrics(_ content: String, wearType: String, songId: String) throws {
@@ -34,7 +34,7 @@ final class LyricsFileStore {
     }
 
     /// Saves the Japanese translation sidecar; `translationFormat` should be `lrc` or `txt` (as
-    /// returned by `/v1/remote/lyrics`'s `translationFormat`). Only replaces the translation file —
+    /// returned by `getLyrics`'s `translationFormat`). Only replaces the translation file —
     /// the main lyrics file is left untouched.
     func saveTranslation(_ content: String, translationFormat: String, songId: String) throws {
         let stem = Self.stem(for: songId)

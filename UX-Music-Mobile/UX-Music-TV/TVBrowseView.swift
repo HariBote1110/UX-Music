@@ -30,7 +30,7 @@ enum TVBrowsePresentation: Identifiable, Equatable {
 /// `TVAppModel.isPaired` is true.
 ///
 /// Shelves: アルバム (from `Album.fromSongs`, matching desktop grouping) and プレイリスト
-/// (`/v1/remote/playlists`). No 最近再生 (recently played) shelf — the LAN API exposes no
+/// (`listPlaylists`). No 最近再生 (recently played) shelf — the LAN API exposes no
 /// play-history endpoint (see `TVBrowseModel`'s doc comment and `progress/tvos-playback.md`).
 /// No お気に入り shelf — the Mobile app has no favourites feature yet to mirror.
 struct TVBrowseView: View {
@@ -461,7 +461,7 @@ private struct TVRelayCard: View {
 /// Broadcast-type banner shown while relay playback is active. Per the plan the PC (Host) is the
 /// operator, so this still has no seek/skip controls (the desktop has no embed queue to skip
 /// within — `progress/tvos-relay-reception.md` 追記), but it now sends play/pause and stop over
-/// `POST /v1/remote/command` (`toggle`/`stop`) so the TV isn't a dead end while relaying: selecting
+/// `POST /v1/remote/command` (`toggle`/`stop`) so the TV isn't a dead end while relaying: selecting // LEGACY(P4-B2)
 /// back/menu on the Siri Remote (or the exit button) dismisses this `fullScreenCover`, which
 /// triggers `onDisappear` and stops the stream reception locally.
 ///
@@ -601,14 +601,14 @@ private struct TVRelayBannerView: View {
         }
     }
 
-    /// `POST /v1/remote/command` (`action: "toggle"`) — whether the desktop honours this during
+    /// `POST /v1/remote/command` (`action: "toggle"`) — whether the desktop honours this during // LEGACY(P4-B2)
     /// embed playback is the parallel desktop-side fix; this view's job is only to send the
-    /// correct command and reflect `TVRelayModel.isPlaying` from the next `/v1/remote/state` poll.
+    /// correct command and reflect `TVRelayModel.isPlaying` from the next `/v1/remote/state` poll. // LEGACY(P4-B2)
     private func sendToggle() async {
         _ = try? await client.sendCommand(action: "toggle", value: nil)
     }
 
-    /// `POST /v1/remote/command` (`action: "stop"`), then tears down the TV-side relay reception
+    /// `POST /v1/remote/command` (`action: "stop"`), then tears down the TV-side relay reception // LEGACY(P4-B2)
     /// via the existing exit path (`onExit` → dismiss → `onDisappear` → `relayPlaybackController.stop()`).
     private func sendStop() async {
         _ = try? await client.sendCommand(action: "stop", value: nil)

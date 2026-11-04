@@ -5,7 +5,7 @@ import Foundation
 ///
 /// Security fix (`progress/tvos-connect.md` 2026-08-12 追記): previously `TVRemoteControlServer`
 /// authenticated with, and broadcast in its mDNS TXT record, the SAME token the TV uses against
-/// the Host — leaking a credential that grants access to the Host's entire `/v1/remote/*` library
+/// the Host — leaking a credential that grants access to the Host's entire `/v1/remote/*` library // LEGACY(P4-B2)
 /// API to anyone on the LAN. This store hands out a value the receiver mints for itself, which
 /// only ever grants control of this TV's own playback (comparable exposure to the existing open
 /// pairing endpoints — an accepted risk per `progress/tvos-pairing.md`).

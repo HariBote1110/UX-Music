@@ -8,7 +8,7 @@ enum SongSourceType: String, Codable, Equatable, Hashable, Sendable {
     case youtube
 }
 
-/// Mirrors the `GET /v1/remote/songs` payload (same keys as Flutter `Song`).
+/// Mirrors the `listTracks` payload (same keys as Flutter `Song`).
 struct Song: Codable, Equatable, Hashable, Identifiable, Sendable {
     var id: String
     var path: String
@@ -28,8 +28,8 @@ struct Song: Codable, Equatable, Hashable, Identifiable, Sendable {
     var artworkId: String
     var sourceType: SongSourceType
     var sourceURL: String?
-    /// Whether the host can serve this song's audio locally (`/v1/remote/file/{id}` returns
-    /// 206/200). Additive field from `GET /v1/remote/songs` — older desktops (or a parallel
+    /// Whether the host can serve this song's audio locally (`resolveMedia (track)` returns
+    /// 206/200). Additive field from `listTracks` — older desktops (or a parallel
     /// in-flight server change) may omit it entirely, which decodes to `nil` and is treated as
     /// `true` everywhere via `effectiveHasLocalAudio` for backward compatibility: most YouTube
     /// songs ARE downloaded and playable like any local file, so "missing key" must not be

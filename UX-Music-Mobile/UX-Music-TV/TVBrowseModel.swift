@@ -6,9 +6,9 @@ import Foundation
 /// albums with the same `Album.fromSongs` grouping the iOS app uses (desktop-parity album keys —
 /// see `Models/Album.swift`).
 ///
-/// No "最近再生" (recently played) shelf: `/v1/remote/*` exposes no play-history endpoint as of
-/// this writing (only `/v1/remote/songs`, `/v1/remote/playlists`, `/v1/remote/loudness`,
-/// `/v1/remote/artwork`, `/v1/remote/file`) — see `progress/tvos-playback.md`. The shelf is
+/// No "最近再生" (recently played) shelf: `/v1/remote/*` exposes no play-history endpoint as of // LEGACY(P4-B2)
+/// this writing (only `listTracks`, `listPlaylists`, `listLoudness`,
+/// `resolveMedia (artwork)`, `/v1/remote/file`) — see `progress/tvos-playback.md`. The shelf is // LEGACY(P4-B2)
 /// omitted rather than faked; add it back if/when a history endpoint ships.
 @MainActor
 final class TVBrowseModel: ObservableObject {

@@ -132,7 +132,7 @@ struct TVNowPlayingView: View {
         }
     }
 
-    /// Fetches `/v1/remote/lyrics` for the current song and parses synced (`.lrc`) content only —
+    /// Fetches `getLyrics` for the current song and parses synced (`.lrc`) content only —
     /// plain-text lyrics have no timestamps to drive a current-line highlight on a 10-foot display,
     /// so (per the Phase 2 plan) songs without *synced* lyrics fall back to the artwork-centric
     /// layout exactly as if they had no lyrics at all. Any 和訳 the desktop has saved for the track

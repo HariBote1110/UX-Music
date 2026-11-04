@@ -1,7 +1,7 @@
 import Foundation
 import os.log
 
-/// Reports a track's natural completion to the paired host via `POST /v1/remote/play-event`
+/// Reports a track's natural completion to the paired host via `appendPlayObservations`
 /// (`markdown/appletv-servermode-plan.md` §3-2). Fire-and-forget from the caller's point of view:
 /// `report(song:finishedAt:)` never throws and never blocks playback — it fires a detached `Task`,
 /// tries once, retries once more on failure, and only logs (never surfaces to the UI) if both

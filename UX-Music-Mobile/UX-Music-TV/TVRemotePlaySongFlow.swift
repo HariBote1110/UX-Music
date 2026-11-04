@@ -2,7 +2,7 @@ import Foundation
 
 /// Where selecting `song` on the TV should send playback (`progress/tvos-relay-reception.md` 追記
 /// — "route by file availability, not source": most YouTube-sourced songs are downloaded, so the
-/// host serves their audio at `/v1/remote/file/{id}` exactly like any scanned file, and the TV
+/// host serves their audio at `resolveMedia (track)` exactly like any scanned file, and the TV
 /// should stream them through the normal local path (EQ/LUFS, full transport, prefetch/cache,
 /// play-event reporting) with no distinction from a local song. Only songs the host genuinely
 /// cannot serve audio for (`Song.hasLocalAudio == false` — an embed/stream-only YouTube entry)
@@ -18,7 +18,7 @@ enum TVSongPlaybackRouting {
     }
 }
 
-/// Pure state machine for the "PC経由で再生中" flow: the TV sent `POST /v1/remote/command`
+/// Pure state machine for the "PC経由で再生中" flow: the TV sent `POST /v1/remote/command` // LEGACY(P4-B2)
 /// (`action: "play-song"`) and is now waiting for the host to actually start relaying that YouTube
 /// video before joining `TVRelayPlaybackController`/`TVRelayStreamPlayer` reception. Deliberately
 /// separated from the networking/polling side effects (see `TVRemotePlaySongCoordinator`) so the
@@ -27,9 +27,9 @@ enum TVSongPlaybackRouting {
 enum TVRemotePlaySongState: Equatable {
     /// No remote-play attempt in progress.
     case idle
-    /// `POST /v1/remote/command` (`play-song`) is in flight.
+    /// `POST /v1/remote/command` (`play-song`) is in flight. // LEGACY(P4-B2)
     case sending
-    /// The command was accepted; polling `GET /v1/remote/state` for `relay.active` to flip true.
+    /// The command was accepted; polling `GET /v1/remote/state` for `relay.active` to flip true. // LEGACY(P4-B2)
     case waitingForRelay
     /// `relay.active` flipped true — the caller should now start `TVRelayPlaybackController` and
     /// show the relay banner.
