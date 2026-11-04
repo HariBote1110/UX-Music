@@ -176,27 +176,30 @@ func maximum(actual, max int) *apicore.APIError {
 }
 
 type transaction struct {
-	c                *Core
-	ctx              context.Context
-	caller           application.Caller
-	snap             repository.Snapshot
-	request          repository.CommitRequest
-	session          api.PlaybackSession
-	runtime          api.PlaybackRuntimeRecord
-	queue            api.PlaybackQueueRecord
-	pending          []api.PlaybackDirective
-	acked            map[string]bool
-	published        []api.PlaybackDirective
-	dropped          []api.DirectiveId
-	queueChanged     bool
-	topics           map[string]bool
-	changed          bool
-	others           map[string]*transaction
-	previousRevision string
-	noPlayable       bool
-	decisionError    *apicore.APIError
-	root             *transaction
-	reason           string
+	anchorRuntimePosition float64
+	hostAnchor            bool
+	positionSampled       bool
+	c                     *Core
+	ctx                   context.Context
+	caller                application.Caller
+	snap                  repository.Snapshot
+	request               repository.CommitRequest
+	session               api.PlaybackSession
+	runtime               api.PlaybackRuntimeRecord
+	queue                 api.PlaybackQueueRecord
+	pending               []api.PlaybackDirective
+	acked                 map[string]bool
+	published             []api.PlaybackDirective
+	dropped               []api.DirectiveId
+	queueChanged          bool
+	topics                map[string]bool
+	changed               bool
+	others                map[string]*transaction
+	previousRevision      string
+	noPlayable            bool
+	decisionError         *apicore.APIError
+	root                  *transaction
+	reason                string
 }
 
 func (t *transaction) put(col, id string, v any) {
@@ -245,6 +248,7 @@ func (t *transaction) currentAttachment() (api.EngineAttachmentRecord, error) {
 	return t.attachment(*t.runtime.AttachmentId)
 }
 func (t *transaction) projectSession() {
+	t.projectController()
 	t.session.PendingDirectiveCount = len(t.pending)
 	v := append([]api.PlaybackDirective{}, t.pending[:min(200, len(t.pending))]...)
 	t.session.PendingDirectives = &v
@@ -307,6 +311,7 @@ func mutateLocked[T any](ctx context.Context, c *Core, caller application.Caller
 				_ = snap.Close()
 				return zero, err
 			}
+			t.advancePositionAnchor()
 			t.previousRevision = t.session.Revision
 			t.session.Revision = increment(t.session.Revision)
 		}

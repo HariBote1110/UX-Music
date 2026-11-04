@@ -3209,6 +3209,15 @@ paths:
         required: false
         schema:
           type: string
+      - name: target
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - host
+          description: host returns the open session whose targetDeviceId is the host device, including its controller
+            read model in one call.
       x-input-schema: SessionQuery
   /v1/playback-sessions/{id}:
     get:
@@ -3492,6 +3501,15 @@ paths:
         required: false
         schema:
           type: string
+      - name: order
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - original
+          - play
+          default: original
       x-input-schema: QueuePageQuery
     put:
       operationId: replaceQueue
@@ -9902,6 +9920,289 @@ paths:
       x-input-schema: EngineDetach
       description: Requires receiver.report for the matching target engine; a local administrator may detach any
         engine.
+  /v1/local/pairing-sessions:
+    get:
+      operationId: listPairingSessions
+      x-transports:
+      - bridge
+      - wails
+      x-scopes:
+      - local
+      x-capabilities: []
+      x-call-class: query
+      x-gui-only: false
+      x-request-schema: ListPairingSessionsRequest
+      x-response-schema: PairingSessionPage
+      responses:
+        '400':
+          $ref: '#/components/responses/Failure400'
+        '401':
+          $ref: '#/components/responses/Failure401'
+        '403':
+          $ref: '#/components/responses/Failure403'
+        '404':
+          $ref: '#/components/responses/Failure404'
+        '405':
+          $ref: '#/components/responses/Failure405'
+        '406':
+          $ref: '#/components/responses/Failure406'
+        '409':
+          $ref: '#/components/responses/Failure409'
+        '410':
+          $ref: '#/components/responses/Failure410'
+        '412':
+          $ref: '#/components/responses/Failure412'
+        '413':
+          $ref: '#/components/responses/Failure413'
+        '416':
+          $ref: '#/components/responses/Failure416'
+        '429':
+          $ref: '#/components/responses/Failure429'
+        '500':
+          $ref: '#/components/responses/Failure500'
+        '503':
+          $ref: '#/components/responses/Failure503'
+        '504':
+          $ref: '#/components/responses/Failure504'
+        '507':
+          $ref: '#/components/responses/Failure507'
+        '200':
+          description: Typed result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListPairingSessionsResponse'
+      x-deadline-milliseconds: 5000
+      parameters:
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/Cursor'
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 100
+      - name: snapshotRevision
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/Revision'
+      x-input-schema: ListPairingSessionsQuery
+      description: Lists pending, unexpired code sessions awaiting local host approval, with invitationId and candidate.
+        Approved and terminal sessions are excluded. Sessions are ephemeral and end on host restart.
+  /v1/local/pairing-sessions/{id}/approve:
+    post:
+      operationId: approvePairingSession
+      x-transports:
+      - bridge
+      - wails
+      x-scopes:
+      - local
+      x-capabilities: []
+      x-call-class: command
+      x-gui-only: false
+      x-request-schema: ApprovePairingSessionRequest
+      x-response-schema: PairingSession
+      responses:
+        '400':
+          $ref: '#/components/responses/Failure400'
+        '401':
+          $ref: '#/components/responses/Failure401'
+        '403':
+          $ref: '#/components/responses/Failure403'
+        '404':
+          $ref: '#/components/responses/Failure404'
+        '405':
+          $ref: '#/components/responses/Failure405'
+        '406':
+          $ref: '#/components/responses/Failure406'
+        '409':
+          $ref: '#/components/responses/Failure409'
+        '410':
+          $ref: '#/components/responses/Failure410'
+        '412':
+          $ref: '#/components/responses/Failure412'
+        '413':
+          $ref: '#/components/responses/Failure413'
+        '416':
+          $ref: '#/components/responses/Failure416'
+        '429':
+          $ref: '#/components/responses/Failure429'
+        '500':
+          $ref: '#/components/responses/Failure500'
+        '503':
+          $ref: '#/components/responses/Failure503'
+        '504':
+          $ref: '#/components/responses/Failure504'
+        '507':
+          $ref: '#/components/responses/Failure507'
+        '200':
+          description: Typed result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovePairingSessionResponse'
+      x-deadline-milliseconds: 5000
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/SessionId'
+      x-input-schema: ApprovePairingSessionPath
+      description: Local host approve decision bound to the immutable invitation, candidate and nonce. Approval permits
+        code confirmation; rejection cancels the session and prevents confirmation. Repeated identical decisions
+        are idempotent; terminal or expired sessions cannot be approved.
+  /v1/local/pairing-sessions/{id}/reject:
+    post:
+      operationId: rejectPairingSession
+      x-transports:
+      - bridge
+      - wails
+      x-scopes:
+      - local
+      x-capabilities: []
+      x-call-class: command
+      x-gui-only: false
+      x-request-schema: RejectPairingSessionRequest
+      x-response-schema: PairingSession
+      responses:
+        '400':
+          $ref: '#/components/responses/Failure400'
+        '401':
+          $ref: '#/components/responses/Failure401'
+        '403':
+          $ref: '#/components/responses/Failure403'
+        '404':
+          $ref: '#/components/responses/Failure404'
+        '405':
+          $ref: '#/components/responses/Failure405'
+        '406':
+          $ref: '#/components/responses/Failure406'
+        '409':
+          $ref: '#/components/responses/Failure409'
+        '410':
+          $ref: '#/components/responses/Failure410'
+        '412':
+          $ref: '#/components/responses/Failure412'
+        '413':
+          $ref: '#/components/responses/Failure413'
+        '416':
+          $ref: '#/components/responses/Failure416'
+        '429':
+          $ref: '#/components/responses/Failure429'
+        '500':
+          $ref: '#/components/responses/Failure500'
+        '503':
+          $ref: '#/components/responses/Failure503'
+        '504':
+          $ref: '#/components/responses/Failure504'
+        '507':
+          $ref: '#/components/responses/Failure507'
+        '200':
+          description: Typed result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RejectPairingSessionResponse'
+      x-deadline-milliseconds: 5000
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/SessionId'
+      x-input-schema: RejectPairingSessionPath
+      description: Local host reject decision bound to the immutable invitation, candidate and nonce. Approval permits
+        code confirmation; rejection cancels the session and prevents confirmation. Repeated identical decisions
+        are idempotent; terminal or expired sessions cannot be approved.
+  /v1/playlist-recommendations/{id}/tracks:
+    get:
+      operationId: listPlaylistRecommendationTracks
+      x-transports:
+      - lan
+      - bridge
+      - wails
+      x-scopes:
+      - library.read
+      x-capabilities: []
+      x-call-class: query
+      x-gui-only: false
+      x-request-schema: ListPlaylistRecommendationTracksRequest
+      x-response-schema: TrackPage
+      responses:
+        '400':
+          $ref: '#/components/responses/Failure400'
+        '401':
+          $ref: '#/components/responses/Failure401'
+        '403':
+          $ref: '#/components/responses/Failure403'
+        '404':
+          $ref: '#/components/responses/Failure404'
+        '405':
+          $ref: '#/components/responses/Failure405'
+        '406':
+          $ref: '#/components/responses/Failure406'
+        '409':
+          $ref: '#/components/responses/Failure409'
+        '410':
+          $ref: '#/components/responses/Failure410'
+        '412':
+          $ref: '#/components/responses/Failure412'
+        '413':
+          $ref: '#/components/responses/Failure413'
+        '416':
+          $ref: '#/components/responses/Failure416'
+        '429':
+          $ref: '#/components/responses/Failure429'
+        '500':
+          $ref: '#/components/responses/Failure500'
+        '503':
+          $ref: '#/components/responses/Failure503'
+        '504':
+          $ref: '#/components/responses/Failure504'
+        '507':
+          $ref: '#/components/responses/Failure507'
+        '200':
+          description: Typed result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListPlaylistRecommendationTracksResponse'
+      x-deadline-milliseconds: 5000
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/Cursor'
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 100
+      - name: snapshotRevision
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/Revision'
+      x-input-schema: ListPlaylistRecommendationTracksQuery
+      description: Tracks in the recommendation selection order, using the same Track shape as listTracks. TracksPageRef
+        cursor and selectionVersion bind the daily selection; a stale selection must be fetched again.
 components:
   securitySchemes:
     DeviceBearer:
@@ -11466,10 +11767,10 @@ components:
       - spkiFingerprint
       - maxAttempts
       - ttlSeconds
-      description: Local only. QR expires after 300 seconds, code after 120 seconds. Display authorises one redemption;
-        five failed attempts expire the invitation. Secret consumption, registration and receipt commit atomically.
-        Public pairing is limited to 10 attempts per source IP per minute and 60 per host per minute, with one concurrent
-        candidate per invitation.
+      description: Local only. QR expires after 300 seconds, code after 120 seconds. Display authorises one QR redemption;
+        code sessions additionally require local approvePairingSession. Secret consumption, registration and receipt
+        commit atomically. Five failed attempts expire the invitation. Public pairing is limited to 10 attempts per
+        source IP per minute and 60 per host per minute, with one concurrent candidate per invitation.
     PairingRedeem:
       type: object
       properties:
@@ -11512,18 +11813,24 @@ components:
           type: string
           enum:
           - awaitingCode
+          - approved
           - redeemed
           - cancelled
           - expired
         expiresAt:
           type: string
           format: date-time
+        invitationId:
+          $ref: '#/components/schemas/InvitationId'
+        candidate:
+          $ref: '#/components/schemas/DeviceCandidate'
       required:
       - sessionId
       - state
       - expiresAt
-      description: Public state only. The session identifier is unguessable and bound to the displayed invitation,
-        candidate and nonce; no code or credential is returned.
+      description: Public state only; invitationId and candidate are projected only to local principals. The unguessable
+        session identifier binds invitation, candidate and nonce. Code confirmation requires local approvePairingSession
+        first. No code or credential is returned.
     PairingConfirm:
       type: object
       properties:
@@ -11538,6 +11845,8 @@ components:
       - sessionId
       - code
       - replacementToken
+      description: Candidate confirms the displayed code after local host approval. sessionId must match the path id;
+        a pending approval returns resource_busy without consuming an attempt.
     DeviceCredential:
       type: object
       properties:
@@ -11727,6 +12036,9 @@ components:
       required:
       - source
       - expectedRevision
+      description: Collection sources apply the Go-owned shuffle preference for <kind>:<id> (on/off/inherit); inherit
+        or an absent preference uses PlaybackSettings.defaultShuffle. Inline sources preserve the session policy. startTrackIndex
+        selects an occurrence in original collection order, before shuffling.
     QueuePolicy:
       type: object
       properties:
@@ -11768,10 +12080,16 @@ components:
           type: integer
           minimum: 0
           maximum: 9007199254740991
+        playPosition:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          description: Zero-based position in the Go-resolved play order. position always refers to original order.
       required:
       - entryId
       - trackId
       - position
+      - playPosition
     QueueSnapshot:
       type: object
       properties:
@@ -11889,6 +12207,17 @@ components:
           $ref: '#/components/schemas/OfflineExecution'
         resolvedPolicy:
           $ref: '#/components/schemas/QueuePolicy'
+        currentEntryId:
+          type: string
+          minLength: 1
+          nullable: true
+        volume:
+          type: number
+          minimum: 0
+          maximum: 1
+          format: double
+        positionAnchor:
+          $ref: '#/components/schemas/PlaybackPositionAnchor'
       required:
       - sessionId
       - revision
@@ -11904,10 +12233,13 @@ components:
       - ackedDirectiveWatermark
       - pendingDirectiveCount
       - resolvedPolicy
-      description: 'Authority is Go. Pending directive bodies and leases are projected only to the matching engine
-        with receiver.report. Directives survive connection retries, never host restart: increment epoch, mark phase
-        interrupted and require explicit resume. offlineExecuting is restricted to an activated iPhone/Watch plan;
-        TV only finishes its current cached track after disconnection.'
+      - currentEntryId
+      - volume
+      - positionAnchor
+      description: 'Authority is Go. Pending directive bodies and leases are projected only to the matching engine with
+        receiver.report. Directives survive connection retries, never host restart: increment epoch, mark phase interrupted
+        and require explicit resume. offlineExecuting is restricted to an activated iPhone/Watch plan; TV only finishes
+        its current cached track after disconnection.'
     PlaybackSessionCreate:
       type: object
       properties:
@@ -17870,6 +18202,12 @@ components:
           type: string
         sort:
           type: string
+        order:
+          type: string
+          enum:
+          - original
+          - play
+          default: original
       required: []
     OutputQuery:
       type: object
@@ -22376,6 +22714,12 @@ components:
           type: string
         sort:
           type: string
+        target:
+          type: string
+          enum:
+          - host
+          description: host returns the open session whose targetDeviceId is the host device, including its controller
+            read model in one call.
       required: []
     ListPlaybackSessionsRequest:
       type: object
@@ -22454,6 +22798,12 @@ components:
           type: string
         sort:
           type: string
+        order:
+          type: string
+          enum:
+          - original
+          - play
+          default: original
       required: []
     GetQueueRequest:
       type: object
@@ -24005,6 +24355,10 @@ components:
       - updateSettings
       - updateTrackMetadata
       - writeUpload
+      - listPlaylistRecommendationTracks
+      - listPairingSessions
+      - approvePairingSession
+      - rejectPairingSession
     LeaseToken:
       type: string
       minLength: 1
@@ -25038,3 +25392,242 @@ components:
           enum: [cancelled, tooLate, unsupported]
           x-enum-varnames: [SyncProposalCancelled, SyncProposalTooLate, SyncProposalUnsupported]
       required: [kind, entityId]
+
+    ApprovePairingSessionPath:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/SessionId'
+      required:
+      - id
+
+    ApprovePairingSessionRequest:
+      type: object
+      properties:
+        path:
+          $ref: '#/components/schemas/ApprovePairingSessionPath'
+      required:
+      - path
+
+    ApprovePairingSessionResponse:
+      type: object
+      properties:
+        apiMajor:
+          type: integer
+          enum:
+          - 1
+        requestId:
+          $ref: '#/components/schemas/RequestId'
+        operation:
+          type: string
+          enum:
+          - approvePairingSession
+        result:
+          $ref: '#/components/schemas/PairingSession'
+        snapshotCursor:
+          $ref: '#/components/schemas/Cursor'
+        eventWatermark:
+          $ref: '#/components/schemas/Sequence'
+      required:
+      - apiMajor
+      - requestId
+      - operation
+      - result
+      - snapshotCursor
+      - eventWatermark
+
+    ListPairingSessionsQuery:
+      type: object
+      properties:
+        cursor:
+          $ref: '#/components/schemas/Cursor'
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 100
+        snapshotRevision:
+          $ref: '#/components/schemas/Revision'
+      required: []
+
+    ListPairingSessionsRequest:
+      type: object
+      properties:
+        query:
+          $ref: '#/components/schemas/ListPairingSessionsQuery'
+      required: []
+
+    ListPairingSessionsResponse:
+      type: object
+      properties:
+        apiMajor:
+          type: integer
+          enum:
+          - 1
+        requestId:
+          $ref: '#/components/schemas/RequestId'
+        operation:
+          type: string
+          enum:
+          - listPairingSessions
+        result:
+          $ref: '#/components/schemas/PairingSessionPage'
+        snapshotCursor:
+          $ref: '#/components/schemas/Cursor'
+        eventWatermark:
+          $ref: '#/components/schemas/Sequence'
+      required:
+      - apiMajor
+      - requestId
+      - operation
+      - result
+      - snapshotCursor
+      - eventWatermark
+
+    ListPlaylistRecommendationTracksPath:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+      required:
+      - id
+
+    ListPlaylistRecommendationTracksQuery:
+      type: object
+      properties:
+        cursor:
+          $ref: '#/components/schemas/Cursor'
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 100
+        snapshotRevision:
+          $ref: '#/components/schemas/Revision'
+      required: []
+
+    ListPlaylistRecommendationTracksRequest:
+      type: object
+      properties:
+        path:
+          $ref: '#/components/schemas/ListPlaylistRecommendationTracksPath'
+        query:
+          $ref: '#/components/schemas/ListPlaylistRecommendationTracksQuery'
+      required:
+      - path
+
+    ListPlaylistRecommendationTracksResponse:
+      type: object
+      properties:
+        apiMajor:
+          type: integer
+          enum:
+          - 1
+        requestId:
+          $ref: '#/components/schemas/RequestId'
+        operation:
+          type: string
+          enum:
+          - listPlaylistRecommendationTracks
+        result:
+          $ref: '#/components/schemas/TrackPage'
+        snapshotCursor:
+          $ref: '#/components/schemas/Cursor'
+        eventWatermark:
+          $ref: '#/components/schemas/Sequence'
+      required:
+      - apiMajor
+      - requestId
+      - operation
+      - result
+      - snapshotCursor
+      - eventWatermark
+
+    PairingSessionPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PairingSession'
+          maxItems: 200
+        revision:
+          $ref: '#/components/schemas/Revision'
+        snapshotCursor:
+          $ref: '#/components/schemas/Cursor'
+        eventWatermark:
+          $ref: '#/components/schemas/Sequence'
+        nextCursor:
+          $ref: '#/components/schemas/Cursor'
+      required:
+      - items
+      - revision
+      - snapshotCursor
+      - eventWatermark
+
+    PlaybackPositionAnchor:
+      type: object
+      properties:
+        positionMs:
+          type: number
+          minimum: 0
+          format: double
+        anchoredAt:
+          type: string
+          format: date-time
+        playing:
+          type: boolean
+        rate:
+          type: number
+          minimum: 0
+          format: double
+      required:
+      - positionMs
+      - anchoredAt
+      - playing
+      - rate
+      description: Display anchor sampled on engine state changes, never on a timer. While playing, display positionMs
+        + elapsed milliseconds * rate; this estimate must not drive queue transitions or playback decisions.
+    RejectPairingSessionPath:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/SessionId'
+      required:
+      - id
+
+    RejectPairingSessionRequest:
+      type: object
+      properties:
+        path:
+          $ref: '#/components/schemas/RejectPairingSessionPath'
+      required:
+      - path
+
+    RejectPairingSessionResponse:
+      type: object
+      properties:
+        apiMajor:
+          type: integer
+          enum:
+          - 1
+        requestId:
+          $ref: '#/components/schemas/RequestId'
+        operation:
+          type: string
+          enum:
+          - rejectPairingSession
+        result:
+          $ref: '#/components/schemas/PairingSession'
+        snapshotCursor:
+          $ref: '#/components/schemas/Cursor'
+        eventWatermark:
+          $ref: '#/components/schemas/Sequence'
+      required:
+      - apiMajor
+      - requestId
+      - operation
+      - result
+      - snapshotCursor
+      - eventWatermark

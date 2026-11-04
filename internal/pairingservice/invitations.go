@@ -122,7 +122,7 @@ func (s *Service) StartPairingSession(ctx context.Context, c application.Caller,
 			return api.PairingSession{}, apicore.NotFound()
 		}
 		for _, existing := range s.sessions {
-			if existing.InvitationID == v.InvitationId && s.options.Clock().Before(existing.DTO.ExpiresAt) {
+			if existing.InvitationID == v.InvitationId && s.options.Clock().Before(existing.DTO.ExpiresAt) && existing.DTO.State != "cancelled" {
 				if digest(existing.Candidate) == digest(r.Body.Candidate) && existing.Nonce == r.Body.Nonce {
 					return existing.DTO, nil
 				}
@@ -154,6 +154,19 @@ func (s *Service) ConfirmPairingSession(ctx context.Context, c application.Calle
 		}
 		record, ok := s.sessions[r.Body.SessionId]
 		if !ok {
+			return api.DeviceCredential{}, apicore.NotFound()
+		}
+		if r.Path.Id != r.Body.SessionId {
+			return api.DeviceCredential{}, apicore.InvalidRequest()
+		}
+		v, err := s.sessionProjection(snap, c, record)
+		if err != nil {
+			return api.DeviceCredential{}, err
+		}
+		if v.State == "awaitingCode" {
+			return api.DeviceCredential{}, apicore.ResourceBusy()
+		}
+		if v.State != "approved" {
 			return api.DeviceCredential{}, apicore.NotFound()
 		}
 		return s.consume(snap, revision, tx, record.InvitationID, "code", r.Body.Code, record.Candidate, r.Body.ReplacementToken)

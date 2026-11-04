@@ -155,6 +155,7 @@ func (c *Core) CompleteOfflineReconcile(ctx context.Context, caller application.
 			t.queue.CurrentEntryId = final.State.EntryId
 			t.runtime.CurrentEntryId = final.State.EntryId
 			t.runtime.PositionSeconds = final.State.PositionSeconds
+			t.positionSampled = true
 			t.runtime.PositionObservedAt = ptr(c.options.Clock())
 			t.queue.Policy.Shuffle = final.State.Shuffle
 			t.queue.Policy.Repeat = api.QueuePolicyRepeat(final.State.Repeat)

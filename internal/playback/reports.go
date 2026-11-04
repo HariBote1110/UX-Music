@@ -291,6 +291,7 @@ func (c *Core) ReportPlaybackEngine(ctx context.Context, caller application.Call
 			}
 			if report.PositionSeconds != nil {
 				t.runtime.PositionSeconds = *report.PositionSeconds
+				t.positionSampled = true
 				t.runtime.PositionObservedAt = ptr(c.options.Clock())
 			}
 			switch report.Kind {

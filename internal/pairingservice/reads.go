@@ -43,7 +43,7 @@ func (s *Service) GetPairingInvitation(ctx context.Context, c application.Caller
 	}
 	return s.project(v), nil
 }
-func (s *Service) GetPairingSession(ctx context.Context, _ application.Caller, r api.GetPairingSessionRequest) (api.PairingSession, error) {
+func (s *Service) GetPairingSession(ctx context.Context, c application.Caller, r api.GetPairingSessionRequest) (api.PairingSession, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	snap, e := s.options.Repository.Snapshot(ctx)
@@ -55,19 +55,7 @@ func (s *Service) GetPairingSession(ctx context.Context, _ application.Caller, r
 	if !ok {
 		return api.PairingSession{}, apicore.NotFound()
 	}
-	invitation, ok, e := read[api.PairingInvitation](snap, storage.PairingInvites, record.InvitationID)
-	if e != nil {
-		return api.PairingSession{}, e
-	}
-	if !ok {
-		return api.PairingSession{}, apicore.NotFound()
-	}
-	v := record.DTO
-	switch state := s.project(invitation).State; state {
-	case "redeemed", "cancelled", "expired":
-		v.State = api.PairingSessionState(state)
-	}
-	return v, nil
+	return s.sessionProjection(snap, c, record)
 }
 func (s *Service) CancelPairingInvitation(ctx context.Context, c application.Caller, r api.CancelPairingInvitationRequest) (api.PairingInvitation, error) {
 	if e := local(c, "local"); e != nil {

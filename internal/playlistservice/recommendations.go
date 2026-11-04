@@ -265,3 +265,32 @@ func (s *Service) recommendationTrackIDs(snap repository.Snapshot, ref api.Colle
 	}
 	return nil, apicore.NotFound()
 }
+
+func (s *Service) ListPlaylistRecommendationTracks(ctx context.Context, c application.Caller, r api.ListPlaylistRecommendationTracksRequest) (api.TrackPage, error) {
+	snap, err := s.snapshot(ctx, c)
+	if err != nil {
+		return api.TrackPage{}, err
+	}
+	defer snap.Close()
+	buckets, version, err := recommendations(snap, s.options.Clock())
+	if err != nil {
+		return api.TrackPage{}, err
+	}
+	for _, bucket := range buckets {
+		if bucket.id != r.Path.Id {
+			continue
+		}
+		resource := "recommendations/" + bucket.id + "/tracks"
+		q := query(r.Query)
+		start, end, err := s.page(c, resource, version, q, len(bucket.tracks))
+		if err != nil {
+			return api.TrackPage{}, err
+		}
+		out := api.TrackPage{Items: append([]api.Track{}, bucket.tracks[start:end]...), Revision: version, EventWatermark: "0", SnapshotCursor: s.cursor(c, resource, version, queryBinding(q), start)}
+		if end < len(bucket.tracks) {
+			out.NextCursor = pointer(s.cursor(c, resource, version, queryBinding(q), end))
+		}
+		return out, nil
+	}
+	return api.TrackPage{}, apicore.NotFound()
+}

@@ -30,6 +30,7 @@ type TrackInventory struct {
 }
 
 type PlaylistService interface {
+	ListPlaylistRecommendationTracks(context.Context, Caller, apitypes.ListPlaylistRecommendationTracksRequest) (apitypes.TrackPage, error)
 	AddPlaylistEntries(context.Context, Caller, apitypes.AddPlaylistEntriesRequest) (apitypes.Playlist, error)
 	CreatePlaylist(context.Context, Caller, apitypes.CreatePlaylistRequest) (apitypes.Playlist, error)
 	DeletePlaylist(context.Context, Caller, apitypes.DeletePlaylistRequest) (apitypes.MutationReceipt, error)
@@ -86,6 +87,9 @@ type JobService interface {
 }
 
 type PairingService interface {
+	RejectPairingSession(context.Context, Caller, apitypes.RejectPairingSessionRequest) (apitypes.PairingSession, error)
+	ApprovePairingSession(context.Context, Caller, apitypes.ApprovePairingSessionRequest) (apitypes.PairingSession, error)
+	ListPairingSessions(context.Context, Caller, apitypes.ListPairingSessionsRequest) (apitypes.PairingSessionPage, error)
 	ConfirmPairingSession(context.Context, Caller, apitypes.ConfirmPairingSessionRequest) (apitypes.DeviceCredential, error)
 	CreatePairingInvitation(context.Context, Caller, apitypes.CreatePairingInvitationRequest) (apitypes.PairingInvitation, error)
 	RedeemPairingInvitation(context.Context, Caller, apitypes.RedeemPairingInvitationRequest) (apitypes.DeviceCredential, error)

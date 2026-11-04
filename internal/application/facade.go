@@ -24,6 +24,18 @@ func New(deps Deps) *Facade {
 		deps.Limits = &limits
 	}
 	f := &Facade{deps: deps, routes: map[string]route{}}
+	f.routes["rejectPairingSession"] = route{port: deps.Pairing, handler: bind(f, "rejectPairingSession", func(ctx context.Context, caller Caller, input apitypes.RejectPairingSessionRequest) (apitypes.PairingSession, error) {
+		return deps.Pairing.RejectPairingSession(ctx, caller, input)
+	})}
+	f.routes["approvePairingSession"] = route{port: deps.Pairing, handler: bind(f, "approvePairingSession", func(ctx context.Context, caller Caller, input apitypes.ApprovePairingSessionRequest) (apitypes.PairingSession, error) {
+		return deps.Pairing.ApprovePairingSession(ctx, caller, input)
+	})}
+	f.routes["listPairingSessions"] = route{port: deps.Pairing, handler: bind(f, "listPairingSessions", func(ctx context.Context, caller Caller, input apitypes.ListPairingSessionsRequest) (apitypes.PairingSessionPage, error) {
+		return deps.Pairing.ListPairingSessions(ctx, caller, input)
+	})}
+	f.routes["listPlaylistRecommendationTracks"] = route{port: deps.Playlist, handler: bind(f, "listPlaylistRecommendationTracks", func(ctx context.Context, caller Caller, input apitypes.ListPlaylistRecommendationTracksRequest) (apitypes.TrackPage, error) {
+		return deps.Playlist.ListPlaylistRecommendationTracks(ctx, caller, input)
+	})}
 	f.routes["addPlaylistEntries"] = route{port: deps.Playlist, handler: bind(f, "addPlaylistEntries", func(ctx context.Context, caller Caller, input apitypes.AddPlaylistEntriesRequest) (apitypes.Playlist, error) {
 		return deps.Playlist.AddPlaylistEntries(ctx, caller, input)
 	})}

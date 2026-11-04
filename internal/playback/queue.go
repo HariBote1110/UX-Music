@@ -217,9 +217,19 @@ func (c *Core) ReplaceQueue(ctx context.Context, caller application.Caller, r ap
 		t.runtime.CurrentEntryId = nil
 		t.runtime.PreparedEntryId = nil
 		t.runtime.PositionSeconds = 0
+		t.positionSampled = true
 		if len(ids) > 0 {
 			t.queue.CurrentEntryId = ptr(t.queue.Entries[start].EntryId)
 			t.runtime.CurrentEntryId = t.queue.CurrentEntryId
+		}
+		if kind, _ := r.Body.Source.Discriminator(); kind != "inlineTrackIds" {
+			ref, err := r.Body.Source.AsCollectionRef()
+			if err != nil {
+				return api.QueueSnapshot{}, apicore.InvalidRequest()
+			}
+			if err := t.applyCollectionShuffle(ref); err != nil {
+				return api.QueueSnapshot{}, err
+			}
 		}
 		t.order()
 		t.queueUpdated()
@@ -482,6 +492,7 @@ func (t *transaction) playFrom(start int, wrap bool) error {
 		t.runtime.CurrentEntryId = ptr(entry.EntryId)
 		t.queue.CurrentEntryId = t.runtime.CurrentEntryId
 		t.runtime.PositionSeconds = 0
+		t.positionSampled = true
 		t.runtime.PreparedEntryId = nil
 		t.runtime.InterruptedReason = nil
 		t.queueChanged = true
@@ -579,6 +590,7 @@ func (c *Core) CommandPlayback(ctx context.Context, caller application.Caller, r
 		case "stop":
 			t.session.Phase = "stopped"
 			t.runtime.PositionSeconds = 0
+			t.positionSampled = true
 			t.runtime.PreparedEntryId = nil
 			t.emitKind("stop")
 		case "toggle":
@@ -616,6 +628,7 @@ func (c *Core) CommandPlayback(ctx context.Context, caller application.Caller, r
 				return api.CommandReceipt{}, apicore.InvalidRequest()
 			}
 			t.runtime.PositionSeconds = cmd.PositionSeconds
+			t.positionSampled = true
 			var a api.DirectiveAction
 			_ = a.FromSeekDirectiveAction(api.SeekDirectiveAction{Kind: "seek", PositionSeconds: cmd.PositionSeconds})
 			t.emit(a, nil)

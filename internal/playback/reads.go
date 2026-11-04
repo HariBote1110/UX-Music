@@ -112,21 +112,36 @@ func (c *Core) ListPlaybackSessions(ctx context.Context, caller application.Call
 		return api.PlaybackSessionPage{}, err
 	}
 	defer s.Close()
-	after, limit, err := c.page(caller, "sessions", s.Revision(), query(r.Query))
+	resource := "sessions"
+	host := r.Query != nil && r.Query.Target != nil
+	if host {
+		if *r.Query.Target != "host" {
+			return api.PlaybackSessionPage{}, apicore.InvalidRequest()
+		}
+		resource += "/host"
+	}
+	after, limit, err := c.page(caller, resource, s.Revision(), query(r.Query))
 	if err != nil {
 		return api.PlaybackSessionPage{}, err
 	}
-	es, next := s.List(storage.PlaybackSessions, repository.ListOptions{After: after, Limit: limit})
-	p := api.PlaybackSessionPage{Items: []api.PlaybackSession{}, Revision: s.Revision(), EventWatermark: "0", SnapshotCursor: c.cursor(caller, "sessions", s.Revision(), after)}
-	for _, e := range es {
-		var v api.PlaybackSession
-		if err = json.Unmarshal(e.Value, &v); err != nil {
-			return p, err
+	sessions, err := all[api.PlaybackSession](s, storage.PlaybackSessions)
+	if err != nil {
+		return api.PlaybackSessionPage{}, err
+	}
+	filtered := []api.PlaybackSession{}
+	for _, v := range sessions {
+		if v.SessionId > after && (!host || v.TargetDeviceId == c.options.HostDeviceID && v.State == "open") {
+			filtered = append(filtered, v)
 		}
+	}
+	sort.Slice(filtered, func(i, j int) bool { return filtered[i].SessionId < filtered[j].SessionId })
+	end := min(limit, len(filtered))
+	p := api.PlaybackSessionPage{Items: []api.PlaybackSession{}, Revision: s.Revision(), EventWatermark: "0", SnapshotCursor: c.cursor(caller, resource, s.Revision(), after)}
+	for _, v := range filtered[:end] {
 		p.Items = append(p.Items, c.engineProjection(caller, v))
 	}
-	if next != "" {
-		p.NextCursor = ptr(c.cursor(caller, "sessions", s.Revision(), next))
+	if end < len(filtered) {
+		p.NextCursor = ptr(c.cursor(caller, resource, s.Revision(), filtered[end-1].SessionId))
 	}
 	return p, s.Err()
 }
@@ -146,7 +161,28 @@ func (c *Core) GetQueue(ctx context.Context, caller application.Caller, r api.Ge
 	if !ok {
 		return api.QueueEntryPage{}, apicore.NotFound()
 	}
-	after, limit, err := c.page(caller, "queue/"+r.Path.Id, q.QueueRevision, query(r.Query))
+	resource := "queue/" + r.Path.Id
+	order := "original"
+	if r.Query != nil && r.Query.Order != nil {
+		order = string(*r.Query.Order)
+	}
+	if order != "original" && order != "play" {
+		return api.QueueEntryPage{}, apicore.InvalidRequest()
+	}
+	if order == "play" {
+		resource += "/play"
+	}
+	positions := map[string]int{}
+	for i, id := range q.PlayOrder {
+		positions[id] = i
+	}
+	for i := range q.Entries {
+		q.Entries[i].PlayPosition = positions[q.Entries[i].EntryId]
+	}
+	if order == "play" {
+		sort.Slice(q.Entries, func(i, j int) bool { return q.Entries[i].PlayPosition < q.Entries[j].PlayPosition })
+	}
+	after, limit, err := c.page(caller, resource, q.QueueRevision, query(r.Query))
 	if err != nil {
 		return api.QueueEntryPage{}, err
 	}
@@ -155,9 +191,9 @@ func (c *Core) GetQueue(ctx context.Context, caller application.Caller, r api.Ge
 		return api.QueueEntryPage{}, apicore.CursorExpired()
 	}
 	end := min(start+limit, len(q.Entries))
-	p := api.QueueEntryPage{Items: append([]api.QueueEntry{}, q.Entries[start:end]...), QueueRevision: q.QueueRevision, Revision: q.QueueRevision, EventWatermark: "0", SnapshotCursor: c.cursor(caller, "queue/"+r.Path.Id, q.QueueRevision, after)}
+	p := api.QueueEntryPage{Items: append([]api.QueueEntry{}, q.Entries[start:end]...), QueueRevision: q.QueueRevision, Revision: q.QueueRevision, EventWatermark: "0", SnapshotCursor: c.cursor(caller, resource, q.QueueRevision, after)}
 	if end < len(q.Entries) {
-		p.NextCursor = ptr(c.cursor(caller, "queue/"+r.Path.Id, q.QueueRevision, formatInt(end)))
+		p.NextCursor = ptr(c.cursor(caller, resource, q.QueueRevision, formatInt(end)))
 	}
 	return p, nil
 }

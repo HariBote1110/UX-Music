@@ -53,6 +53,7 @@ func (t *transaction) related(id string) (*transaction, error) {
 		return nil, err
 	}
 	other := &transaction{c: t.c, ctx: t.ctx, caller: t.caller, snap: t.snap, session: s, runtime: r, queue: q, pending: append([]api.PlaybackDirective{}, memory.pending...), acked: map[string]bool{}, topics: map[string]bool{}, previousRevision: s.Revision, reason: t.reason}
+	other.advancePositionAnchor()
 	other.root = t
 	other.session.Revision = increment(s.Revision)
 	for k, v := range memory.acked {

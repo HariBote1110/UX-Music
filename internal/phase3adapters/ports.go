@@ -452,6 +452,12 @@ func (p *pairingPort) OperationAvailability(op string) (bool, string) {
 		return availability(p.c.pairing, op)
 	case "startPairingSession":
 		return availability(p.c.pairing, op)
+	case "listPairingSessions":
+		return availability(p.c.pairing, op)
+	case "approvePairingSession":
+		return availability(p.c.pairing, op)
+	case "rejectPairingSession":
+		return availability(p.c.pairing, op)
 	case "confirmPairingSession":
 		return availability(p.c.pairing, op)
 	case "redeemPairingInvitation":
@@ -583,4 +589,16 @@ func (p *pairingPort) RotateCredential(ctx context.Context, c application.Caller
 		p.c.RevokeGeneration(c.Principal.DeviceID, c.Principal.CredentialGeneration)
 	}
 	return result, err
+}
+
+func (p *pairingPort) ListPairingSessions(ctx context.Context, c application.Caller, q api.ListPairingSessionsRequest) (api.PairingSessionPage, error) {
+	return p.c.pairing.ListPairingSessions(ctx, c, q)
+}
+
+func (p *pairingPort) ApprovePairingSession(ctx context.Context, c application.Caller, q api.ApprovePairingSessionRequest) (api.PairingSession, error) {
+	return p.c.pairing.ApprovePairingSession(ctx, c, q)
+}
+
+func (p *pairingPort) RejectPairingSession(ctx context.Context, c application.Caller, q api.RejectPairingSessionRequest) (api.PairingSession, error) {
+	return p.c.pairing.RejectPairingSession(ctx, c, q)
 }
