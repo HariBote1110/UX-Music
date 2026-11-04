@@ -1,0 +1,56 @@
+# Phase 4 全クライアント移行 — 作業単位（2026-11-04）
+
+SSoT は [README.md](README.md)。完了条件（README §3）は「選曲・next・gain・prefetch の判断が Swift/TS に残っていない」。現状は [p4-00/survey.md](p4-00/survey.md)。
+
+## 現状の要点
+
+- 新しい契約を使うクライアントはまだ一つもない。新しい LAN router・local IPC・Wails facade・C ABI v2 も、製品では配信されていない。
+- そのため Phase 4 は「新経路を製品で配信する」ことから始める。旧経路は Phase 5 で消すまで並べて残す。
+- 再生の判断は、Mac・iOS・Watch・TV・Wails のすべてに残っている（survey の表）。
+
+## 設計判断
+
+- **新旧の並走**：LAN では、契約にある path は新 router が受け、それ以外（`/v1/remote/*`・`/v1/sync/library/*`・`/v1/pairing/start|confirm`）だけを旧 mux に回す。`/v1/identity` と `/v1/pairing/redeem` は新しい形の応答に変わる。旧形式に頼るクライアントは、その単位の中で移す。後方互換は取らない（README §1）。
+- **native**：`libuxcore` を ABI v2 込みで作る。移行中は旧 `uxm_call` と新 `uxm_invoke` を同じ library から出し、Phase 5 で旧を消す。
+- **Wails**：旧 `server.App` と並べて `wailsapi` facade を Bind し、renderer は generated TS（`api/generated/ts`）経由で呼ぶ。
+- **クライアントは executor だけ**：再生する端末は `claimPlaybackTarget` で target になる。`listPlaybackDirectives` の指示を実行し、report を返す。queue の進行・shuffle・repeat・gain は directive に含まれる値を使う。prefetch は `planPrefetch` の結果に従う。download-first の端末（iPhone・Watch）は offline plan（`createOfflinePlaybackPlan` 以下）で動く。並び順は Go が返す順のまま使う。
+- **ホストの音声**：Go 側の音声 engine を `HostPlayer` として playback core につなぐ。旧 renderer の `SetOnFinished` に当たる終了通知は report にする（README §2.2a）。
+- **TV の control server は廃止する**：TV は target として directive を受け取るので、旧形式の `/v1/remote/state`・`command` を TV 自身が配信する必要はなくなる。token を TXT record で広告している問題も一緒に消える。
+- **token の保存**：iOS/TV の device token は Keychain に移す。
+- **生成物**：Swift は `api/generated/swift` を local SwiftPM package として参照し、手書きの JSON 解析をやめる。生成物の変更は契約担当だけ（README §3）。
+- **契約の追補は原則しない**：調査では契約の穴は見つからなかった（artwork は `resolveMedia` の `ArtworkRef`、TV・Watch は target と offline plan で表せる）。移行中に穴が見つかったら、その単位は止めて契約追補の単位にまとめる。
+
+## 判断の台帳と受入
+
+- P4-A0 で、survey の「クライアントに残る再生判断」を `p4-00/decisions.tsv` にする。一行が一つの判断で、場所（file と symbol）・種類・解消方法（削除／どの operation に任せるか）を持つ。
+- `internal/contracttest` に台帳の検査を足す。各行の symbol が source から消えていること、または「Go に任せる」印付きの呼出しに置き換わっていることを確かめる。`UXM_DECISIONS_STRICT=1` で未解消を失敗にする（Phase 3 の ledger と同じ形）。
+- 生成物の fixture を Swift（`api/generated/swift` の FixtureTests）と TS（vitest）の両方で decode する。
+
+## ラウンド
+
+| ラウンド | 単位 | 担当 | 前提 |
+|---|---|---|---|
+| A | P4-A0 判断の台帳と検査（`p4-00/decisions.tsv`、contracttest の検査） | Codex | なし |
+| A | P4-A1 新経路の製品配信：LAN の振り分け、local IPC の起動（GUI と `--serve`）、Wails への facade の Bind、`libuxcore` の ABI v2 化（`server/app*.go`・`main.go`・`cmd/uxcore`・`scripts/build-uxcore.sh`） | Codex | なし |
+| A | P4-A2 ホスト音声の executor（`HostPlayer` の実装と `server/apiruntime*.go` への接続） | Codex | なし |
+| A | P4-A3 Swift package の参照：`UX-Music-Mac/project.yml` と `UX-Music-Mobile.xcodeproj`（iOS・TV・Watch）に `api/generated/swift` を加え、FixtureTests をビルドする | Haiku | なし |
+| B | P4-B1 Mac：bridge を `uxm_invoke` と event stream に替え、`CoreClient` を generated client に置き換える。store と UI の判断を消す | Sonnet | A1・A3 |
+| B | P4-B2 iOS/TV 共有部：`RemoteAPIClient` を generated client に替える。pairing を `startPairingSession`・`confirmPairingSession`・`redeemPairingInvitation` に移し、token を Keychain へ移す | Sonnet | A1・A3 |
+| B | P4-B3 Wails：facade と generated TS に移し、shim と判断を消す | Sonnet | A1 |
+| B | P4-B4 desktop peer と CLI：旧 `startSyncAutoLoop` を外して syncrunner に任せる。CLI を新しい service に載せ替え、approve/reject を足す | Codex | A1 |
+| C | P4-C1 iOS の再生：`MusicPlayerService` を target の executor と offline plan にする（`Core/` の判断ロジックを消す） | Sonnet | B2 |
+| C | P4-C2 TV の再生：target の executor・`planPrefetch`。control server を消す | Sonnet | B2 |
+| C | P4-C3 Watch：WatchConnectivity で offline plan を受け取り、それに従って再生する | Sonnet | B2（C1 と並行。`Core/` は C1 だけが編集する） |
+| D | P4-D 受入：`UXM_DECISIONS_STRICT=1`、Swift/TS の fixture decode、全スキームのビルド、実機の確認項目 | 親（ビルド）・ユーザー（実機） | A〜C |
+
+Codex の同時実行は 4 本まで。Xcode のビルドとシミュレータは親がホストで直列に回す（同時に一つ）。pbxproj を触るのは A3 と、その後の各単位の中で一つだけ。
+
+## 担当の分け方
+
+- ディレクトリごとに書き手は一人。Mac は `UX-Music-Mac/`、iOS/TV 共有部は `UX-Music-Mobile/UX-Music-Mobile/Services` ほか、TV は `UX-Music-TV/`、Watch は `UX-Music-Watch/`、Wails は `src/renderer/`。
+- Go 側は A1 が `server/app*.go`・`main.go`・`cmd/uxcore`、A2 が `server/apiruntime*.go` と新しい executor の package。B4 は A1 の後に `server/app_sync*.go` を持つ。
+
+## Phase 3 から引き継ぐもの
+
+- [phase3-plan.md](phase3-plan.md) の「Phase 4 に送るもの」（push 前の transcoding、playlist entry の転送、upload の再作成、relay の registry・Receipt の保持上限）と、Round G の契約・基盤への依頼。クライアント移行で必要になった順に、Round B 以降で契約追補の単位にまとめる。
+- 旧 App の `TestMetadataLibrarySaveFailureRestoresFiles` は、旧 App と一緒に Phase 5 で消す。
