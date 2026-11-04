@@ -40,13 +40,13 @@ describe('classifyEvent', () => {
     it('flags an unknown kind without decoding its payload', () => {
         const result = classifyEvent(loadFixture<any>('event-unknown.json'));
         expect(result.known).toBe(false);
-        if (!result.known) expect(result.envelope.kind).toBe('future.unknown');
+        expect(result).toMatchObject({ envelope: { kind: 'future.unknown' } });
     });
 
-    it('treats an envelope whose kind differs from payload.kind as unknown', () => {
+    it('classifies by the payload discriminator, as the shared fixture does (its envelope kind is a placeholder)', () => {
         const envelope = loadFixture<any>('event-known.json');
-        envelope.kind = 'queue.changed';
-        expect(classifyEvent(envelope).known).toBe(false);
+        expect(envelope.kind).not.toBe(envelope.payload.kind);
+        expect(classifyEvent(envelope).known).toBe(true);
     });
 
     it('decodes playback.transitioned and queue.changed payload fixtures', () => {

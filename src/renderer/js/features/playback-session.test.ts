@@ -172,14 +172,7 @@ describe('playQueue', () => {
 });
 
 describe('transport commands', () => {
-    it.each([
-        ['play', {}],
-        ['pause', {}],
-        ['toggle', {}],
-        ['stop', {}],
-        ['next', {}],
-        ['previous', {}],
-    ] as const)('sends a %s command carrying the session revision and an idempotency key', async (kind) => {
+    it.each(['play', 'pause', 'toggle', 'stop', 'next', 'previous'] as const)('sends a %s command carrying the session revision and an idempotency key', async (kind) => {
         const { host, controller } = await started();
         host.calls.length = 0;
         await controller.command(kind);
