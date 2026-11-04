@@ -32,6 +32,7 @@ import { musicApi, getWailsApp, isWailsMode } from '../core/bridge.js';
 import { deriveArtworkIdFromArtworkFilename } from './now-playing-metadata.js';
 import { extractYouTubeVideoId } from './youtube-embed-route.js';
 import { getPlaybackSession } from './playback-session.js';
+import { clockFromAnchor } from './playback-clock.js';
 import { resolveRelayThumbnailCandidate } from './youtube-thumbnail.js';
 import {
     mountEmbedPlayer,
@@ -65,7 +66,6 @@ const goState = {
 };
 /** @type {ReturnType<typeof setTimeout> | null} */
 let goPollTimeoutId = null;
-let goPollInFlight = false;
 let lastSeekAtMs = 0;
 /** 公式再生（embed）中に WebView タップを開始済みかどうか */
 let webViewTapStarted = false;
@@ -217,44 +217,6 @@ function attachPlayerListeners(player) {
     };
 }
 
-/**
- * ポーリング結果の巻き戻り防止ガード（startGoStatePolling 用）。
- * 非同期ポーリングの応答が入れ替わって position が一瞬だけ巻き戻る事象を
- * 吸収する一方、曲送り（isPlaying が途切れず新曲の position が 0 付近に
- * リセットされるケース）を巻き戻りと誤検知しないよう、pos が 0 付近まで
- * 落ちている場合はガードを適用しない（progress/... のシークバー固着バグ）。
- */
-export function shouldSuppressPollRewind(params: {
-    playing: boolean;
-    wasPlaying: boolean;
-    recentSeek: boolean;
-    prevPos: number;
-    pos: number;
-}): boolean {
-    const { playing, wasPlaying, recentSeek, prevPos, pos } = params;
-    if (!playing || !wasPlaying || recentSeek) return false;
-    if (!Number.isFinite(prevPos)) return false;
-    if (pos <= 1.0) return false; // 0付近への落下は曲送りとみなし、巻き戻りガードの対象外にする
-    return pos + 0.15 < prevPos;
-}
-
-/**
- * Wails バインド呼び出しにタイムアウトを付与する（startGoStatePolling 用）。
- * WebView 破棄中などでプロミスが確定しないと goPollInFlight が true のまま
- * 固まりポーリングが停止するため、一定時間で強制的に reject させる。
- */
-export function withPollTimeout<T>(promise: Promise<T>, timeoutMs = 3000): Promise<T> {
-    return new Promise<T>((resolve, reject) => {
-        const timer = setTimeout(() => {
-            reject(new Error('goPollTimeout'));
-        }, timeoutMs);
-        promise.then(
-            (value) => { clearTimeout(timer); resolve(value); },
-            (err) => { clearTimeout(timer); reject(err); }
-        );
-    });
-}
-
 /** Lyrics panel open: tighter IPC so sync + seek UI stay responsive. */
 function goPollDelayMs() {
     try {
@@ -268,86 +230,66 @@ function goPollDelayMs() {
     return 1000;
 }
 
-// Goバックエンドの状態をポーリングする関数（歌詞非表示時は間隔を延ばして IPC を削減）
-export function startGoStatePolling() {
+// How often the clock asks the session for a fresh anchor. Pause, seek and
+// output changes made from other clients raise no event, so the anchor is
+// re-read now and then; in between the UI advances it locally.
+const ANCHOR_REFRESH_EVERY_TICKS = 5;
+
+/** Current track length (seconds) from the library entry for the queue slot Go says is current. */
+function currentTrackDuration(): number {
+    const song = state.playbackQueue?.[state.currentSongIndex] as { duration?: unknown } | undefined;
+    const duration = Number(song?.duration);
+    return Number.isFinite(duration) && duration > 0 ? duration : 0;
+}
+
+// 表示用の時計。Go の位置アンカーから現在位置を出し、歌詞非表示時は間隔を延ばす。
+export function startPlaybackClock() {
     if (goPollTimeoutId != null) {
         clearTimeout(goPollTimeoutId);
         goPollTimeoutId = null;
     }
 
-    const tick = async () => {
+    let ticks = 0;
+    const tick = () => {
         goPollTimeoutId = null;
-        if (!getWailsApp()) {
-            goPollTimeoutId = setTimeout(tick, goPollDelayMs());
-            return;
-        }
-        if (goPollInFlight) {
-            goPollTimeoutId = setTimeout(tick, goPollDelayMs());
-            return;
-        }
-
-        goPollInFlight = true;
         try {
-            let pos;
-            let dur;
-            let playing;
-            let paused;
+            let pos: number;
+            let dur: number;
+            let playing: boolean;
+            let paused: boolean;
 
-            const app = getWailsApp();
             if (isEmbedPlayerActive()) {
-                // 公式再生（embed）中: Go 側はライブ再生で位置・長さが 0 を
-                // 返すため、YouTube プレイヤーから時間情報を取得する。
+                // 公式再生（embed）中は YouTube プレイヤー自身が位置を持つ。
                 pos = embedGetCurrentTime();
                 dur = embedGetDuration();
                 playing = embedIsPlaying();
                 paused = embedIsPaused();
-                // ~1回/秒（このポーリング間隔そのもの）で Go 側へ報告し、
-                // /v1/remote/state の position/duration/playing が embed
-                // 再生を反映できるようにする。
+                // ~1回/秒で Go へ報告し、他クライアントの表示が embed 再生を反映できるようにする。
                 reportEmbedPlaybackState(pos, dur, playing);
-            } else if (typeof app?.AudioGetStatus === 'function') {
-                const status = await withPollTimeout(app.AudioGetStatus()) as {
-                    position?: unknown;
-                    duration?: unknown;
-                    playing?: unknown;
-                    paused?: unknown;
-                } | null | undefined;
-                pos = Number(status?.position);
-                dur = Number(status?.duration);
-                playing = Boolean(status?.playing);
-                paused = Boolean(status?.paused);
             } else {
-                [pos, dur, playing, paused] = await withPollTimeout(Promise.all([
-                    app.AudioGetPosition(),
-                    app.AudioGetDuration(),
-                    app.AudioIsPlaying(),
-                    app.AudioIsPaused()
-                ]));
+                const session = getPlaybackSession();
+                if (ticks > 0 && ticks % ANCHOR_REFRESH_EVERY_TICKS === 0) {
+                    session.refresh().catch(() => undefined);
+                }
+                ticks += 1;
+                const clock = clockFromAnchor(session.getView(), Date.now(), currentTrackDuration());
+                pos = clock.position;
+                dur = clock.duration;
+                playing = clock.playing;
+                paused = clock.paused;
+                // シーク直後は、再取得したアンカーが届くまで手元の位置を保つ。
+                if (Date.now() - lastSeekAtMs < 1500) pos = goState.currentTime;
             }
-
-            if (!Number.isFinite(pos)) pos = 0;
-            if (!Number.isFinite(dur)) dur = 0;
-            playing = Boolean(playing);
-            paused = Boolean(paused);
 
             const wasPlaying = goState.isPlaying;
-            const prevPos = goState.currentTime;
-            const recentSeek = Date.now() - lastSeekAtMs < 1500;
-            let nextPos = pos;
-
-            // Guard against out-of-order async poll results that momentarily rewind time.
-            if (shouldSuppressPollRewind({ playing, wasPlaying, recentSeek, prevPos, pos })) {
-                nextPos = prevPos;
-            }
-
-            goState.currentTime = nextPos;
+            goState.currentTime = pos;
             goState.duration = dur;
             goState.isPlaying = playing;
             goState.isPaused = paused;
 
             if (playing) {
-                updateSyncedLyrics(nextPos);
-                updateSeekUI(nextPos); // UI側のシークバー更新
+                updateSyncedLyrics(pos);
+                updateSeekUI(pos); // UI側のシークバー更新
 
                 if (!wasPlaying) {
                     // 再生開始時イベント相当
@@ -369,22 +311,16 @@ export function startGoStatePolling() {
                 updateMetadataUI();
                 updateMediaSessionHandlers();
             }
-
         } catch (e) {
             // エラー時は何もしない
-        } finally {
-            goPollInFlight = false;
         }
 
         goPollTimeoutId = setTimeout(tick, goPollDelayMs());
     };
 
-    // park からの復帰などで WebView が再生成されると goState はゼロ初期化
-    // されるが、Go 側の再生は継続している。goPollDelayMs()（最大1000ms）待って
-    // から初回 tick を発火すると、その間 togglePlayPause/seek が stale な
-    // goState を読んでしまう（park-resume-cold-state.md）。初回のみ遅延なしで
-    // 即時実行し、以降の再スケジュールは従来どおり tick 内で行う。
-    void tick();
+    // park からの復帰などで WebView が再生成されると表示用の状態はゼロ初期化されるが、
+    // Go 側の再生は継続している。初回のみ遅延なしで即時実行する（park-resume-cold-state.md）。
+    tick();
 }
 
 export async function initPlayer(playerElement, callbacks, sinkId = null) {
@@ -396,7 +332,7 @@ export async function initPlayer(playerElement, callbacks, sinkId = null) {
         console.log('[Player] Initializing in Wails mode (Go Backend)');
         localPlayer = null; // WailsではAudioElementを使わない
 
-        startGoStatePolling();
+        startPlaybackClock();
 
     } else {
         localPlayer = playerElement;

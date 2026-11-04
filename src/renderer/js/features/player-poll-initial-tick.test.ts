@@ -1,5 +1,4 @@
 import { beforeAll, afterEach, describe, expect, it, vi } from 'vitest';
-import { initElements, state } from '../core/state.js';
 
 const session = vi.hoisted(() => ({
     getView: vi.fn(),
@@ -28,7 +27,8 @@ afterEach(() => {
     document.body.innerHTML = '';
 });
 
-function mountControls() {
+async function mountControls() {
+    const { initElements } = await import('../core/state.js');
     document.body.innerHTML = `
         <button id="play-pause-btn"></button><input id="progress-bar" /><input id="volume-slider" value="1" />
         <button id="volume-icon-btn"></button><button id="shuffle-btn"></button><button id="loop-btn"></button>
@@ -50,9 +50,10 @@ describe('playback clock', () => {
             currentIndex: 0,
             anchor: { positionMs: 10_000, anchoredAt: '2026-01-01T00:00:00.000Z', playing: true, rate: 1 },
         });
+        const { state } = await import('../core/state.js');
         state.playbackQueue = [{ id: 'a', duration: 200 }] as never;
         state.currentSongIndex = 0;
-        mountControls();
+        await mountControls();
 
         const { initPlayer, getCurrentTime, getDuration, isPlaying } = await import('./player.js');
         await initPlayer(null, { onNextSong: () => {}, onPrevSong: () => {} });
@@ -69,7 +70,7 @@ describe('playback clock', () => {
         (window as unknown as { go: unknown }).go = { server: { App: {} } };
         session.getView.mockReturnValue(null);
         session.refresh.mockClear();
-        mountControls();
+        await mountControls();
 
         const { initPlayer } = await import('./player.js');
         await initPlayer(null, { onNextSong: () => {}, onPrevSong: () => {} });
