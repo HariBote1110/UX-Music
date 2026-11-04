@@ -3,6 +3,7 @@ package server
 import (
 	"math"
 	"strings"
+	"sync"
 
 	api "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/internal/apicore"
@@ -11,8 +12,7 @@ import (
 )
 
 // HostPlayer is exclusively owned by the executor while it is attached.
-// Product startup leaves this nil until the legacy callback cutover in
-// progress/api-redesign/phase2-plan.md (Phase 4/5).
+// Product startup opts in with UXM_HOST_EXECUTOR=1 during Phase 4.
 type HostPlayer interface {
 	Play(string, float64) error
 	Pause() error
@@ -29,6 +29,39 @@ type HostPlayer interface {
 type AudioHostPlayer struct{ *audio.Player }
 
 var _ HostPlayer = AudioHostPlayer{}
+
+var audioHostPlayerForApp = func(player *audio.Player) HostPlayer { return AudioHostPlayer{player} }
+
+// appHostPlayer releases ownership only after the executor has stopped and
+// detached. Close of the audio device remains the App's responsibility.
+type appHostPlayer struct {
+	HostPlayer
+	app  *App
+	once sync.Once
+}
+
+func (a *App) acquireHostPlayback() (*appHostPlayer, error) {
+	p := &appHostPlayer{HostPlayer: audioHostPlayerForApp(a.audioPlayer), app: a}
+	appPlaybackOwnership.Lock()
+	appPlaybackOwnership.owners[a] = true
+	appPlaybackOwnership.Unlock()
+	p.SetOnFinished(nil)
+	if err := p.Stop(); err != nil {
+		p.releasePlayback()
+		return nil, err
+	}
+	a.audioPlayer.SetLocalMuted(false)
+	return p, nil
+}
+
+func (p *appHostPlayer) releasePlayback() {
+	p.once.Do(func() {
+		appPlaybackOwnership.Lock()
+		defer appPlaybackOwnership.Unlock()
+		p.SetOnFinished(p.app.handlePlaybackFinished)
+		delete(appPlaybackOwnership.owners, p.app)
+	})
+}
 
 type hostPrepared struct {
 	entry, track, path string

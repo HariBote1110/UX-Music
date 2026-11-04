@@ -1,13 +1,44 @@
 package server
 
 import (
+	"errors"
 	"fmt"
 	"math"
+	"os"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 	"ux-music-sidecar/pkg/audio"
 )
+
+func hostExecutorOptedIn() bool { return os.Getenv("UXM_HOST_EXECUTOR") == "1" }
+
+var errHostExecutorOwnsPlayback = errors.New("host executor owns playback")
+
+// Direct legacy player calls hold a read lock until they return. Taking
+// ownership waits for those calls before stopping the old playback source.
+var appPlaybackOwnership = struct {
+	sync.RWMutex
+	owners map[*App]bool
+}{owners: make(map[*App]bool)}
+
+func (a *App) lockLegacyPlayback() (func(), error) {
+	appPlaybackOwnership.RLock()
+	if appPlaybackOwnership.owners[a] {
+		appPlaybackOwnership.RUnlock()
+		return nil, errHostExecutorOwnsPlayback
+	}
+	return appPlaybackOwnership.RUnlock, nil
+}
+
+func (a *App) legacyPlaybackError() error {
+	unlock, err := a.lockLegacyPlayback()
+	if err == nil {
+		unlock()
+	}
+	return err
+}
 
 // Player-call seams keep transport and capture tests independent of devices.
 var (
@@ -15,6 +46,7 @@ var (
 	audioResumePlayer              = (*audio.Player).Resume
 	audioSeekPlayer                = (*audio.Player).Seek
 	audioStopPlayer                = (*audio.Player).Stop
+	audioListDevicesPlayer         = (*audio.Player).ListDevices
 	audioFollowSystemDefaultPlayer = (*audio.Player).FollowSystemDefault
 	webViewHelperPIDs              = audio.WebKitHelperPIDs
 	webViewPlayProcessTap          = (*audio.Player).PlayProcessTap
@@ -38,11 +70,16 @@ func (a *App) AudioListDevices() ([]audio.Device, error) {
 	if a.audioPlayer == nil {
 		return nil, fmt.Errorf("audio player not initialized")
 	}
-	return a.audioPlayer.ListDevices()
+	return audioListDevicesPlayer(a.audioPlayer)
 }
 
 // AudioSetDevice sets the audio output device
 func (a *App) AudioSetDevice(deviceID string) error {
+	unlock, err := a.lockLegacyPlayback()
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	if a.audioPlayer == nil {
 		return fmt.Errorf("audio player not initialized")
 	}
@@ -88,6 +125,11 @@ func (a *App) AudioIsLocalMuted() bool {
 
 // AudioPlay starts playback of an audio file
 func (a *App) AudioPlay(filePath string, gainLinear float64) error {
+	unlock, err := a.lockLegacyPlayback()
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	if a.audioPlayer == nil {
 		return fmt.Errorf("audio player not initialized")
 	}
@@ -107,9 +149,17 @@ func (a *App) AudioPlay(filePath string, gainLinear float64) error {
 
 // AudioPause pauses playback
 func (a *App) AudioPause() error {
+	if err := a.legacyPlaybackError(); err != nil {
+		return err
+	}
 	if a.routeNativeEmbed("pause", 0) {
 		return nil
 	}
+	unlock, err := a.lockLegacyPlayback()
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	if a.audioPlayer == nil {
 		return nil
 	}
@@ -123,9 +173,17 @@ func (a *App) AudioPause() error {
 
 // AudioResume resumes playback
 func (a *App) AudioResume() error {
+	if err := a.legacyPlaybackError(); err != nil {
+		return err
+	}
 	if a.routeNativeEmbed("play", 0) {
 		return nil
 	}
+	unlock, err := a.lockLegacyPlayback()
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	if a.audioPlayer == nil {
 		return nil
 	}
@@ -139,9 +197,17 @@ func (a *App) AudioResume() error {
 
 // AudioStop stops playback
 func (a *App) AudioStop() error {
+	if err := a.legacyPlaybackError(); err != nil {
+		return err
+	}
 	if a.routeNativeEmbed("stop", 0) {
 		return nil
 	}
+	unlock, err := a.lockLegacyPlayback()
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	if a.audioPlayer == nil {
 		return nil
 	}
@@ -167,6 +233,11 @@ func (a *App) AudioStop() error {
 // up. When no helper is owned yet the call returns an error so the frontend
 // can surface it.
 func (a *App) AudioStartWebViewTap() error {
+	unlock, err := a.lockLegacyPlayback()
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	if a.audioPlayer == nil {
 		return fmt.Errorf("audio player not initialized")
 	}
@@ -198,6 +269,11 @@ func (a *App) AudioStartWebViewTap() error {
 // AudioStopWebViewTap stops the WebView tap and returns the player to
 // normal file playback use.
 func (a *App) AudioStopWebViewTap() error {
+	unlock, err := a.lockLegacyPlayback()
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	if a.audioPlayer == nil {
 		return nil
 	}
@@ -206,9 +282,17 @@ func (a *App) AudioStopWebViewTap() error {
 
 // AudioSeek seeks to a position in seconds
 func (a *App) AudioSeek(seconds float64) error {
+	if err := a.legacyPlaybackError(); err != nil {
+		return err
+	}
 	if a.routeNativeEmbed("seek", seconds) {
 		return nil
 	}
+	unlock, err := a.lockLegacyPlayback()
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	if a.audioPlayer == nil {
 		return nil
 	}
@@ -217,6 +301,11 @@ func (a *App) AudioSeek(seconds float64) error {
 
 // AudioSetVolume sets the volume (0.0 to 1.0)
 func (a *App) AudioSetVolume(volume float64) {
+	unlock, err := a.lockLegacyPlayback()
+	if err != nil {
+		return
+	}
+	defer unlock()
 	if a.audioPlayer == nil {
 		return
 	}
@@ -271,6 +360,11 @@ func (a *App) AudioDebugOutputRMS() float64 {
 
 // AudioSetNormalisationGain sets loudness normalisation linear gain (1.0 = unity).
 func (a *App) AudioSetNormalisationGain(gain float64) {
+	unlock, err := a.lockLegacyPlayback()
+	if err != nil {
+		return
+	}
+	defer unlock()
 	if a.audioPlayer == nil {
 		return
 	}
@@ -279,6 +373,11 @@ func (a *App) AudioSetNormalisationGain(gain float64) {
 
 // AudioSetEqualizer updates equaliser settings for backend playback.
 func (a *App) AudioSetEqualizer(settings AudioEqualizerSettings) {
+	unlock, err := a.lockLegacyPlayback()
+	if err != nil {
+		return
+	}
+	defer unlock()
 	if a.audioPlayer == nil {
 		return
 	}
@@ -469,6 +568,11 @@ func (a *App) StartDeviceWatcher() {
 
 // handleDefaultOutputChange moves playback before notifying device-list consumers.
 func (a *App) handleDefaultOutputChange(name string) {
+	unlock, err := a.lockLegacyPlayback()
+	if err != nil {
+		a.emit("audio-default-device-changed", nil)
+		return
+	}
 	if a.audioPlayer != nil {
 		switched, err := audioFollowSystemDefaultPlayer(a.audioPlayer, name)
 		if err != nil {
@@ -477,6 +581,7 @@ func (a *App) handleDefaultOutputChange(name string) {
 			fmt.Printf("[Audio] Default device changed to: %s (stream switched: %t)\n", name, switched)
 		}
 	}
+	unlock()
 	a.emit("audio-default-device-changed", nil)
 }
 

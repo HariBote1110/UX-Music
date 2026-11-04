@@ -337,10 +337,22 @@ func (a *App) startAPIRuntime(ctx context.Context) {
 	if a.apiRuntime != nil {
 		return
 	}
-	// Phase 2 keeps HostPlayer nil: the legacy renderer owns SetOnFinished.
-	// See progress/api-redesign/phase2-plan.md for the Phase 4/5 cutover.
-	runtime, err := NewAPIRuntime(ctx, APIRuntimeOptions{Headless: CurrentServerMode() == ModeHeadless})
+	o := APIRuntimeOptions{Headless: CurrentServerMode() == ModeHeadless}
+	// Read the opt-in once, after Startup has created the App's player and
+	// installed the legacy callback. Headless mode never owns host audio.
+	if hostExecutorOptedIn() && !o.Headless && a.audioPlayer != nil {
+		player, err := a.acquireHostPlayback()
+		if err != nil {
+			fmt.Printf("[API] host playback ownership failed: %v\n", err)
+			return
+		}
+		o.HostPlayer = player
+	}
+	runtime, err := NewAPIRuntime(ctx, o)
 	if err != nil {
+		if player, ok := o.HostPlayer.(*appHostPlayer); ok {
+			player.releasePlayback()
+		}
 		fmt.Printf("[API] runtime construction failed: %v\n", err)
 		return
 	}

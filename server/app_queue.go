@@ -293,6 +293,9 @@ func (a *App) incrementPlayCountForQueueItem(item playqueue.Item) {
 // For stream/local, Now Playing metadata is updated and the play is counted
 // after a successful start.
 func (a *App) startResolvedQueueItem(item playqueue.Item) error {
+	if err := a.legacyPlaybackError(); err != nil {
+		return err
+	}
 	if a.queueItemStarter != nil {
 		return a.queueItemStarter(item)
 	}
@@ -338,6 +341,9 @@ func (a *App) startResolvedQueueItem(item playqueue.Item) error {
 // playQueueItem starts an item, resolving sync audio before the optional
 // queueItemStarter seam observes or fails the resolved playback attempt.
 func (a *App) playQueueItem(item playqueue.Item) error {
+	if err := a.legacyPlaybackError(); err != nil {
+		return err
+	}
 	return a.startQueueItem(item)
 }
 
@@ -345,6 +351,9 @@ func (a *App) playQueueItem(item playqueue.Item) error {
 // currently points at, stopping native playback if the queue has no current
 // item (e.g. it just ran off the end with loop off).
 func (a *App) playCurrentQueueItem() error {
+	if err := a.legacyPlaybackError(); err != nil {
+		return err
+	}
 	item, ok := a.ensureQueue().CurrentItem()
 	if !ok {
 		_ = a.AudioStop()
@@ -361,6 +370,9 @@ func (a *App) playCurrentQueueItem() error {
 // server/app_remote.go's remoteCommandHandler and app_media.go's
 // initOSMediaControls).
 func (a *App) QueueSet(items []map[string]interface{}, startIndex int) error {
+	if err := a.legacyPlaybackError(); err != nil {
+		return err
+	}
 	q := a.ensureQueue()
 	prevItem, hadPrev := q.CurrentItem()
 
@@ -376,6 +388,9 @@ func (a *App) QueueSet(items []map[string]interface{}, startIndex int) error {
 // visible state transition. It is used for a collection's non-persistent
 // default shuffle preference; callers' global settings remain unchanged.
 func (a *App) QueueSetWithShuffle(items []map[string]interface{}, startIndex int, shuffled bool) error {
+	if err := a.legacyPlaybackError(); err != nil {
+		return err
+	}
 	q := a.ensureQueue()
 	prevItem, hadPrev := q.CurrentItem()
 
@@ -390,6 +405,9 @@ func (a *App) QueueSetWithShuffle(items []map[string]interface{}, startIndex int
 // QueueStartCollection applies the collection default to a new queue without
 // changing the saved baseline shuffle setting.
 func (a *App) QueueStartCollection(items []map[string]interface{}, startIndex int, kind string, key string) error {
+	if err := a.legacyPlaybackError(); err != nil {
+		return err
+	}
 	baseline := false
 	settings, err := store.Instance.LoadMap("settings")
 	if err != nil {
@@ -415,6 +433,9 @@ func (a *App) QueueStartCollection(items []map[string]interface{}, startIndex in
 // OnFinished path (see autoAdvanceQueue), a failed start is surfaced to the
 // caller as-is and the queue does NOT skip ahead to try another item.
 func (a *App) QueueNext() error {
+	if err := a.legacyPlaybackError(); err != nil {
+		return err
+	}
 	q := a.ensureQueue()
 	prevItem, hadPrev := q.CurrentItem()
 
@@ -434,6 +455,9 @@ func (a *App) QueueNext() error {
 // of loop mode — see pkg/playqueue.Queue.Previous) and plays it. Like
 // QueueNext, a failed start is surfaced to the caller without skipping.
 func (a *App) QueuePrev() error {
+	if err := a.legacyPlaybackError(); err != nil {
+		return err
+	}
 	q := a.ensureQueue()
 	prevItem, hadPrev := q.CurrentItem()
 
@@ -452,6 +476,9 @@ func (a *App) QueuePrev() error {
 // order and plays it. An out-of-range index leaves the queue unchanged. A
 // failed start is surfaced to the caller without skipping.
 func (a *App) QueueJump(index int) error {
+	if err := a.legacyPlaybackError(); err != nil {
+		return err
+	}
 	q := a.ensureQueue()
 	prevItem, hadPrev := q.CurrentItem()
 
@@ -501,6 +528,9 @@ func (a *App) QueueGetState() map[string]interface{} {
 // carries reason "finished" for embed tracks — using QueueNext() instead
 // would misreport it as reason "user" and skew analysed-queue scoring.
 func (a *App) QueueAdvanceFinished() {
+	if a.legacyPlaybackError() != nil {
+		return
+	}
 	a.autoAdvanceQueue()
 }
 
@@ -525,6 +555,9 @@ func (a *App) QueueAdvanceFinished() {
 // double count: exactly one of {JS playSong, Go startQueueItem} runs per
 // track start. See progress/native-play-queue.md.
 func (a *App) handlePlaybackFinished() {
+	if a.legacyPlaybackError() != nil {
+		return
+	}
 	a.updateOSPlaybackState(false)
 	a.pushDiscordPresence(false)
 
@@ -559,6 +592,9 @@ func (a *App) handlePlaybackFinished() {
 // than silently jumping to a different track) is the more correct
 // behaviour there.
 func (a *App) autoAdvanceQueue() {
+	if a.legacyPlaybackError() != nil {
+		return
+	}
 	q := a.ensureQueue()
 
 	// The finished item is whatever the queue was sitting on when this

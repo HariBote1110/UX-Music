@@ -85,7 +85,14 @@ func (h *hostEngine) detach() {
 	defer cancel()
 	_, _ = h.invoke(ctx, "detachPlaybackEngine", api.DetachPlaybackEngineRequest{Path: api.DetachPlaybackEnginePath{Id: h.attachment}, Body: api.EngineDetach{AttachmentId: h.attachment, LastReportSequence: strconv.FormatUint(h.sequence, 10), Reason: "shutdown"}})
 }
-func (h *hostEngine) close() { h.cancel(); <-h.done; h.detach() }
+func (h *hostEngine) close() {
+	h.cancel()
+	<-h.done
+	h.detach()
+	if player, ok := h.player.(*appHostPlayer); ok {
+		player.releasePlayback()
+	}
+}
 func (h *hostEngine) run(ticks <-chan time.Time) {
 	defer close(h.done)
 	defer h.player.Stop()
