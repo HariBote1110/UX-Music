@@ -1,5 +1,6 @@
 import { state, elements } from './state.js';
-import { playNextSong, playPrevSong, toggleShuffle, toggleLoopMode } from '../features/playback-manager.js';
+import { playNextSong, playPrevSong, toggleShuffle, setRepeatMode, currentRepeat } from '../features/playback-manager.js';
+import { openRepeatMenu } from '../ui/repeat-menu.js';
 import { runShuffleAnimation, runLoopAnimation } from '../ui/player-ui.js';
 import { showView } from './navigation.js';
 import { togglePlayPause, seekToStart } from '../features/player.js';
@@ -22,8 +23,10 @@ export function initEventListeners() {
         runShuffleAnimation();
     });
     elements.loopBtn.addEventListener('click', () => {
-        toggleLoopMode();
-        runLoopAnimation();
+        openRepeatMenu(elements.loopBtn, currentRepeat(), (mode) => {
+            setRepeatMode(mode);
+            runLoopAnimation();
+        });
     });
 
     const libraryActionsBtn = document.getElementById('library-actions-btn');

@@ -24,8 +24,10 @@ import { musicApi, isWailsMode } from '../core/bridge.js';
 import { getSongById } from '../core/library-model.js';
 import { loadRendererSettings } from '../core/settings-helpers.js';
 import { resolveYouTubePlaybackRoute } from './youtube-embed-route.js';
-import { getPlaybackSession, type PlaybackView } from './playback-session.js';
-import { fromGoLoopMode, mapViewToQueueState, repeatAfter, toGoLoopMode } from './queue-bridge.js';
+import { getPlaybackSession, type CollectionTitle, type PlaybackView, type RepeatMode } from './playback-session.js';
+import { fromGoLoopMode, mapViewToQueueState, toGoLoopMode } from './queue-bridge.js';
+
+const REPEAT_LABELS: Record<RepeatMode, string> = { off: 'しない', all: 'すべて', one: '1曲' };
 
 /** Overlapping playSong calls (queue clicks, skip spam) are sent to Go one at a time, in order. */
 let playSongChain: Promise<unknown> = Promise.resolve();
@@ -160,10 +162,13 @@ type PlayableList = readonly unknown[];
 /**
  * Plays `index`. With a `sourceList` (track list, album, playlist...) that
  * list becomes Go's queue starting at `index`; without one the click is a
- * move within the queue Go already holds.
+ * move within the queue Go already holds. When the list is a library album
+ * or playlist, `collection` lets Go start it by reference (and apply the
+ * collection's shuffle preference); the track ids are only the fallback for
+ * a collection Go does not list.
  */
-export function playSong(index: number, sourceList: PlayableList | null = null) {
-    const run = playSongChain.then(() => runPlaySongWork(index, sourceList));
+export function playSong(index: number, sourceList: PlayableList | null = null, collection: CollectionTitle | null = null) {
+    const run = playSongChain.then(() => startPlayback(index, sourceList, collection));
     playSongChain = run.catch((err) => {
         console.warn('[Playback] playSong failed:', err);
         showNotification('再生を開始できませんでした。');
@@ -172,23 +177,26 @@ export function playSong(index: number, sourceList: PlayableList | null = null) 
     return run;
 }
 
-export async function runPlaySongWork(index: number, sourceList: PlayableList | null = null) {
+async function startPlayback(index: number, sourceList: PlayableList | null, collection: CollectionTitle | null) {
     const session = getPlaybackSession();
     if (sourceList) {
         if (!sourceList[index]) {
             console.warn('[Debug:Playback] 再生対象が見つかりません。');
             return;
         }
+        if (collection && await session.playCollection(collection, index)) return;
         await session.playQueue(sourceList.map((song) => String((song as { id?: string }).id ?? '')), index);
         return;
     }
     await session.jumpTo(index);
 }
 
+// P4-DELEGATED(D063)
 export function playNextSong() {
     void getPlaybackSession().command('next').catch((err) => console.warn('[Playback] next failed:', err));
 }
 
+// P4-DELEGATED(D064)
 export function playPrevSong() {
     void getPlaybackSession().command('previous').catch((err) => console.warn('[Playback] previous failed:', err));
 }
@@ -198,8 +206,10 @@ function updateShuffleLoopButtonsUI(isShuffled: boolean, playbackMode: string) {
     elements.shuffleBtn.classList.toggle('active', isShuffled);
     elements.loopBtn.classList.toggle('active', playbackMode !== PLAYBACK_MODES.NORMAL);
     elements.loopBtn.classList.toggle('loop-one', playbackMode === PLAYBACK_MODES.LOOP_ONE);
+    elements.loopBtn.setAttribute('aria-label', `リピート: ${REPEAT_LABELS[toGoLoopMode(playbackMode)]}`);
 }
 
+// P4-DELEGATED(D060)
 /** The shuffle button asks Go for the opposite of the shuffle Go last reported. */
 export function toggleShuffle() {
     const session = getPlaybackSession();
@@ -208,12 +218,15 @@ export function toggleShuffle() {
     void session.setShuffle(next).catch((err) => console.warn('[Playback] setShuffle failed:', err));
 }
 
-/** The repeat button asks Go for the repeat that follows the one Go last reported. */
-export function toggleLoopMode() {
-    const session = getPlaybackSession();
-    const next = repeatAfter(session.getView()?.policy.repeat ?? toGoLoopMode(state.playbackMode));
-    musicApi.saveSettings({ playbackMode: fromGoLoopMode(next) });
-    void session.setRepeat(next).catch((err) => console.warn('[Playback] setRepeat failed:', err));
+/** The repeat Go last reported (the preference shown until the session answers). */
+export function currentRepeat(): RepeatMode {
+    return getPlaybackSession().getView()?.policy.repeat ?? toGoLoopMode(state.playbackMode);
+}
+
+/** The repeat menu sends exactly the repeat the user chose; Go validates and applies it. */
+export function setRepeatMode(mode: RepeatMode) {
+    musicApi.saveSettings({ playbackMode: fromGoLoopMode(mode) });
+    void getPlaybackSession().setRepeat(mode).catch((err) => console.warn('[Playback] setRepeat failed:', err));
 }
 
 /**

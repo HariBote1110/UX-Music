@@ -53,7 +53,7 @@ describe('detail-renderer のコレクション連携', () => {
         (globalThis as any).window.observeNewArtworks = vi.fn();
     });
 
-    it('アルバム詳細の「すべて再生」は先頭から一覧全体を渡す', async () => {
+    it('アルバム詳細の「すべて再生」は先頭から一覧全体と collection を渡す', async () => {
         const album = { title: 'Album A', artist: 'Artist A' };
         albumsMap.set('album-key-1', album);
         const { renderAlbumDetailView } = await import('./detail-renderer.js');
@@ -63,7 +63,7 @@ describe('detail-renderer のコレクション連携', () => {
         const btn = document.querySelector('.play-all-btn') as HTMLButtonElement;
         btn.click();
 
-        expect(mocks.playSong).toHaveBeenCalledWith(0, []);
+        expect(mocks.playSong).toHaveBeenCalledWith(0, [], { kind: 'album', title: 'Album A' });
     });
 
     it('アルバム詳細ヘッダーに既定シャッフルコントロールを設置し、離脱時に破棄登録する', async () => {
@@ -78,7 +78,7 @@ describe('detail-renderer のコレクション連携', () => {
         expect(document.querySelector('.detail-actions button:not(.play-all-btn)')).toBeTruthy();
     });
 
-    it('プレイリスト詳細の「すべて再生」は先頭から一覧全体を渡す', async () => {
+    it('プレイリスト詳細の「すべて再生」は先頭から一覧全体と collection を渡す', async () => {
         const { renderPlaylistDetailView } = await import('./detail-renderer.js');
 
         renderPlaylistDetailView({ name: '朝の曲', songs: [], artworks: [] });
@@ -86,7 +86,7 @@ describe('detail-renderer のコレクション連携', () => {
         const btn = document.querySelector('.play-all-btn') as HTMLButtonElement;
         btn.click();
 
-        expect(mocks.playSong).toHaveBeenCalledWith(0, []);
+        expect(mocks.playSong).toHaveBeenCalledWith(0, [], { kind: 'playlist', title: '朝の曲' });
         expect(mocks.createCollectionShuffleControl).toHaveBeenCalledWith({ kind: 'playlist', key: '朝の曲' });
     });
 });

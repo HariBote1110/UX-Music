@@ -344,6 +344,13 @@ export type ShowContextMenuOptions = {
      * 呼び出し元は false を指定すること。
      */
     closeOnScroll?: boolean;
+    /**
+     * 指定した場合、メニューをこの矩形（開いたボタン）の真上に置く。上に収まらなければ真下に置く。
+     * 下端のプレイヤーバーのボタンから開くメニューが、ボタン自身を覆わないようにするための指定。
+     */
+    anchorRect?: Pick<DOMRect, 'left' | 'top' | 'bottom'>;
+    /** true の場合、開いた時点で `checked` の項目にキーボードフォーカスを置く。 */
+    focusChecked?: boolean;
 };
 
 export function showContextMenu(
@@ -354,7 +361,7 @@ export function showContextMenu(
 ) {
     removeContextMenu();
 
-    const { closeOnScroll = true } = options;
+    const { closeOnScroll = true, anchorRect, focusChecked = false } = options;
 
     const menu = buildMenuElement(items);
     // 一時的に非表示でDOMに追加してサイズを計測
@@ -365,7 +372,9 @@ export function showContextMenu(
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const clampedX = Math.min(x, vw - rect.width - 8);
-    const clampedY = Math.min(y, vh - rect.height - 8);
+    const aboveY = anchorRect ? anchorRect.top - rect.height - 4 : y;
+    const placedY = anchorRect && aboveY < 8 ? anchorRect.bottom + 4 : aboveY;
+    const clampedY = Math.min(placedY, vh - rect.height - 8);
 
     menu.style.left = `${Math.max(8, clampedX)}px`;
     menu.style.top = `${Math.max(8, clampedY)}px`;
@@ -386,6 +395,11 @@ export function showContextMenu(
             focusableItems[focusedIndex]?.classList.add('context-menu-item--focused');
         }
     };
+
+    if (focusChecked) {
+        const focusable = items.filter((item) => !(item.type === 'separator' || item.separator) && item.enabled !== false && item.disabled !== true);
+        setFocusedIndex(focusable.findIndex((item) => item.checked));
+    }
 
     const onKeydown = (e: KeyboardEvent) => {
         if (e.key === 'Escape') {
@@ -412,17 +426,7 @@ export function showContextMenu(
         if (!menu.contains(e.target as Node)) removeContextMenu();
     };
 
-    // 現フレームのイベントが終わってから登録（開いた右クリック自体で即閉じないように）
-    requestAnimationFrame(() => {
-        document.addEventListener('keydown', onKeydown);
-        document.addEventListener('pointerdown', onPointerDown, { capture: true });
-        document.addEventListener('contextmenu', onContextMenu);
-        if (closeOnScroll) {
-            document.addEventListener('scroll', onScroll, { capture: true, passive: true });
-        }
-    });
-
-    activeMenuCleanup = () => {
+    const cleanup = () => {
         document.removeEventListener('keydown', onKeydown);
         document.removeEventListener('pointerdown', onPointerDown, { capture: true });
         document.removeEventListener('contextmenu', onContextMenu);
@@ -430,6 +434,19 @@ export function showContextMenu(
             document.removeEventListener('scroll', onScroll, { capture: true });
         }
     };
+    activeMenuCleanup = cleanup;
+
+    // 現フレームのイベントが終わってから登録（開いた右クリック自体で即閉じないように）。
+    // 登録前に閉じられた/開き直されたメニューのリスナーを残さないよう、まだ現行の場合だけ登録する。
+    requestAnimationFrame(() => {
+        if (activeMenuCleanup !== cleanup) return;
+        document.addEventListener('keydown', onKeydown);
+        document.addEventListener('pointerdown', onPointerDown, { capture: true });
+        document.addEventListener('contextmenu', onContextMenu);
+        if (closeOnScroll) {
+            document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+        }
+    });
 }
 
 

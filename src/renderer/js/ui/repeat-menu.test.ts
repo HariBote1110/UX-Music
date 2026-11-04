@@ -38,7 +38,7 @@ describe('openRepeatMenu', () => {
 
     const flush = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
-    it('opens the shared context menu with the current repeat checked and marks the button expanded', () => {
+    it('opens the shared context menu with the current repeat checked and sets aria-haspopup on the button', () => {
         openRepeatMenu(anchor, 'one', () => undefined);
 
         const labels = [...document.querySelectorAll('.context-menu .context-menu-item__label')].map((el) => el.textContent);

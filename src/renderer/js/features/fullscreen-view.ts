@@ -2,7 +2,8 @@
 
 import { state, elements, PLAYBACK_MODES } from '../core/state.js';
 import { getCurrentTime, getDuration, isPlaying, togglePlayPause, seek } from './player.js';
-import { playNextSong, playPrevSong, playSong } from './playback-manager.js';
+import { playNextSong, playPrevSong, playSong, setRepeatMode, currentRepeat } from './playback-manager.js';
+import { openRepeatMenu } from '../ui/repeat-menu.js';
 import { DEFAULT_ARTWORK_URL } from '../constants/default-artwork.js';
 import { animateIconPaths } from '../ui/player-ui.js';
 import { isInterludeText } from './lyrics-translation.js';
@@ -627,7 +628,7 @@ function buildOverlay(): HTMLElement {
                 <button class="fs-btn" id="fs-next-btn" aria-label="次の曲">
                     <img src="./assets/icons/next_skip.svg" alt="次の曲">
                 </button>
-                <button class="fs-btn" id="fs-loop-btn" aria-label="リピート">
+                <button class="fs-btn" id="fs-loop-btn" aria-label="リピート" aria-haspopup="menu">
                     <svg class="loop-icon fs-svg-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path class="loop-path-top" d="M3 12 a5 5 0 0 1 5-5 H21" />
                         <path class="loop-head-top" d="M18 4 L21 7 L18 10" />
@@ -698,9 +699,11 @@ function buildOverlay(): HTMLElement {
         document.getElementById('shuffle-btn')?.click();
         void runFsShuffleAnimation();
     });
-    el.querySelector('#fs-loop-btn').addEventListener('click', () => {
-        document.getElementById('loop-btn')?.click();
-        void runFsLoopAnimation();
+    el.querySelector('#fs-loop-btn').addEventListener('click', (event) => {
+        openRepeatMenu(event.currentTarget as HTMLElement, currentRepeat(), (mode) => {
+            setRepeatMode(mode);
+            void runFsLoopAnimation();
+        });
     });
 
     // シークバー

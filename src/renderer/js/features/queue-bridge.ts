@@ -40,15 +40,6 @@ export function toGoLoopMode(mode: unknown): RepeatMode {
 }
 
 /**
- * The repeat value the repeat button asks for after `current` (the value Go
- * reported). The contract only sets an explicit value, so a one-button
- * control has to name one; Go still validates and applies it.
- */
-export function repeatAfter(current: RepeatMode): RepeatMode {
-    return current === 'off' ? 'all' : current === 'all' ? 'one' : 'off';
-}
-
-/**
  * Resolves a queue track id to a Song for the UI. Prefers the full library
  * entry; a track the library does not know yet becomes an id-only Song.
  */
