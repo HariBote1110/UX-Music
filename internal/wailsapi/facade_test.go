@@ -9,9 +9,9 @@ import (
 	"ux-music-sidecar/internal/nativebridge"
 )
 
-func TestFourMethods(t *testing.T) {
+func TestTransportMethods(t *testing.T) {
 	typ := reflect.TypeOf(&Facade{})
-	want := []string{"CancelRequest", "Invoke", "Subscribe", "Unsubscribe"}
+	want := []string{"CancelRequest", "Invoke", "InvokeUpload", "Subscribe", "Unsubscribe"}
 	if typ.NumMethod() != len(want) {
 		t.Fatal(typ.NumMethod())
 	}
@@ -71,4 +71,39 @@ func TestEnvelopeCompletion(t *testing.T) {
 	if got != want {
 		t.Fatalf("got %s want %s", got, want)
 	}
+}
+
+func TestRuntimeLifetimeCancelsWailsInvocation(t *testing.T) {
+	d, err := apicore.NewDispatcher(apicore.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	entered := make(chan struct{})
+	exited := make(chan struct{})
+	d.Register("getIdentity", func(ctx context.Context, _ *apicore.Request) (apicore.Result, error) {
+		close(entered)
+		<-ctx.Done()
+		close(exited)
+		return apicore.Result{}, ctx.Err()
+	})
+	lifetime, stop := context.WithCancel(context.Background())
+	defer stop()
+	f := NewWithLifetime(lifetime, d, nil, nil)
+	done := make(chan string, 1)
+	go func() {
+		result, _ := f.Invoke(context.Background(), `{"requestId":"lifetime","operationId":"getIdentity","input":{}}`)
+		done <- result
+	}()
+	<-entered
+	stop()
+	result := <-done
+	var v struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if json.Unmarshal([]byte(result), &v) != nil || v.Error.Code != "cancelled" {
+		t.Fatal(result)
+	}
+	<-exited
 }

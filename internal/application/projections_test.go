@@ -25,6 +25,7 @@ func TestTrackAvailabilityStates(t *testing.T) {
 		{name: "local", state: "local", inventory: TrackInventory{LocalAudio: true}, playable: true},
 		{name: "remote", state: "remote", inventory: TrackInventory{RemoteDeviceIDs: []apitypes.DeviceId{"dev_replica"}}, playable: true},
 		{name: "missing", state: "unavailable"},
+		{name: "cachedBlob", state: "local", inventory: TrackInventory{LocalAudio: true, AssetID: ptrProjection("asset")}, removeLocator: true, playable: true},
 		{name: "missingLocator", state: "unavailable", inventory: TrackInventory{LocalAudio: true}, removeLocator: true},
 		{name: "downloading", state: "downloading", inventory: TrackInventory{DownloadJobID: &jobID}},
 		{name: "youtube", state: "officialPlayerRequired", inventory: TrackInventory{LocalAudio: true}, youtube: true},
@@ -155,3 +156,5 @@ func TestMissingPort(t *testing.T) {
 		t.Fatal(e)
 	}
 }
+
+func ptrProjection(v string) *string { return &v }

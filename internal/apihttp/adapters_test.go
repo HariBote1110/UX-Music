@@ -289,3 +289,23 @@ func TestRelayAndLeaseCancellation(t *testing.T) {
 		})
 	}
 }
+
+func TestLocalMediaLeaseUsesRestrictedDevicePrincipal(t *testing.T) {
+	d := dispatcher(t)
+	d.Register("readMedia", func(_ context.Context, r *apicore.Request) (apicore.Result, error) {
+		if r.Principal.Kind != apicore.Device || !r.Principal.Scopes.Has("media.read") || r.Principal.Scopes.Has("local") {
+			t.Error("lease elevated local access")
+		}
+		return apicore.Result{Status: 200}, nil
+	})
+	h := router(t, RouterOptions{Dispatcher: d, Leases: leaseFunc(func(context.Context, string, *apicore.Request) (LeaseGrant, error) {
+		p := apicore.LocalPrincipal()
+		p.DeviceID = "dev_host"
+		return LeaseGrant{Principal: p}, nil
+	})})
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", "/v1/assets/asset/renditions/original?lease=opaque", nil))
+	if w.Code == 401 {
+		t.Fatal("local lease rejected")
+	}
+}
