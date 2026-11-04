@@ -105,7 +105,7 @@ export async function initPlaybackSession(deps: {
  * Go 側 (server/app_remote.go の remoteCommandHandler) が、YouTube 公式埋め込み
  * セッション中 (remoteRelay がアクティブ) に emit する "remote-embed-command"
  * イベントを購読する。実際に鳴っているのはレンダラー内の IFrame プレイヤー
- * なので、embed 用の経路（B3b で契約へ移行する）はそのまま残している。
+ * なので、この経路は legacy イベントのまま残している（契約側の directive 実行は未移行）。
  */
 function initRemoteEmbedCommandListener() {
     if (!window.runtime || typeof window.runtime.EventsOn !== 'function') {
@@ -244,7 +244,7 @@ export function setRepeatMode(mode: RepeatMode) {
 
 /**
  * Official YouTube playback still runs in the renderer's embed player
- * (unit B3b moves it to the contract). Go does not play such an entry itself.
+ * (state, gain and play counts go through the embed session, embed-session.ts). Go does not play such an entry itself.
  */
 async function startOfficialEmbed(song: { type?: unknown }) {
     const settings = await loadRendererSettings();
@@ -306,7 +306,7 @@ export async function refreshQueueDisplayFromGoState(deps: { isWails?: () => boo
 }
 
 /**
- * YouTube 公式再生（embed）をレンダラー側で開始する（B3b で契約へ移行）。
+ * YouTube 公式再生（embed）をレンダラー側で開始する。
  * 失敗時は一度だけ短い遅延後にリトライし、それでも駄目なら再生状態を戻す。
  * 再生回数は embed session が ended の観測として reportEmbedEngine で報告する。
  */
