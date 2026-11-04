@@ -245,14 +245,19 @@ var _ officialyoutube.EmbedPlayback = lateEmbed{}
 // CancelJob is the runtime hook for the applied-proposal cancellation barrier.
 // H2 calls it from its JobService adapter.
 func (c *Composition) CancelJob(ctx context.Context, caller application.Caller, q api.CancelJobRequest) (api.Job, error) {
-	j, err := c.options.Jobs.CancelAtRevision(ctx, caller.Principal, q.Path.Id, q.Body.ExpectedRevision)
+	j, err := c.options.Jobs.Get(ctx, caller.Principal, q.Path.Id)
 	if err != nil {
 		return j, err
+	}
+	if j.Revision != q.Body.ExpectedRevision {
+		conflict := apicore.RevisionConflict()
+		conflict.CurrentRevision = j.Revision
+		return api.Job{}, conflict
 	}
 	if j.OperationId == "proposeSyncMutation" && j.Status == "succeeded" {
 		return c.runner.CancelAppliedProposal(ctx, caller, j.JobId)
 	}
-	return j, nil
+	return c.options.Jobs.CancelAtRevision(ctx, caller.Principal, q.Path.Id, q.Body.ExpectedRevision)
 }
 
 type lyricsAssets struct{ c *Composition }
