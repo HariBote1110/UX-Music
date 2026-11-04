@@ -4,7 +4,7 @@ import Foundation
 extension AppModel {
     /// The entries the popup shows now.
     var deviceEntries: [OutputDeviceList.Entry] {
-        let activeID = OutputDeviceList.activeID(saved: settings.values.audioOutputId, currentName: devices.currentName, devices: devices.devices)
+        let activeID = OutputDeviceList.activeID(saved: settings.values.audioOutputId, devices: devices.devices)
         return OutputDeviceList.entries(devices: devices.devices, hiddenIDs: settings.values.hiddenDeviceIds, activeID: activeID)
     }
 

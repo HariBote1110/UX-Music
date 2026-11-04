@@ -35,17 +35,19 @@ struct AlbumDetailView: View {
 
     var body: some View {
         if let album = model.library.index.album(forKey: albumKey) {
-            let songs = TrackListOrdering.ordered(model.library.index.songs(for: album.songIds)) { _ in album.key }
+            let generation = model.library.generation
+            let songs = model.library.albumSongs(album)
             let ids = songs.map(\.id)
             DetailPage {
                 CollectionDetailHeader(title: album.title, lines: [album.artist, CollectionSummary.text(for: songs)],
-                                       onPlay: { model.player.play(songIDs: ids, startIndex: 0, kind: "album", key: album.key) },
+                                       onPlay: { model.player.play(songIDs: ids, startIndex: 0, collection: CollectionRef(kind: .album, key: album.key)) },
                                        shuffleRef: CollectionRef(kind: .album, key: album.key)) {
                     ArtworkView(artworkId: album.artworkId, pointSize: 200, shape: .rounded(8))
                 }
             } content: {
                 SongList(songs: songs, kind: "album", key: album.key).padding(.horizontal, Theme.Metrics.contentPadding)
             }
+            .task(id: generation) { await model.library.loadAlbumOrder(album) }
         } else {
             MissingDetailView(title: "アルバムが見つかりません")
         }
@@ -108,7 +110,7 @@ struct PlaylistDetailView: View {
             DetailPage {
                 CollectionDetailHeader(title: playlist.name,
                                        lines: [CollectionSummary.text(for: songs) + (missing > 0 ? " · ライブラリにない曲 \(missing)件" : "")],
-                                       onPlay: { model.player.play(songIDs: ids, startIndex: 0, kind: "playlist", key: playlist.name) },
+                                       onPlay: { model.player.play(songIDs: ids, startIndex: 0, collection: CollectionRef(kind: .playlist, key: playlist.name)) },
                                        shuffleRef: CollectionRef(kind: .playlist, key: playlist.name)) {
                     PlaylistArtworkView(layout: PlaylistCollage.layout(for: songs), pointSize: 200, cornerRadius: 8)
                 }

@@ -1,29 +1,30 @@
 import Foundation
 import Observation
 
-/// The audio output devices Go lists (`AudioListDevices`) and the one it is using.
+/// The audio outputs Go lists (`listOutputs`). The app shows them in Go's order and asks Go to switch.
 @MainActor
 @Observable
 final class DeviceStore {
     private(set) var devices: [OutputDevice] = []
-    /// `AudioGetCurrentDevice`: the device name Go outputs to, empty until a choice was made.
-    private(set) var currentName = ""
-    @ObservationIgnored private let client = CoreClient()
     @ObservationIgnored var errorReporter: (@MainActor (String) -> Void)?
+    /// `listOutputs`; set when the core has started.
+    @ObservationIgnored var listOutputs: @MainActor () async throws -> [OutputDevice] = { [] }
+    /// `setPlaybackOutput` with the output id Go listed.
+    @ObservationIgnored var setOutput: @MainActor (String) async throws -> Void = { _ in }
 
     func refresh() async {
         do {
-            devices = try await client.audioListDevices()
-            currentName = (try? client.audioGetCurrentDevice()) ?? ""
+            devices = try await listOutputs()
         } catch {
             errorReporter?("オーディオデバイスの一覧を取得できませんでした: \(error.localizedDescription)")
         }
     }
 
-    /// Switches Go's output (it reopens the stream and resumes playback), then the caller saves `audioOutputId`.
+    /// Asks Go to switch the output (the caller then remembers the choice). 「システムデフォルト」 is the output Go marks as default.
     func select(_ id: String) async -> Bool {
+        let target = id == OutputDeviceList.systemDefaultID ? (devices.first(where: \.isDefault)?.id ?? id) : id
         do {
-            try await client.audioSetDevice(id)
+            try await setOutput(target)
             await refresh()
             return true
         } catch {

@@ -15,6 +15,31 @@ struct PlaybackSessionState: Equatable, Sendable {
     var repeatMode: QueueLoopMode
     /// The host audio executor has claimed the session (`engineInstanceId` is set).
     var engineAttached: Bool
+    /// The entry Go is playing (`currentEntryId`); nil when nothing is current.
+    var currentEntryID: String? = nil
+    /// The master volume Go holds; nil when the session does not report one.
+    var volume: Double? = nil
+}
+
+/// An album or playlist as a contract collection: Go pins `revision` before it builds the queue, so the
+/// collection's own shuffle preference applies.
+struct PlaybackCollection: Equatable, Sendable {
+    enum Kind: String, Equatable, Sendable { case album, playlist }
+    let kind: Kind
+    let id: String
+    let revision: String
+}
+
+/// What `replaceQueue` is given: a collection Go resolves itself, or the tracks as listed.
+enum PlaybackSource: Equatable, Sendable {
+    case tracks([String])
+    case collection(PlaybackCollection)
+}
+
+/// Finds the contract collection behind an album or playlist of the Mac's library (which keys them by name).
+/// `nil` when Go does not know the collection.
+protocol CollectionResolving: Sendable {
+    func collection(for ref: CollectionRef, firstTrackID: String?) async throws -> PlaybackCollection?
 }
 
 /// One entry of Go's queue, in the order Go returned it.
@@ -38,13 +63,26 @@ protocol PlaybackAPI: Sendable {
     func hostDeviceID() async throws -> String
     func createSession(targetDeviceID: String) async throws -> PlaybackSessionState
     func session(id: String) async throws -> PlaybackSessionState
-    /// `replaceQueue` with the given tracks. Go decides the resulting order, shuffle and which entry starts.
-    func replaceQueue(sessionID: String, expectedRevision: String, trackIDs: [String], startIndex: Int) async throws
+    /// The open session that targets this host, if one exists (so a reconnect shows what is playing).
+    func hostSession() async throws -> PlaybackSessionState?
+    /// `replaceQueue`. Go decides the resulting order, shuffle and which entry starts; `startIndex` is an index into the source.
+    func replaceQueue(sessionID: String, expectedRevision: String, source: PlaybackSource, startIndex: Int) async throws
     func send(_ control: PlaybackControl, sessionID: String, expectedRevision: String, idempotencyKey: String) async throws
     /// `setQueuePolicy`: a `nil` field is left as it is.
     func setPolicy(sessionID: String, expectedRevision: String, shuffle: Bool?, repeatMode: QueueLoopMode?) async throws
-    /// Every page of `getQueue`, in Go's order.
+    /// Every page of `getQueue` in Go's play order.
     func queueEntries(sessionID: String) async throws -> [QueueEntryRef]
+}
+
+/// The settings, output and processing operations that sit next to playback. `GeneratedPlaybackAPI` provides them.
+protocol PlaybackProcessingAPI: Sendable {
+    /// `updateSettings` with `playback.defaultVolume`, on the settings revision Go reports.
+    func setDefaultVolume(_ volume: Double) async throws
+    /// `listOutputs`, in Go's order.
+    func listOutputs() async throws -> [OutputDevice]
+    func setOutput(sessionID: String, expectedRevision: String, outputID: String) async throws
+    /// `setPlaybackProcessing`: Go's own bands (frequency and Q) keep their place, the Mac sets the switch and the gains.
+    func setEqualiser(sessionID: String, expectedRevision: String, payload: EqualiserBackendPayload) async throws
 }
 
 /// Playback-related events, decoded from `EventEnvelope`s on the `playback` and `queue` topics.

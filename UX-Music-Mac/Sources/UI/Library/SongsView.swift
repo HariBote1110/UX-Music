@@ -7,8 +7,7 @@ struct SongsView: View {
         let index = model.library.index
         let all = index.songs
         let query = model.searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let ordered = TrackListOrdering.ordered(all) { index.albumKey(forSongID: $0.id) }
-        let songs = LibrarySearch.filter(ordered, query: query)
+        let songs = LibrarySearch.filter(model.library.orderedSongs, query: query)
         VStack(spacing: 0) {
             ViewHeader(title: "曲")
             if model.library.phase != .loaded {

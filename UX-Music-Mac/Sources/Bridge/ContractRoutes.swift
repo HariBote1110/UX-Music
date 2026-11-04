@@ -46,7 +46,20 @@ enum ContractRoutes {
         "editQueue": .init(method: "POST", template: "/v1/playback-sessions/{id}/queue-edits"),
         "subscribeEvents": .init(method: "GET", template: "/v1/events"),
         "readEventBatch": .init(method: "GET", template: "/v1/event-batches"),
+        "listTracks": .init(method: "GET", template: "/v1/tracks"),
+        "getTrack": .init(method: "GET", template: "/v1/tracks/{id}"),
+        "getAlbum": .init(method: "GET", template: "/v1/albums/{id}"),
+        "listAlbumTracks": .init(method: "GET", template: "/v1/albums/{id}/tracks"),
+        "listPlaylists": .init(method: "GET", template: "/v1/playlists"),
+        "listOutputs": .init(method: "GET", template: "/v1/outputs"),
+        "setPlaybackOutput": .init(method: "PUT", template: "/v1/playback-sessions/{id}/output"),
+        "setPlaybackProcessing": .init(method: "PUT", template: "/v1/playback-sessions/{id}/processing"),
+        "getSettings": .init(method: "GET", template: "/v1/local/settings"),
+        "updateSettings": .init(method: "PATCH", template: "/v1/local/settings"),
     ]
+
+    /// Every operation the table knows (the route test checks each against `api/openapi.yaml`).
+    static var operationIDs: [String] { table.keys.sorted() }
 
     static func route(for operationID: String) -> ContractRoute? { table[operationID] }
 

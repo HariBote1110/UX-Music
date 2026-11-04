@@ -43,6 +43,7 @@ final class UXCore {
     /// The contract transport (`uxm_invoke`), usable once `start()` has returned.
     let transport = ContractTransport(invoker: NativeContractInvoker())
     private(set) var playbackAPI: (any PlaybackAPI)?
+    private(set) var libraryAPI: GeneratedLibraryAPI?
 
     func start() throws {
         guard !started else { return }
@@ -63,6 +64,7 @@ final class UXCore {
         _ = uxm_v2_set_event_handler(ContractBridge.eventCallback, nil)
         _ = uxm_v2_set_dialog_handler(ContractBridge.dialogCallback, nil)
         playbackAPI = GeneratedPlaybackAPI(transport: transport)
+        libraryAPI = GeneratedLibraryAPI(transport: transport)
         started = true
     }
 

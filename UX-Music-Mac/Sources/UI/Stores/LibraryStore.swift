@@ -9,6 +9,10 @@ final class LibraryStore {
     enum Phase: Equatable { case loading, loaded, failed(String) }
 
     private(set) var index = LibraryIndex.empty
+    /// The songs in the order Go lists them (`listTracks`). Songs Go did not list follow in the library's own order.
+    private(set) var orderedSongs: [Song] = []
+    /// Bumped by every reload, so album pages know their order has to be read again.
+    private(set) var generation = 0
     private(set) var phase = Phase.loading
     private(set) var isScanning = false
     private(set) var scanMessage: String?
@@ -16,6 +20,10 @@ final class LibraryStore {
     private(set) var playCounts: [String: Int] = [:]
 
     @ObservationIgnored private let client = CoreClient()
+    /// Where Go's order comes from; set once the core has started.
+    @ObservationIgnored var order: (any LibraryOrderAPI)?
+    /// Go's order for each album (by the library's album key), read when the album page opens.
+    @ObservationIgnored private var albumOrders: [String: [String]] = [:]
 
     func reload() async {
         do {
@@ -23,6 +31,10 @@ final class LibraryStore {
             async let collections = client.getLibraryCollections()
             async let playlists = client.getPlaylistSummaries()
             index = LibraryIndex(songs: try await songs, collections: try await collections, playlists: try await playlists)
+            albumOrders = [:]
+            let songOrder = (try? await order?.trackOrder()) ?? []
+            orderedSongs = GoOrder.apply(songOrder, to: index.songs)
+            generation += 1
             phase = .loaded
             try? await client.loadPlayCounts()
         } catch is CancellationError {
@@ -30,6 +42,18 @@ final class LibraryStore {
         } catch {
             phase = .failed(error.localizedDescription)
         }
+    }
+
+    /// The album's songs in Go's album order (`listAlbumTracks`); until it has been read, in the library's own order.
+    func albumSongs(_ album: LibraryAlbum) -> [Song] {
+        GoOrder.apply(albumOrders[album.key] ?? [], to: index.songs(for: album.songIds))
+    }
+
+    func loadAlbumOrder(_ album: LibraryAlbum) async {
+        guard albumOrders[album.key] == nil, let first = album.songIds.first, let order,
+              let ids = try? await order.albumTrackOrder(containingTrackID: first) else { return }
+        albumOrders[album.key] = ids
+        generation += 1
     }
 
     func markFailed(_ message: String) { phase = .failed(message) }

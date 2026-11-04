@@ -168,8 +168,8 @@ final class DebugInputScript {
             guard let value = saved[key], let data = try? JSONEncoder().encode(value) else { return "-" }
             return String(decoding: data, as: UTF8.self)
         }
-        let devices = ((try? await client.audioListDevices()) ?? []).map { "\($0.id):\($0.name)\($0.isDefault ? "*" : "")" }
-        let current = (try? client.audioGetCurrentDevice()) ?? "?"
+        let devices = ((try? await model.player.listOutputs()) ?? []).map { "\($0.id):\($0.name)\($0.isDefault ? "*" : "")" }
+        let current = "-"
         let situations = ((try? await client.getSituationPlaylists()) ?? []).map { "\($0.key)=\($0.songIDs.count)" }
         emit("state \(label): saved{equalizer=\(json("equalizer")) audioOutputId=\(json("audioOutputId")) hiddenDeviceIds=\(json("hiddenDeviceIds")) " +
              "visualizerMode=\(json("visualizerMode")) gridDensity=\(json("gridDensity")) analysedQueue=\(json("analysedQueue")) importMode=\(json("importMode")) " +

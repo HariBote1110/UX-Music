@@ -4,7 +4,7 @@ import UXMAPIClient
 import UXMAPITypes
 
 /// `PlaybackAPI` over the generated client and the in-process transport.
-struct GeneratedPlaybackAPI: PlaybackAPI {
+struct GeneratedPlaybackAPI: PlaybackAPI, PlaybackProcessingAPI {
     let client: Client
 
     init(transport: ContractTransport) { client = ContractClient.make(transport: transport) }
@@ -24,10 +24,26 @@ struct GeneratedPlaybackAPI: PlaybackAPI {
         try await call { Self.state(try await client.getPlaybackSession(.init(path: .init(id: id))).ok.body.json.result) }
     }
 
-    func replaceQueue(sessionID: String, expectedRevision: String, trackIDs: [String], startIndex: Int) async throws {
+    func hostSession() async throws -> PlaybackSessionState? {
         try await call {
-            let source = Components.Schemas.QueueSource.inlineTrackIds(.init(kind: .inlineTrackIds, trackIds: trackIDs))
-            let body = Components.Schemas.QueueReplace(source: source, expectedRevision: expectedRevision, startTrackIndex: startIndex)
+            let page = try await client.listPlaybackSessions(.init(query: .init(target: .host))).ok.body.json.result
+            return page.items.first.map(Self.state)
+        }
+    }
+
+    func replaceQueue(sessionID: String, expectedRevision: String, source: PlaybackSource, startIndex: Int) async throws {
+        try await call {
+            let wire: Components.Schemas.QueueSource
+            switch source {
+            case .tracks(let ids):
+                wire = .inlineTrackIds(.init(kind: .inlineTrackIds, trackIds: ids))
+            case .collection(let collection):
+                switch collection.kind {
+                case .album: wire = .album(.init(kind: .album, id: collection.id, revision: collection.revision))
+                case .playlist: wire = .playlist(.init(kind: .playlist, id: collection.id, revision: collection.revision))
+                }
+            }
+            let body = Components.Schemas.QueueReplace(source: wire, expectedRevision: expectedRevision, startTrackIndex: startIndex)
             _ = try await client.replaceQueue(.init(path: .init(id: sessionID), body: .json(body))).ok
         }
     }
@@ -67,11 +83,54 @@ struct GeneratedPlaybackAPI: PlaybackAPI {
             var entries: [QueueEntryRef] = []
             var cursor: String?
             repeat {
-                let page = try await client.getQueue(.init(path: .init(id: sessionID), query: .init(cursor: cursor, limit: 200))).ok.body.json.result
+                let page = try await client.getQueue(.init(path: .init(id: sessionID), query: .init(cursor: cursor, limit: 200, order: .play))).ok.body.json.result
                 entries += page.items.map { QueueEntryRef(entryID: $0.entryId, trackID: $0.trackId) }
                 cursor = page.nextCursor
             } while cursor != nil
             return entries
+        }
+    }
+
+    // MARK: - Settings, outputs, processing
+
+    func setDefaultVolume(_ volume: Double) async throws {
+        try await call {
+            let current = try await client.getSettings(.init()).ok.body.json.result
+            let playback = Components.Schemas.PlaybackSettingsPatch(defaultVolume: .set(.init(kind: .set, value: volume)))
+            _ = try await client.updateSettings(.init(body: .json(.init(expectedRevision: current.revision, playback: playback)))).ok
+        }
+    }
+
+    func listOutputs() async throws -> [OutputDevice] {
+        try await call {
+            var outputs: [OutputDevice] = []
+            var cursor: String?
+            repeat {
+                let page = try await client.listOutputs(.init(query: .init(cursor: cursor, limit: 200))).ok.body.json.result
+                outputs += page.items.map { OutputDevice(id: $0.outputId, name: $0.displayName, isDefault: $0.isDefault, maxChannels: 0) }
+                cursor = page.nextCursor
+            } while cursor != nil
+            return outputs
+        }
+    }
+
+    func setOutput(sessionID: String, expectedRevision: String, outputID: String) async throws {
+        try await call {
+            let body = Components.Schemas.PlaybackOutputSet(expectedRevision: expectedRevision, outputId: outputID)
+            _ = try await client.setPlaybackOutput(.init(path: .init(id: sessionID), body: .json(body))).ok
+        }
+    }
+
+    func setEqualiser(sessionID: String, expectedRevision: String, payload: EqualiserBackendPayload) async throws {
+        try await call {
+            let playback = try await client.getSettings(.init()).ok.body.json.result.playback
+            var equaliser = playback.equaliser
+            equaliser.enabled = payload.active
+            for index in equaliser.bands.indices where payload.bands.indices.contains(index) { equaliser.bands[index].gainDb = payload.bands[index] }
+            let processing = Components.Schemas.PlaybackProcessing(equaliser: equaliser, normalisation: playback.normalisation,
+                                                                   liveCorrection: playback.liveCorrection, targetLufs: playback.targetLufs)
+            let body = Components.Schemas.PlaybackProcessingSet(expectedRevision: expectedRevision, processing: processing)
+            _ = try await client.setPlaybackProcessing(.init(path: .init(id: sessionID), body: .json(body))).ok
         }
     }
 
@@ -95,6 +154,7 @@ struct GeneratedPlaybackAPI: PlaybackAPI {
                              queueRevision: session.queueRevision,
                              shuffle: session.resolvedPolicy.shuffle,
                              repeatMode: QueueLoopMode(rawValue: session.resolvedPolicy._repeat.rawValue) ?? .off,
-                             engineAttached: session.engineInstanceId != nil)
+                             engineAttached: session.engineInstanceId != nil,
+                             currentEntryID: session.currentEntryId, volume: session.volume)
     }
 }

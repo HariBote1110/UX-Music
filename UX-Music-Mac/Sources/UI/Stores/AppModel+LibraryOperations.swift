@@ -106,7 +106,7 @@ extension AppModel {
     // MARK: - Albums
 
     func albumSongs(_ album: LibraryAlbum) -> [Song] {
-        TrackListOrdering.ordered(library.index.songs(for: album.songIds)) { _ in album.key }
+        library.albumSongs(album)
     }
 
     func openAlbumOrderEditor(_ album: LibraryAlbum) {

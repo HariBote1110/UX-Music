@@ -14,6 +14,11 @@ struct SongList: View {
     @Environment(AppModel.self) private var model
     @AppStorage("songColumnsHidden") private var hiddenColumns = ""
 
+    /// The album or playlist this list shows, so playback starts from the collection and Go applies its shuffle preference.
+    private var collection: CollectionRef? {
+        guard let kind = CollectionRef.Kind(rawValue: kind), !key.isEmpty else { return nil }
+        return CollectionRef(kind: kind, key: key)
+    }
     private var scrollPage: String { scrollKey ?? ScrollAnchorStore.page(kind: kind, key: key) }
 
     private var visibleColumns: [SongColumn] {
@@ -53,7 +58,7 @@ struct SongList: View {
     /// A plain click plays from the row (`handleSongItemClick`); ⌘-click toggles the selection (see
     /// `SongRow`). Ctrl-click is the secondary click on macOS and only opens the context menu.
     private func play(at offset: Int, ids: [String]) {
-        model.player.play(songIDs: ids, startIndex: offset, kind: kind, key: key)
+        model.player.play(songIDs: ids, startIndex: offset, collection: collection)
     }
 
     /// `list-renderer.ts` row menu: 再生 / プレイリストに追加 ▸ / ライブラリから削除. The actions apply to

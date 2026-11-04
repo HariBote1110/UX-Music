@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// The graphic equaliser: the state the web UI keeps in `state.equalizerSettings`. Every change is applied
-/// to the audio engine at once (`AudioSetEqualizer`) and saved as `equalizer` shortly after (200 ms
+/// to Go at once (`setPlaybackProcessing`) and saved as `equalizer` shortly after (200 ms
 /// debounce, as `equalizer.ts` does).
 @MainActor
 @Observable
@@ -11,8 +11,10 @@ final class EqualiserStore {
     /// The band being dragged, drawn white.
     private(set) var draggingBand: Int?
 
-    @ObservationIgnored private let client = CoreClient()
     @ObservationIgnored private var saveTask: Task<Void, Never>?
+    @ObservationIgnored private var applyTail: Task<Void, Never>?
+    /// Hands the settings to Go (`setPlaybackProcessing`); set when the core has started.
+    @ObservationIgnored var applier: @MainActor (EqualiserBackendPayload) async throws -> Void = { _ in }
     @ObservationIgnored var errorReporter: (@MainActor (String) -> Void)?
     @ObservationIgnored var saveHandler: (@MainActor (JSONValue) -> Void)?
 
@@ -47,10 +49,20 @@ final class EqualiserStore {
 
     private func changed() { apply(); scheduleSave() }
 
+    /// Applies run one after another, so the last change is the one Go ends up with.
     private func apply() {
-        do { try client.audioSetEqualizer(settings.backendPayload) }
-        catch { errorReporter?("イコライザーを適用できませんでした: \(error.localizedDescription)") }
+        let payload = settings.backendPayload
+        let previous = applyTail
+        applyTail = Task { @MainActor [weak self] in
+            await previous?.value
+            guard let self else { return }
+            do { try await applier(payload) }
+            catch { errorReporter?("イコライザーを適用できませんでした: \(error.localizedDescription)") }
+        }
     }
+
+    /// Waits until every queued apply has finished.
+    func settleApplies() async { await applyTail?.value }
 
     private func scheduleSave() {
         saveTask?.cancel()

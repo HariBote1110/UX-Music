@@ -1,44 +1,6 @@
 import AppKit
 import Foundation
 
-/// The song list's order (`buildSortedTrackList` in `view-renderer.ts`): albums in the order of
-/// their first song in the library, and within an album the custom order or disc / track number.
-enum TrackListOrdering {
-    static func ordered(_ songs: [Song], albumKey: (Song) -> String) -> [Song] {
-        var firstIndex: [String: Int] = [:]
-        var groups: [String: [Song]] = [:]
-        for (index, song) in songs.enumerated() {
-            let key = albumKey(song)
-            if firstIndex[key] == nil { firstIndex[key] = index }
-            groups[key, default: []].append(song)
-        }
-        var result: [Song] = []
-        result.reserveCapacity(songs.count)
-        for key in firstIndex.keys.sorted(by: { firstIndex[$0]! < firstIndex[$1]! }) {
-            result.append(contentsOf: sortedAlbum(groups[key] ?? []))
-        }
-        return result
-    }
-
-    private static func sortedAlbum(_ songs: [Song]) -> [Song] {
-        let hasCustomOrder = songs.contains { ($0.customOrder ?? 0) > 0 }
-        // `sorted` is not stable, so the original index breaks ties (JavaScript's sort is stable).
-        return songs.enumerated().sorted { lhs, rhs in
-            let (a, b) = (lhs.element, rhs.element)
-            if hasCustomOrder {
-                let (x, y) = (a.customOrder ?? 9999, b.customOrder ?? 9999)
-                if x != y { return x < y }
-            } else {
-                let (discA, discB) = (a.discNumber ?? 0, b.discNumber ?? 0)
-                if discA != discB { return discA < discB }
-                let (trackA, trackB) = (a.trackNumber ?? 0, b.trackNumber ?? 0)
-                if trackA != trackB { return trackA < trackB }
-            }
-            return lhs.offset < rhs.offset
-        }.map(\.element)
-    }
-}
-
 /// Album-run grouping of the song list (`createSongItem` in `element-factory.ts`): the artwork shows
 /// on the first row of a run of the same album; the following rows draw a vertical bracket line,
 /// ending in a short horizontal tick on the last one. Rows without an album key never group.

@@ -249,7 +249,15 @@ final class AppModel {
         }
         let events = UXCore.shared.events.stream()
         if let api = UXCore.shared.playbackAPI { player.connect(api: api, events: UXCore.shared.playbackEvents()) }
+        if let library = UXCore.shared.libraryAPI {
+            self.library.order = library
+            player.collectionResolver = library
+        }
+        devices.listOutputs = { [player] in try await player.listOutputs() }
+        devices.setOutput = { [player] in try await player.setOutput($0) }
+        equaliser.applier = { [player] in try await player.setEqualiser($0) }
         player.loadInitialState()
+        await player.restoreSession()
         Task { await mtp.restore() }
         lyrics.sync(to: player.currentItem)
         await shuffle.reload()

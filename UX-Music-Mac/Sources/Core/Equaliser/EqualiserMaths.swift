@@ -88,23 +88,6 @@ enum EqualiserMaths {
     static func readoutText(frequency: Double, db: Double) -> String {
         "\(frequencyLabel(frequency))Hz\(db > 0 ? "+" : "")\(String(format: "%.1f", db))dB"
     }
-
-    /// Folds the old Bass / Mid / Treble knobs into the bands (`legacyBandsFromSimpleControls`).
-    static func legacyBands(_ bands: [Double], bass: Double, mid: Double, treble: Double) -> [Double] {
-        var result = bands
-        guard result.count >= bandCount else { return result }
-        result[0] += bass
-        result[1] += bass
-        result[2] += bass * 0.5
-        result[3] += mid * 0.5
-        result[4] += mid
-        result[5] += mid
-        result[6] += mid * 0.5
-        result[7] += treble * 0.5
-        result[8] += treble
-        result[9] += treble
-        return result
-    }
 }
 
 /// The equaliser state the web UI keeps in `state.equalizerSettings` and saves as `equalizer`.
@@ -120,8 +103,8 @@ struct EqualiserSettings: Equatable, Sendable {
 
     init() {}
 
-    /// Reads the saved `equalizer` value; anything missing or malformed falls back to the default, and an
-    /// old Bass / Mid / Treble-only save is folded into the bands once (`migrateLegacySimpleSettings`).
+    /// Reads the saved `equalizer` value; anything missing or malformed falls back to the default. The old
+    /// Bass / Mid / Treble knobs are not folded into the bands here: migrating them is Go's job.
     init(saved: JSONValue?) {
         guard case .object(let object)? = saved else { return }
         func number(_ value: JSONValue?) -> Double? {
@@ -136,12 +119,9 @@ struct EqualiserSettings: Equatable, Sendable {
         if case .array(let values)? = object["bands"] {
             bands = (0..<EqualiserMaths.bandCount).map { index in values.indices.contains(index) ? (number(values[index]) ?? 0) : 0 }
         }
-        if bass != 0 || mid != 0 || treble != 0 {
-            bands = EqualiserMaths.legacyBands(bands, bass: bass, mid: mid, treble: treble)
-            bass = 0
-            mid = 0
-            treble = 0
-        }
+        bass = 0
+        mid = 0
+        treble = 0
     }
 
     /// What `SaveSettings({"equalizer": …})` stores: the same six keys the web UI saves.

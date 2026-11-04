@@ -31,10 +31,13 @@ final class PlayerStore {
     @ObservationIgnored var errorReporter: (@MainActor (String) -> Void)?
     /// Called when the current item changes (lyrics, fullscreen and the embed follow it).
     @ObservationIgnored var onCurrentItemChanged: (@MainActor () -> Void)?
-    /// Saves the master volume to settings (still the legacy settings store).
+    /// Persists the master volume as the contract's `defaultVolume` setting.
     @ObservationIgnored var volumeSaver: @MainActor (Double) -> Void = { level in
-        try? CoreClient().saveSettings(["volume": .number(level)])
+        guard let settings = UXCore.shared.playbackAPI as? any PlaybackProcessingAPI else { return }
+        Task { try? await settings.setDefaultVolume(level) }
     }
+    /// Finds the contract collection behind an album or playlist so Go applies its own shuffle preference.
+    @ObservationIgnored var collectionResolver: (any CollectionResolving)?
 
     @ObservationIgnored private let clock = PlaybackClock()
     @ObservationIgnored private var positionFilter = PlaybackPositionFilter()
@@ -50,7 +53,6 @@ final class PlayerStore {
     @ObservationIgnored private var eventTask: Task<Void, Never>?
     @ObservationIgnored private var pendingVolume: Double?
     @ObservationIgnored private var volumeJobQueued = false
-    @ObservationIgnored private var needsVolumeSync = false
     @ObservationIgnored private var notifiedItemID: String?
 
     init(itemResolver: @escaping @MainActor (String) -> QueueItem = PlayerStore.unresolvedItem,
@@ -82,11 +84,15 @@ final class PlayerStore {
     }
 
     func loadInitialState() {
-        if let settings = try? CoreClient().getSettings(), let saved = VolumeLevel.initial(from: settings) {
-            volume = saved
-            needsVolumeSync = true
-        }
         refreshClock()
+    }
+
+    /// Adopts the host session that already exists, so the current track, queue, policy and volume show after a
+    /// reconnect without waiting for the next `playback.transitioned`.
+    func restoreSession() async {
+        guard let api, let existing = try? await api.hostSession() else { return }
+        adopt(existing)
+        try? await reloadEntries()
     }
 
     /// The library may finish loading after the queue was built; resolve the items again.
@@ -123,14 +129,16 @@ final class PlayerStore {
 
     // MARK: - Controls
 
-    func play(songIDs: [String], startIndex: Int, kind: String = "", key: String = "") {
+    /// Starts playback from a list. With a `collection` Go builds the queue from the album or playlist itself (so the
+    /// collection's shuffle preference applies); when Go does not know it, the listed tracks are sent instead.
+    func play(songIDs: [String], startIndex: Int, collection: CollectionRef? = nil) {
         guard !songIDs.isEmpty else { return }
         enqueue { store in
             let id = try await store.readySession().sessionID
+            let source = await store.source(for: songIDs, collection: collection)
             try await store.mutate(id) { revision, api in
-                try await api.replaceQueue(sessionID: id, expectedRevision: revision, trackIDs: songIDs, startIndex: startIndex)
+                try await api.replaceQueue(sessionID: id, expectedRevision: revision, source: source, startIndex: startIndex)
             }
-            store.currentEntryID = nil
             try await store.reloadEntries()
             try await store.command(.play)
         }
@@ -183,6 +191,53 @@ final class PlayerStore {
         }
     }
 
+    private func source(for songIDs: [String], collection: CollectionRef?) async -> PlaybackSource {
+        guard let collection, let resolver = collectionResolver,
+              let resolved = try? await resolver.collection(for: collection, firstTrackID: songIDs.first) else { return .tracks(songIDs) }
+        return .collection(resolved)
+    }
+
+    // MARK: - Outputs and processing
+
+    func listOutputs() async throws -> [OutputDevice] {
+        guard let processing = api as? any PlaybackProcessingAPI else { throw PlayerStoreError.notConnected }
+        return try await processing.listOutputs()
+    }
+
+    /// Switches the session's output to the one Go listed under `outputID`.
+    func setOutput(_ outputID: String) async throws {
+        try await perform { store in
+            guard let processing = store.api as? any PlaybackProcessingAPI else { throw PlayerStoreError.notConnected }
+            let id = try await store.readySession().sessionID
+            try await store.mutate(id) { revision, _ in
+                try await processing.setOutput(sessionID: id, expectedRevision: revision, outputID: outputID)
+            }
+        }
+    }
+
+    func setEqualiser(_ payload: EqualiserBackendPayload) async throws {
+        try await perform { store in
+            guard let processing = store.api as? any PlaybackProcessingAPI else { throw PlayerStoreError.notConnected }
+            let id = try await store.readySession().sessionID
+            try await store.mutate(id) { revision, _ in
+                try await processing.setEqualiser(sessionID: id, expectedRevision: revision, payload: payload)
+            }
+        }
+    }
+
+    /// Runs `work` after everything queued so far and hands its error to the caller.
+    private func perform(_ work: @escaping @MainActor (PlayerStore) async throws -> Void) async throws {
+        let previous = tail
+        let task = Task { @MainActor [weak self] () throws -> Void in
+            await previous?.value
+            guard let self else { return }
+            try await work(self)
+            await refreshSession()
+        }
+        tail = Task { _ = try? await task.value }
+        try await task.value
+    }
+
     // MARK: - Serial execution
 
     private func enqueue(_ work: @escaping @MainActor (PlayerStore) async throws -> Void, onError: (@MainActor () -> Void)? = nil) {
@@ -229,10 +284,6 @@ final class PlayerStore {
                 try await Task.sleep(for: enginePoll)
                 current = try await api.session(id: current.sessionID)
                 adopt(current)
-            }
-            if needsVolumeSync {
-                needsVolumeSync = false
-                try await mutateCommand(.setVolume(volume), sessionID: current.sessionID, key: makeKey())
             }
         }
         return current
@@ -286,6 +337,10 @@ final class PlayerStore {
 
     private func adopt(_ state: PlaybackSessionState) {
         session = state
+        // A reported current entry wins; "nothing current" arrives as a `playback.transitioned` with no entry.
+        if let entry = state.currentEntryID { currentEntryID = entry }
+        // The slider keeps what the user is dragging; otherwise the volume is Go's.
+        if let level = state.volume, pendingVolume == nil, !volumeJobQueued, level != volume { volume = level }
         let playing = state.phase == .playing || state.phase == .preparing
         if playing != isPlaying { isPlaying = playing }
         let paused = state.phase == .paused

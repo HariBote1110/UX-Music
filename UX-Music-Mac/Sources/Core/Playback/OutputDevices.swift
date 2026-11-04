@@ -1,6 +1,6 @@
 import Foundation
 
-/// One entry of Go's `AudioListDevices` (`pkg/audio.Device`).
+/// One output of Go's `listOutputs`.
 struct OutputDevice: Codable, Equatable, Sendable, Identifiable {
     let id: String
     let name: String
@@ -30,13 +30,10 @@ enum OutputDeviceList {
         return [defaultEntry] + visible
     }
 
-    /// The device to mark as the current one. The web UI marks the saved `audioOutputId`; the native
-    /// app checks it against the device Go reports (`AudioGetCurrentDevice`), because Go does not
-    /// restore a saved choice at launch and would otherwise be marked wrongly.
-    static func activeID(saved: String?, currentName: String, devices: [OutputDevice]) -> String {
-        guard let saved, !saved.isEmpty, saved != systemDefaultID, !currentName.isEmpty else { return systemDefaultID }
-        if let device = devices.first(where: { $0.id == saved }), device.name == currentName { return saved }
-        return devices.first { $0.name == currentName }?.id ?? systemDefaultID
+    /// The device to mark as the current one: the saved `audioOutputId` while Go still lists it.
+    static func activeID(saved: String?, devices: [OutputDevice]) -> String {
+        guard let saved, !saved.isEmpty, saved != systemDefaultID, devices.contains(where: { $0.id == saved }) else { return systemDefaultID }
+        return saved
     }
 
     /// Right-click hide: the web UI appends the id to the saved list.

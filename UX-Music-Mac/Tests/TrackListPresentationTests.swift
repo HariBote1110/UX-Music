@@ -19,47 +19,6 @@ private func song(_ id: String, album: String = "", disc: Int? = nil, track: Int
     return try! JSONDecoder().decode(Song.self, from: JSONSerialization.data(withJSONObject: object))
 }
 
-struct TrackListOrderingTests {
-    @Test func albumsKeepTheirFirstAppearanceOrder() {
-        let songs = [song("a1", album: "A", track: 2), song("b1", album: "B", track: 1), song("a2", album: "A", track: 1)]
-        let keys = ["a1": "A", "b1": "B", "a2": "A"]
-        let ordered = TrackListOrdering.ordered(songs) { keys[$0.id] ?? "" }
-        #expect(ordered.map(\.id) == ["a2", "a1", "b1"])
-    }
-
-    @Test func discThenTrackWithinAnAlbum() {
-        let songs = [song("d2t1", album: "A", disc: 2, track: 1), song("d1t2", album: "A", disc: 1, track: 2), song("d1t1", album: "A", disc: 1, track: 1)]
-        let ordered = TrackListOrdering.ordered(songs) { _ in "A" }
-        #expect(ordered.map(\.id) == ["d1t1", "d1t2", "d2t1"])
-    }
-
-    @Test func missingNumbersCountAsZero() {
-        let songs = [song("t1", track: 1), song("none")]
-        let ordered = TrackListOrdering.ordered(songs) { _ in "A" }
-        #expect(ordered.map(\.id) == ["none", "t1"])
-    }
-
-    @Test func customOrderWinsWhenAnySongHasIt() {
-        let songs = [song("x", track: 1, customOrder: 2), song("y", track: 2, customOrder: 1), song("z", track: 3)]
-        let ordered = TrackListOrdering.ordered(songs) { _ in "A" }
-        // `z` has no custom order, so it sorts as 9999 (after the numbered ones).
-        #expect(ordered.map(\.id) == ["y", "x", "z"])
-    }
-
-    @Test func customOrderOfZeroDoesNotCount() {
-        let songs = [song("x", track: 2, customOrder: 0), song("y", track: 1, customOrder: 0)]
-        let ordered = TrackListOrdering.ordered(songs) { _ in "A" }
-        #expect(ordered.map(\.id) == ["y", "x"])
-    }
-
-    @Test func songsWithoutAlbumKeyShareOneGroup() {
-        let songs = [song("p", track: 2), song("q", album: "Q"), song("r", track: 1)]
-        let keys = ["p": "", "q": "Q", "r": ""]
-        let ordered = TrackListOrdering.ordered(songs) { keys[$0.id] ?? "" }
-        #expect(ordered.map(\.id) == ["r", "p", "q"])
-    }
-}
-
 struct AlbumRunTests {
     @Test func firstRowKeepsItsArtworkAndFollowersGetTheBracket() {
         let positions = AlbumRun.positions(forAlbumKeys: ["A", "A", "A", "B", "B", "C"])
