@@ -47,6 +47,16 @@ SSoT は [README.md](README.md)。完了条件（README §3）は「選曲・nex
 
 Codex の同時実行は 4 本まで。Xcode のビルドとシミュレータは親がホストで直列に回す（同時に一つ）。pbxproj を触るのは A3 と、その後の各単位の中で一つだけ。
 
+## 移行中に見つかった契約の不足（契約追補 P4-K にまとめる）
+
+| 見つけた単位 | 不足 | いまの扱い |
+|---|---|---|
+| B2 | 操作する側（iPhone の Remote・Sidecar 画面、TV の relay 表示）が、ホストの現在の曲・位置・sidecar を一度に読む操作がない | `GET /v1/remote/state` を `LEGACY(P4-B2)` として残す（`LegacyRemoteHTTP.swift`） |
+| B2 | おすすめプレイリストの曲を読む操作がない（`listPlaylistRecommendations` は一覧だけ） | `GET /v1/remote/situation-playlists` を残す |
+| B2 | media の profile が `original` だけで、TV の stream 再生に要る AAC の rendition がない（Phase 3 から送った transcoding と同じ件） | `GET /v1/remote/file?stream=aac` を残す（C2 で扱う） |
+
+`POST /v1/remote/command` は TV 自身の control server に向けたもので、C2 で control server ごと消す。iOS の全テストで落ちる 3 クラス（LocalizationCatalogCompleteness・ReleaseBundleIdentity・WatchBackgroundAudioInfoPlist）は B2 より前からの失敗で、main にもある。
+
 ## 担当の分け方
 
 - ディレクトリごとに書き手は一人。Mac は `UX-Music-Mac/`、iOS/TV 共有部は `UX-Music-Mobile/UX-Music-Mobile/Services` ほか、TV は `UX-Music-TV/`、Watch は `UX-Music-Watch/`、Wails は `src/renderer/`。
