@@ -888,12 +888,14 @@ final class MusicPlayerService {
     }
 
     /// Skip forward (UI button / remote command). Where it goes is the plan's answer.
+    // P4-DELEGATED(D020)
     func next() async {
         await perform(.next)
     }
 
     /// Skip back. Whether that restarts the track or moves to the previous one is the plan's
     /// answer too.
+    // P4-DELEGATED(D021)
     func previous() async {
         await perform(.previous)
     }
@@ -1587,10 +1589,9 @@ final class MusicPlayerService {
         return isPlaying ? .success : .commandFailed
     }
 
-    /// Natural end-of-track (buffer completion / YouTube `.ended`) — unlike `next()`, this respects
-    /// `repeatMode`: stops at the end of the queue when repeat is off (the bug this fixes — the
-    /// queue previously always looped `(currentIndex + 1) % queue.count` regardless of any repeat
-    /// setting), restarts the current track for repeat-one, and wraps for repeat-all.
+    /// Natural end-of-track (buffer completion / YouTube `.ended`). What follows (stop, repeat or
+    /// the next entry) is the plan's `ended` transition.
+    // P4-DELEGATED(D022)
     private func advanceAfterEnd() async {
         if let finishedSong = currentSong {
             onTrackNaturallyFinished?(finishedSong)
