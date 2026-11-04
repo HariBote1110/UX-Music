@@ -30,14 +30,14 @@ final class FakeInvoker: ContractInvoker, @unchecked Sendable {
     }
 }
 
-func json(_ text: String) -> Data { Data(text.utf8) }
+func contractJSON(_ text: String) -> Data { Data(text.utf8) }
 
 func successCompletion(_ requestID: String, operation: String, result: String) -> Data {
-    json(#"{"requestId":"\#(requestID)","ok":true,"status":200,"result":{"apiMajor":1,"requestId":"\#(requestID)","operation":"\#(operation)","result":\#(result),"snapshotCursor":"c","eventWatermark":"0"}}"#)
+    contractJSON(#"{"requestId":"\#(requestID)","ok":true,"status":200,"result":{"apiMajor":1,"requestId":"\#(requestID)","operation":"\#(operation)","result":\#(result),"snapshotCursor":"c","eventWatermark":"0"}}"#)
 }
 
 private let sessionJSON = #"""
-{"sessionId":"s1","revision":"3","state":"open","phase":"playing","authorityDeviceId":"dev","targetDeviceId":"dev","engineInstanceId":"eng","authorityEpoch":"1","bootEpoch":"boot","queueRevision":"2","executionMode":"online","directiveWatermark":"0","ackedDirectiveWatermark":"0","pendingDirectiveCount":0,"resolvedPolicy":{"shuffle":true,"repeat":"all","analysed":false}}
+{"sessionId":"s1","revision":"3","state":"open","phase":"playing","authorityDeviceId":"dev","targetDeviceId":"dev","engineInstanceId":"eng","authorityEpoch":"1","bootEpoch":"boot","queueRevision":"2","executionMode":"online","directiveWatermark":"0","ackedDirectiveWatermark":"0","pendingDirectiveCount":0,"resolvedPolicy":{"shuffle":true,"repeat":"all","analysed":false},"currentEntryId":null,"volume":1,"positionAnchor":{"positionMs":0,"anchoredAt":"2026-11-05T00:00:00Z","playing":false,"rate":1}}
 """#
 
 private func makeClient(_ transport: ContractTransport) -> Client {
@@ -109,7 +109,7 @@ struct ContractTransportTests {
         invoker.respond = { request, handle in
             let id = request["requestId"] as? String ?? ""
             let body = #"{"requestId":"\#(id)","ok":false,"error":{"code":"revision_conflict","message":"stale","retryable":true,"currentRevision":"9"}}"#
-            transport.deliver(completion: ContractCompletion(handle: handle, status: 1, json: json(body)))
+            transport.deliver(completion: ContractCompletion(handle: handle, status: 1, json: contractJSON(body)))
         }
         do {
             _ = try await makeClient(transport).getPlaybackSession(.init(path: .init(id: "s1")))
@@ -128,26 +128,26 @@ struct ContractTransportTests {
         let transport = ContractTransport(invoker: invoker)
         invoker.respond = { request, handle in
             let id = request["requestId"] as? String ?? ""
-            transport.deliver(completion: ContractCompletion(handle: handle, status: 2, json: json(#"{"requestId":"\#(id)","ok":false,"error":{"code":"cancelled","message":"cancelled","retryable":false}}"#)))
+            transport.deliver(completion: ContractCompletion(handle: handle, status: 2, json: contractJSON(#"{"requestId":"\#(id)","ok":false,"error":{"code":"cancelled","message":"cancelled","retryable":false}}"#)))
         }
         await #expect(throws: ContractError.self) {
-            _ = try await transport.call(operationID: "getIdentity", input: json("{}"))
+            _ = try await transport.call(operationID: "getIdentity", input: contractJSON("{}"))
         }
-        let error = await captured { _ = try await transport.call(operationID: "getIdentity", input: json("{}")) }
+        let error = await captured { _ = try await transport.call(operationID: "getIdentity", input: contractJSON("{}")) }
         #expect(ContractError.isCancellation(error))
     }
 
     @Test func cancellingTheTaskCallsUxmCancelForTheSameHandle() async throws {
         let invoker = FakeInvoker()
         let transport = ContractTransport(invoker: invoker)
-        let task = Task { try await transport.call(operationID: "getIdentity", input: json("{}")) }
+        let task = Task { try await transport.call(operationID: "getIdentity", input: contractJSON("{}")) }
         while invoker.sent.isEmpty { await Task.yield() }
         let handle = try #require(invoker.sent.first?.handle)
         task.cancel()
         while invoker.cancelled.isEmpty { await Task.yield() }
         #expect(invoker.cancelled == [handle])
         // Go answers every accepted request once, including a cancelled one.
-        transport.deliver(completion: ContractCompletion(handle: handle, status: 2, json: json(#"{"requestId":"x","ok":false,"error":{"code":"cancelled","message":"cancelled","retryable":false}}"#)))
+        transport.deliver(completion: ContractCompletion(handle: handle, status: 2, json: contractJSON(#"{"requestId":"x","ok":false,"error":{"code":"cancelled","message":"cancelled","retryable":false}}"#)))
         let outcome = await task.result
         #expect(throws: (any Error).self) { try outcome.get() }
     }
@@ -156,7 +156,7 @@ struct ContractTransportTests {
         let invoker = FakeInvoker()
         invoker.acceptStatus = -2
         let transport = ContractTransport(invoker: invoker)
-        let error = await captured { _ = try await transport.call(operationID: "getIdentity", input: json("{}")) }
+        let error = await captured { _ = try await transport.call(operationID: "getIdentity", input: contractJSON("{}")) }
         guard case .rejected(let status)? = error as? ContractError else {
             Issue.record("expected rejected, got \(String(describing: error))")
             return
@@ -169,10 +169,10 @@ struct ContractTransportTests {
         let transport = ContractTransport(invoker: invoker)
         invoker.respond = { request, handle in
             let id = request["requestId"] as? String ?? ""
-            transport.deliver(completion: ContractCompletion(handle: handle, status: 0, json: json(#"{"requestId":"\#(id)","ok":true,"status":200,"result":{}}"#)))
+            transport.deliver(completion: ContractCompletion(handle: handle, status: 0, json: contractJSON(#"{"requestId":"\#(id)","ok":true,"status":200,"result":{}}"#)))
         }
-        _ = try await transport.call(operationID: "getIdentity", input: json("{}"))
-        _ = try await transport.call(operationID: "getIdentity", input: json("{}"))
+        _ = try await transport.call(operationID: "getIdentity", input: contractJSON("{}"))
+        _ = try await transport.call(operationID: "getIdentity", input: contractJSON("{}"))
         let sent = invoker.sent
         #expect(sent.count == 2)
         #expect(sent[0].handle != sent[1].handle)
@@ -229,9 +229,9 @@ struct ContractSubscriptionTests {
         let query = try #require((request["input"] as? [String: Any])?["query"] as? [String: Any])
         #expect(query["topics"] as? [String] == ["playback", "queue"])
 
-        transport.deliver(event: ContractEvent(handle: subscription.handle, action: 1, json: json(#"{"n":1}"#)))
-        transport.deliver(event: ContractEvent(handle: subscription.handle, action: 1, json: json(#"{"n":2}"#)))
-        transport.deliver(event: ContractEvent(handle: subscription.handle, action: 2, json: json(#"{"apiMajor":1,"error":{"code":"resync_required","message":"overflow","retryable":true}}"#)))
+        transport.deliver(event: ContractEvent(handle: subscription.handle, action: 1, json: contractJSON(#"{"n":1}"#)))
+        transport.deliver(event: ContractEvent(handle: subscription.handle, action: 1, json: contractJSON(#"{"n":2}"#)))
+        transport.deliver(event: ContractEvent(handle: subscription.handle, action: 2, json: contractJSON(#"{"apiMajor":1,"error":{"code":"resync_required","message":"overflow","retryable":true}}"#)))
 
         var frames: [ContractEventFrame] = []
         for await frame in subscription.frames { frames.append(frame) }
@@ -264,7 +264,7 @@ struct ContractSubscriptionTests {
         let transport = ContractTransport(invoker: invoker)
         invoker.respond = { request, handle in
             let id = request["requestId"] as? String ?? ""
-            transport.deliver(completion: ContractCompletion(handle: handle, status: 1, json: json(#"{"requestId":"\#(id)","ok":false,"error":{"code":"rate_limited","message":"busy","retryable":true}}"#)))
+            transport.deliver(completion: ContractCompletion(handle: handle, status: 1, json: contractJSON(#"{"requestId":"\#(id)","ok":false,"error":{"code":"rate_limited","message":"busy","retryable":true}}"#)))
         }
         let error = await captured { _ = try await transport.subscribe(topics: ["queue"]) }
         guard case .failure(let failure)? = error as? ContractError else {

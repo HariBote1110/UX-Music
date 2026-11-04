@@ -6,7 +6,7 @@ import Testing
 struct GeneratedLibraryAPITests {
     private func track(_ id: String, album: String? = nil) -> String {
         let albumPart = album.map { #","albumId":"\#($0)""# } ?? ""
-        return #"{"id":"\#(id)","revision":"1","title":"T\#(id)","artists":[],"metadata":{"artistText":"","albumArtistText":"","genreText":"","composerText":"","genres":[],"composers":[]},"source":{"kind":"file"},"availability":{"state":"available","remoteDeviceIds":[],"revision":"1"},"statistics":{"playCount":"0"}\#(albumPart)}"#
+        return #"{"id":"\#(id)","revision":"1","title":"T\#(id)","artists":[],"metadata":{"artistText":"","albumArtistText":"","genreText":"","composerText":"","genres":[],"composers":[],"originalTechnicalMetadata":{"format":"flac","formatLabel":"FLAC"}},"source":{"kind":"file"},"availability":{"state":"local","localAudio":true,"remoteDeviceIds":[],"playable":true,"revision":"1"},"statistics":{"playCount":"0"}\#(albumPart)}"#
     }
 
     private func page(_ items: [String], next: String? = nil) -> String {
@@ -69,7 +69,7 @@ struct GeneratedLibraryAPITests {
 
     @Test func aPlaylistCollectionIsFoundByItsTitleOnAnyPage() async throws {
         let invoker = FakeInvoker()
-        func playlist(_ id: String, _ title: String) -> String {
+        @Sendable func playlist(_ id: String, _ title: String) -> String {
             #"{"id":"\#(id)","revision":"4","title":"\#(title)","entryCount":0,"entriesPageRef":{"resource":"r","cursor":"c","snapshotRevision":"4"}}"#
         }
         let collection = try await api(invoker) { request in

@@ -28,10 +28,10 @@ struct GeneratedPlaybackAPITests {
 
     @Test func aSessionWithoutACurrentEntryHasNone() async throws {
         let invoker = FakeInvoker()
-        let bare = sessionWithEntry.replacingOccurrences(of: #","currentEntryId":"e7","volume":0.4"#, with: "")
+        let bare = sessionWithEntry.replacingOccurrences(of: #""currentEntryId":"e7""#, with: #""currentEntryId":null"#)
         let state = try await api(invoker) { _ in bare }.session(id: "s1")
         #expect(state.currentEntryID == nil)
-        #expect(state.volume == nil)
+        #expect(state.volume == 0.4)
     }
 
     @Test func theHostSessionIsReadWithTargetHost() async throws {
@@ -63,7 +63,7 @@ struct GeneratedPlaybackAPITests {
 
     @Test func anAlbumIsSentAsACollectionRefWithItsRevision() async throws {
         let invoker = FakeInvoker()
-        let receipt = #"{"commandId":"c1","acceptedRevision":"4","status":"applied","requestId":"r"}"#
+        let receipt = #"{"sessionId":"s1","queueRevision":"5","policy":{"shuffle":false,"repeat":"off","analysed":false},"totalEntries":2,"firstPageRef":{"resource":"r","cursor":"c","snapshotRevision":"5"}}"#
         try await api(invoker) { _ in receipt }.replaceQueue(sessionID: "s1", expectedRevision: "3",
                                                               source: .collection(PlaybackCollection(kind: .album, id: "alb1", revision: "7")), startIndex: 2)
         let body = try #require((invoker.sent.first?.request["input"] as? [String: Any])?["body"] as? [String: Any])
@@ -77,7 +77,7 @@ struct GeneratedPlaybackAPITests {
 
     @Test func aPlaylistIsSentAsACollectionRef() async throws {
         let invoker = FakeInvoker()
-        let receipt = #"{"commandId":"c1","acceptedRevision":"4","status":"applied","requestId":"r"}"#
+        let receipt = #"{"sessionId":"s1","queueRevision":"5","policy":{"shuffle":false,"repeat":"off","analysed":false},"totalEntries":2,"firstPageRef":{"resource":"r","cursor":"c","snapshotRevision":"5"}}"#
         try await api(invoker) { _ in receipt }.replaceQueue(sessionID: "s1", expectedRevision: "3",
                                                               source: .collection(PlaybackCollection(kind: .playlist, id: "pl1", revision: "2")), startIndex: 0)
         let source = try #require(((invoker.sent.first?.request["input"] as? [String: Any])?["body"] as? [String: Any])?["source"] as? [String: Any])
@@ -87,7 +87,7 @@ struct GeneratedPlaybackAPITests {
 
     @Test func inlineTracksStillGoAsInlineTrackIds() async throws {
         let invoker = FakeInvoker()
-        let receipt = #"{"commandId":"c1","acceptedRevision":"4","status":"applied","requestId":"r"}"#
+        let receipt = #"{"sessionId":"s1","queueRevision":"5","policy":{"shuffle":false,"repeat":"off","analysed":false},"totalEntries":2,"firstPageRef":{"resource":"r","cursor":"c","snapshotRevision":"5"}}"#
         try await api(invoker) { _ in receipt }.replaceQueue(sessionID: "s1", expectedRevision: "3", source: .tracks(["a", "b"]), startIndex: 1)
         let source = try #require(((invoker.sent.first?.request["input"] as? [String: Any])?["body"] as? [String: Any])?["source"] as? [String: Any])
         #expect(source["kind"] as? String == "inlineTrackIds")
