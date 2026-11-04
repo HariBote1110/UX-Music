@@ -186,6 +186,22 @@ describe('playSong with a collection', () => {
 describe('applyPlaybackView', () => {
     const noop = () => undefined;
 
+    it('shows the volume Go reports on the slider unless the user is dragging it', async () => {
+        const { applyPlaybackView } = await import('./playback-manager.js');
+        const slider = document.createElement('input');
+        document.body.appendChild(slider);
+        elements.volumeSlider = slider;
+        const deps = { updatePlayingIndicators: noop, renderQueueView: noop, updateNowPlayingView: noop, loadLyricsForSong: noop, updateShuffleLoopButtons: noop, syncEmbedPlayerForTrack: noop, startEmbed: noop };
+
+        applyPlaybackView(view({ volume: 0.4 }), deps);
+        expect(slider.value).toBe('0.4');
+
+        slider.focus();
+        applyPlaybackView(view({ volume: 0.9 }), deps);
+        expect(slider.value).toBe('0.4');
+        slider.remove();
+    });
+
     it('mirrors the session view into the renderer state and redraws', async () => {
         const { applyPlaybackView } = await import('./playback-manager.js');
         const findSong = (id: string) => (id === 'a' ? { id: 'a', title: 'A' } : null);
@@ -276,6 +292,15 @@ describe('initPlaybackSession', () => {
 
         expect(session.setShuffle).toHaveBeenCalledWith(true);
         expect(session.setRepeat).toHaveBeenCalledWith('all');
+    });
+
+    it('applies the persisted volume to a session it had to create', async () => {
+        const { initPlaybackSession } = await import('./playback-manager.js');
+        session.start.mockResolvedValue({ created: true });
+
+        await initPlaybackSession({ settings: { volume: 0.4 }, restorePark: async () => undefined });
+
+        expect(session.setVolume).toHaveBeenCalledWith(0.4);
     });
 
     it('leaves a session that already existed exactly as Go holds it', async () => {
