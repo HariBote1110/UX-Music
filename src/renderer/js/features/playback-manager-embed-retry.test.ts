@@ -36,7 +36,8 @@ describe('handleQueuePlayEmbedEvent mount-failure retry/recovery', () => {
 
         expect(playEmbedItem).toHaveBeenCalledTimes(2);
         expect(sleep).toHaveBeenCalledTimes(1);
-        expect(playbackStarted).toHaveBeenCalledWith(song);
+        // 再生回数は embed session の ended 観測（reportEmbedEngine）で数える。開始時の旧 IncrementPlayCount は呼ばない。
+        expect(playbackStarted).not.toHaveBeenCalled();
         expect(resetGoState).not.toHaveBeenCalled();
     });
 

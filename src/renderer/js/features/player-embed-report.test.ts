@@ -16,24 +16,28 @@ afterEach(() => {
 });
 
 describe('reportEmbedPlaybackState', () => {
-    it('forwards position/duration/playing to the Go ReportEmbedPlaybackState binding when running under Wails', async () => {
+    it('reports the embed player state to Go through the embed session (reportEmbedEngine), not the legacy binding', async () => {
         const ReportEmbedPlaybackState = vi.fn().mockResolvedValue(undefined);
-        (window as unknown as { go: unknown }).go = {
-            server: { App: { ReportEmbedPlaybackState } },
-        };
+        (window as unknown as { go: unknown }).go = { server: { App: { ReportEmbedPlaybackState } } };
+        const report = vi.fn(async () => true);
 
         const { reportEmbedPlaybackState } = await import('./player.js');
+        const { setActiveEmbed } = await import('./embed-session.js');
+        setActiveEmbed({ report } as never);
         reportEmbedPlaybackState(42.5, 210, true);
+        reportEmbedPlaybackState(43, 210, false);
+        setActiveEmbed(null);
 
-        expect(ReportEmbedPlaybackState).toHaveBeenCalledWith(42.5, 210, true);
+        expect(report).toHaveBeenNthCalledWith(1, 'position', { positionSeconds: 42.5 });
+        expect(report).toHaveBeenNthCalledWith(2, 'paused', { positionSeconds: 43 });
+        expect(ReportEmbedPlaybackState).not.toHaveBeenCalled();
     });
 
-    it('does nothing when no Wails Go binding is present (Electron)', async () => {
+    it('does nothing when no embed session is active', async () => {
         vi.resetModules();
         delete (window as unknown as { go?: unknown }).go;
 
         const { reportEmbedPlaybackState } = await import('./player.js');
-        // Must not throw even without window.go.
         expect(() => reportEmbedPlaybackState(1, 2, true)).not.toThrow();
     });
 });
