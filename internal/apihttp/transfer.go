@@ -164,3 +164,14 @@ func (h *Router) serveRelay(w http.ResponseWriter, r *http.Request, req *apicore
 		}
 	}
 }
+
+type uploadTransferKey struct{}
+
+// WithUploadTransfer marks an invocation whose completion owns a binary body.
+func WithUploadTransfer(ctx context.Context) context.Context {
+	return context.WithValue(ctx, uploadTransferKey{}, true)
+}
+func HasUploadTransfer(ctx context.Context) bool {
+	v, _ := ctx.Value(uploadTransferKey{}).(bool)
+	return v
+}

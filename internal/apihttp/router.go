@@ -15,12 +15,16 @@ import (
 	"time"
 
 	"github.com/getkin/kin-openapi/openapi3"
+	"net/url"
+	apitypes "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/api/generated/registry"
 	"ux-music-sidecar/internal/apicore"
 )
 
 type RouterOptions struct {
 	Dispatcher        *apicore.Dispatcher
+	Context           func(context.Context, *http.Request) context.Context
+	Lifetime          context.Context
 	Verifier          CredentialVerifier
 	Leases            LeaseVerifier
 	Events            EventSource
@@ -152,7 +156,18 @@ func (h *Router) invoke(w http.ResponseWriter, r *http.Request, op route) {
 		return
 	}
 	req := apicore.Request{OperationID: op.ID, Transport: h.transport, RequestID: r.Header.Get("X-Request-Id"), Input: in}
-	ctx, cancel := context.WithCancel(r.Context())
+	parent := r.Context()
+	if h.options.Context != nil {
+		parent = h.options.Context(parent, r)
+	}
+	ctx, cancel := context.WithCancel(parent)
+	if h.options.Lifetime != nil {
+		if h.options.Lifetime.Err() != nil {
+			cancel()
+		}
+		stop := context.AfterFunc(h.options.Lifetime, cancel)
+		defer stop()
+	}
 	defer cancel()
 	r = r.WithContext(ctx)
 	grant, err := h.principal(ctx, r, &req, op)
@@ -171,6 +186,9 @@ func (h *Router) invoke(w http.ResponseWriter, r *http.Request, op route) {
 		ctx, stop = context.WithTimeout(ctx, remaining)
 		defer stop()
 		r = r.WithContext(ctx)
+	}
+	if op.ID == "writeUpload" {
+		ctx = WithUploadTransfer(ctx)
 	}
 	// Interrupt blocked stream writes on cancellation or lease invalidation.
 	exited := make(chan struct{})
@@ -207,6 +225,19 @@ func (h *Router) invoke(w http.ResponseWriter, r *http.Request, op route) {
 	case op.ID == "readMedia" || op.ID == "inspectMedia":
 		h.serveMedia(w, r, &req, result)
 	case op.ID == "readRelay":
+		if !r.URL.Query().Has("lease") {
+			if descriptor, ok := result.Body.(apitypes.RelayStreamDescriptor); ok && descriptor.Lease != nil {
+				var input map[string]any
+				_ = json.Unmarshal(req.Input, &input)
+				u, err := url.Parse(descriptor.Lease.Url)
+				if err != nil {
+					writeFailure(w, r, apicore.InternalError())
+					return
+				}
+				input["query"] = map[string]any{"lease": u.Query().Get("lease")}
+				req.Input, _ = json.Marshal(input)
+			}
+		}
 		h.serveRelay(w, r, &req)
 	default:
 		status := result.Status

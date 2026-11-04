@@ -84,7 +84,7 @@ func ProjectTrack(ctx context.Context, snap repository.Snapshot, caller Caller, 
 		a.DownloadJobId = nil
 		a.RemoteDeviceIds = []apitypes.DeviceId{}
 	} else {
-		a.LocalAudio = locator != nil && locator.Path != "" && inventory.LocalAudio
+		a.LocalAudio = inventory.LocalAudio && (locator != nil && locator.Path != "" || inventory.AssetID != nil)
 		a.Playable = a.LocalAudio || len(remote) > 0
 		switch {
 		case a.LocalAudio:

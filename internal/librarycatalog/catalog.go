@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"sort"
 	"time"
@@ -25,7 +26,11 @@ type PlaylistTracks interface {
 type RecommendationTracks interface {
 	RecommendationTrackIds(context.Context, application.Caller, api.CollectionRef) ([]api.TrackId, error)
 }
+type BlobInventory interface {
+	StatBlob(context.Context, string) (os.FileInfo, error)
+}
 type Options struct {
+	Blobs           BlobInventory
 	Repository      repository.Repository
 	Clock           func() time.Time
 	Playlists       PlaylistTracks
@@ -157,6 +162,16 @@ func (c *Catalog) inventory(s repository.Snapshot, id api.TrackId, locator *api.
 		}
 		if exists {
 			v.AssetID = &asset.AssetId
+			cache, cached, err := read[api.CacheEntryRecord](s, storage.CacheEntries, asset.AssetId)
+			if err != nil {
+				return v, err
+			}
+			if c.options.Blobs != nil && (!cached || cache.State == "ready") {
+				info, err := c.options.Blobs.StatBlob(context.Background(), asset.Sha256)
+				if err == nil && info.Mode().IsRegular() && fmt.Sprint(info.Size()) == asset.ByteSize {
+					v.LocalAudio = true
+				}
+			}
 		}
 	}
 	rp, exists, e := read[api.ReplicaProvenance](s, storage.ReplicaProvenance, id)

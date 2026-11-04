@@ -26,9 +26,6 @@ type LeaseVerifier interface {
 }
 
 func (h *Router) principal(ctx context.Context, r *http.Request, req *apicore.Request, op route) (LeaseGrant, *apicore.APIError) {
-	if h.transport == registry.Bridge {
-		return LeaseGrant{Principal: apicore.LocalPrincipal()}, nil
-	}
 	if op.lease && r.URL.Query().Has("lease") {
 		if h.options.Leases == nil {
 			return LeaseGrant{}, apicore.Unauthenticated()
@@ -37,11 +34,19 @@ func (h *Router) principal(ctx context.Context, r *http.Request, req *apicore.Re
 		if e != nil {
 			return LeaseGrant{}, apiError(e)
 		}
+		if grant.Principal.Kind == apicore.Local {
+			generation := grant.Principal.CredentialGeneration
+			grant.Principal = apicore.DevicePrincipal(grant.Principal.DeviceID, apicore.ScopeSet{"media.read": {}})
+			grant.Principal.CredentialGeneration = generation
+		}
 		if grant.Principal.Kind != apicore.Device {
 			return LeaseGrant{}, apicore.Unauthenticated()
 		}
 		grant.Principal = cleanDevice(grant.Principal)
 		return grant, nil
+	}
+	if h.transport == registry.Bridge {
+		return LeaseGrant{Principal: apicore.LocalPrincipal()}, nil
 	}
 	parts := strings.Fields(r.Header.Get("Authorization"))
 	if len(parts) == 2 && strings.EqualFold(parts[0], "Bearer") && h.options.Verifier != nil {

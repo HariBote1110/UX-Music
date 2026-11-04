@@ -1,11 +1,13 @@
 package wailsapi
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"sync"
 	"sync/atomic"
+	"ux-music-sidecar/internal/apihttp"
 
 	"ux-music-sidecar/internal/apicore"
 	"ux-music-sidecar/internal/nativebridge"
@@ -16,6 +18,8 @@ type Emitter interface {
 	Emit(context.Context, string, ...any)
 }
 type Facade struct {
+	lifetime   context.Context
+	uploads    apihttp.UploadSink
 	dispatcher *apicore.Dispatcher
 	source     nativebridge.EventSource
 	emitter    Emitter
@@ -24,10 +28,32 @@ type Facade struct {
 	next       atomic.Uint64
 }
 
-func New(d *apicore.Dispatcher, s nativebridge.EventSource, e Emitter) *Facade {
-	return &Facade{dispatcher: d, source: s, emitter: e, subs: map[string]nativebridge.Subscription{}}
+func New(d *apicore.Dispatcher, s nativebridge.EventSource, e Emitter, uploads ...apihttp.UploadSink) *Facade {
+	var sink apihttp.UploadSink
+	if len(uploads) > 0 {
+		sink = uploads[0]
+	}
+	return &Facade{lifetime: context.Background(), uploads: sink, dispatcher: d, source: s, emitter: e, subs: map[string]nativebridge.Subscription{}}
 }
+
+// NewWithLifetime binds request cancellation to the runtime owner.
+func NewWithLifetime(ctx context.Context, d *apicore.Dispatcher, s nativebridge.EventSource, e Emitter, uploads ...apihttp.UploadSink) *Facade {
+	f := New(d, s, e, uploads...)
+	f.lifetime = ctx
+	return f
+}
+func (f *Facade) requestContext(ctx context.Context) (context.Context, func()) {
+	child, cancel := context.WithCancel(ctx)
+	stop := context.AfterFunc(f.lifetime, cancel)
+	if f.lifetime.Err() != nil {
+		cancel()
+	}
+	return child, func() { stop(); cancel() }
+}
+
 func (f *Facade) Invoke(ctx context.Context, requestJSON string) (string, error) {
+	ctx, finish := f.requestContext(ctx)
+	defer finish()
 	r, e := nativebridge.DecodeRequest([]byte(requestJSON))
 	if e != nil {
 		return "", e
@@ -35,6 +61,24 @@ func (f *Facade) Invoke(ctx context.Context, requestJSON string) (string, error)
 	result, apiErr := f.dispatcher.Invoke(ctx, apicore.Request{RequestID: r.RequestID, OperationID: r.OperationID, Input: r.Input, Transport: "wails", Principal: apicore.LocalPrincipal()})
 	b, _ := nativebridge.EncodeCompletion(r.RequestID, result, apiErr)
 	return string(b), nil
+}
+
+// InvokeUpload keeps binary bytes outside the JSON contract request.
+func (f *Facade) InvokeUpload(ctx context.Context, requestJSON string, body []byte) (string, error) {
+	ctx, finish := f.requestContext(ctx)
+	defer finish()
+	r, e := nativebridge.DecodeRequest([]byte(requestJSON))
+	if e != nil {
+		return "", e
+	}
+	if r.OperationID != "writeUpload" || f.uploads == nil {
+		return "", apicore.InvalidRequest()
+	}
+	result, apiErr := f.dispatcher.InvokeWithCompletion(apihttp.WithUploadTransfer(ctx), apicore.Request{RequestID: r.RequestID, OperationID: r.OperationID, Input: r.Input, Transport: "wails", Principal: apicore.LocalPrincipal()}, func(ctx context.Context, req *apicore.Request) (apicore.Result, error) {
+		return f.uploads.Write(ctx, req, bytes.NewReader(body))
+	})
+	raw, _ := nativebridge.EncodeCompletion(r.RequestID, result, apiErr)
+	return string(raw), nil
 }
 func (f *Facade) Subscribe(ctx context.Context, requestJSON string) (string, error) {
 	if f.source == nil || f.emitter == nil {

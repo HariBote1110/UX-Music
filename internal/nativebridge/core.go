@@ -1,11 +1,13 @@
 package nativebridge
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"sync"
 	"time"
+	"ux-music-sidecar/internal/apihttp"
 
 	apitypes "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/internal/apicore"
@@ -90,12 +92,14 @@ type EventSource interface {
 	Subscribe(context.Context, events.SubscribeRequest) (Subscription, error)
 }
 type Options struct {
+	Uploads           apihttp.UploadSink
 	Workers, Capacity int
 	Completion        func(uint64, int32, []byte)
 	Event             func(uint64, uint32, []byte)
 	Dialog            func(uint64, uint32, []byte)
 }
 type pendingCall struct {
+	body       []byte
 	request    InvokeRequest
 	handle     uint64
 	ctx        context.Context
@@ -151,8 +155,18 @@ func NewCore(d *apicore.Dispatcher, source EventSource, o Options) *Core {
 	}
 	return c
 }
-func (c *Core) deliver(f func()) { d := delivery{f, make(chan struct{})}; c.deliveries <- d; <-d.done }
-func (c *Core) Invoke(b []byte, handle uint64) int32 {
+func (c *Core) deliver(f func())                     { d := delivery{f, make(chan struct{})}; c.deliveries <- d; <-d.done }
+func (c *Core) Invoke(b []byte, handle uint64) int32 { return c.invoke(b, nil, handle) }
+
+// InvokeUpload carries binary bytes separately from the contract JSON input.
+func (c *Core) InvokeUpload(b, body []byte, handle uint64) int32 {
+	r, e := DecodeRequest(b)
+	if e != nil || r.OperationID != "writeUpload" {
+		return Invalid
+	}
+	return c.invoke(b, append([]byte{}, body...), handle)
+}
+func (c *Core) invoke(b, body []byte, handle uint64) int32 {
 	r, err := DecodeRequest(b)
 	if err != nil {
 		return Invalid
@@ -177,7 +191,7 @@ func (c *Core) Invoke(b []byte, handle uint64) int32 {
 		}
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	call := &pendingCall{request: r, handle: handle, ctx: ctx, cancel: cancel, completion: c.options.Completion}
+	call := &pendingCall{body: body, request: r, handle: handle, ctx: ctx, cancel: cancel, completion: c.options.Completion}
 	c.calls[handle] = call
 	select {
 	case c.jobs <- call:
@@ -202,7 +216,14 @@ func (c *Core) dispatch(call *pendingCall) (apicore.Result, *apicore.APIError) {
 	if call.ctx.Err() != nil {
 		return apicore.Result{}, apicore.Cancelled()
 	}
-	return c.dispatcher.Invoke(call.ctx, apicore.Request{RequestID: call.request.RequestID, OperationID: call.request.OperationID, Input: call.request.Input, Transport: "bridge", Principal: apicore.LocalPrincipal()})
+	var complete apicore.Handler
+	if call.body != nil && c.options.Uploads != nil {
+		call.ctx = apihttp.WithUploadTransfer(call.ctx)
+		complete = func(ctx context.Context, r *apicore.Request) (apicore.Result, error) {
+			return c.options.Uploads.Write(ctx, r, bytes.NewReader(call.body))
+		}
+	}
+	return c.dispatcher.InvokeWithCompletion(call.ctx, apicore.Request{RequestID: call.request.RequestID, OperationID: call.request.OperationID, Input: call.request.Input, Transport: "bridge", Principal: apicore.LocalPrincipal()}, complete)
 }
 
 func (c *Core) Cancel(handle uint64) int32 {
