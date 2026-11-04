@@ -46,8 +46,6 @@ func RunHeadlessServe() error {
 	StartLANServer(ctx, app)
 	fmt.Printf("[Serve] LAN server address: %s\n", GetLANServerAddress())
 
-	app.startSyncAutoLoop()
-
 	headlessInitialScan(app)
 
 	var stopOnce sync.Once

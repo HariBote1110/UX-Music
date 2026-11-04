@@ -10,14 +10,19 @@ import (
 	"path/filepath"
 
 	"ux-music-sidecar/internal/config"
+	"ux-music-sidecar/internal/instancelock"
 	"ux-music-sidecar/server"
 )
 
 func main() {
 	configDir, _ := os.UserConfigDir()
-	config.SetUserDataPath(filepath.Join(configDir, "ux-music"))
+	dataDir := os.Getenv("UXM_USER_DATA_PATH")
+	if dataDir == "" {
+		dataDir = filepath.Join(configDir, "ux-music")
+	}
+	config.SetUserDataPath(dataDir)
 
-	if handled, err := server.RunSyncCLI(os.Args[1:]); handled {
+	if handled, err := runCLI(os.Args[1:], server.RunSyncCLI); handled {
 		if err != nil {
 			println("Error:", err.Error())
 			os.Exit(1)
@@ -25,5 +30,17 @@ func main() {
 		return
 	}
 
-	println("usage: synctest --sync-serve | --sync-auto-once | --sync-pull <url> | --sync-pair <url> | --sync-reset-test-data")
+	println("usage: synctest --serve | --sync-serve | --sync-auto-once | --sync-pull <https-url> | --sync-pull-one <https-url> | --sync-pair <https-url> | --pairing-create | --pairing-list [session-id ...] | --pairing-approve <session-id> | --pairing-reject <session-id> | --sync-reset-test-data | --install-agent | --uninstall-agent")
+	os.Exit(1)
+}
+
+func runCLI(args []string, run func([]string) (bool, error)) (bool, error) {
+	if len(args) > 0 && (args[0] == "--serve" || args[0] == "--sync-serve") {
+		release, err := instancelock.Acquire(config.GetUserDataPath(), instancelock.Holder{App: "synctest", Mode: "serve"})
+		if err != nil {
+			return true, err
+		}
+		defer release()
+	}
+	return run(args)
 }
