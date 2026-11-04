@@ -66,6 +66,17 @@ Codex の同時実行は 4 本まで。Xcode のビルドとシミュレータ�
 | B4 | headless のホストで、保留中の pairing session を一覧・承認・拒否する操作がない | `--pairing-approve` は「契約不足」で失敗させる |
 | 台帳 | 関数名を残したまま Go に任せる形にした判断を、検査が「解消」と数えられない | 消した symbol だけ resolved にしている |
 
+K1（8fee0156）で、上の表のうち現在の entry・音量・位置アンカー・再生順・CollectionRef・推薦曲・headless の pairing 承認・委譲マーカーを埋めた。B1b・B3b がこれを使っている。B1b・B3b で新たに見つかった不足（詳細は [p4-b1/REPORT-b.md](p4-b1/REPORT-b.md)・[p4-b3/REPORT-b.md](p4-b3/REPORT-b.md)）：
+
+| 見つけた単位 | 不足 | いまの扱い |
+|---|---|---|
+| B1b・B3b | `Equaliser` に preamp がない | Mac は `setPlaybackProcessing` に移したため preamp が送られない（後退）。Wails は旧 `AudioSetEqualizer` を残した |
+| B1b・B3b | library の曲・アルバム・プレイリストに、クライアントが持つ鍵（ローカルパス・album key・playlist 名）と契約 id の対応がない | title 一致で Go の一覧から探し、なければ inline の trackIds |
+| B1b | `normaliseAudio` が library の trackIds しか受けない。出力先 grant の発行手段がない。上書き時の profile の意味が決まっていない。音割れの事前判定がない（D003〜D007） | 旧 `NormalizeStartJob` のまま |
+| B1b・B3b | `beginEmbedSession` の応答に `engineInstanceId`・`authorityEpoch` がない。WebView の URL を得る操作・音声 tap・unmute の操作がない（D013・D014） | Mac の embed は v2 経路で起動しない。Wails は tap 系を旧経路で残し、embed の directive 実行は旧 event のまま |
+| B1b | `Settings` に置き場のない鍵（`visualizerMode`・`gridDensity`・`youtubePlaybackMode` ほか）、`Track` にパス・customOrder・同期情報がない | 旧経路のまま |
+| B3b | `PlaybackSession` に現在の outputId がない。anchor に duration がない。他クライアントの pause/seek が event にならない | 保存済み設定・library の duration・5 tick ごとの再読込 |
+
 `POST /v1/remote/command` は TV 自身の control server に向けたもので、C2 で control server ごと消す。iOS の全テストで落ちる 3 クラス（LocalizationCatalogCompleteness・ReleaseBundleIdentity・WatchBackgroundAudioInfoPlist）は B2 より前からの失敗で、main にもある。
 
 ## 担当の分け方
