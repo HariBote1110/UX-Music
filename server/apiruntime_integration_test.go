@@ -539,7 +539,7 @@ func TestRuntimeEnvelopeMetadata(t *testing.T) {
 	dir := runtimeData(t)
 	r := runtimeFor(t, APIRuntimeOptions{DataDir: dir})
 	first := invokeRuntime(t, r, "getIdentity", "metadata-first", apitypes.GetIdentityRequest{}).Body.(apicore.ResponseEnvelope)
-	if first.RequestID != "metadata-first" || first.Operation != "getIdentity" || first.APIMajor != 1 || first.EventWatermark != "0" {
+	if first.RequestID != "metadata-first" || first.Operation != "getIdentity" || first.APIMajor != 1 || first.EventWatermark != r.Broker.Watermark() {
 		t.Fatalf("envelope: %+v", first)
 	}
 	cursor, err := base64.RawURLEncoding.DecodeString(first.SnapshotCursor)

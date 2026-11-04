@@ -145,9 +145,9 @@ func TestFacadeWiring(t *testing.T) {
 		t.Fatal(page)
 	}
 	invokeRuntime(t, r, "listJobItems", "job-items", apitypes.ListJobItemsRequest{Path: apitypes.ListJobItemsPath{Id: job.JobId}})
-	_, failure := r.Dispatcher.Invoke(context.Background(), apicore.Request{OperationID: "listTracks", Transport: registry.Bridge, Principal: apicore.LocalPrincipal(), Input: json.RawMessage(`{}`)})
-	if failure == nil || failure.Code != "capability_unavailable" || failure.Details.(apitypes.CapabilityErrorDetails).Reason != "missingService" {
-		t.Fatalf("missing port: %+v", failure)
+	tracks := invokeRuntime(t, r, "listTracks", "real-tracks", apitypes.ListTracksRequest{}).Body.(apicore.ResponseEnvelope).Result.(apitypes.TrackPage)
+	if len(tracks.Items) != 0 {
+		t.Fatalf("initial catalogue: %+v", tracks)
 	}
 	caps := invokeRuntime(t, r, "getCapabilities", "caps", struct{}{}).Body.(apicore.ResponseEnvelope).Result.(apitypes.Capabilities)
 	available := []string{}
@@ -156,15 +156,19 @@ func TestFacadeWiring(t *testing.T) {
 			available = append(available, string(op.OperationId))
 		}
 	}
-	expected := []string{"cancelJob", "getCapabilities", "getIdentity", "getJob", "getSettings", "listJobItems", "listJobs", "readEventBatch", "subscribeEvents", "updateSettings"}
-	expected = append(expected, runtimePlaybackOperations...)
+	expected := []string{}
+	for _, op := range registry.Operations {
+		if slices.Contains(op.Transports, registry.Bridge) {
+			expected = append(expected, op.ID)
+		}
+	}
 	slices.Sort(available)
 	slices.Sort(expected)
 	if !slices.Equal(available, expected) {
 		t.Fatalf("available %v; want %v", available, expected)
 	}
 	h := runtimeFor(t, APIRuntimeOptions{DataDir: dir, Headless: true})
-	_, failure = h.Dispatcher.Invoke(context.Background(), apicore.Request{OperationID: "selectLocalFiles", Transport: registry.Bridge, Principal: apicore.LocalPrincipal(), Input: json.RawMessage(`{}`)})
+	_, failure := h.Dispatcher.Invoke(context.Background(), apicore.Request{OperationID: "selectLocalFiles", Transport: registry.Bridge, Principal: apicore.LocalPrincipal(), Input: json.RawMessage(`{}`)})
 	if failure == nil || failure.Code != "capability_unavailable" || failure.Details.(apitypes.CapabilityErrorDetails).Reason != "headless" {
 		t.Fatalf("headless: %+v", failure)
 	}

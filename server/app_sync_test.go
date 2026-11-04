@@ -29,12 +29,23 @@ func newTempUserDataStore(t *testing.T) string {
 	prevPath := config.GetUserDataPath()
 	prevStore := store.Instance
 	config.SetUserDataPath(dir)
-	store.Instance = &store.Store{}
+	instance := &store.Store{}
+	store.Instance = instance
 	t.Cleanup(func() {
+		if err := instance.Close(); err != nil {
+			t.Error(err)
+		}
 		config.SetUserDataPath(prevPath)
 		store.Instance = prevStore
 	})
 	return dir
+}
+
+func ensureTempUserDataStore(t *testing.T) {
+	t.Helper()
+	if !filepath.IsAbs(config.GetUserDataPath()) {
+		newTempUserDataStore(t)
+	}
 }
 
 // newTempSyncStore は sync 系テスト向けの別名。実体は newTempUserDataStore。

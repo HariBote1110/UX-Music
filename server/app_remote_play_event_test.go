@@ -18,6 +18,7 @@ func newRemotePlayEventTestApp(t *testing.T) (*App, *[]struct {
 	data interface{}
 }) {
 	t.Helper()
+	ensureTempUserDataStore(t)
 	emitted := &[]struct {
 		name string
 		data interface{}

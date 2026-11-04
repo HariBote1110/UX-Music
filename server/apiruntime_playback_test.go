@@ -70,8 +70,8 @@ func TestRuntimePlaybackWiring(t *testing.T) {
 		}
 	}
 	for _, op := range []string{"downloadTracks", "evictCache"} {
-		if available[op] {
-			t.Errorf("%s unexpectedly available", op)
+		if !available[op] {
+			t.Errorf("%s unavailable", op)
 		}
 	}
 	var session api.PlaybackSession
