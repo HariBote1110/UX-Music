@@ -11,6 +11,7 @@ import (
 	apitypes "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/api/generated/registry"
 	"ux-music-sidecar/internal/apicore"
+	"ux-music-sidecar/internal/apihttp"
 )
 
 // Runtime-owned operations use the same registry transport, principal and
@@ -42,7 +43,12 @@ func (r *APIRuntime) newDispatcher(o APIRuntimeOptions) (*apicore.Dispatcher, er
 	if err != nil {
 		return nil, err
 	}
-	handlers := map[string]apicore.Handler{"subscribeEvents": r.openSubscription, "readMedia": r.readMedia}
+	handlers := map[string]apicore.Handler{"subscribeEvents": r.openSubscription, "readMedia": r.readMedia, "readRelay": r.readRelay, "writeUpload": func(ctx context.Context, request *apicore.Request) (apicore.Result, error) {
+		if !apihttp.HasUploadTransfer(ctx) {
+			return apicore.Result{}, apicore.InvalidRequest()
+		}
+		return apicore.Result{Status: 200}, nil
+	}}
 	provider := runtimeCapabilities{CapabilityProvider: r.Facade, handlers: handlers}
 	handlers["getCapabilities"] = func(ctx context.Context, request *apicore.Request) (apicore.Result, error) {
 		snap, err := r.repo.Snapshot(ctx)

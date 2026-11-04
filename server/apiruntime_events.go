@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -23,13 +24,12 @@ const eventBatchIdleTimeout = time.Millisecond
 
 func decodeCursorPayload(v string) ([]byte, error) { return base64.RawURLEncoding.DecodeString(v) }
 
-// Phase 1 entities with contract invalidation topics. Session/directive
-// producers are connected with the playback services in Phase 2.
+// Only public collections are projected. Private persistence records never
+// enter the event payload or become invalidations merely because they changed.
 var runtimeCollections = []string{
 	storage.Tracks, storage.Albums, storage.Artists, storage.Playlists, storage.PlaylistEntries,
-	storage.Lyrics, storage.TrackStatistics, storage.ArtworkAssociations, storage.ArtworkDescriptors,
-	storage.LibraryRoots, storage.CollectionPreferences, storage.FileLocators, storage.FileProvenance,
-	storage.ReplicaProvenance, storage.Settings, storage.Devices, storage.Credentials, storage.PairingInvites,
+	storage.Lyrics, storage.TrackStatistics, storage.ArtworkAssociations, storage.ArtworkDescriptors, storage.RemoteArtworkAvailability,
+	storage.LibraryRoots, storage.CollectionPreferences, storage.Settings, storage.Devices, storage.PairingInvites, storage.Assets,
 }
 
 func scanRuntimeEntities(snap repository.Snapshot) (map[string]repository.Entity, error) {
@@ -57,18 +57,43 @@ func (r *APIRuntime) watchRepository(clock func() time.Time) (func(), error) {
 	var mu sync.Mutex
 	mu.Lock()
 	var previous map[string]repository.Entity
+	lastSequence := "0"
+	allowed := map[string]bool{}
+	for _, collection := range runtimeCollections {
+		allowed[collection] = true
+	}
 	detach := r.repo.Subscribe(func(result repository.CommitResult) {
 		mu.Lock()
 		defer mu.Unlock()
 		snap, err := r.repo.Snapshot(context.Background())
 		if err != nil {
-			slog.Error("API event snapshot failed", "error", err)
+			slog.Error("API event snapshot failed")
 			return
 		}
 		current, err := scanRuntimeEntities(snap)
+		logged := map[string]repository.Entity{}
+		for err == nil {
+			entries, next := snap.ChangeLog(lastSequence, 1000)
+			for _, entry := range entries {
+				lastSequence = entry.Sequence
+				if allowed[entry.Collection] {
+					value := entry.Value
+					if entry.Delete {
+						value = nil
+					}
+					logged[entry.Collection+"/"+entry.ID] = repository.Entity{Collection: entry.Collection, ID: entry.ID, Value: value}
+				}
+			}
+			if next == "" {
+				break
+			}
+		}
+		if err == nil {
+			err = snap.Err()
+		}
 		snap.Close()
 		if err != nil {
-			slog.Error("API event scan failed", "error", err)
+			slog.Error("API event scan failed")
 			return
 		}
 		keys := make([]string, 0, len(current)+len(previous))
@@ -83,18 +108,31 @@ func (r *APIRuntime) watchRepository(clock func() time.Time) (func(), error) {
 				keys = append(keys, key)
 			}
 		}
+		for key := range logged {
+			keys = append(keys, key)
+		}
 		slices.Sort(keys)
+		keys = slices.Compact(keys)
 		for _, key := range keys {
 			entity, exists := current[key]
 			if !exists {
 				entity = previous[key]
+				entity.Value = nil
 			}
-			envelope, err := runtimeInvalidation(entity, result.Revision, clock())
-			if err == nil {
-				err = r.Broker.Publish(context.Background(), envelope)
+			if entry, ok := logged[key]; ok {
+				entity = entry
 			}
-			if err != nil {
-				slog.Error("API invalidation failed", "collection", entity.Collection, "error", err)
+			if entity.Collection == storage.PlaylistEntries && logged[storage.Playlists+"/"+strings.SplitN(entity.ID, "/", 2)[0]].Collection != "" {
+				continue
+			}
+			for _, projected := range runtimeEventEntities(entity, current, previous) {
+				envelope, err := runtimeInvalidation(projected, result.Revision, clock())
+				if err == nil {
+					err = r.Broker.Publish(context.Background(), envelope)
+				}
+				if err != nil {
+					slog.Error("API invalidation failed", "collection", entity.Collection)
+				}
 			}
 		}
 		previous = current
@@ -102,6 +140,18 @@ func (r *APIRuntime) watchRepository(clock func() time.Time) (func(), error) {
 	snap, err := r.repo.Snapshot(r.ctx)
 	if err == nil {
 		previous, err = scanRuntimeEntities(snap)
+		for err == nil {
+			entries, next := snap.ChangeLog(lastSequence, 1000)
+			for _, entry := range entries {
+				lastSequence = entry.Sequence
+			}
+			if next == "" {
+				break
+			}
+		}
+		if err == nil {
+			err = snap.Err()
+		}
 		snap.Close()
 	}
 	mu.Unlock()
@@ -112,18 +162,68 @@ func (r *APIRuntime) watchRepository(clock func() time.Time) (func(), error) {
 	return detach, nil
 }
 
+func runtimeEventEntities(entity repository.Entity, current, previous map[string]repository.Entity) []repository.Entity {
+	if entity.Collection != storage.Assets {
+		return []repository.Entity{entity}
+	}
+	ids := map[string]bool{}
+	for _, view := range []map[string]repository.Entity{previous, current} {
+		for _, candidate := range view {
+			if candidate.Collection != storage.Tracks {
+				continue
+			}
+			var track apitypes.Track
+			if json.Unmarshal(candidate.Value, &track) != nil {
+				continue
+			}
+			source, err := track.Source.AsFileTrackSource()
+			if err == nil && source.AssetId != nil && *source.AssetId == entity.ID {
+				ids[candidate.ID] = true
+			}
+		}
+	}
+	keys := make([]string, 0, len(ids))
+	for id := range ids {
+		keys = append(keys, id)
+	}
+	slices.Sort(keys)
+	out := make([]repository.Entity, 0, len(keys))
+	for _, id := range keys {
+		v := entity
+		v.ID = id
+		out = append(out, v)
+	}
+	if len(out) == 0 {
+		// An unreferenced public asset changes the catalogue, not a track's availability.
+		entity.Collection = storage.Tracks
+		out = append(out, entity)
+	}
+	return out
+}
+
 func runtimeInvalidation(entity repository.Entity, revision string, at time.Time) (events.Envelope, error) {
 	topic := "library"
 	var payload apitypes.EventPayload
 	var err error
 	switch entity.Collection {
+	case storage.Playlists, storage.PlaylistEntries:
+		id := entity.ID
+		if entity.Collection == storage.PlaylistEntries {
+			id = strings.SplitN(id, "/", 2)[0]
+		}
+		playlistRevision := revision
+		var playlist apitypes.Playlist
+		if entity.Collection == storage.Playlists && json.Unmarshal(entity.Value, &playlist) == nil && playlist.Revision != "" {
+			playlistRevision = playlist.Revision
+		}
+		err = payload.FromPlaylistChanged(apitypes.PlaylistChanged{Kind: "library.playlistChanged", PlaylistId: id, PlaylistRevision: playlistRevision, Deleted: len(entity.Value) == 0})
 	case storage.Settings:
 		topic = "local.settings"
 		err = payload.FromSettingsChanged(apitypes.SettingsChanged{Kind: "local.settings.changed", SettingsRevision: revision, Sections: []apitypes.SettingsChangedSections{"playback", "library", "import", "cache", "platform"}})
-	case storage.FileLocators, storage.FileProvenance, storage.ReplicaProvenance:
+	case storage.Assets:
 		topic = "availability"
 		err = payload.FromAvailabilityChanged(apitypes.AvailabilityChanged{Kind: "availability.changed", AvailabilityRevision: revision, TrackId: entity.ID})
-	case storage.Devices, storage.Credentials, storage.PairingInvites:
+	case storage.Devices, storage.PairingInvites:
 		topic = "local.network"
 		err = payload.FromNetworkChanged(apitypes.NetworkChanged{Kind: "local.network.changed", NetworkRevision: revision})
 	default:

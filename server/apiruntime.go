@@ -4,12 +4,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"path/filepath"
 	"sync"
 	"time"
 
+	"crypto/tls"
+	"net/netip"
 	"ux-music-sidecar/internal/apicore"
 	"ux-music-sidecar/internal/apihttp"
 	"ux-music-sidecar/internal/application"
@@ -19,6 +22,8 @@ import (
 	"ux-music-sidecar/internal/localipc"
 	"ux-music-sidecar/internal/nativebridge"
 	"ux-music-sidecar/internal/offline"
+	"ux-music-sidecar/internal/pairingservice"
+	"ux-music-sidecar/internal/phase3adapters"
 	"ux-music-sidecar/internal/playback"
 	"ux-music-sidecar/internal/repository"
 	"ux-music-sidecar/internal/store"
@@ -34,6 +39,7 @@ type APIRuntimeOptions struct {
 	DataDir             string
 	Clock               func() time.Time
 	Ports               application.Deps
+	Phase3              phase3adapters.Options
 	Verifier            apihttp.CredentialVerifier
 	RepositoryDecorator func(repository.Repository) repository.Repository
 }
@@ -42,6 +48,9 @@ type APIRuntimeOptions struct {
 // The legacy store remains the owner of the single repository handle.
 type APIRuntime struct {
 	repo         repository.Repository
+	uploadPort   application.UploadService
+	relayPort    application.RelayService
+	composition  *phase3adapters.Composition
 	Playback     *playback.Core
 	Offline      *offline.Service
 	Media        *runtimeMedia
@@ -59,6 +68,8 @@ type APIRuntime struct {
 	detach       func()
 	mu           sync.Mutex
 	closed       bool
+	usesStore    bool
+	ownerStore   *store.Store
 	core         *nativebridge.Core
 	wails        *wailsapi.Facade
 	closeOnce    sync.Once
@@ -85,19 +96,24 @@ func NewAPIRuntime(ctx context.Context, o APIRuntimeOptions) (_ *APIRuntime, err
 	if err != nil {
 		return nil, err
 	}
-	if runtimeConstruction.active > 0 && runtimeConstruction.root != root {
+	if o.Phase3.Repository == nil && runtimeConstruction.active > 0 && runtimeConstruction.root != root {
 		return nil, errors.New("API runtime data directory is already fixed")
 	}
 	previousDir := config.GetUserDataPath()
-	config.SetUserDataPath(root)
+	if o.Phase3.Repository == nil {
+		config.SetUserDataPath(root)
+	}
 	defer func() {
 		if err != nil {
 			config.SetUserDataPath(previousDir)
 		}
 	}()
-	repo, err := store.Instance.Repository()
-	if err != nil {
-		return nil, err
+	repo := o.Phase3.Repository
+	if repo == nil {
+		repo, err = store.Instance.Repository()
+		if err != nil {
+			return nil, err
+		}
 	}
 	if o.RepositoryDecorator != nil {
 		repo = o.RepositoryDecorator(repo)
@@ -110,11 +126,17 @@ func NewAPIRuntime(ctx context.Context, o APIRuntimeOptions) (_ *APIRuntime, err
 	}
 	lifetime, cancel := context.WithCancel(ctx)
 	r := &APIRuntime{repo: repo, ctx: lifetime, cancel: cancel}
+	if o.Phase3.Repository == nil {
+		r.ownerStore = store.Instance
+	}
 	defer func() {
 		if err != nil {
 			cancel()
 			if r.host != nil {
 				r.host.close()
+			}
+			if r.composition != nil {
+				_ = r.composition.Close()
 			}
 			if r.Media != nil {
 				r.Media.close()
@@ -130,7 +152,7 @@ func NewAPIRuntime(ctx context.Context, o APIRuntimeOptions) (_ *APIRuntime, err
 			}
 		}
 	}()
-	r.Broker, err = events.NewBroker(events.Options{AckStore: committedDirectiveAck{}})
+	r.Broker, err = events.NewBroker(events.Options{AckStore: committedDirectiveAck{}, ChangeLogWatermark: true})
 	if err != nil {
 		return nil, err
 	}
@@ -140,17 +162,31 @@ func NewAPIRuntime(ctx context.Context, o APIRuntimeOptions) (_ *APIRuntime, err
 	if r.detach, err = r.watchRepository(o.Clock); err != nil {
 		return nil, err
 	}
-	r.Jobs, err = jobs.New(repo, &jobNotifier{broker: r.Broker, repo: repo, clock: o.Clock, revisions: map[string]uint64{}})
+	notifier := &jobNotifier{broker: r.Broker, repo: repo, clock: o.Clock, revisions: map[string]uint64{}}
+	r.Jobs, err = jobs.New(repo, notifier)
 	if err != nil {
 		return nil, err
 	}
 	if err = r.Jobs.Recover(lifetime); err != nil {
 		return nil, err
 	}
+	phase3 := o.Phase3
+	phase3.Repository, phase3.Jobs, phase3.Clock, phase3.DataDir, phase3.Headless = repo, r.Jobs, o.Clock, root, o.Headless
+	r.composition, err = phase3adapters.New(lifetime, phase3)
+	if err != nil {
+		return nil, err
+	}
 	if err = r.wirePlayback(lifetime, o); err != nil {
 		return nil, err
 	}
-	deps := o.Ports
+	if err = r.composition.Attach(phase3adapters.Runtime{Media: r.Media.Service, MediaPort: r.Media, Playback: r.Playback, EmbedPlayback: &runtimeEmbed{runtime: r, clock: o.Clock, sessions: map[string]runtimeEmbedSession{}}, PlaybackGain: runtimeGain{r}, Events: notifier, OnSessionClosed: r.Playback.OnSessionClosed, OnSourceChanged: r.Playback.OnSourceChanged}); err != nil {
+		return nil, err
+	}
+	deps := overrideRuntimePorts(r.composition.Ports(), o.Ports)
+	r.uploadPort, r.relayPort = r.composition.Uploads(), deps.Relay
+	if o.Ports.Upload != nil {
+		r.uploadPort = o.Ports.Upload
+	}
 	if deps.Offline == nil {
 		deps.Offline = r.Offline
 	}
@@ -172,11 +208,9 @@ func NewAPIRuntime(ctx context.Context, o APIRuntimeOptions) (_ *APIRuntime, err
 	if deps.Settings == nil {
 		deps.Settings = &runtimeSettings{repo: repo}
 	}
-	if deps.Device == nil {
-		deps.Device = &runtimeDevice{repo: repo}
-	}
+
 	if deps.Jobs == nil {
-		deps.Jobs = runtimeJobs{service: r.Jobs}
+		deps.Jobs = runtimeJobs{service: r.Jobs, cancel: r.composition.CancelJob}
 	}
 	if deps.Events == nil {
 		deps.Events = runtimeEvents{broker: r.Broker}
@@ -186,7 +220,18 @@ func NewAPIRuntime(ctx context.Context, o APIRuntimeOptions) (_ *APIRuntime, err
 	if err != nil {
 		return nil, err
 	}
-	routerOptions := apihttp.RouterOptions{Dispatcher: r.Dispatcher, Events: apihttp.BrokerSource{Broker: r.Broker}, Clock: o.Clock, Verifier: o.Verifier, Bytes: r.Media.ByteSource(), Leases: r.Media.LeaseVerifier()}
+	if o.Verifier == nil {
+		o.Verifier = r.composition.Pairing()
+	}
+	routerOptions := apihttp.RouterOptions{Lifetime: r.ctx, Context: func(ctx context.Context, request *http.Request) context.Context {
+		host, _, err := net.SplitHostPort(request.RemoteAddr)
+		if err == nil {
+			if address, err := netip.ParseAddr(host); err == nil {
+				return pairingservice.WithSourceAddress(ctx, address)
+			}
+		}
+		return ctx
+	}, Dispatcher: r.Dispatcher, Events: apihttp.BrokerSource{Broker: r.Broker}, Clock: o.Clock, Verifier: o.Verifier, Bytes: r.Media.ByteSource(), Leases: runtimeLeases{media: r.Media.LeaseVerifier(), relay: r.composition.Relays()}, Relay: r.composition.Relays(), Uploads: runtimeUploads{r}}
 	r.lan, err = apihttp.NewRouter(routerOptions)
 	if err != nil {
 		return nil, err
@@ -202,8 +247,14 @@ func NewAPIRuntime(ctx context.Context, o APIRuntimeOptions) (_ *APIRuntime, err
 			return nil, err
 		}
 	}
-	runtimeConstruction.root = root
-	runtimeConstruction.active++
+	if err = r.composition.Start(lifetime); err != nil {
+		return nil, err
+	}
+	if o.Phase3.Repository == nil {
+		runtimeConstruction.root = root
+		runtimeConstruction.active++
+		r.usesStore = true
+	}
 	return r, nil
 }
 
@@ -230,7 +281,7 @@ func (r *APIRuntime) NativeBridge() *nativebridge.Core {
 		return nil
 	}
 	if r.core == nil {
-		r.core = nativebridge.NewCore(r.Dispatcher, nativebridge.BrokerSource{Broker: r.Broker}, nativebridge.Options{})
+		r.core = nativebridge.NewCore(r.Dispatcher, nativebridge.BrokerSource{Broker: r.Broker}, nativebridge.Options{Uploads: runtimeUploads{r}})
 	}
 	return r.core
 }
@@ -241,7 +292,7 @@ func (r *APIRuntime) Wails(emitter wailsapi.Emitter) *wailsapi.Facade {
 		return nil
 	}
 	if r.wails == nil {
-		r.wails = wailsapi.New(r.Dispatcher, runtimeEventSource{r}, emitter)
+		r.wails = wailsapi.NewWithLifetime(r.ctx, r.Dispatcher, runtimeEventSource{r}, emitter, runtimeUploads{r})
 	}
 	return r.wails
 }
@@ -254,17 +305,29 @@ func (r *APIRuntime) Close() {
 		if r.host != nil {
 			r.host.close()
 		}
-		r.Media.close()
 		r.cancel()
 		if core != nil {
 			core.Shutdown(0)
 		}
+		if r.composition != nil {
+			_ = r.composition.Close()
+		}
+		r.Media.close()
 		r.Jobs.Close()
 		r.detach()
 		r.Broker.Close()
 		r.streams.Wait()
 		runtimeConstruction.Lock()
-		runtimeConstruction.active--
+		if r.usesStore {
+			runtimeConstruction.active--
+			if runtimeConstruction.active == 0 {
+				if err := r.ownerStore.Close(); err != nil {
+					slog.Error("API repository close failed")
+				}
+			}
+		} else if err := r.repo.Close(); err != nil {
+			slog.Error("API repository close failed")
+		}
 		runtimeConstruction.Unlock()
 	})
 }
@@ -283,3 +346,9 @@ func (a *App) startAPIRuntime(ctx context.Context) {
 	}
 	a.apiRuntime = runtime
 }
+
+func (r *APIRuntime) TLSConfig(ctx context.Context) (*tls.Config, error) {
+	return r.composition.Pairing().TLSConfig(ctx)
+}
+
+func (r *APIRuntime) CredentialVerifier() apihttp.CredentialVerifier { return r.composition.Pairing() }

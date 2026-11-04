@@ -140,7 +140,7 @@ func (s *runtimeMedia) close() {
 
 type runtimeMediaResolver struct {
 	repo  repository.Repository
-	media *runtimeMedia
+	media application.MediaService
 	host  string
 	clock func() time.Time
 }
@@ -187,6 +187,13 @@ func (s runtimeLoudness) IntegratedLoudness(ctx context.Context, track api.Track
 		return 0, false, err
 	}
 	defer snap.Close()
+	if value, err := runtimeRead[api.Track](snap, storage.Tracks, track); err == nil && value.Loudness != nil {
+		for _, measurement := range *value.Loudness {
+			if measurement.Metric == "integratedLufs" {
+				return measurement.Value, true, nil
+			}
+		}
+	}
 	locator, err := runtimeRead[api.FileLocator](snap, storage.FileLocators, track)
 	if err != nil {
 		var e *apicore.APIError
@@ -227,15 +234,11 @@ func (r *APIRuntime) readMedia(ctx context.Context, request *apicore.Request) (a
 }
 
 func (r *APIRuntime) wirePlayback(lifetime context.Context, o APIRuntimeOptions) error {
-	identity, identityErr := (&runtimeDevice{repo: r.repo}).GetIdentity(lifetime, application.Caller{}, api.GetIdentityRequest{})
-	if identityErr != nil {
-		return identityErr
-	}
-	r.hostDeviceID = identity.DeviceId
+	r.hostDeviceID = r.composition.HostDeviceID()
 	r.bootEpoch = "boot_" + uuid.NewString()
-	r.Media = &runtimeMedia{Service: media.New(media.Options{Repository: r.repo, Clock: o.Clock}), subjects: map[string]bool{}, host: r.hostDeviceID}
-	r.Playback = playback.New(playback.Options{Repository: r.repo, Clock: o.Clock, HostDeviceID: r.hostDeviceID, BootEpoch: r.bootEpoch, Media: runtimeMediaResolver{repo: r.repo, media: r.Media, host: r.hostDeviceID, clock: o.Clock}, Directives: runtimeDirectives{repo: r.repo, broker: r.Broker}, Events: runtimePlaybackEvents{broker: r.Broker}, Loudness: runtimeLoudness{repo: r.repo}, HostOutputAvailable: func() bool { return !o.Headless && o.HostPlayer != nil }})
-	r.Offline = offline.New(offline.Options{Repository: r.repo, Playback: r.Playback, Jobs: r.Jobs, Assets: runtimeOfflineAssets{resolver: runtimeMediaResolver{repo: r.repo, media: r.Media, host: r.hostDeviceID, clock: o.Clock}}, MaxOfflineBytes: offline.DefaultMaxOfflineBytes, Clock: o.Clock, CredentialExpiry: func(device api.DeviceId) (time.Time, bool) {
+	r.Media = &runtimeMedia{Service: media.New(r.composition.MediaOptions(media.Options{Repository: r.repo, Clock: o.Clock})), subjects: map[string]bool{}, host: r.hostDeviceID}
+	r.Playback = playback.New(playback.Options{Repository: r.repo, Clock: o.Clock, HostDeviceID: r.hostDeviceID, Collections: r.composition.CollectionResolver(), BootEpoch: r.bootEpoch, Media: runtimeMediaResolver{repo: r.repo, media: r.composition.Ports().Media, host: r.hostDeviceID, clock: o.Clock}, Directives: runtimeDirectives{repo: r.repo, broker: r.Broker}, Events: runtimePlaybackEvents{broker: r.Broker}, Loudness: runtimeLoudness{repo: r.repo}, HostOutputAvailable: func() bool { return !o.Headless && o.HostPlayer != nil }})
+	r.Offline = offline.New(offline.Options{Repository: r.repo, Playback: r.Playback, Jobs: r.Jobs, Assets: runtimeOfflineAssets{resolver: runtimeMediaResolver{repo: r.repo, media: r.composition.Ports().Media, host: r.hostDeviceID, clock: o.Clock}}, MaxOfflineBytes: offline.DefaultMaxOfflineBytes, Clock: o.Clock, CredentialExpiry: func(device api.DeviceId) (time.Time, bool) {
 		snap, err := r.repo.Snapshot(lifetime)
 		if err != nil {
 			return time.Time{}, false

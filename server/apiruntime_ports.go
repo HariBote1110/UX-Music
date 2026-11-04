@@ -3,27 +3,30 @@ package server
 import (
 	"context"
 	"encoding/json"
-	"os"
 	"strconv"
 	"strings"
 	"sync"
 
-	"github.com/google/uuid"
 	apitypes "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/internal/application"
 	"ux-music-sidecar/internal/events"
 	"ux-music-sidecar/internal/jobs"
 	"ux-music-sidecar/internal/nativebridge"
 	"ux-music-sidecar/internal/repository"
-	"ux-music-sidecar/internal/storage"
 )
 
-type runtimeJobs struct{ service *jobs.Service }
+type runtimeJobs struct {
+	service *jobs.Service
+	cancel  func(context.Context, application.Caller, apitypes.CancelJobRequest) (apitypes.Job, error)
+}
 
 func (s runtimeJobs) GetJob(ctx context.Context, c application.Caller, q apitypes.GetJobRequest) (apitypes.Job, error) {
 	return s.service.Get(ctx, c.Principal, q.Path.Id)
 }
 func (s runtimeJobs) CancelJob(ctx context.Context, c application.Caller, q apitypes.CancelJobRequest) (apitypes.Job, error) {
+	if s.cancel != nil {
+		return s.cancel(ctx, c, q)
+	}
 	return s.service.CancelAtRevision(ctx, c.Principal, q.Path.Id, q.Body.ExpectedRevision)
 }
 func (s runtimeJobs) ListJobs(ctx context.Context, c application.Caller, q apitypes.ListJobsRequest) (apitypes.JobPage, error) {
@@ -39,54 +42,6 @@ func (s runtimeJobs) ListJobItems(ctx context.Context, c application.Caller, q a
 		query = apitypes.JobItemQuery(*q.Query)
 	}
 	return s.service.ListJobItems(ctx, c.Principal, q.Path.Id, query)
-}
-
-type runtimeDevice struct{ repo repository.Repository }
-
-func (s *runtimeDevice) OperationAvailability(id string) (bool, string) {
-	if id == "getIdentity" {
-		return true, ""
-	}
-	return false, "missingService"
-}
-func (s *runtimeDevice) DiscoverDevices(context.Context, application.Caller, apitypes.DiscoverDevicesRequest) (apitypes.Job, error) {
-	return apitypes.Job{}, &application.UnavailableError{Reason: "missingService"}
-}
-func (s *runtimeDevice) PairPeer(context.Context, application.Caller, apitypes.PairPeerRequest) (apitypes.Job, error) {
-	return apitypes.Job{}, &application.UnavailableError{Reason: "missingService"}
-}
-func (s *runtimeDevice) GetIdentity(ctx context.Context, _ application.Caller, _ apitypes.GetIdentityRequest) (apitypes.Identity, error) {
-	runtimeMutationMu.Lock()
-	defer runtimeMutationMu.Unlock()
-	snap, err := s.repo.Snapshot(ctx)
-	if err != nil {
-		return apitypes.Identity{}, err
-	}
-	raw, exists := snap.Get(storage.LocalIdentity, storage.SingletonID)
-	revision := snap.Revision()
-	readErr := snap.Err()
-	snap.Close()
-	if readErr != nil {
-		return apitypes.Identity{}, readErr
-	}
-	var identity apitypes.LocalIdentity
-	if exists {
-		err = json.Unmarshal(raw, &identity)
-	} else {
-		identity.DeviceId = "dev_" + uuid.NewString()
-		raw, err = json.Marshal(identity)
-		if err == nil {
-			_, err = s.repo.Commit(ctx, repository.CommitRequest{ExpectedRevision: revision, Entities: []repository.EntityChange{{Collection: storage.LocalIdentity, ID: storage.SingletonID, Value: raw}}})
-		}
-	}
-	if err != nil {
-		return apitypes.Identity{}, err
-	}
-	name, err := os.Hostname()
-	if err != nil {
-		return apitypes.Identity{}, err
-	}
-	return apitypes.Identity{ApiMajor: 1, ContractVersion: "1.0.0", DeviceId: identity.DeviceId, DisplayName: name, Roles: []apitypes.IdentityRoles{"host"}}, nil
 }
 
 type runtimeEvents struct{ broker *events.Broker }
@@ -134,6 +89,7 @@ func (s runtimeEvents) ReadEventBatch(ctx context.Context, c application.Caller,
 	next := sub.Cursor()
 	out.EventWatermark = cursorSequence(next)
 	out.NextCursor = &next
+	out.SnapshotCursor = next
 	return out, nil
 }
 
@@ -188,4 +144,53 @@ type runtimeSubscription struct {
 
 func (s *runtimeSubscription) Close() {
 	s.once.Do(func() { s.Subscription.Close(); s.stop(); s.cancel(); s.finished() })
+}
+
+func overrideRuntimePorts(base, override application.Deps) application.Deps {
+	if override.Library != nil {
+		base.Library = override.Library
+	}
+	if override.Playlist != nil {
+		base.Playlist = override.Playlist
+	}
+	if override.Playback != nil {
+		base.Playback = override.Playback
+	}
+	if override.Offline != nil {
+		base.Offline = override.Offline
+	}
+	if override.Settings != nil {
+		base.Settings = override.Settings
+	}
+	if override.Device != nil {
+		base.Device = override.Device
+	}
+	if override.Pairing != nil {
+		base.Pairing = override.Pairing
+	}
+	if override.Media != nil {
+		base.Media = override.Media
+	}
+	if override.Sync != nil {
+		base.Sync = override.Sync
+	}
+	if override.Jobs != nil {
+		base.Jobs = override.Jobs
+	}
+	if override.Events != nil {
+		base.Events = override.Events
+	}
+	if override.Platform != nil {
+		base.Platform = override.Platform
+	}
+	if override.Upload != nil {
+		base.Upload = override.Upload
+	}
+	if override.Relay != nil {
+		base.Relay = override.Relay
+	}
+	if override.Limits != nil {
+		base.Limits = override.Limits
+	}
+	return base
 }
