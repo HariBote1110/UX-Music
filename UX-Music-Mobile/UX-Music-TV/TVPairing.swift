@@ -1,14 +1,14 @@
 import Foundation
 
-/// Result of `POST /v1/pairing/start`, mirroring the desktop-to-desktop flow's
-/// `SyncPairingStartResult` (see `server/app_sync.go`).
+/// Result of `startPairingSession`. `code` is empty: the desktop shows the confirmation code and
+/// the person types it on the TV.
 struct TVPairingStart: Equatable, Sendable {
     let sessionId: String
     let code: String
     let expiresAt: String
 }
 
-/// Result of `POST /v1/pairing/confirm`.
+/// Result of `confirmPairingSession`. `token` is the one the TV chose itself.
 struct TVPairingConfirmed: Equatable, Sendable {
     let deviceId: String
     let token: String
@@ -21,11 +21,11 @@ enum TVPairingError: Error, Equatable {
 
 /// Network seam for the pairing calls, so the state machine and `TVAppModel` can be exercised
 /// with a stub in tests without touching a real host. The real implementation
-/// (`URLSessionTVPairingClient`) issues the same `/v1/pairing/start` and `/v1/pairing/confirm`
-/// requests the desktop app makes in `server/app_sync.go`'s `StartSyncPairing`/`ConfirmSyncPairing`.
+/// (`URLSessionTVPairingClient`) calls the contract's `startPairingSession` and
+/// `confirmPairingSession`.
 protocol TVPairingClient: Sendable {
-    func start(baseURL: String, deviceId: String, displayName: String) async throws -> TVPairingStart
-    func confirm(baseURL: String, sessionId: String, code: String) async throws -> TVPairingConfirmed
+    func start(baseURL: String, invitationId: String, deviceId: String, displayName: String) async throws -> TVPairingStart
+    func confirm(baseURL: String, sessionId: String, code: String, replacementToken: String) async throws -> TVPairingConfirmed
 }
 
 /// States of the TV pairing flow (Phase 1-2). Unlike the mobile QR flow, the TV is the

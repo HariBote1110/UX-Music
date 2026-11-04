@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 import UIKit
 
-/// On-disk JPEG/PNG/WebP bytes for `/v1/remote/artwork` previews (Remote Library grids and rows).
+/// On-disk JPEG/PNG/WebP bytes for contract artwork previews (Remote Library grids and rows).
 /// Separate from `DownloadManager`’s `DownloadedArtwork` so `pruneOrphanArtworkFiles` does not delete browsed jackets.
 struct RemoteArtworkPreviewCache: Sendable {
     let rootURL: URL
@@ -159,6 +159,22 @@ private func wearRemoteArtworkLoadDirect(
         return await Task.detached(priority: .utility) {
             RemoteArtworkDecoding.decode(contentsOfFile: url.path, target: target) ?? RemoteDefaultArtwork.uiImage()
         }.value
+    }
+    if let locatorId = RemoteArtworkLocator.artworkId(from: url) {
+        // Opaque locator: the desktop issues a short-lived media lease for this artwork.
+        do {
+            let data = try await RemoteArtworkSource.shared.data(artworkId: locatorId)
+            try? cache.store(data: data, artworkId: locatorId)
+            let decoded = await Task.detached(priority: .utility) {
+                RemoteArtworkDecoding.decode(data: data, target: target)
+            }.value
+            return decoded ?? RemoteDefaultArtwork.uiImage()
+        } catch {
+            if (error as? RemoteAPIError)?.isNotFound == true {
+                await RemoteArtworkMissCache.shared.recordMissing(locatorId)
+            }
+            return RemoteDefaultArtwork.uiImage()
+        }
     }
     guard url.scheme == "http" || url.scheme == "https" else { return nil }
     do {

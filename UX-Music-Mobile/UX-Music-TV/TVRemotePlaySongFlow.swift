@@ -34,7 +34,7 @@ enum TVRemotePlaySongState: Equatable {
     /// `relay.active` flipped true — the caller should now start `TVRelayPlaybackController` and
     /// show the relay banner.
     case active
-    /// The command failed (network error, 404 unknown song, 409 `gui_required` headless host) or
+    /// The command failed (network error, 404 unknown song, `capability_unavailable` headless host) or
     /// the wait for `relay.active` timed out. `reason` is already localised for display.
     case failed(reason: String)
 }

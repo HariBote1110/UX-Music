@@ -182,16 +182,14 @@ enum RemoteConnectionResolver {
         }
     }
 
-    /// `ping` succeeding only proves the desktop is reachable — `GET /v1/identity` is exempt from
+    /// `ping` succeeding only proves the desktop is reachable — `getIdentity` is exempt from
     /// auth, but every other endpoint requires the device token. This distinguishes "reachable, no/
     /// invalid token" (401) from "reachable and authorised" so Settings can tell the user to re-pair.
     static func checkAuthorised(client: RemoteAPIClient) async -> Bool {
         do {
-            _ = try await client.fetchState()
+            try await client.verifyAuthorised()
             return true
-        } catch RemoteAPIError.httpStatus(401) {
-            return false
-        } catch RemoteAPIError.server(let code, _) where code == "unauthorized" {
+        } catch let error as RemoteAPIError where error.isAuthenticationFailure {
             return false
         } catch {
             // Any other error (offline, timeout, malformed response, …) is not an auth verdict —
@@ -289,7 +287,7 @@ enum RemoteConnectionResolver {
     /// failure.
     private static func acceptsStoredToken(client: RemoteAPIClient, timeout: TimeInterval) async -> Bool {
         do {
-            _ = try await client.fetchState(timeout: timeout)
+            try await client.verifyAuthorised(timeout: timeout)
             return true
         } catch {
             return false

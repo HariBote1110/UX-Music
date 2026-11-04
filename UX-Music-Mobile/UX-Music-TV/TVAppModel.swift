@@ -1,34 +1,10 @@
 import Combine
 import Foundation
 
-/// Persists the paired `ServerConfig` (host/port/token/serverDeviceId) for the TV app. Reuses the same
-/// `ServerConfig` model and `AppConstants.serverConfigKey` the iOS app uses — the mechanism
-/// (JSON-encoded `Codable` in `UserDefaults`) is identical; the TV app's `UserDefaults.standard`
-/// is already isolated from iOS by bundle id, so no key collision is possible on-device.
-/// `defaults` is injectable so tests never touch the real `UserDefaults.standard` suite.
-struct TVServerConfigStore {
-    let defaults: UserDefaults
-
-    init(defaults: UserDefaults = .standard) {
-        self.defaults = defaults
-    }
-
-    func load() -> ServerConfig {
-        guard let data = defaults.data(forKey: AppConstants.serverConfigKey),
-              let config = try? JSONDecoder().decode(ServerConfig.self, from: data)
-        else { return ServerConfig() }
-        return config
-    }
-
-    func save(_ config: ServerConfig) {
-        guard let data = try? JSONEncoder().encode(config) else { return }
-        defaults.set(data, forKey: AppConstants.serverConfigKey)
-    }
-
-    func clear() {
-        defaults.removeObject(forKey: AppConstants.serverConfigKey)
-    }
-}
+/// Persists the paired `ServerConfig` for the TV app: host settings in `UserDefaults`, the device
+/// token in the Keychain (`ServerConfigStore`, shared with the iOS app). `defaults` and `tokens` are
+/// injectable so tests never touch the real `UserDefaults.standard` or Keychain.
+typealias TVServerConfigStore = ServerConfigStore
 
 /// Lightweight observable coordinator for the TV app's discovery + pairing screens
 /// (Phase 1-2). Deliberately not a port of the iOS `AppModel` — only the state this app's
@@ -93,7 +69,7 @@ final class TVAppModel: ObservableObject {
         }
         isStoredConnectionReady = false
         do {
-            _ = try await withFailover { try await $0.fetchState() }
+            try await withFailover { try await $0.verifyAuthorised() }
         } catch {
             // Keep the connected screen available so its existing error handling can surface
             // endpoint failures. Authentication errors deliberately do not trigger port hunting.
@@ -122,15 +98,17 @@ final class TVAppModel: ObservableObject {
         return outcome.value
     }
 
-    /// Drives the full start→(display code)→confirm flow for a selected host, matching the
-    /// desktop-to-desktop pairing flow's trust model (see `TVPairingState` doc comment).
-    func pair(with peer: LANDiscoveryPeer) async {
+    /// Drives the start→confirm flow for a selected host: `invitationId` and `code` are what the
+    /// person read off the desktop's pairing screen. The TV chooses its own device token and
+    /// registers it at confirmation.
+    func pair(with peer: LANDiscoveryPeer, invitationId: String, code: String) async {
         pairingState = TVPairingReducer.reduce(pairingState, .selectedHost(displayName: peer.displayName))
         let baseURL = "http://\(peer.host):\(peer.port)"
 
         do {
             let started = try await pairingClient.start(
                 baseURL: baseURL,
+                invitationId: invitationId,
                 deviceId: DeviceIdentity.deviceId,
                 displayName: DeviceIdentity.displayName
             )
@@ -140,7 +118,8 @@ final class TVAppModel: ObservableObject {
             let confirmed = try await pairingClient.confirm(
                 baseURL: baseURL,
                 sessionId: started.sessionId,
-                code: started.code
+                code: code,
+                replacementToken: DeviceTokenGenerator.make()
             )
             persistPairedConfig(peer: peer, token: confirmed.token)
             isStoredConnectionReady = true

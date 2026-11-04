@@ -6,9 +6,11 @@ struct ServerConfig: Codable, Sendable {
     /// Other reachable hosts for the same desktop (e.g. from mDNS discovery or a promoted failover
     /// host), tried in order when `host` becomes unreachable. Not part of `Equatable` — see below.
     var fallbackHosts: [String] = []
-    /// Device-specific auth token, issued by `POST /v1/pairing/redeem` and required (as
-    /// `Authorization: Bearer <token>`) by every LAN API endpoint except `/v1/identity` and
-    /// `/v1/pairing/*`. Not part of `Equatable` — see below.
+    /// Device-specific bearer token, chosen by this device and registered with the desktop when the
+    /// pairing invitation is redeemed. Required (as `Authorization: Bearer <token>`) by every LAN
+    /// API operation except `getIdentity` and the pairing operations. It is a secret, so it is not
+    /// part of the Codable JSON: `ServerConfigStore` keeps it in the Keychain. Not part of
+    /// `Equatable` — see below.
     var token: String = ""
     /// The paired desktop's stable identity from `GET /v1/identity`. The pairing redeem response's
     /// `deviceId` identifies this client, so it is intentionally not used here.
@@ -51,8 +53,9 @@ struct ServerConfig: Codable, Sendable {
 
     var isConfigured: Bool { !host.isEmpty }
 
+    /// `token` is intentionally absent: it is stored in the Keychain, never in `UserDefaults`.
     private enum CodingKeys: String, CodingKey {
-        case host, port, fallbackHosts, token, preferredHost, serverDeviceId
+        case host, port, fallbackHosts, preferredHost, serverDeviceId
     }
 
     /// Custom decode so older persisted JSON (missing any of these keys) still decodes: the
@@ -63,19 +66,20 @@ struct ServerConfig: Codable, Sendable {
         host = try container.decode(String.self, forKey: .host)
         port = try container.decode(Int.self, forKey: .port)
         fallbackHosts = try container.decodeIfPresent([String].self, forKey: .fallbackHosts) ?? []
-        token = try container.decodeIfPresent(String.self, forKey: .token) ?? ""
         preferredHost = try container.decodeIfPresent(String.self, forKey: .preferredHost)
         serverDeviceId = try container.decodeIfPresent(String.self, forKey: .serverDeviceId)
     }
 
 }
 
-/// A scanned-but-not-yet-redeemed QR pairing payload (`uxmusic://pair?host=&port=&secret=`).
-/// `secret` is a one-time value good for 5 minutes; it must be exchanged for a device token via
-/// `POST /v1/pairing/redeem` before it can be used as `ServerConfig.token`.
+/// A scanned-but-not-yet-redeemed QR pairing payload
+/// (`uxmusic://pair?host=&port=&invitation=&secret=`). `invitationId` names the invitation the
+/// desktop created and `secret` is its one-time value (good for 5 minutes); both are sent to
+/// `redeemPairingInvitation` together with a device-chosen token.
 struct PairingRequest: Equatable, Sendable {
     var host: String
     var port: Int
+    var invitationId: String
     var secret: String
     /// All LAN addresses the desktop advertised for itself (from `hosts=`), primary `host` first.
     /// A desktop with several NICs (Wi-Fi/Ethernet/Tailscale) may only be reachable from the phone
@@ -84,9 +88,9 @@ struct PairingRequest: Equatable, Sendable {
 }
 
 extension ServerConfig {
-    /// Parses `uxmusic://pair?host=&hosts=&port=&secret=` (QR from desktop). The raw token QR/URL
-    /// forms are no longer emitted by the desktop — a scanned secret must be redeemed via
-    /// `RemoteAPIClient.redeemPairingSecret` to obtain a device token.
+    /// Parses `uxmusic://pair?host=&hosts=&port=&invitation=&secret=` (QR from desktop). A scanned
+    /// secret must be redeemed via `RemoteAPIClient.redeemPairingSecret`. A combined
+    /// `<invitationId>.<secret>` value in `secret=` is accepted when `invitation=` is absent.
     static func pairingRequest(fromPairingURL url: URL) -> PairingRequest? {
         guard (url.scheme ?? "").lowercased() == "uxmusic" else { return nil }
         guard url.host?.lowercased() == "pair" else { return nil }
@@ -94,15 +98,44 @@ extension ServerConfig {
         let host = (items.first { $0.name == "host" }?.value ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let port = items.first { $0.name == "port" }?.value.flatMap { Int($0) } ?? AppConstants.defaultServerPort
-        let secret = (items.first { $0.name == "secret" }?.value ?? "")
+        let rawSecret = (items.first { $0.name == "secret" }?.value ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !host.isEmpty, !secret.isEmpty else { return nil }
+        let rawInvitation = (items.first { $0.name == "invitation" }?.value ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !host.isEmpty,
+              let credential = PairingCredential.parse(invitationId: rawInvitation, secret: rawSecret)
+        else { return nil }
         let hostsRaw = items.first { $0.name == "hosts" }?.value ?? ""
         let hosts = hostsRaw
             .split(separator: ",")
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
-        return PairingRequest(host: host, port: port, secret: secret, hosts: hosts.isEmpty ? [host] : hosts)
+        return PairingRequest(
+            host: host,
+            port: port,
+            invitationId: credential.invitationId,
+            secret: credential.secret,
+            hosts: hosts.isEmpty ? [host] : hosts
+        )
+    }
+}
+
+/// An invitation id plus its one-time secret. People type or paste it as `<invitationId>.<secret>`
+/// (invitation ids are base64url, so they never contain a dot).
+struct PairingCredential: Equatable, Sendable {
+    var invitationId: String
+    var secret: String
+
+    static func parse(invitationId: String, secret: String) -> PairingCredential? {
+        let secret = secret.trimmingCharacters(in: .whitespacesAndNewlines)
+        let invitationId = invitationId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !secret.isEmpty else { return nil }
+        if !invitationId.isEmpty {
+            return PairingCredential(invitationId: invitationId, secret: secret)
+        }
+        let parts = secret.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
+        guard parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty else { return nil }
+        return PairingCredential(invitationId: String(parts[0]), secret: String(parts[1]))
     }
 }
 

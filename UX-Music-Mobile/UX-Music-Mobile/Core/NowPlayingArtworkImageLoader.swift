@@ -9,6 +9,14 @@ enum NowPlayingArtworkImageLoader {
                 UIImage(contentsOfFile: url.path) ?? RemoteDefaultArtwork.uiImage()
             }.value
         }
+        if let artworkId = RemoteArtworkLocator.artworkId(from: url) {
+            guard let data = try? await RemoteArtworkSource.shared.data(artworkId: artworkId) else {
+                return RemoteDefaultArtwork.uiImage()
+            }
+            try? RemoteArtworkPreviewCache.shared.store(data: data, artworkId: artworkId)
+            let img = await Task.detached(priority: .utility) { UIImage(data: data) }.value
+            return img ?? RemoteDefaultArtwork.uiImage()
+        }
         do {
             var request = URLRequest(url: url)
             request.cachePolicy = .returnCacheDataElseLoad

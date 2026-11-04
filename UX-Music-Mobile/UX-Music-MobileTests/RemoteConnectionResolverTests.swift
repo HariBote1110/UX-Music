@@ -144,7 +144,7 @@ final class RemoteConnectionResolverTests: XCTestCase {
         let config = ServerConfig(host: "desktop.invalid", port: 8765, token: "stored-token")
         let session = resolverSession { request in
             if request.url?.path == "/v1/identity", request.url?.port == 8766 {
-                let data = #"{"deviceId":"desktop-1","hostname":"desk","roles":["headless"]}"#.data(using: .utf8)!
+                let data = Data(ContractJSON.identity(deviceId: "desktop-1", displayName: "desk").utf8)
                 let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
                 return (data, response)
             }

@@ -1,63 +1,68 @@
 import Foundation
+import UXMAPIClient
+import UXMAPITypes
 
-/// Real `TVPairingClient` backed by `URLSession`, calling the same public
-/// `/v1/pairing/start` and `/v1/pairing/confirm` endpoints the desktop app uses
-/// (`server/app_pairing.go`). Mirrors the request/response shapes of
-/// `RemoteAPIClient.redeemPairingSecret` (see `UX-Music-Mobile/Services/RemoteAPIClient.swift`).
+/// Real `TVPairingClient` on the generated contract client: `startPairingSession` opens a session
+/// against a desktop invitation and `confirmPairingSession` finishes it with the code the person
+/// reads off the desktop, registering the TV's own device-chosen token.
 struct URLSessionTVPairingClient: TVPairingClient {
     let session: URLSession
 
-    init(session: URLSession = .shared) {
+    init(session: URLSession = RemoteLANURLSession.shared) {
         self.session = session
     }
 
-    func start(baseURL: String, deviceId: String, displayName: String) async throws -> TVPairingStart {
-        guard let base = URL(string: baseURL) else { throw TVPairingError.invalidResponse }
-        var request = URLRequest(url: base.appendingPathComponent("v1/pairing/start"))
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONSerialization.data(withJSONObject: [
-            "deviceId": deviceId,
-            "displayName": displayName,
-        ])
-
-        let (data, response) = try await perform(request)
-        guard (response as? HTTPURLResponse)?.statusCode == 200,
-              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let sessionId = obj["sessionId"] as? String, !sessionId.isEmpty,
-              let code = obj["code"] as? String, !code.isEmpty
-        else {
-            throw TVPairingError.invalidResponse
+    func start(baseURL: String, invitationId: String, deviceId: String, displayName: String) async throws -> TVPairingStart {
+        let api = try client(baseURL: baseURL)
+        let pairing = try await perform {
+            try await api.startPairingSession(.init(body: .json(.init(
+                invitationId: invitationId,
+                candidate: .init(deviceId: deviceId, displayName: displayName, roles: [.receiver]),
+                nonce: UUID().uuidString
+            )))).ok.body.json.result
         }
-        return TVPairingStart(sessionId: sessionId, code: code, expiresAt: obj["expiresAt"] as? String ?? "")
+        return TVPairingStart(
+            sessionId: pairing.sessionId,
+            // The contract has no code on this leg: the desktop displays it and the person types it.
+            code: "",
+            expiresAt: ISO8601DateFormatter().string(from: pairing.expiresAt)
+        )
     }
 
-    func confirm(baseURL: String, sessionId: String, code: String) async throws -> TVPairingConfirmed {
-        guard let base = URL(string: baseURL) else { throw TVPairingError.invalidResponse }
-        var request = URLRequest(url: base.appendingPathComponent("v1/pairing/confirm"))
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONSerialization.data(withJSONObject: [
-            "sessionId": sessionId,
-            "code": code,
-        ])
-
-        let (data, response) = try await perform(request)
-        guard (response as? HTTPURLResponse)?.statusCode == 200,
-              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let deviceId = obj["deviceId"] as? String, !deviceId.isEmpty,
-              let token = obj["token"] as? String, !token.isEmpty
-        else {
-            throw TVPairingError.invalidResponse
+    func confirm(baseURL: String, sessionId: String, code: String, replacementToken: String) async throws -> TVPairingConfirmed {
+        let api = try client(baseURL: baseURL)
+        let credential = try await perform {
+            try await api.confirmPairingSession(.init(
+                path: .init(id: sessionId),
+                body: .json(.init(sessionId: sessionId, code: code, replacementToken: replacementToken))
+            )).ok.body.json.result
         }
-        return TVPairingConfirmed(deviceId: deviceId, token: token)
+        return TVPairingConfirmed(deviceId: credential.deviceId, token: replacementToken)
     }
 
-    private func perform(_ request: URLRequest) async throws -> (Data, URLResponse) {
+    private func client(baseURL: String) throws -> UXMAPIClient.Client {
         do {
-            return try await session.data(for: request)
+            return try ContractAPI.client(baseURLString: baseURL, token: "", session: session)
         } catch {
+            throw TVPairingError.invalidResponse
+        }
+    }
+
+    /// Maps transport and contract failures onto `TVPairingError`: a server answer keeps its
+    /// message, connection problems keep the system description, anything undecodable is an
+    /// invalid response.
+    private func perform<T>(_ operation: () async throws -> T) async throws -> T {
+        do {
+            return try await ContractAPI.run(operation)
+        } catch let error as RemoteAPIError {
+            switch error {
+            case .server(_, let message): throw TVPairingError.network(message)
+            case .httpStatus(let status): throw TVPairingError.network("HTTP \(status)")
+            }
+        } catch let error as URLError {
             throw TVPairingError.network(error.localizedDescription)
+        } catch {
+            throw TVPairingError.invalidResponse
         }
     }
 }

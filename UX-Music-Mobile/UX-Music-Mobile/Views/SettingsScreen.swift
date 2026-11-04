@@ -359,7 +359,18 @@ struct SettingsScreen: View {
         }
 
         testing = true
-        let ok = await model.redeemPairing(host: host, port: port, secret: secret)
+        guard let credential = PairingCredential.parse(invitationId: "", secret: secret) else {
+            testing = false
+            pingResult = String(localized: "The pairing code is invalid or has expired.")
+            pingIsHealthy = false
+            return
+        }
+        let ok = await model.redeemPairing(
+            host: host,
+            port: port,
+            invitationId: credential.invitationId,
+            secret: credential.secret
+        )
         testing = false
         if ok {
             hostText = model.serverConfig.host
@@ -542,7 +553,17 @@ struct SettingsScreen: View {
         let secret = secretText.trimmingCharacters(in: .whitespacesAndNewlines)
 
         if !secret.isEmpty {
-            let ok = await model.redeemPairing(host: host, port: port, secret: secret)
+            guard let credential = PairingCredential.parse(invitationId: "", secret: secret) else {
+                pingResult = String(localized: "The pairing code is invalid or has expired.")
+                pingIsHealthy = false
+                return
+            }
+            let ok = await model.redeemPairing(
+                host: host,
+                port: port,
+                invitationId: credential.invitationId,
+                secret: credential.secret
+            )
             if ok {
                 hostText = model.serverConfig.host
                 portText = String(model.serverConfig.port)

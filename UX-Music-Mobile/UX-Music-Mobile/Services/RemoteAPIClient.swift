@@ -1,5 +1,8 @@
 import CFNetwork
+import CryptoKit
 import Foundation
+import UXMAPIClient
+import UXMAPITypes
 
 // MARK: - Remote queue models (shared with the TV target)
 
@@ -17,21 +20,34 @@ enum RemoteLoopMode: String, Equatable {
 }
 
 struct RemoteQueueItem: Equatable, Identifiable {
+    /// The track id (what the library and downloads key on). One track can appear in a queue more
+    /// than once; `entryId` is what identifies the position.
     var id: String
     var type: String
     var title: String
     var artist: String
     var album: String
     var artworkId: String
+    /// The contract's queue entry id, needed to jump to this position.
+    var entryId: String = ""
 }
 
-/// `GET /v1/remote/queue` — items are in current play order; `index` -1 means nothing current.
+/// The desktop's play queue (`getQueue`) — items are in current play order; `index` -1 means
+/// nothing current.
 struct RemoteQueue: Equatable {
     var available: Bool
     var shuffled: Bool
     var loopMode: RemoteLoopMode
     var index: Int
     var items: [RemoteQueueItem]
+
+    init(available: Bool, shuffled: Bool, loopMode: RemoteLoopMode, index: Int, items: [RemoteQueueItem]) {
+        self.available = available
+        self.shuffled = shuffled
+        self.loopMode = loopMode
+        self.index = index
+        self.items = items
+    }
 
     init(from object: [String: Any]) {
         available = object["available"] as? Bool ?? false
@@ -97,18 +113,11 @@ private extension URLSessionConfiguration {
     }
 }
 
-/// `{"error":{"code":"...","message":"..."}}` as returned by every LAN API endpoint on failure.
-struct RemoteAPIErrorBody: Codable, Equatable, Sendable {
-    struct Detail: Codable, Equatable, Sendable {
-        var code: String
-        var message: String
-    }
-
-    var error: Detail
-}
-
 enum RemoteAPIError: LocalizedError {
+    /// A non-2xx answer that carried no contract `FailureResponse` (a proxy page, a legacy route).
     case httpStatus(Int)
+    /// A contract `FailureResponse`: `code` is the contract's error code (`unauthenticated`,
+    /// `revision_conflict`, `capability_unavailable`, …).
     case server(code: String, message: String)
 
     var errorDescription: String? {
@@ -119,28 +128,34 @@ enum RemoteAPIError: LocalizedError {
             return message
         }
     }
-}
 
-/// Typed failures of the queue endpoints (`409` + `queue_unavailable` / `queue_changed`).
-/// Any other failure keeps surfacing as `RemoteAPIError`.
-enum RemoteQueueError: Error, Equatable {
-    /// The desktop is not the native app (or the target has no queue).
-    case unavailable
-    /// The list the jump was issued from is stale; refetch the queue.
-    case changed
+    /// The stored token was rejected (never signed in, expired or revoked): the device must pair again.
+    var isAuthenticationFailure: Bool {
+        switch self {
+        case .httpStatus(let status): return status == 401
+        case .server(let code, _): return code == "unauthenticated" || code == "credential_expired"
+        }
+    }
 
-    static func map(_ error: Error) -> Error {
-        guard case RemoteAPIError.server(let code, _) = error else { return error }
-        switch code {
-        case "queue_unavailable": return RemoteQueueError.unavailable
-        case "queue_changed": return RemoteQueueError.changed
-        default: return error
+    var isNotFound: Bool {
+        switch self {
+        case .httpStatus(let status): return status == 404
+        case .server(let code, _): return code == "not_found"
         }
     }
 }
 
-/// Identity returned by the public desktop endpoint. `role` is retained for older desktop builds
-/// that used a singular role field; current builds advertise `gui` or `headless` in `roles`.
+/// Typed failures of the queue operations. Any other failure keeps surfacing as `RemoteAPIError`;
+/// `ContractMapping.queueError` does the mapping from contract codes.
+enum RemoteQueueError: Error, Equatable {
+    /// The desktop has no session or cannot play (headless), so there is no queue to show or edit.
+    case unavailable
+    /// The queue moved on since the list was shown; refetch it.
+    case changed
+}
+
+/// The desktop identity from `getIdentity` (`displayName` is exposed as `hostname`). The contract
+/// roles are `host`, `receiver` and `syncPeer`; `role` is kept only for persisted older values.
 struct RemoteServerIdentity: Codable, Equatable, Sendable {
     var deviceId: String
     var hostname: String
@@ -151,7 +166,7 @@ struct RemoteServerIdentity: Codable, Equatable, Sendable {
         let advertisedRoles = roles + [role ?? ""]
         return advertisedRoles.contains {
             switch $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
-            case "desktop", "gui", "headless": return true
+            case "host", "desktop", "gui", "headless": return true
             default: return false
             }
         }
@@ -177,7 +192,7 @@ struct RemoteServerIdentity: Codable, Equatable, Sendable {
     }
 }
 
-/// JSON from `GET /v1/remote/lyrics?id=…`. `translationContent`/`translationFormat` are optional so
+/// Lyrics for a track (`getLyrics`). `translationContent`/`translationFormat` are optional so
 /// older desktops without the 和訳 (Japanese translation) extension keep decoding fine —
 /// `decodeIfPresent` (the compiler-synthesised behaviour for `Optional` properties) simply leaves
 /// them `nil` when the server omits the keys.
@@ -191,7 +206,7 @@ struct RemoteLyricsPayload: Codable, Equatable, Sendable {
     var translationFormat: String?
 }
 
-/// One row from `GET /v1/remote/situation-playlists`: a server-generated, read-only playlist for
+/// One row from the "For You" source (LEGACY(P4-B2) `fetchSituationPlaylists`): a server-generated, read-only playlist for
 /// "For You" (situational listening — recently added, frequently played, random pick, …). Order in
 /// the JSON array is meaningful (最近追加した曲 / よく聴く曲 / ランダムピック) and is preserved as-is.
 struct SituationPlaylist: Codable, Equatable, Sendable {
@@ -199,14 +214,14 @@ struct SituationPlaylist: Codable, Equatable, Sendable {
     var songIds: [String]
 }
 
-/// One desktop playlist row from `GET /v1/remote/playlists`.
+/// One desktop playlist (`listPlaylists` + `listPlaylistEntries`).
 struct RemoteDesktopPlaylist: Codable, Equatable, Hashable, Sendable {
     var name: String
     var songIds: [String]
     var pathsNotInLibrary: [String]?
 }
 
-/// JSON from `GET /v1/remote/youtube/resolve?url=…`.
+/// YouTube video metadata (`resolveYouTube` job result).
 struct RemoteYouTubeVideoInfo: Codable, Equatable, Sendable {
     var videoId: String
     var title: String
@@ -215,325 +230,303 @@ struct RemoteYouTubeVideoInfo: Codable, Equatable, Sendable {
     var thumbnail: String
 }
 
-/// HTTP client for the UX Music unified LAN API v1 (port 8765 by default).
+/// Client for the UX Music LAN API (port 8765 by default). Every call goes through the generated
+/// contract client (`UXMAPIClient`); the app's own model types are produced by `ContractMapping`.
+/// The few calls the contract cannot express yet live in `LegacyRemoteHTTP` and are tagged
+/// `LEGACY(P4-B2)`.
 struct RemoteAPIClient: Sendable {
     private let baseURLString: String
-    /// Device auth token sent as `Authorization: Bearer <token>` (or as a `token=` query item for
-    /// endpoints that hand a bare URL to something else, e.g. image loaders). Empty means "no token
-    /// configured" — requests are sent unauthenticated, matching the pre-pairing desktop or `/v1/identity`.
+    /// Device bearer token sent as `Authorization: Bearer <token>`. Empty means "not paired":
+    /// requests are sent unauthenticated, which only `getIdentity` and pairing accept.
     private let token: String
-    /// Sent as `X-Device-Name` on every authenticated request so the desktop can self-report/refresh
-    /// a device's display name (fixes devices paired before display-name support existed). Empty
-    /// means "do not send the header" — matches `DeviceIdentity.displayName` being unavailable/empty.
-    private let deviceName: String
+    /// This device's contract id (`dev_…`); identifies it as the origin of play observations and
+    /// as a relay's receiver.
+    private let deviceId: String
     private let session: URLSession
 
     init(
         baseURLString: String,
         token: String = "",
-        deviceName: String = "",
+        deviceId: String = DeviceIdentity.deviceId,
         session: URLSession = RemoteLANURLSession.shared
     ) {
         self.baseURLString = baseURLString.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         self.token = token
-        self.deviceName = deviceName
+        self.deviceId = deviceId
         self.session = session
     }
 
-    private func url(path: String) throws -> URL {
-        let p = path.hasPrefix("/") ? path : "/\(path)"
-        guard let u = URL(string: "\(baseURLString)\(p)") else {
-            throw URLError(.badURL)
-        }
-        return u
+    // MARK: Plumbing
+
+    private func call<T>(_ operation: (UXMAPIClient.Client) async throws -> T) async throws -> T {
+        let api = try ContractAPI.client(baseURLString: baseURLString, token: token, session: session)
+        return try await ContractAPI.run { try await operation(api) }
     }
 
-    /// Builds a `URLRequest` with the auth header attached (when a token is configured).
-    private func authorizedRequest(url: URL) -> URLRequest {
-        var req = URLRequest(url: url)
-        if !token.isEmpty {
-            req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        }
-        if !deviceName.isEmpty {
-            req.setValue(deviceName, forHTTPHeaderField: "X-Device-Name")
-        }
-        return req
+    private func absoluteURL(_ originRelative: String) throws -> URL {
+        guard let url = URL(string: baseURLString + originRelative) else { throw URLError(.badURL) }
+        return url
     }
 
-    private func authorizedRequest(path: String) throws -> URLRequest {
-        authorizedRequest(url: try url(path: path))
+    /// Reads every page of a collection, pinning later pages to the first page's revision.
+    private func allPages<Item>(
+        _ fetch: (_ cursor: String?, _ revision: String?) async throws -> (items: [Item], next: String?, revision: String)
+    ) async throws -> [Item] {
+        var items: [Item] = []
+        var cursor: String?
+        var revision: String?
+        repeat {
+            let page = try await fetch(cursor, revision)
+            items += page.items
+            revision = revision ?? page.revision
+            cursor = page.next
+        } while cursor != nil
+        return items
     }
 
-    /// Appends `token=` to a URL's query items (for endpoints handed to code that can't set headers).
-    private func withTokenQuery(_ url: URL) -> URL {
-        guard !token.isEmpty, var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
-            return url
-        }
-        components.queryItems = (components.queryItems ?? []) + [URLQueryItem(name: "token", value: token)]
-        return components.url ?? url
-    }
+    private static let pageSize = 200
 
-    /// Uses `/v1/remote/artwork/?id=…` so IDs stay query-encoded and `URL(string:)` is reliable (path form is brittle on iOS).
-    /// Token is added as a query item, not a header, since this string is handed to an image loader.
-    func artworkURL(artworkId: String) -> String {
-        guard !artworkId.isEmpty else { return "" }
-        let encoded = artworkId.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? artworkId
-        var s = "\(baseURLString)/v1/remote/artwork/?id=\(encoded)"
-        if !token.isEmpty {
-            let encodedToken = token.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? token
-            s += "&token=\(encodedToken)"
-        }
-        return s
-    }
+    // MARK: Identity and reachability
 
-    /// Decodes the `id` query value from a Remote LAN artwork URL (`/v1/remote/artwork/?id=…`).
-    static func artworkId(fromArtworkEndpointURL url: URL) -> String? {
-        guard let c = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
-        guard c.path.contains("/v1/remote/artwork") else { return nil }
-        return c.queryItems?.first { $0.name == "id" }?.value
-    }
-
-    /// Health check against the public identity endpoint. Returns the server hostname on success.
-    /// `GET /v1/identity` is exempt from auth, but the token is still sent (harmless) so a stale/invalid
-    /// token surfaces nowhere else.
+    /// Health check against the public identity operation. Returns the desktop's display name.
     func ping() async throws -> String {
-        let identity = try await fetchIdentity()
-        return identity.hostname
+        try await fetchIdentity().hostname
     }
 
     /// Fetches the desktop identity used to distinguish a paired server from another service on a
     /// candidate port. The optional timeout is applied per request for port recovery probes.
     func fetchIdentity(timeout: TimeInterval? = nil) async throws -> RemoteServerIdentity {
-        var request = try authorizedRequest(path: "/v1/identity")
-        if let timeout {
-            request.timeoutInterval = timeout
+        try await ContractAPI.withDeadline(timeout) {
+            try await self.call { api in
+                let identity = try await api.getIdentity(.init()).ok.body.json.result
+                return ContractMapping.identity(identity)
+            }
         }
-        let (data, response) = try await session.data(for: request)
-        try Self.throwIfNotOK(response, data: data)
-        return try JSONDecoder().decode(RemoteServerIdentity.self, from: data)
     }
 
-    /// `GET /v1/identity`'s `capabilities` array (e.g. `"remote.relay.v1"` for the Phase 3-3
-    /// YouTube LAN relay — see `TVRelayCapability`). Missing/malformed responses degrade to `[]`
-    /// rather than throwing, matching `ping()`'s tolerance of this public, unauthenticated endpoint.
+    /// Proves the stored token is accepted: `getCapabilities` requires authentication but changes
+    /// nothing. Throws the contract failure (`unauthenticated`, `credential_expired`, …) otherwise.
+    func verifyAuthorised(timeout: TimeInterval? = nil) async throws {
+        _ = try await ContractAPI.withDeadline(timeout) {
+            try await self.call { api in
+                try await api.getCapabilities(.init()).ok.body.json.result
+            }
+        }
+    }
+
+    /// Feature tags derived from `getCapabilities`. `remote.relay.v1` (the YouTube LAN relay, see
+    /// `TVRelayCapability`) is present when the desktop offers `createRelay`.
     func fetchIdentityCapabilities() async throws -> [String] {
-        let (data, _) = try await session.data(for: authorizedRequest(path: "/v1/identity"))
-        let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any]
-        return obj?["capabilities"] as? [String] ?? []
-    }
-
-    /// Builds an authenticated request for `GET /v1/remote/relay` (Phase 3-3 chunked ADTS
-    /// AAC-LC audio of whatever YouTube video is playing on the host). Unlike
-    /// `/v1/remote/file`/`/v1/remote/artwork/`, this endpoint does NOT accept a `?token=` query
-    /// fallback (see `server/app_apierror.go`'s `isMediaQueryTokenEndpoint`) — only the
-    /// `Authorization` header authenticates it. Callers needing a bare `URL` for something like
-    /// `AVURLAsset` must attach `request.allHTTPHeaderFields` via `AVURLAssetHTTPHeaderFieldsKey`.
-    func relayRequest() throws -> URLRequest {
-        try authorizedRequest(path: "/v1/remote/relay")
-    }
-
-    /// Builds an authenticated request for `GET /v1/remote/file?id=…&stream=aac` (Task A
-    /// stream-first playback for cache misses, `progress/tvos-playback.md`). The desktop returns
-    /// chunked ADTS AAC-LC 256kbps/44.1kHz/stereo — byte-for-byte the same elementary-stream
-    /// format as `GET /v1/remote/relay` — so the response can be handed straight to
-    /// `TVRelayStreamPlayer` (or whatever reusable ADTS stream player wraps it), exactly like
-    /// `relayRequest()`. Uses the `Authorization` header rather than the `?token=` query fallback
-    /// for the same reason as `relayRequest()`: this is a long-lived chunked body, not a
-    /// query-token-friendly one-shot download.
-    func songStreamRequest(songId: String) throws -> URLRequest {
-        guard var components = URLComponents(string: baseURLString) else {
-            throw URLError(.badURL)
+        let capabilities = try await call { api in
+            try await api.getCapabilities(.init()).ok.body.json.result
         }
-        components.path = "/v1/remote/file"
-        components.queryItems = Self.songStreamQueryItems(songId: songId)
-        guard let source = components.url else {
-            throw URLError(.badURL)
-        }
-        return authorizedRequest(url: source)
+        let relayAvailable = capabilities.operations.contains { $0.operationId.rawValue == "createRelay" && $0.available }
+        return relayAvailable ? ["remote.relay.v1"] : []
     }
 
-    /// Pure query-item builder for `songStreamRequest`, extracted so the URL contract is
-    /// unit-testable without a network stack (mirrors `downloadFileQueryItems`).
-    static func songStreamQueryItems(songId: String) -> [URLQueryItem] {
-        [
-            URLQueryItem(name: "id", value: songId),
-            URLQueryItem(name: "stream", value: "aac"),
-        ]
-    }
+    // MARK: Library
 
     func fetchSongs() async throws -> [Song] {
-        let (data, _) = try await session.data(for: authorizedRequest(path: "/v1/remote/songs"))
-        return try JSONDecoder().decode([Song].self, from: data)
+        async let tracks = fetchTracks()
+        async let albums = fetchAlbumInfo()
+        let (allTracks, albumInfo) = try await (tracks, albums)
+        return allTracks.map { track in
+            ContractMapping.song(track, album: track.albumId.flatMap { albumInfo[$0] })
+        }
+    }
+
+    private func fetchTracks() async throws -> [ContractSchemas.Track] {
+        try await allPages { cursor, revision in
+            let page = try await self.call { api in
+                try await api.listTracks(.init(query: .init(
+                    cursor: cursor, limit: Self.pageSize, snapshotRevision: revision
+                ))).ok.body.json.result
+            }
+            return (page.items, page.nextCursor, page.revision)
+        }
+    }
+
+    private func fetchAlbumInfo() async throws -> [String: ContractMapping.AlbumInfo] {
+        let albums = try await allPages { cursor, revision in
+            let page = try await self.call { api in
+                try await api.listAlbums(.init(query: .init(
+                    cursor: cursor, limit: Self.pageSize, snapshotRevision: revision
+                ))).ok.body.json.result
+            }
+            return (page.items, page.nextCursor, page.revision)
+        }
+        return Dictionary(albums.map { ($0.id, ContractMapping.albumInfo($0)) }) { first, _ in first }
     }
 
     func fetchLoudness() async throws -> [String: Double] {
-        let (data, response) = try await session.data(for: authorizedRequest(path: "/v1/remote/loudness"))
-        try Self.throwIfNotOK(response, data: data)
-        let raw = try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
-        var out: [String: Double] = [:]
-        for (k, v) in raw {
-            // The desktop preserves current {loudness, truePeak} entries and legacy numbers.
-            let value = (v as? [String: Any])?["loudness"] ?? v
-            if let number = value as? NSNumber, number !== kCFBooleanTrue, number !== kCFBooleanFalse,
-               number.doubleValue.isFinite {
-                out[k] = number.doubleValue
+        let measurements = try await allPages { cursor, revision in
+            let page = try await self.call { api in
+                try await api.listLoudness(.init(query: .init(
+                    cursor: cursor, limit: Self.pageSize, snapshotRevision: revision
+                ))).ok.body.json.result
             }
+            return (page.items, page.nextCursor, page.revision)
         }
-        return out
+        return ContractMapping.loudness(measurements)
     }
 
     func fetchLyrics(songId: String) async throws -> RemoteLyricsPayload {
-        guard var components = URLComponents(string: baseURLString) else {
-            throw URLError(.badURL)
+        try await call { api in
+            let document = try await api.getLyrics(.init(path: .init(id: songId))).ok.body.json.result
+            return ContractMapping.lyrics(document)
         }
-        components.path = "/v1/remote/lyrics"
-        components.queryItems = [URLQueryItem(name: "id", value: songId)]
-        guard let source = components.url else {
-            throw URLError(.badURL)
-        }
-        let (data, response) = try await session.data(for: authorizedRequest(url: source))
-        try Self.throwIfNotOK(response, data: data)
-        return try JSONDecoder().decode(RemoteLyricsPayload.self, from: data)
     }
 
-    /// `GET /v1/remote/situation-playlists` — "For You" server-generated playlists. Older desktops
-    /// without this endpoint answer 404; callers wanting a graceful empty result on 404 should catch
-    /// `RemoteAPIError.httpStatus(404)` (see `AppModel.refreshSituationPlaylists`).
+    /// LEGACY(P4-B2): see `LegacyRemoteHTTP.fetchSituationPlaylists`.
     func fetchSituationPlaylists() async throws -> [SituationPlaylist] {
-        let (data, response) = try await session.data(for: authorizedRequest(path: "/v1/remote/situation-playlists"))
-        try Self.throwIfNotOK(response, data: data)
-        return try JSONDecoder().decode([SituationPlaylist].self, from: data)
+        try await legacy.fetchSituationPlaylists()
     }
 
     func fetchDesktopPlaylists() async throws -> [RemoteDesktopPlaylist] {
-        let (data, response) = try await session.data(for: authorizedRequest(path: "/v1/remote/playlists"))
-        try Self.throwIfNotOK(response, data: data)
-        return try JSONDecoder().decode([RemoteDesktopPlaylist].self, from: data)
+        let playlists = try await allPages { cursor, revision in
+            let page = try await self.call { api in
+                try await api.listPlaylists(.init(query: .init(
+                    cursor: cursor, limit: Self.pageSize, snapshotRevision: revision
+                ))).ok.body.json.result
+            }
+            return (page.items, page.nextCursor, page.revision)
+        }
+        return try await withThrowingTaskGroup(of: (Int, RemoteDesktopPlaylist).self) { group in
+            for (index, playlist) in playlists.enumerated() {
+                group.addTask {
+                    let entries = try await self.allPages { cursor, revision in
+                        let page = try await self.call { api in
+                            try await api.listPlaylistEntries(.init(
+                                path: .init(id: playlist.id),
+                                query: .init(cursor: cursor, limit: Self.pageSize, snapshotRevision: revision)
+                            )).ok.body.json.result
+                        }
+                        return (page.items, page.nextCursor, page.revision)
+                    }
+                    return (index, ContractMapping.playlist(playlist, entries: entries))
+                }
+            }
+            var rows: [(Int, RemoteDesktopPlaylist)] = []
+            for try await row in group { rows.append(row) }
+            return rows.sorted { $0.0 < $1.0 }.map(\.1)
+        }
     }
 
-    /// Resolves a YouTube URL to video metadata via the desktop's `GetYouTubeVideoInfo` logic,
-    /// exposed over the LAN API since the desktop has no on-device YouTube search — only
-    /// URL-based lookup, so the mobile client offers the same "paste a link" flow.
+    // MARK: YouTube
+
+    /// Resolves a YouTube URL to video metadata. The desktop resolves asynchronously (a job), so
+    /// this waits for it to finish.
     func resolveYouTubeVideo(url youtubeURL: String) async throws -> RemoteYouTubeVideoInfo {
-        guard var components = URLComponents(string: baseURLString) else {
-            throw URLError(.badURL)
+        let job = try await finishedResolutionJob(for: youtubeURL)
+        guard case .youTubeResolutionResult(let result)? = job.result else {
+            throw RemoteAPIError.server(code: "internal_error", message: "The desktop returned no YouTube metadata.")
         }
-        components.path = "/v1/remote/youtube/resolve"
-        components.queryItems = [URLQueryItem(name: "url", value: youtubeURL)]
-        guard let source = components.url else {
-            throw URLError(.badURL)
-        }
-        let (data, response) = try await session.data(for: authorizedRequest(url: source))
-        try Self.throwIfNotOK(response, data: data)
-        return try JSONDecoder().decode(RemoteYouTubeVideoInfo.self, from: data)
+        return ContractMapping.youTubeInfo(result)
     }
 
-    /// Adds a YouTube video to the desktop library via `POST /v1/remote/youtube/add`, mirroring
-    /// the desktop's own `AddYouTubeLink` (see `server/app_remote_youtube.go`). The desktop's YouTube
-    /// playback mode setting decides whether this downloads the video or registers a streaming/embed
-    /// entry; either way the song then appears from `fetchSongs()` like any other library song.
+    /// Adds a YouTube video to the desktop library: resolve, then register the resolved job. The
+    /// song then appears from `fetchSongs()` like any other track.
     func addYouTubeLink(url youtubeURL: String) async throws {
-        var req = try authorizedRequest(path: "/v1/remote/youtube/add")
-        req.httpMethod = "POST"
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = try JSONEncoder().encode(["url": youtubeURL])
-        let (data, response) = try await session.data(for: req)
-        try Self.throwIfNotOK(response, data: data)
-    }
-
-    func fetchState(timeout: TimeInterval? = nil) async throws -> [String: Any] {
-        var request = try authorizedRequest(path: "/v1/remote/state")
-        if let timeout {
-            request.timeoutInterval = timeout
+        let job = try await finishedResolutionJob(for: youtubeURL)
+        _ = try await call { api in
+            try await api.registerYouTube(.init(body: .json(.init(resolutionJobId: job.jobId)))).ok.body.json.result
         }
-        let (data, response) = try await session.data(for: request)
-        try Self.throwIfNotOK(response, data: data)
-        return try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
     }
 
-    /// `POST /v1/remote/play-event` — reports a completed play to the host for playcount
-    /// convergence (`markdown/appletv-servermode-plan.md` §3-2, `progress/remote-play-event.md`).
-    /// `playedAt` must already be an RFC3339 string in UTC (see `TVPlayEventPolicy.rfc3339`); this
-    /// method does no formatting of its own so it stays trivially testable/mockable.
+    private func finishedResolutionJob(for youtubeURL: String) async throws -> ContractSchemas.Job {
+        let accepted = try await call { api in
+            try await api.resolveYouTube(.init(body: .json(.init(url: youtubeURL)))).accepted.body.json.result
+        }
+        return try await finish(accepted)
+    }
+
+    /// Polls `getJob` until the job leaves its running states (about 30 seconds at most).
+    private func finish(_ job: ContractSchemas.Job) async throws -> ContractSchemas.Job {
+        var current = job
+        for _ in 0 ..< 75 {
+            switch current.status {
+            case .succeeded, .partiallySucceeded:
+                return current
+            case .failed, .cancelled, .interrupted:
+                throw RemoteAPIError.server(
+                    code: current.error?.code.rawValue ?? "internal_error",
+                    message: current.error?.message ?? "The desktop could not finish the request."
+                )
+            case .queued, .waitingForOwner, .running, .cancelling:
+                try await Task.sleep(nanoseconds: 400_000_000)
+                current = try await call { api in
+                    try await api.getJob(.init(path: .init(id: job.jobId))).ok.body.json.result
+                }
+            }
+        }
+        throw URLError(.timedOut)
+    }
+
+    // MARK: Play history
+
+    /// Reports a completed play (`appendPlayObservations`). Retrying the same `(trackId, playedAt)`
+    /// sends the same observation id and device sequence, so a retry cannot double-count.
     func postPlayEvent(trackId: String, playedAt: String, durationPlayedSec: Double?) async throws {
-        var body: [String: Any] = ["trackId": trackId, "playedAt": playedAt]
-        if let durationPlayedSec { body["durationPlayedSec"] = durationPlayedSec }
-        let json = try JSONSerialization.data(withJSONObject: body)
-        var req = try authorizedRequest(path: "/v1/remote/play-event")
-        req.httpMethod = "POST"
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = json
-        let (data, response) = try await session.data(for: req)
-        try Self.throwIfNotOK(response, data: data)
-    }
-
-    /// `POST /v1/remote/command` (`action: "play-song"`) — starts playback of `songId` on the
-    /// host (`progress/remote-play-song.md`). Unlike `sendCommand`, this throws rather than
-    /// swallowing failures into a bare `Bool`: callers (the TV's "PC経由で再生中" flow) need to
-    /// distinguish an unknown song (404), a headless host that cannot run playback at all (409
-    /// `gui_required` — `RemoteAPIError.server(code: "gui_required", ...)`), and a plain network
-    /// failure, each of which needs a different localised message.
-    func sendPlaySongCommand(songId: String) async throws {
-        let json = try JSONSerialization.data(withJSONObject: ["action": "play-song", "songId": songId])
-        var req = try authorizedRequest(path: "/v1/remote/command")
-        req.httpMethod = "POST"
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = json
-        let (data, response) = try await session.data(for: req)
-        try Self.throwIfNotOK(response, data: data)
-    }
-
-    func sendCommand(action: String, value: Double?) async throws -> Bool {
-        var body: [String: Any] = ["action": action]
-        if let value { body["value"] = value }
-        let json = try JSONSerialization.data(withJSONObject: body)
-        var req = try authorizedRequest(path: "/v1/remote/command")
-        req.httpMethod = "POST"
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = json
-        let (data, _) = try await session.data(for: req)
-        let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any]
-        return obj?["ok"] as? Bool ?? false
-    }
-
-    /// `GET /v1/remote/queue` — the desktop play queue in current play order.
-    func fetchQueue() async throws -> RemoteQueue {
-        let request = try authorizedRequest(path: "/v1/remote/queue")
-        let (data, response) = try await session.data(for: request)
-        do {
-            try Self.throwIfNotOK(response, data: data)
-        } catch {
-            throw RemoteQueueError.map(error)
-        }
-        let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
-        return RemoteQueue(from: object)
-    }
-
-    /// `POST /v1/remote/command` for `set-shuffle` / `set-loop` / `queue-jump`. Unlike
-    /// `sendCommand`, failures throw: 409 `queue_unavailable` / `queue_changed` as `RemoteQueueError`,
-    /// everything else as `RemoteAPIError`.
-    func sendQueueCommand(action: String, intValue: Int? = nil, mode: String? = nil, songId: String? = nil) async throws {
-        var body: [String: Any] = ["action": action]
-        if let intValue { body["value"] = intValue }
-        if let mode { body["mode"] = mode }
-        if let songId { body["songId"] = songId }
-        var req = try authorizedRequest(path: "/v1/remote/command")
-        req.httpMethod = "POST"
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = try JSONSerialization.data(withJSONObject: body)
-        let (data, response) = try await session.data(for: req)
-        do {
-            try Self.throwIfNotOK(response, data: data)
-        } catch {
-            throw RemoteQueueError.map(error)
+        let occurredAt = ContractMapping.date(fromRFC3339: playedAt) ?? Date()
+        let entry = PlayObservationLedger.shared.entry(for: "\(deviceId)|\(trackId)|\(playedAt)")
+        let observation = ContractSchemas.PlayObservation(
+            observationId: entry.observationId,
+            originDeviceId: deviceId,
+            deviceSequence: String(entry.sequence),
+            trackId: trackId,
+            occurredAt: occurredAt,
+            elapsedMilliseconds: Int(((durationPlayedSec ?? 0) * 1000).rounded()),
+            finishReason: .ended
+        )
+        _ = try await call { api in
+            try await api.appendPlayObservations(.init(body: .json(.init(observations: [observation])))).ok.body.json.result
         }
     }
 
-    /// Writes to `destinationURL` (file is replaced if it exists).
-    /// Uses `GET /v1/remote/file?id=…` so song keys that are file paths (with `/`) are not mangled in the URL path.
-    /// When `preferOriginalAudio` is true, adds `source=original` so the desktop serves the library file; otherwise the
-    /// transcoded AAC path is used, at `aacBitrateKbps` (128/192/256/320 — see `DownloadAACBitrate`; ignored when
-    /// `preferOriginalAudio` is true).
+    // MARK: Media and artwork
+
+    /// Resolves a track's audio to a lease URL that carries its own token, so the download needs no
+    /// `Authorization` header and the device token never appears in a URL. The contract currently
+    /// offers only the `original` rendition, so the AAC bitrate preference is not negotiable yet.
+    func downloadURL(songId: String) async throws -> URL {
+        try await mediaURL(for: .track(.init(kind: .track, trackId: songId)), purpose: .download)
+    }
+
+    private func mediaURL(
+        for resource: ContractSchemas.MediaResource,
+        purpose: ContractSchemas.MediaResolve.purposePayload
+    ) async throws -> URL {
+        var resolution = try await resolveMedia(resource, purpose: purpose)
+        if case .preparing(let preparing) = resolution {
+            let job = try await call { api in
+                try await api.getJob(.init(path: .init(id: preparing.jobId))).ok.body.json.result
+            }
+            _ = try await finish(job)
+            resolution = try await resolveMedia(resource, purpose: purpose)
+        }
+        switch resolution {
+        case .ready(let ready):
+            return try absoluteURL(ready.lease.url)
+        case .preparing:
+            throw RemoteAPIError.server(code: "resource_busy", message: "The desktop is still preparing the media.")
+        case .unavailable(let unavailable):
+            throw RemoteAPIError.server(code: "media_format_unavailable", message: unavailable.reason)
+        }
+    }
+
+    private func resolveMedia(
+        _ resource: ContractSchemas.MediaResource,
+        purpose: ContractSchemas.MediaResolve.purposePayload
+    ) async throws -> ContractSchemas.MediaResolution {
+        try await call { api in
+            try await api.resolveMedia(.init(body: .json(.init(
+                resource: resource, acceptedProfiles: ["original"], purpose: purpose
+            )))).ok.body.json.result
+        }
+    }
+
+    /// Writes to `destinationURL` (file is replaced if it exists). `preferOriginalAudio` and
+    /// `aacBitrateKbps` are kept for callers; the desktop only serves the original file today.
     func downloadFile(
         songId: String,
         to destinationURL: URL,
@@ -541,106 +534,375 @@ struct RemoteAPIClient: Sendable {
         aacBitrateKbps: Int = DownloadAACBitrate.defaultValue.rawValue,
         progress: @escaping @Sendable (Int64, Int64) -> Void
     ) async throws {
-        guard var components = URLComponents(string: baseURLString) else {
-            throw URLError(.badURL)
-        }
-        components.path = "/v1/remote/file"
-        components.queryItems = Self.downloadFileQueryItems(
-            songId: songId,
-            preferOriginalAudio: preferOriginalAudio,
-            aacBitrateKbps: aacBitrateKbps
-        )
-        guard let source = components.url else {
-            throw URLError(.badURL)
-        }
-        try await ProgressDownloadSession.shared.download(
-            from: withTokenQuery(source),
-            to: destinationURL,
-            progress: progress
-        )
+        let source = try await downloadURL(songId: songId)
+        try await ProgressDownloadSession.shared.download(from: source, to: destinationURL, progress: progress)
     }
 
-    /// Pure query-item builder for `downloadFile`'s request, extracted so the URL contract is
-    /// unit-testable without a network stack. `source=original` and `bitrate=` are mutually
-    /// exclusive: the desktop's `/v1/remote/file` only reads `bitrate` on the transcoded (non-original) path.
-    static func downloadFileQueryItems(songId: String, preferOriginalAudio: Bool, aacBitrateKbps: Int) -> [URLQueryItem] {
-        var items = [URLQueryItem(name: "id", value: songId)]
-        if preferOriginalAudio {
-            items.append(URLQueryItem(name: "source", value: "original"))
-        } else {
-            items.append(URLQueryItem(name: "bitrate", value: String(aacBitrateKbps)))
-        }
-        return items
+    /// Opaque locator for image loaders that only accept a URL string. It carries no host and no
+    /// credential: `RemoteArtworkSource` resolves it with the current client when the image loads.
+    func artworkURL(artworkId: String) -> String {
+        RemoteArtworkLocator.string(for: artworkId)
     }
 
-    /// Fetches `GET /v1/remote/artwork/?id=…` and writes the image bytes (JPEG/PNG/WebP as served by the desktop).
+    /// Decodes the artwork id from a locator made by `artworkURL(artworkId:)`.
+    static func artworkId(fromArtworkEndpointURL url: URL) -> String? {
+        RemoteArtworkLocator.artworkId(from: url)
+    }
+
+    /// Resolves the artwork to a lease and fetches the image bytes (JPEG/PNG/WebP as stored).
+    func artworkData(artworkId: String) async throws -> Data {
+        let source = try await mediaURL(for: .artwork(.init(kind: .artwork, artworkId: artworkId)), purpose: .artwork)
+        let (data, response) = try await session.data(from: source)
+        if let http = response as? HTTPURLResponse, !(200 ... 299).contains(http.statusCode) {
+            throw ContractMapping.failure(status: http.statusCode, data: data)
+        }
+        guard !data.isEmpty else { throw URLError(.cannotParseResponse) }
+        return data
+    }
+
     func downloadArtwork(artworkId: String, to destinationURL: URL) async throws {
-        guard var components = URLComponents(string: baseURLString) else {
-            throw URLError(.badURL)
-        }
-        components.path = "/v1/remote/artwork/"
-        components.queryItems = [URLQueryItem(name: "id", value: artworkId)]
-        guard let url = components.url else {
-            throw URLError(.badURL)
-        }
-        let (data, response) = try await session.data(for: authorizedRequest(url: withTokenQuery(url)))
-        try Self.throwIfNotOK(response, data: data)
-        guard !data.isEmpty else {
-            throw URLError(.cannotParseResponse)
-        }
+        let data = try await artworkData(artworkId: artworkId)
         let fm = FileManager.default
-        let parent = destinationURL.deletingLastPathComponent()
-        try fm.createDirectory(at: parent, withIntermediateDirectories: true)
+        try fm.createDirectory(at: destinationURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         if fm.fileExists(atPath: destinationURL.path) {
             try fm.removeItem(at: destinationURL)
         }
         try data.write(to: destinationURL, options: .atomic)
     }
 
-    /// Redeems a one-time QR pairing secret for a device-specific auth token via the public
-    /// `POST /v1/pairing/redeem` endpoint. Not tied to any existing token — this is how a token is
-    /// first obtained.
+    // MARK: Relay
+
+    /// Request for the host's YouTube audio relay. `createRelay` returns a lease URL that
+    /// authenticates the stream itself, so the request needs no `Authorization` header (the TV
+    /// player hands the URL to a loader that cannot add one).
+    func relayRequest() async throws -> URLRequest {
+        let hostSession = try await hostSession()
+        let relay = try await call { api in
+            try await api.createRelay(.init(body: .json(.init(
+                sessionId: hostSession.sessionId,
+                source: .officialEmbed,
+                primaryReceiverDeviceId: deviceId
+            )))).ok.body.json.result
+        }
+        return URLRequest(url: try absoluteURL(relay.lease.url))
+    }
+
+    // MARK: Remote control of the desktop's playback session
+
+    private var legacy: LegacyRemoteHTTP {
+        LegacyRemoteHTTP(baseURLString: baseURLString, token: token, session: session)
+    }
+
+    /// LEGACY(P4-B2): see `LegacyRemoteHTTP.fetchState`.
+    func fetchState(timeout: TimeInterval? = nil) async throws -> [String: Any] {
+        try await legacy.fetchState(timeout: timeout)
+    }
+
+    /// LEGACY(P4-B2): see `LegacyRemoteHTTP.songStreamRequest`.
+    func songStreamRequest(songId: String) throws -> URLRequest {
+        try legacy.songStreamRequest(songId: songId)
+    }
+
+    static func songStreamQueryItems(songId: String) -> [URLQueryItem] {
+        LegacyRemoteHTTP.songStreamQueryItems(songId: songId)
+    }
+
+    /// The desktop's open playback session (the first open one).
+    private func hostSession() async throws -> ContractSchemas.PlaybackSession {
+        let page = try await call { api in
+            try await api.listPlaybackSessions(.init(query: .init(limit: 50))).ok.body.json.result
+        }
+        guard let open = page.items.first(where: { $0.state == .open }) else {
+            throw RemoteAPIError.server(code: "not_found", message: "The desktop has no open playback session.")
+        }
+        return open
+    }
+
+    /// Runs `operation` against the host session, once more with a fresh revision when the session
+    /// moved on between listing it and writing to it.
+    private func withHostSession<T>(
+        _ operation: (ContractSchemas.PlaybackSession) async throws -> T
+    ) async throws -> T {
+        do {
+            return try await operation(try await hostSession())
+        } catch RemoteAPIError.server(let code, _) where code == "revision_conflict" {
+            return try await operation(try await hostSession())
+        }
+    }
+
+    private func command(
+        _ build: (_ revision: String, _ idempotencyKey: String) -> ContractSchemas.PlaybackCommand,
+        on session: ContractSchemas.PlaybackSession
+    ) async throws {
+        let body = build(session.revision, UUID().uuidString)
+        _ = try await call { api in
+            try await api.commandPlayback(.init(path: .init(id: session.sessionId), body: .json(body))).ok.body.json.result
+        }
+    }
+
+    /// Starts playback of `songId` on the host: replaces its queue with that track, then plays.
+    /// Opens a session first when the desktop has none.
+    func sendPlaySongCommand(songId: String) async throws {
+        let session = try await openOrCreateHostSession()
+        let snapshot = try await call { api in
+            try await api.replaceQueue(.init(
+                path: .init(id: session.sessionId),
+                body: .json(.init(
+                    source: .inlineTrackIds(.init(kind: .inlineTrackIds, trackIds: [songId])),
+                    expectedRevision: session.revision,
+                    startTrackIndex: 0
+                ))
+            )).ok.body.json.result
+        }
+        _ = snapshot
+        try await withHostSession { session in
+            try await command({ .play(.init(kind: .play, expectedRevision: $0, idempotencyKey: $1)) }, on: session)
+        }
+    }
+
+    private func openOrCreateHostSession() async throws -> ContractSchemas.PlaybackSession {
+        do {
+            return try await hostSession()
+        } catch RemoteAPIError.server(let code, _) where code == "not_found" {
+            let host = try await fetchIdentity()
+            return try await call { api in
+                try await api.createPlaybackSession(.init(body: .json(.init(targetDeviceId: host.deviceId)))).ok.body.json.result
+            }
+        }
+    }
+
+    /// Transport commands for the desktop: `toggle`, `play`, `pause`, `stop`, `next`, `prev`,
+    /// `seek` (seconds) and `volume` (0…1). Returns `true` once the desktop accepted the command.
+    func sendCommand(action: String, value: Double?) async throws -> Bool {
+        try await withHostSession { session in
+            try await command({ revision, key in
+                switch action {
+                case "play": return .play(.init(kind: .play, expectedRevision: revision, idempotencyKey: key))
+                case "pause": return .pause(.init(kind: .pause, expectedRevision: revision, idempotencyKey: key))
+                case "stop": return .stop(.init(kind: .stop, expectedRevision: revision, idempotencyKey: key))
+                case "next": return .next(.init(kind: .next, expectedRevision: revision, idempotencyKey: key))
+                case "prev", "previous": return .previous(.init(kind: .previous, expectedRevision: revision, idempotencyKey: key))
+                case "seek":
+                    return .seek(.init(kind: .seek, expectedRevision: revision, idempotencyKey: key, positionSeconds: value ?? 0))
+                case "volume":
+                    return .setVolume(.init(kind: .setVolume, expectedRevision: revision, idempotencyKey: key, volume: value ?? 1))
+                default: return .toggle(.init(kind: .toggle, expectedRevision: revision, idempotencyKey: key))
+                }
+            }, on: session)
+            return true
+        }
+    }
+
+    /// The desktop's play queue in play order, with the current position taken from the desktop's
+    /// reported track (LEGACY(P4-B2) `fetchState`; the contract has no read of the current entry).
+    func fetchQueue() async throws -> RemoteQueue {
+        do {
+            let hostSession = try await hostSession()
+            let entries = try await allPages { cursor, revision in
+                let page = try await self.call { api in
+                    try await api.getQueue(.init(
+                        path: .init(id: hostSession.sessionId),
+                        query: .init(cursor: cursor, limit: Self.pageSize, snapshotRevision: revision)
+                    )).ok.body.json.result
+                }
+                return (page.items, page.nextCursor, page.revision)
+            }
+            let tracks = try await tracks(for: Array(Set(entries.map(\.trackId))))
+            let items = entries.map { ContractMapping.queueItem(entry: $0, track: tracks[$0.trackId]) }
+            let currentTrackId = (try? await fetchState())?["songId"] as? String
+            let index = currentTrackId.flatMap { id in items.firstIndex { $0.id == id } } ?? -1
+            return RemoteQueue(
+                available: true,
+                shuffled: hostSession.resolvedPolicy.shuffle,
+                loopMode: ContractMapping.loopMode(hostSession.resolvedPolicy._repeat),
+                index: index,
+                items: items
+            )
+        } catch {
+            throw ContractMapping.queueError(error)
+        }
+    }
+
+    private func tracks(for ids: [String]) async throws -> [String: ContractSchemas.Track] {
+        var out: [String: ContractSchemas.Track] = [:]
+        for batch in stride(from: 0, to: ids.count, by: 8).map({ Array(ids[$0 ..< min($0 + 8, ids.count)]) }) {
+            try await withThrowingTaskGroup(of: ContractSchemas.Track?.self) { group in
+                for id in batch {
+                    group.addTask {
+                        try? await self.call { api in
+                            try await api.getTrack(.init(path: .init(id: id))).ok.body.json.result
+                        }
+                    }
+                }
+                for try await track in group {
+                    if let track { out[track.id] = track }
+                }
+            }
+        }
+        return out
+    }
+
+    /// `set-shuffle` (`intValue` 1/0), `set-loop` (`mode` off/all/one) and `queue-jump`
+    /// (`entryId` of the queue entry to play). Failures throw: a missing session or capability as
+    /// `RemoteQueueError.unavailable`, a stale revision as `RemoteQueueError.changed`.
+    func sendQueueCommand(
+        action: String,
+        intValue: Int? = nil,
+        mode: String? = nil,
+        songId: String? = nil,
+        entryId: String? = nil
+    ) async throws {
+        do {
+            try await withHostSession { session in
+                switch action {
+                case "set-shuffle":
+                    _ = try await self.setQueuePolicy(
+                        session: session,
+                        shuffle: .set(.init(kind: .set, value: (intValue ?? 0) != 0)),
+                        repeatMode: nil
+                    )
+                case "set-loop":
+                    let repeatMode = ContractSchemas.SetPlaybackSettingsDefaultRepeat.valuePayload(rawValue: mode ?? "off") ?? .off
+                    _ = try await self.setQueuePolicy(
+                        session: session,
+                        shuffle: nil,
+                        repeatMode: .set(.init(kind: .set, value: repeatMode))
+                    )
+                case "queue-jump":
+                    guard let entryId else {
+                        throw RemoteAPIError.server(code: "invalid_request", message: "A queue entry id is required to jump.")
+                    }
+                    try await self.command({
+                        .jump(.init(kind: .jump, expectedRevision: $0, idempotencyKey: $1, entryId: entryId))
+                    }, on: session)
+                default:
+                    throw RemoteAPIError.server(code: "invalid_request", message: "Unknown queue command \(action).")
+                }
+            }
+        } catch {
+            throw ContractMapping.queueError(error)
+        }
+    }
+
+    private func setQueuePolicy(
+        session: ContractSchemas.PlaybackSession,
+        shuffle: ContractSchemas.BooleanPatch?,
+        repeatMode: ContractSchemas.PlaybackSettingsDefaultRepeatPatch?
+    ) async throws -> ContractSchemas.QueueSnapshot {
+        try await call { api in
+            try await api.setQueuePolicy(.init(
+                path: .init(id: session.sessionId),
+                body: .json(.init(expectedRevision: session.revision, shuffle: shuffle, _repeat: repeatMode))
+            )).ok.body.json.result
+        }
+    }
+
+    // MARK: Pairing
+
+    /// Redeems an invitation (`redeemPairingInvitation`). The device chooses its own bearer token
+    /// and registers it; the returned `token` is that value. Not tied to any existing credential.
     static func redeemPairingSecret(
         baseURLString: String,
+        invitationId: String,
         secret: String,
         deviceId: String,
         displayName: String,
         session: URLSession = RemoteLANURLSession.shared
     ) async throws -> (deviceId: String, token: String) {
         let trimmedBase = baseURLString.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        guard let base = URL(string: trimmedBase) else {
-            throw URLError(.badURL)
+        let api = try ContractAPI.client(baseURLString: trimmedBase, token: "", session: session)
+        let token = DeviceTokenGenerator.make()
+        let credential = try await ContractAPI.run {
+            try await api.redeemPairingInvitation(.init(body: .json(.init(
+                invitationId: invitationId,
+                candidate: .init(deviceId: deviceId, displayName: displayName, roles: [.receiver]),
+                secret: secret,
+                replacementToken: token,
+                nonce: UUID().uuidString
+            )))).ok.body.json.result
         }
-        let endpoint = base.appendingPathComponent("v1/pairing/redeem")
-        var req = URLRequest(url: endpoint)
-        req.httpMethod = "POST"
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = try JSONSerialization.data(withJSONObject: [
-            "secret": secret,
-            "deviceId": deviceId,
-            "displayName": displayName,
-        ])
-        let (data, response) = try await session.data(for: req)
-        try throwIfNotOK(response, data: data)
-        guard let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let token = obj["token"] as? String, !token.isEmpty
-        else {
-            throw URLError(.cannotParseResponse)
-        }
-        let resolvedDeviceId = obj["deviceId"] as? String ?? deviceId
-        return (resolvedDeviceId, token)
+        return (credential.deviceId, token)
+    }
+}
+
+/// `uxmartwork:///<percent-encoded artwork id>`: the stable, credential-free handle views pass
+/// around instead of a fetchable URL.
+enum RemoteArtworkLocator {
+    static let scheme = "uxmartwork"
+
+    static func string(for artworkId: String) -> String {
+        guard !artworkId.isEmpty else { return "" }
+        let allowed = CharacterSet.urlPathAllowed.subtracting(CharacterSet(charactersIn: "/"))
+        let encoded = artworkId.addingPercentEncoding(withAllowedCharacters: allowed) ?? artworkId
+        return "\(scheme):///\(encoded)"
     }
 
-    /// Throws `RemoteAPIError` for any non-2xx response, decoding the `{"error":{...}}` body when present.
-    private static func throwIfNotOK(_ response: URLResponse, data: Data) throws {
-        guard let http = response as? HTTPURLResponse else {
-            throw URLError(.badServerResponse)
+    static func artworkId(from url: URL) -> String? {
+        guard url.scheme == scheme else { return nil }
+        let raw = String(url.absoluteString.dropFirst("\(scheme):///".count))
+        guard !raw.isEmpty else { return nil }
+        return raw.removingPercentEncoding ?? raw
+    }
+}
+
+/// Hands artwork bytes to image loaders that only know a locator string. The app points it at the
+/// current desktop connection whenever that changes.
+final class RemoteArtworkSource: @unchecked Sendable {
+    static let shared = RemoteArtworkSource()
+
+    private let lock = NSLock()
+    private var client: RemoteAPIClient?
+
+    func configure(_ client: RemoteAPIClient?) {
+        lock.lock(); defer { lock.unlock() }
+        self.client = client
+    }
+
+    private var current: RemoteAPIClient? {
+        lock.lock(); defer { lock.unlock() }
+        return client
+    }
+
+    func data(artworkId: String) async throws -> Data {
+        guard let current else { throw URLError(.notConnectedToInternet) }
+        return try await current.artworkData(artworkId: artworkId)
+    }
+}
+
+/// Per-device, persisted numbering for play observations, plus a memory of recent ones so a retry
+/// of the same play reuses its id and sequence (the desktop deduplicates on both).
+final class PlayObservationLedger: @unchecked Sendable {
+    static let shared = PlayObservationLedger(defaults: .standard)
+
+    struct Entry: Equatable, Sendable {
+        var observationId: String
+        var sequence: UInt64
+    }
+
+    private let defaults: UserDefaults
+    private let lock = NSLock()
+    private var recent: [String: Entry] = [:]
+    private var order: [String] = []
+    private static let counterKey = "uxmusic.playObservation.sequence"
+    private static let capacity = 256
+
+    init(defaults: UserDefaults) {
+        self.defaults = defaults
+    }
+
+    func entry(for key: String) -> Entry {
+        lock.lock(); defer { lock.unlock() }
+        if let existing = recent[key] { return existing }
+        let sequence = UInt64(max(0, defaults.integer(forKey: Self.counterKey))) + 1
+        defaults.set(Int(sequence), forKey: Self.counterKey)
+        let digest = SHA256.hash(data: Data(key.utf8)).map { String(format: "%02x", $0) }.joined()
+        let entry = Entry(observationId: "obs_" + digest.prefix(32), sequence: sequence)
+        recent[key] = entry
+        order.append(key)
+        if order.count > Self.capacity {
+            recent[order.removeFirst()] = nil
         }
-        guard !(200 ... 299).contains(http.statusCode) else { return }
-        if let body = try? JSONDecoder().decode(RemoteAPIErrorBody.self, from: data) {
-            throw RemoteAPIError.server(code: body.error.code, message: body.error.message)
-        }
-        throw RemoteAPIError.httpStatus(http.statusCode)
+        return entry
     }
 }
 

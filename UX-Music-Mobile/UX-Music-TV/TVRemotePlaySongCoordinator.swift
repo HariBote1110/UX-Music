@@ -52,7 +52,7 @@ final class TVRemotePlaySongCoordinator: ObservableObject {
     private func run(songId: String) async {
         do {
             try await client.sendPlaySongCommand(songId: songId)
-        } catch RemoteAPIError.server(let code, _) where code == "gui_required" {
+        } catch RemoteAPIError.server(let code, _) where code == "capability_unavailable" {
             guard !Task.isCancelled else { return }
             state = TVRemotePlaySongReducer.reduce(
                 state,

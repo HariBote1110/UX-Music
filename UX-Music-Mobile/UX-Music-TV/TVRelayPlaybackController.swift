@@ -2,14 +2,12 @@ import AVFoundation
 import Combine
 import Foundation
 
-/// Plays the host's YouTube LAN relay stream (`GET /v1/remote/relay`, Phase 3-3 receiver) via
+/// Plays the host's YouTube LAN relay stream (the lease URL from `createRelay`) via
 /// `TVRelayStreamPlayer`, a custom ADTS-parsing/decoding player.
 ///
-/// **Auth**: the relay endpoint only accepts the `Authorization` header — no `?token=` query
-/// fallback (see `RemoteAPIClient.relayRequest()`'s doc comment and
-/// `server/app_apierror.go`'s `isMediaQueryTokenEndpoint`). `RemoteAPIClient.relayRequest()`
-/// already builds a `URLRequest` with that header set, which is handed straight to
-/// `TVRelayStreamPlayer.start(request:)`.
+/// **Auth**: `RemoteAPIClient.relayRequest()` asks the host to create a relay (`createRelay`) and
+/// returns a `URLRequest` for the lease URL, which authenticates the stream itself (the device
+/// token is never put on it). It is handed straight to `TVRelayStreamPlayer.start(request:)`.
 ///
 /// **Why not `AVPlayer`** (confirmed on real hardware, see `progress/tvos-relay-reception.md`):
 /// the host streams raw chunked ADTS AAC-LC elementary-stream audio (no container), which
@@ -34,6 +32,7 @@ final class TVRelayPlaybackController: ObservableObject {
     private let startupTimeout: TimeInterval
     private var streamPlayer: TVRelayStreamPlayer?
     private var timeoutTask: Task<Void, Never>?
+    private var requestTask: Task<Void, Never>?
     private var didStartPlaying = false
 
     init(client: RemoteAPIClient, startupTimeout: TimeInterval = 8) {
@@ -48,11 +47,20 @@ final class TVRelayPlaybackController: ObservableObject {
         state = TVRelayPlaybackReducer.reduce(state, event: .start)
         didStartPlaying = false
 
-        guard let request = try? client.relayRequest() else {
-            fail(reason: String(localized: "tv.relay.error.requestFailed"))
-            return
+        // `createRelay` is a network call, so the stream request is obtained asynchronously; `teardown`
+        // cancels it if the user exits first.
+        requestTask = Task { [weak self, client] in
+            let request = try? await client.relayRequest()
+            guard let self, !Task.isCancelled else { return }
+            guard let request else {
+                self.fail(reason: String(localized: "tv.relay.error.requestFailed"))
+                return
+            }
+            self.beginStreaming(request: request)
         }
+    }
 
+    private func beginStreaming(request: URLRequest) {
         let newPlayer = TVRelayStreamPlayer()
         newPlayer.delegate = self
         streamPlayer = newPlayer
@@ -93,6 +101,8 @@ final class TVRelayPlaybackController: ObservableObject {
     /// task) without touching `state` — callers decide the resulting state (`stop()` → `.idle`,
     /// `fail(reason:)` → `.failed`).
     private func teardown() {
+        requestTask?.cancel()
+        requestTask = nil
         timeoutTask?.cancel()
         timeoutTask = nil
         streamPlayer?.delegate = nil

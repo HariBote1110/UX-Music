@@ -364,7 +364,7 @@ private struct TVPlaylistCard: View {
 }
 
 /// Async artwork loader with a placeholder → fade-in, fetching against
-/// `RemoteAPIClient.artworkURL(artworkId:)` (which already embeds the `?token=` query item — see
+/// `RemoteAPIClient.artworkData(artworkId:)` (which resolves a media lease for the artwork — see
 /// that method's doc comment). TV-local rather than shared: the iOS artwork loader
 /// (`RemoteArtworkImageLoader`) is entangled with iOS's on-disk image cache, which isn't a clean
 /// fit for the OS-purgeable `Caches` story tvOS uses (see `progress/tvos-playback.md`).
@@ -408,12 +408,12 @@ struct TVArtworkImage: View {
     }
 
     private func load() async {
-        guard !artworkId.isEmpty, let url = URL(string: client.artworkURL(artworkId: artworkId)) else {
+        guard !artworkId.isEmpty else {
             loadedImage = nil
             loadedArtworkId = nil
             return
         }
-        guard let (data, _) = try? await RemoteLANURLSession.shared.data(from: url) else { return }
+        guard let data = try? await client.artworkData(artworkId: artworkId) else { return }
         guard let image = UIImage(data: data) else { return }
         guard !Task.isCancelled else { return }
         loadedImage = image

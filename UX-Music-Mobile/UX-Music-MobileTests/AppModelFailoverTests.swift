@@ -178,7 +178,7 @@ final class AppModelFailoverTests: XCTestCase {
             _ = try await model.withFailover { try await $0.verifyAuthorised() }
             XCTFail("Expected unauthorized error")
         } catch RemoteAPIError.server(let code, _) {
-            XCTAssertEqual(code, "unauthorized")
+            XCTAssertEqual(code, "unauthenticated")
         }
 
         XCTAssertEqual(attemptedPorts, [8765])

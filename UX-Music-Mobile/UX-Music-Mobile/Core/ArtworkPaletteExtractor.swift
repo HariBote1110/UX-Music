@@ -57,6 +57,9 @@ enum ArtworkPaletteExtractor {
     }
 
     private static func fetchData(from url: URL) async throws -> Data {
+        if let artworkId = RemoteArtworkLocator.artworkId(from: url) {
+            return try await RemoteArtworkSource.shared.data(artworkId: artworkId)
+        }
         var request = URLRequest(url: url)
         request.cachePolicy = .returnCacheDataElseLoad
         let (data, response) = try await RemoteLANURLSession.shared.data(for: request)

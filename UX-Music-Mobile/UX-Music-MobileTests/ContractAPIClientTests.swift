@@ -322,7 +322,8 @@ final class ContractAPIClientTests: XCTestCase {
         )))
         ContractStubProtocol.stub("GET /v1/albums", body: ContractJSON.envelope("listAlbums", result: ContractJSON.page([])))
 
-        let song = try await XCTUnwrap(client().fetchSongs().first)
+        let songs = try await client().fetchSongs()
+        let song = try XCTUnwrap(songs.first)
 
         XCTAssertTrue(song.isYouTube)
         XCTAssertEqual(song.sourceURL, "https://www.youtube.com/watch?v=abc123")
@@ -508,13 +509,9 @@ final class ContractAPIClientTests: XCTestCase {
     }
 
     func testFetchQueueMapsEntriesPolicyAndCurrentIndex() async throws {
-        stubHostSession()
         ContractStubProtocol.stub("GET /v1/playback-sessions", body: ContractJSON.envelope(
             "listPlaybackSessions",
             result: ContractJSON.page([ContractJSON.session(shuffle: true, repeatMode: "one")])
-        ))
-        ContractStubProtocol.stub("GET /v1/playback-sessions/sess_1", body: ContractJSON.envelope(
-            "getPlaybackSession", result: ContractJSON.session(shuffle: true, repeatMode: "one")
         ))
         let entries = [#"{"entryId":"q_1","trackId":"trk_a","position":0}"#, #"{"entryId":"q_2","trackId":"trk_b","position":1}"#]
         ContractStubProtocol.stub("GET /v1/playback-sessions/sess_1/queue", body: ContractJSON.envelope(
@@ -754,7 +751,7 @@ final class ContractAPIClientTests: XCTestCase {
             result: #"{"operations":[{"operationId":"createRelay","available":true},{"operationId":"readRelay","available":true}],"limits":{"maxQueueEntries":5000,"maxInlineTrackIds":5000,"maxPageSize":200,"maxBatchItems":200,"maxJsonBytes":1048576,"maxOfflineBytes":"0"},"revision":"1"}"#
         ))
         let capabilities = try await client().fetchIdentityCapabilities()
-        XCTAssertTrue(TVRelayCapability.isPresent(in: capabilities))
+        XCTAssertTrue(capabilities.contains("remote.relay.v1"))
     }
 
     // MARK: pairing

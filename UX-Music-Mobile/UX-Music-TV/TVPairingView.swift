@@ -24,6 +24,9 @@ struct TVRootView: View {
 /// one to pair with. Focus-friendly list for the Siri Remote.
 struct TVHostDiscoveryView: View {
     @ObservedObject var model: TVAppModel
+    @State private var selectedPeer: LANDiscoveryPeer?
+    @State private var invitationId = ""
+    @State private var code = ""
 
     var body: some View {
         NavigationStack {
@@ -44,7 +47,11 @@ struct TVHostDiscoveryView: View {
         } else {
             switch model.pairingState {
             case .idle:
-                hostList
+                if let peer = selectedPeer {
+                    credentialForm(for: peer)
+                } else {
+                    hostList
+                }
             case .starting, .awaitingConfirmation, .confirming:
                 TVPairingCodeView(state: model.pairingState)
             case .paired:
@@ -53,6 +60,38 @@ struct TVHostDiscoveryView: View {
                 TVPairingResultView(state: model.pairingState) { model.resetPairingFlow() }
             }
         }
+    }
+
+    /// The desktop's pairing screen shows an invitation id and a confirmation code; the person
+    /// enters both here (the contract does not hand the code to the pairing device).
+    private func credentialForm(for peer: LANDiscoveryPeer) -> some View {
+        VStack(spacing: 32) {
+            Text(peer.displayName)
+                .font(.title2)
+                .foregroundStyle(TVDesignTokens.textSecondary)
+            Text("デスクトップのペアリング画面に表示された招待 ID とコードを入力してください")
+                .font(.title3)
+                .foregroundStyle(TVDesignTokens.textSecondary)
+            TextField("招待 ID", text: $invitationId)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+            TextField("確認コード", text: $code)
+                .autocorrectionDisabled()
+            HStack(spacing: 24) {
+                Button("キャンセル") { selectedPeer = nil }
+                Button("ペアリング") {
+                    let id = invitationId.trimmingCharacters(in: .whitespacesAndNewlines)
+                    let confirmation = code.trimmingCharacters(in: .whitespacesAndNewlines)
+                    selectedPeer = nil
+                    invitationId = ""
+                    code = ""
+                    Task { await model.pair(with: peer, invitationId: id, code: confirmation) }
+                }
+                .disabled(invitationId.trimmingCharacters(in: .whitespaces).isEmpty
+                    || code.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+        }
+        .padding()
     }
 
     private var hostList: some View {
@@ -66,7 +105,7 @@ struct TVHostDiscoveryView: View {
             } else {
                 List(model.discovery.peers) { peer in
                     Button {
-                        Task { await model.pair(with: peer) }
+                        selectedPeer = peer
                     } label: {
                         HStack {
                             VStack(alignment: .leading) {
@@ -83,7 +122,7 @@ struct TVHostDiscoveryView: View {
     }
 }
 
-/// Full-screen large 6-digit pairing code, shown while `start`/`confirm` are in flight.
+/// Full-screen pairing progress, shown while `start`/`confirm` are in flight.
 struct TVPairingCodeView: View {
     let state: TVPairingState
 
@@ -122,7 +161,7 @@ struct TVPairingCodeView: View {
     private var code: String? {
         switch state {
         case .awaitingConfirmation(_, let start), .confirming(_, let start):
-            return start.code
+            return start.code.isEmpty ? nil : start.code
         default:
             return nil
         }

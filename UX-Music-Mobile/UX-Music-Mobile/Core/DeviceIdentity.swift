@@ -30,9 +30,19 @@ enum DeviceIdentity {
         return generateFallback()
     }
 
-    /// `UIDevice.identifierForVendor`, persisted as a fallback UUID if unavailable or invalid
-    /// (e.g. under test, or before the device has been unlocked once after install).
+    /// The contract requires device ids to look like `dev_…`.
+    static func contractDeviceId(from raw: String) -> String {
+        raw.hasPrefix("dev_") ? raw : "dev_" + raw
+    }
+
+    /// This device's contract id: `UIDevice.identifierForVendor`, persisted as a fallback UUID if
+    /// unavailable or invalid (e.g. under test, or before the device has been unlocked once after
+    /// install), with the `dev_` prefix the contract requires.
     static var deviceId: String {
+        contractDeviceId(from: rawDeviceId)
+    }
+
+    private static var rawDeviceId: String {
         let existing = UserDefaults.standard.string(forKey: deviceIdDefaultsKey)
         let resolved = resolvedDeviceId(
             existing: existing,

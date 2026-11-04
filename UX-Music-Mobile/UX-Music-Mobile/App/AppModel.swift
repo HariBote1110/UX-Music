@@ -58,7 +58,10 @@ enum DesktopPlaylistImportError: LocalizedError {
 @Observable
 final class AppModel {
     var serverConfig: ServerConfig {
-        didSet { persistSettings() }
+        didSet {
+            persistSettings()
+            RemoteArtworkSource.shared.configure(client())
+        }
     }
 
     var libraryState: LibraryLoadState = .idle
@@ -339,6 +342,7 @@ final class AppModel {
         player = MusicPlayerService(collectionShufflePreferenceStore: collectionShufflePreferenceStore)
         player.youtubeLowQualityOnCellular = youtubeLowQualityOnCellular
         player.targetLoudness = AppConstants.defaultTargetLoudness
+        RemoteArtworkSource.shared.configure(client())
         if let data = loudnessDefaults.data(forKey: AppConstants.loudnessCacheKey),
            let cached = try? JSONDecoder().decode([String: Double].self, from: data) {
             loudness = cached
@@ -432,17 +436,15 @@ final class AppModel {
             .sorted(by: Song.libraryFlatDisplayOrderAscending)
     }
 
+    /// Host settings live in `UserDefaults`; the device token lives in the Keychain.
+    private static let configStore = ServerConfigStore()
+
     private static func loadSettings() -> ServerConfig {
-        guard let data = UserDefaults.standard.data(forKey: AppConstants.serverConfigKey),
-              let cfg = try? JSONDecoder().decode(ServerConfig.self, from: data)
-        else { return ServerConfig() }
-        return cfg
+        configStore.load()
     }
 
     private func persistSettings() {
-        if let data = try? JSONEncoder().encode(serverConfig) {
-            UserDefaults.standard.set(data, forKey: AppConstants.serverConfigKey)
-        }
+        Self.configStore.save(serverConfig)
     }
 
     /// Overridable in tests to inject a mocked `URLSession` (see `RemoteLANURLSession`).
@@ -452,7 +454,7 @@ final class AppModel {
         RemoteAPIClient(
             baseURLString: serverConfig.baseURLString,
             token: serverConfig.token,
-            deviceName: DeviceIdentity.displayName,
+            deviceId: DeviceIdentity.deviceId,
             session: urlSession
         )
     }
@@ -506,18 +508,24 @@ final class AppModel {
             pairingError = String(localized: "Could not read the QR code. Please update the desktop app to the latest version.")
             return false
         }
-        return await redeemPairing(hosts: request.hosts, port: request.port, secret: request.secret)
+        return await redeemPairing(
+            hosts: request.hosts,
+            port: request.port,
+            invitationId: request.invitationId,
+            secret: request.secret
+        )
     }
 
     /// Redeems a pairing secret (from QR or manual entry) for a device token and, on success, saves
     /// it as `serverConfig`. Uses `DeviceIdentity` for `deviceId`/`displayName` so the desktop can
     /// identify and later revoke this specific device.
     @discardableResult
-    func redeemPairing(host: String, port: Int, secret: String) async -> Bool {
+    func redeemPairing(host: String, port: Int, invitationId: String, secret: String) async -> Bool {
         let baseURLString = ServerConfig(host: host, port: port).baseURLString
         do {
             let result = try await RemoteAPIClient.redeemPairingSecret(
                 baseURLString: baseURLString,
+                invitationId: invitationId,
                 secret: secret,
                 deviceId: DeviceIdentity.deviceId,
                 displayName: DeviceIdentity.displayName,
@@ -525,6 +533,7 @@ final class AppModel {
             )
             let remoteDeviceId = try? await RemoteAPIClient(
                 baseURLString: baseURLString,
+                deviceId: DeviceIdentity.deviceId,
                 session: urlSession
             ).fetchIdentity().deviceId
             serverConfig = ServerConfig(
@@ -545,7 +554,7 @@ final class AppModel {
     /// `GET /v1/identity`, then redeems the secret against that reachable host. On success, the
     /// remaining candidates are kept as `fallbackHosts` so later requests can fail over too.
     @discardableResult
-    func redeemPairing(hosts: [String], port: Int, secret: String) async -> Bool {
+    func redeemPairing(hosts: [String], port: Int, invitationId: String, secret: String) async -> Bool {
         let candidates = hosts.map { ServerConfig(host: $0, port: port) }
         let session = urlSession
         let resolved = await RemoteConnectionResolver.resolve(candidates: candidates) { candidate in
@@ -555,7 +564,7 @@ final class AppModel {
             pairingError = String(localized: "Could not reach the desktop app. Check that you are on the same Wi-Fi network.")
             return false
         }
-        let ok = await redeemPairing(host: resolved.config.host, port: port, secret: secret)
+        let ok = await redeemPairing(host: resolved.config.host, port: port, invitationId: invitationId, secret: secret)
         if ok {
             serverConfig.fallbackHosts = hosts.filter { $0 != resolved.config.host }
         }
@@ -564,10 +573,10 @@ final class AppModel {
 
     private static func pairingErrorMessage(for error: Error) -> String {
         switch error {
+        case let error as RemoteAPIError where error.isAuthenticationFailure:
+            return String(localized: "The pairing code is invalid or has expired.")
         case RemoteAPIError.server(_, let message):
             return message
-        case RemoteAPIError.httpStatus(401):
-            return String(localized: "The pairing code is invalid or has expired.")
         default:
             return error.localizedDescription
         }

@@ -112,14 +112,13 @@ struct RemoteControlScreen: View {
     @State private var hasReceivedState = false
     @State private var showQueue = false
 
-    /// The client commands/state polling actually go through — the Host's failover-aware client
-    /// when `selectedTarget == .thisIPhone`, or a direct client against the TV's own receiver
-    /// otherwise. Reuses the exact same `RemoteAPIClient` type/`sendCommand`/`fetchState` calls
-    /// either way; only the base URL + token differ (§3-1: "reuse the existing remote-control
-    /// client code pattern").
-    private var tvClient: RemoteAPIClient? {
+    /// A direct client against the selected TV's own control server, or `nil` when the desktop is
+    /// the target (those calls use the Host's failover-aware contract client). LEGACY(P4-B2): the
+    /// TV's control server (`TVRemoteControlServer`) speaks the old `/v1/remote/*` protocol until
+    /// unit C2 replaces it.
+    private var tvClient: LegacyRemoteHTTP? {
         guard case .tv(let target) = selectedTarget else { return nil }
-        return RemoteAPIClient(baseURLString: target.baseURLString, token: target.token)
+        return LegacyRemoteHTTP(baseURLString: target.baseURLString, token: target.token)
     }
 
     var body: some View {
@@ -595,7 +594,7 @@ private struct RemoteQueueSheet: View {
 
     private func jump(to index: Int, item: RemoteQueueItem) async {
         do {
-            try await model.withFailover { try await $0.sendQueueCommand(action: "queue-jump", intValue: index, songId: item.id) }
+            try await model.withFailover { try await $0.sendQueueCommand(action: "queue-jump", intValue: index, songId: item.id, entryId: item.entryId) }
             await MainActor.run { message = nil }
             await onJumped()
             await load()
