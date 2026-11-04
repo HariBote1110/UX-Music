@@ -308,14 +308,13 @@ export async function refreshQueueDisplayFromGoState(deps: { isWails?: () => boo
 /**
  * YouTube 公式再生（embed）をレンダラー側で開始する（B3b で契約へ移行）。
  * 失敗時は一度だけ短い遅延後にリトライし、それでも駄目なら再生状態を戻す。
- * 埋め込み経路の再生回数計上はここが唯一の起点（Go は embed を再生しない）。
+ * 再生回数は embed session が ended の観測として reportEmbedEngine で報告する。
  */
 export async function handleQueuePlayEmbedEvent(payload: unknown, deps: any = {}) {
     if (!payload || typeof payload !== 'object') return;
 
     const findSong = deps.findSong ?? getSongById;
     const doPlayEmbedItem = deps.playEmbedItem ?? playQueueEmbedItem;
-    const doPlaybackStarted = deps.playbackStarted ?? musicApi.playbackStarted;
     const doLoadLyricsForSong = deps.loadLyricsForSong ?? loadLyricsForSong;
     const doSleep = deps.sleep ?? ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)));
     const doResetGoState = deps.resetGoState ?? stopSongInPlayer;
@@ -339,9 +338,7 @@ export async function handleQueuePlayEmbedEvent(payload: unknown, deps: any = {}
         await doSleep(retryDelayMs);
         started = await doPlayEmbedItem(song);
     }
-    if (started) {
-        doPlaybackStarted(song);
-    } else {
+    if (!started) {
         // リトライしても失敗した場合、レンダラーは何も再生していない状態になる
         // （UI固着・play/pauseが無反応になる）ため、再生状態をリセットして復旧する。
         console.error('[Playback] embed の再生開始に失敗しました（リトライ後も失敗）:', song.id || song.path);

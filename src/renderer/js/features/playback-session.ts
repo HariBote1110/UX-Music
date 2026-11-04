@@ -71,6 +71,7 @@ export function createPlaybackSessionController(deps: PlaybackSessionDeps) {
     const newKey = deps.newKey ?? defaultKey;
     const listeners = new Set<(view: PlaybackView) => void>();
     let sessionId = '';
+    let deviceId = '';
     let stream: EventStream | null = null;
     let stopped = false;
     let queueCache: { key: string; entries: QueueEntry[] } | null = null;
@@ -249,6 +250,7 @@ export function createPlaybackSessionController(deps: PlaybackSessionDeps) {
         async start(): Promise<{ created: boolean }> {
             stopped = false;
             const identity = await client.invoke('getIdentity', {});
+            deviceId = identity.deviceId;
             let found: Session | undefined;
             let cursor: string | undefined;
             for (let page = 0; page < 5 && !found; page++) {
@@ -274,6 +276,11 @@ export function createPlaybackSessionController(deps: PlaybackSessionDeps) {
         },
 
         getView: (): PlaybackView | null => view,
+
+        getSessionId: (): string => sessionId,
+
+        /** This device's id, for observations the renderer reports as an engine. */
+        getDeviceId: (): string => deviceId,
 
         onView(listener: (view: PlaybackView) => void): () => void {
             listeners.add(listener);

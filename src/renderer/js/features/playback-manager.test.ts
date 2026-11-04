@@ -418,7 +418,7 @@ describe('handleQueuePlayEmbedEvent', () => {
 
         expect(playEmbedItem).toHaveBeenCalledWith(librarySong);
         expect(loadLyricsForSong).toHaveBeenCalledWith(librarySong);
-        expect(playbackStarted).toHaveBeenCalledWith(librarySong);
+        expect(playbackStarted).not.toHaveBeenCalled();
     });
 
     it('falls back to a reconstructed song when the item is not in the library', async () => {

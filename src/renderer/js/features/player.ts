@@ -28,7 +28,7 @@ import {
     analyser,
     dataArray
 } from './audio-graph.js';
-import { musicApi, getWailsApp, isWailsMode } from '../core/bridge.js';
+import { musicApi, getWailsApp } from '../core/bridge.js';
 import { deriveArtworkIdFromArtworkFilename } from './now-playing-metadata.js';
 import { extractYouTubeVideoId } from './youtube-embed-route.js';
 import { getPlaybackSession } from './playback-session.js';
@@ -47,11 +47,8 @@ import {
     embedPause,
     embedUnmute
 } from './youtube-embed-player.js';
-import { fetchEmbedEffectiveLoudness } from './youtube-embed-loudness.js';
-import { resolveEmbedPlaybackGain } from './playback-gain.js';
-import * as WailsApp from '../../wailsjs/go/server/App.js';
+import { getActiveEmbed, openEmbedSession, setActiveEmbed, linearFromDb, type EmbedSession } from './embed-session.js';
 import { DEFAULT_ARTWORK_URL } from '../constants/default-artwork.js';
-import { loadRendererSettings } from '../core/settings-helpers.js';
 const electronAPI = window.electronAPI;
 
 let localPlayer; // Web用（Go環境ではnullまたは未使用）
@@ -93,18 +90,15 @@ export function isPlaying() {
     return localPlayer && !localPlayer.paused && !localPlayer.ended && localPlayer.readyState > 2;
 }
 
-// 公式再生（embed）中: Go 側の /v1/remote/state がライブ再生の position/
-// duration/playing をそのまま反映できるよう、IFrame プレイヤーの状態を
-// Wails 経由で Go へ報告する。ポーリング（約1秒間隔）に加え、pause/seek の
-// 直後にも即時報告する。Wails 環境でなければ何もしない（非 Wails の
-// ブラウザフォールバックには対応する Go バインドが存在しない）。
-export function reportEmbedPlaybackState(position: number, duration: number, playing: boolean) {
-    if (!isWailsMode()) return;
-    const app = getWailsApp();
-    void app?.ReportEmbedPlaybackState?.(position, duration, playing);
+// 公式再生（embed）中: IFrame プレイヤーの状態を embed session の
+// reportEmbedEngine で Go へ報告する。ポーリング（約1秒間隔）に加え、
+// pause/seek の直後にも即時報告する。embed session がなければ何もしない。
+export function reportEmbedPlaybackState(position: number, _duration: number, playing: boolean) {
+    void getActiveEmbed()?.report(playing ? 'position' : 'paused', { positionSeconds: position });
 }
 
 // UI操作用の関数
+// P4-DELEGATED(D068)
 export async function playCurrent() {
     if (isEmbedPlayerActive()) {
         // タップは張ったまま、埋め込みプレイヤー側を再開する
@@ -514,9 +508,9 @@ async function playEmbed(song, sourceCandidate) {
 
     webViewTapStarted = false;
 
-    // ラウドネス取得は再生開始と並行して先に走らせておく（正規化なしでも
-    // 再生自体は始められるため、mount をブロックしない）。
-    const loudnessPromise = fetchEmbedEffectiveLoudness(videoId);
+    // embed session を開く。正規化ゲインは Go が送る directive から読み、TypeScript では算出しない。
+    // 開けなくても再生自体は始められる（報告・ゲインが無いだけ）。
+    const embed = await beginEmbedSession(videoId);
 
     const mounted = await mountEmbedPlayer(videoId, {
         onPlaying: () => {
@@ -533,6 +527,7 @@ async function playEmbed(song, sourceCandidate) {
             // プロセスタップも同じヘルパーを対象に独立して起動する。中継側の
             // 成否はローカル再生を妨げないため、await せず fire-and-forget。
             notifyRelayPlaybackState(true, song.title || 'Unknown', resolveRelayThumbnailCandidate(song, videoId));
+            void embed?.report('started', { positionSeconds: embedGetCurrentTime() });
             void getWailsApp()?.AudioStartWebViewTap?.()
                 .then(() => {
                     // タップ確立後に unmute。この時点で mutedWhenTapped が
@@ -541,7 +536,7 @@ async function playEmbed(song, sourceCandidate) {
                     embedUnmute();
                     // playLiveSource が開始時に baseGain を 1.0 に戻すため、
                     // 正規化ゲインは必ずタップ開始の解決後に適用する。
-                    return applyEmbedNormalisationGain(loudnessPromise);
+                    return applyDirectiveGain(embed);
                 })
                 .catch((err) => {
                     webViewTapStarted = false;
@@ -555,9 +550,8 @@ async function playEmbed(song, sourceCandidate) {
         },
         onEnded: () => {
             notifyRelayPlaybackState(false, '', '');
-            // embed の自然終了は Go が観測できないため、次の曲へ進める依頼を session に送る
-            // （再生履歴の報告は B3b で reportEmbedEngine に移す）。
-            void getPlaybackSession().command('next').catch((err) => console.warn('[Player] embed 終了後の next に失敗:', err));
+            // embed の自然終了は Go が観測できないので、ended を報告する。次に何を再生するかは Go が決める。
+            void finishEmbedSession('ended');
             updateLrcEditorControls(false, getDuration(), getDuration());
         }
     });
@@ -566,7 +560,7 @@ async function playEmbed(song, sourceCandidate) {
     const slider = elements.volumeSlider;
     const rawVol = slider && typeof slider.value === 'string' ? parseFloat(slider.value) : 1;
     const volume = Number.isFinite(rawVol) ? Math.min(1, Math.max(0, rawVol)) : 1;
-    await WailsApp.AudioSetVolume(volume);
+    await getPlaybackSession().setVolume(volume);
 
     updatePlayingIndicators();
     updatePlaybackStateUI(true);
@@ -575,44 +569,80 @@ async function playEmbed(song, sourceCandidate) {
 }
 
 /**
- * 公式再生（embed）のラウドネス正規化ゲインを適用する。
- * 実効ラウドネスが取れない動画は正規化なし（1.0）のまま通常再生する。
- *
- * ここで掛けるのは「YouTube 側の減衰後ラウドネス」の推定に基づく暫定値。
- * 実際の減衰量はクロスオリジンの iframe 越しには取れないため、適用後に
- * Go 側の実測ラウドネス補正（AudioStartLiveLoudnessCorrection）を起動し、
- * タップ音声の実測値でこのゲインを補正させる。
+ * Go が embed session の directive で指示したゲインとライブ補正をタップへ適用する。
+ * ゲインは directive の値（dB）をそのまま使い、TypeScript では算出しない。
+ * directive が無ければ何も変えない。タップ側の API は旧 Audio* のまま（契約に対応する操作がない）。
  */
-async function applyEmbedNormalisationGain(loudnessPromise: Promise<number | null>): Promise<void> {
+async function applyDirectiveGain(embed: EmbedSession | null): Promise<void> {
+    if (!embed) return;
     try {
-        const [effectiveLoudness, settings] = await Promise.all([
-            loudnessPromise,
-            loadRendererSettings()
-        ]);
-        // 待機中に停止・曲切替が起きていたら適用しない（ローカル曲経路の
-        // ゲインは AudioPlay が曲ごとに設定するため、上書きしない）。
+        // 待機中に停止・曲切替が起きていたら適用しない。
         if (!isEmbedPlayerActive() || !webViewTapStarted) return;
-
-        const targetLoudness =
-            typeof settings.targetLoudness === 'number' && Number.isFinite(settings.targetLoudness)
-                ? settings.targetLoudness
-                : -18.0;
-        const gain = resolveEmbedPlaybackGain({ effectiveLoudness, targetLoudness });
-        await getWailsApp()?.AudioSetNormalisationGain?.(gain);
-        // 推定ゲインを掛けた「後」に実測補正を開始する。補正係数は推定ゲインとの
-        // 差分として決まるため、順序を逆にすると 1 周期ぶん誤った補正が乗る。
-        await getWailsApp()?.AudioStartLiveLoudnessCorrection?.(targetLoudness);
-        const loudnessLabel = effectiveLoudness === null ? 'n/a' : effectiveLoudness.toFixed(2);
-        console.log(`[Player] embed 正規化ゲイン適用: loudness=${loudnessLabel} target=${targetLoudness} gain=${gain.toFixed(4)}`);
-        void getWailsApp()?.EmbedDebugLog?.(`gain-applied loudness=${loudnessLabel} target=${targetLoudness} gain=${gain.toFixed(4)}`);
+        const gainDb = await embed.gainDb();
+        if (gainDb !== undefined) {
+            await getWailsApp()?.AudioSetNormalisationGain?.(linearFromDb(gainDb));
+        }
+        // ゲインを掛けた「後」に実測補正を開始する（補正係数は適用済みゲインとの差分で決まる）。
+        const processing = await embed.processing();
+        if (processing?.liveCorrection) {
+            await getWailsApp()?.AudioStartLiveLoudnessCorrection?.(processing.targetLufs);
+        }
+        await embed.acknowledgeApplied();
     } catch (err) {
-        console.warn('[Player] embed 正規化ゲインの適用に失敗しました:', err);
+        console.warn('[Player] embed のゲイン適用に失敗しました:', err);
     }
+}
+
+/** embed session を開いて現在の再生 session の曲に紐づける。失敗しても再生は続ける。 */
+async function beginEmbedSession(videoId: string): Promise<EmbedSession | null> {
+    try {
+        const session = getPlaybackSession();
+        const embed = openEmbedSession(session.getSessionId(), session.getDeviceId());
+        await embed.begin(videoId);
+        activeEmbedPlay = { embed, startedAtMs: Date.now() };
+        setActiveEmbed(embed);
+        return embed;
+    } catch (err) {
+        console.warn('[Player] embed session を開けませんでした:', err);
+        return null;
+    }
+}
+
+let activeEmbedPlay: { embed: EmbedSession; startedAtMs: number } | null = null;
+
+/** The current queue slot Go reported, as the observation's entry and track. */
+function currentPlayTarget(): { entryId: string; trackId: string } | null {
+    const view = getPlaybackSession().getView();
+    if (!view || view.currentIndex < 0) return null;
+    return { entryId: view.entryIds[view.currentIndex], trackId: view.trackIds[view.currentIndex] };
+}
+
+async function reportEmbedFinished(embed: EmbedSession | null, finishReason: 'ended' | 'stopped'): Promise<void> {
+    const target = currentPlayTarget();
+    if (!embed || !target) return;
+    const startedAtMs = activeEmbedPlay?.embed === embed ? activeEmbedPlay.startedAtMs : Date.now();
+    await embed.reportFinished({
+        finishReason,
+        elapsedMilliseconds: Date.now() - startedAtMs,
+        positionSeconds: embedGetCurrentTime(),
+        ...target,
+    });
+}
+
+/** Reports how the play finished (ended, or stopped when cut short) and closes the embed session once. */
+async function finishEmbedSession(finishReason: 'ended' | 'stopped'): Promise<void> {
+    const current = activeEmbedPlay;
+    if (!current) return;
+    activeEmbedPlay = null;
+    setActiveEmbed(null);
+    if (isEmbedPlayerActive()) await reportEmbedFinished(current.embed, finishReason);
+    await current.embed.end();
 }
 
 /** 公式再生（embed）のタップ・正規化・LAN 中継を畳む。embed でなければ何もしない。 */
 async function releaseEmbed() {
     const wasEmbed = isEmbedPlayerActive() || webViewTapStarted;
+    await finishEmbedSession('stopped');
     destroyEmbedPlayer();
     if (isWails && wasEmbed) {
         try {
