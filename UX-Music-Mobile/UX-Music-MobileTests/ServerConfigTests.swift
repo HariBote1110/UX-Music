@@ -49,13 +49,22 @@ final class ServerConfigTests: XCTestCase {
         XCTAssertEqual(a, b)
     }
 
-    /// The device auth token (issued by `POST /v1/pairing/redeem`) must round-trip through persistence.
-    func testTokenEncodeDecodeRoundTrip() throws {
+    /// The device token is a secret: it must never be written into the Codable JSON that goes to
+    /// `UserDefaults` (`ServerConfigStore` keeps it in the Keychain instead).
+    func testTokenIsNotPartOfTheCodableJSON() throws {
         var cfg = ServerConfig(host: "10.0.0.1", port: 8765)
         cfg.token = "secret-token"
         let data = try JSONEncoder().encode(cfg)
+        XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("secret-token"))
         let decoded = try JSONDecoder().decode(ServerConfig.self, from: data)
-        XCTAssertEqual(decoded.token, "secret-token")
+        XCTAssertEqual(decoded.token, "")
+    }
+
+    /// An old build stored the token in the JSON; decoding must ignore it rather than load it.
+    func testDecodingIgnoresALegacyPlaintextToken() throws {
+        let json = Data(#"{"host":"10.0.0.1","port":8765,"token":"legacy"}"#.utf8)
+        let cfg = try JSONDecoder().decode(ServerConfig.self, from: json)
+        XCTAssertEqual(cfg.token, "")
     }
 
     func testServerDeviceIdEncodeDecodeRoundTrip() throws {
@@ -135,22 +144,23 @@ final class ServerConfigTests: XCTestCase {
     // MARK: - Pairing QR (uxmusic://pair?host=&port=&secret=)
 
     func testPairingRequestFromPairingURL_parsesHostPortAndSecret() throws {
-        let u = try XCTUnwrap(URL(string: "uxmusic://pair?host=10.0.0.2&port=8765&secret=abc123"))
+        let u = try XCTUnwrap(URL(string: "uxmusic://pair?host=10.0.0.2&port=8765&invitation=inv_1&secret=abc123"))
         let request = try XCTUnwrap(ServerConfig.pairingRequest(fromPairingURL: u))
         XCTAssertEqual(request.host, "10.0.0.2")
         XCTAssertEqual(request.port, 8765)
         XCTAssertEqual(request.secret, "abc123")
+        XCTAssertEqual(request.invitationId, "inv_1")
     }
 
     func testPairingRequestFromPairingURL_defaultPort() throws {
-        let u = try XCTUnwrap(URL(string: "uxmusic://pair?host=10.0.0.2&secret=abc123"))
+        let u = try XCTUnwrap(URL(string: "uxmusic://pair?host=10.0.0.2&invitation=inv_1&secret=abc123"))
         let request = try XCTUnwrap(ServerConfig.pairingRequest(fromPairingURL: u))
         XCTAssertEqual(request.host, "10.0.0.2")
         XCTAssertEqual(request.port, AppConstants.defaultServerPort)
     }
 
     func testPairingRequestFromPairingURL_rejectsWrongHostComponent() {
-        let u = URL(string: "uxmusic://other?host=1.1.1.1&port=8765&secret=abc123")!
+        let u = URL(string: "uxmusic://other?host=1.1.1.1&port=8765&invitation=inv_1&secret=abc123")!
         XCTAssertNil(ServerConfig.pairingRequest(fromPairingURL: u))
     }
 
@@ -172,7 +182,7 @@ final class ServerConfigTests: XCTestCase {
     /// `hosts=` so the phone can probe each candidate rather than only the (possibly unreachable)
     /// primary `host=`.
     func testPairingRequestFromPairingURL_parsesHostsList() throws {
-        let u = try XCTUnwrap(URL(string: "uxmusic://pair?host=192.168.1.182&hosts=192.168.1.182,192.168.0.140,100.116.252.72&port=8765&secret=abc123"))
+        let u = try XCTUnwrap(URL(string: "uxmusic://pair?host=192.168.1.182&hosts=192.168.1.182,192.168.0.140,100.116.252.72&port=8765&invitation=inv_1&secret=abc123"))
         let request = try XCTUnwrap(ServerConfig.pairingRequest(fromPairingURL: u))
         XCTAssertEqual(request.host, "192.168.1.182")
         XCTAssertEqual(request.hosts, ["192.168.1.182", "192.168.0.140", "100.116.252.72"])
@@ -180,8 +190,30 @@ final class ServerConfigTests: XCTestCase {
 
     /// Older desktop builds only emit `host=` — the candidate list must still contain that one host.
     func testPairingRequestFromPairingURL_missingHostsFallsBackToHostOnly() throws {
-        let u = try XCTUnwrap(URL(string: "uxmusic://pair?host=10.0.0.2&port=8765&secret=abc123"))
+        let u = try XCTUnwrap(URL(string: "uxmusic://pair?host=10.0.0.2&port=8765&invitation=inv_1&secret=abc123"))
         let request = try XCTUnwrap(ServerConfig.pairingRequest(fromPairingURL: u))
         XCTAssertEqual(request.hosts, ["10.0.0.2"])
+    }
+
+    // MARK: - Invitation id
+
+    /// A QR without an invitation id (and without a combined `<id>.<secret>`) cannot be redeemed.
+    func testPairingRequestFromPairingURL_rejectsMissingInvitation() {
+        let u = URL(string: "uxmusic://pair?host=10.0.0.2&port=8765&secret=abc123")!
+        XCTAssertNil(ServerConfig.pairingRequest(fromPairingURL: u))
+    }
+
+    func testPairingRequestFromPairingURL_acceptsCombinedInvitationAndSecret() throws {
+        let u = try XCTUnwrap(URL(string: "uxmusic://pair?host=10.0.0.2&port=8765&secret=invite_abc.s3cret"))
+        let request = try XCTUnwrap(ServerConfig.pairingRequest(fromPairingURL: u))
+        XCTAssertEqual(request.invitationId, "invite_abc")
+        XCTAssertEqual(request.secret, "s3cret")
+    }
+
+    func testPairingCredentialParsesTypedCode() {
+        XCTAssertEqual(PairingCredential.parse(invitationId: "", secret: " invite_abc.s3cret "),
+                       PairingCredential(invitationId: "invite_abc", secret: "s3cret"))
+        XCTAssertNil(PairingCredential.parse(invitationId: "", secret: "nodot"))
+        XCTAssertNil(PairingCredential.parse(invitationId: "", secret: ".onlysecret"))
     }
 }

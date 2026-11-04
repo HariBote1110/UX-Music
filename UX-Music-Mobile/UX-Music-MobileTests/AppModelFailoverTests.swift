@@ -49,7 +49,7 @@ final class AppModelFailoverTests: XCTestCase {
             if req.url?.host == "primary.invalid" {
                 throw URLError(.cannotConnectToHost)
             }
-            let data = #"{"hostname":"desk"}"#.data(using: .utf8)!
+            let data = Data(ContractJSON.identity(deviceId: "dev_desktop", displayName: "desk").utf8)
             let res = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
             return (data, res)
         }
@@ -130,26 +130,26 @@ final class AppModelFailoverTests: XCTestCase {
 
         FailoverMockURLProtocol.handler = { req in
             let port = req.url?.port
-            if req.url?.path == "/v1/remote/state", port == 8765 {
+            if req.url?.path == "/v1/capabilities", port == 8765 {
                 throw URLError(.cannotConnectToHost)
             }
             if req.url?.path == "/v1/identity", port == 8766 {
-                let data = #"{"deviceId":"desktop-1","hostname":"desk","roles":["gui"]}"#.data(using: .utf8)!
+                let data = Data(ContractJSON.identity(deviceId: "desktop-1", displayName: "desk").utf8)
                 let res = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
                 return (data, res)
             }
-            if req.url?.path == "/v1/remote/state", port == 8766 {
+            if req.url?.path == "/v1/capabilities", port == 8766 {
                 let persisted = UserDefaults.standard.data(forKey: AppConstants.serverConfigKey)
                     .flatMap { try? JSONDecoder().decode(ServerConfig.self, from: $0) }
                 XCTAssertEqual(persisted?.port, 8766)
-                let data = Data("{}".utf8)
+                let data = Data(ContractJSON.capabilities.utf8)
                 let res = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
                 return (data, res)
             }
             throw URLError(.cannotConnectToHost)
         }
 
-        _ = try await model.withFailover { try await $0.fetchState() }
+        _ = try await model.withFailover { try await $0.verifyAuthorised() }
 
         XCTAssertEqual(model.serverConfig.port, 8766)
         let persisted = try XCTUnwrap(UserDefaults.standard.data(forKey: AppConstants.serverConfigKey))
@@ -169,13 +169,13 @@ final class AppModelFailoverTests: XCTestCase {
         var attemptedPorts: [Int] = []
         FailoverMockURLProtocol.handler = { req in
             attemptedPorts.append(req.url?.port ?? 0)
-            let data = #"{"error":{"code":"unauthorized","message":"Unauthorized"}}"#.data(using: .utf8)!
+            let data = #"{"error":{"code":"unauthenticated","message":"Unauthorized","retryable":false}}"#.data(using: .utf8)!
             let res = HTTPURLResponse(url: req.url!, statusCode: 401, httpVersion: nil, headerFields: nil)!
             return (data, res)
         }
 
         do {
-            _ = try await model.withFailover { try await $0.fetchState() }
+            _ = try await model.withFailover { try await $0.verifyAuthorised() }
             XCTFail("Expected unauthorized error")
         } catch RemoteAPIError.server(let code, _) {
             XCTAssertEqual(code, "unauthorized")
@@ -232,22 +232,22 @@ final class AppModelFailoverTests: XCTestCase {
         FailoverMockURLProtocol.handler = { req in
             attemptedHosts.append(req.url?.host ?? "")
             let port = req.url?.port
-            if req.url?.path == "/v1/remote/state", port == 8765 {
+            if req.url?.path == "/v1/capabilities", port == 8765 {
                 throw URLError(.cannotConnectToHost)
             }
             if req.url?.path == "/v1/identity", port == 8766 {
-                let data = #"{"deviceId":"desktop-1","hostname":"desk","roles":["gui"]}"#.data(using: .utf8)!
+                let data = Data(ContractJSON.identity(deviceId: "desktop-1", displayName: "desk").utf8)
                 let res = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
                 return (data, res)
             }
-            if req.url?.path == "/v1/remote/state", port == 8766 {
+            if req.url?.path == "/v1/capabilities", port == 8766 {
                 let res = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
-                return (Data("{}".utf8), res)
+                return (Data(ContractJSON.capabilities.utf8), res)
             }
             throw URLError(.cannotConnectToHost)
         }
 
-        _ = try await model.withFailover { try await $0.fetchState() }
+        _ = try await model.withFailover { try await $0.verifyAuthorised() }
 
         XCTAssertEqual(Set(attemptedHosts), Set(["100.116.252.72"]))
         XCTAssertEqual(model.serverConfig.port, 8766)
@@ -266,7 +266,7 @@ final class AppModelFailoverTests: XCTestCase {
 
         FailoverMockURLProtocol.handler = { req in
             XCTAssertEqual(req.url?.host, "100.116.252.72")
-            let data = #"{"hostname":"desk"}"#.data(using: .utf8)!
+            let data = Data(ContractJSON.identity(deviceId: "dev_desktop", displayName: "desk").utf8)
             let res = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
             return (data, res)
         }
@@ -293,21 +293,22 @@ final class AppModelFailoverTests: XCTestCase {
             }
             if req.url?.path == "/v1/pairing/redeem" {
                 XCTAssertEqual(req.url?.host, "192.168.0.140")
-                let data = #"{"deviceId":"dev1","token":"tok-123"}"#.data(using: .utf8)!
+                let data = Data(ContractJSON.envelope("redeemPairingInvitation", result: #"{"deviceId":"dev_phone","scopes":["library.read"],"createdAt":"2026-11-04T10:00:00Z","expiresAt":"2027-11-04T10:00:00Z","credentialGeneration":"1"}"#).utf8)
                 let res = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
                 return (data, res)
             }
-            let data = #"{"deviceId":"desktop-1","hostname":"desk","roles":["gui"]}"#.data(using: .utf8)!
+            let data = Data(ContractJSON.identity(deviceId: "desktop-1", displayName: "desk").utf8)
             let res = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
             return (data, res)
         }
 
-        let url = try XCTUnwrap(URL(string: "uxmusic://pair?host=192.168.1.182&hosts=192.168.1.182,192.168.0.140&port=8765&secret=abc123"))
+        let url = try XCTUnwrap(URL(string: "uxmusic://pair?host=192.168.1.182&hosts=192.168.1.182,192.168.0.140&port=8765&invitation=invite_abc&secret=abc123"))
         let ok = await model.applyPairingURL(url)
 
         XCTAssertTrue(ok)
         XCTAssertEqual(model.serverConfig.host, "192.168.0.140")
-        XCTAssertEqual(model.serverConfig.token, "tok-123")
+        XCTAssertFalse(model.serverConfig.token.isEmpty, "the device-chosen token is kept for the session")
+        XCTAssertEqual(KeychainDeviceTokenStore().load(), model.serverConfig.token, "and stored in the Keychain")
         XCTAssertEqual(model.serverConfig.serverDeviceId, "desktop-1")
         XCTAssertEqual(model.serverConfig.fallbackHosts, ["192.168.1.182"])
         XCTAssertNil(model.pairingError)
@@ -323,7 +324,7 @@ final class AppModelFailoverTests: XCTestCase {
             throw URLError(.cannotConnectToHost)
         }
 
-        let url = try XCTUnwrap(URL(string: "uxmusic://pair?host=192.168.1.182&hosts=192.168.1.182,192.168.0.140&port=8765&secret=abc123"))
+        let url = try XCTUnwrap(URL(string: "uxmusic://pair?host=192.168.1.182&hosts=192.168.1.182,192.168.0.140&port=8765&invitation=invite_abc&secret=abc123"))
         let ok = await model.applyPairingURL(url)
 
         XCTAssertFalse(ok)

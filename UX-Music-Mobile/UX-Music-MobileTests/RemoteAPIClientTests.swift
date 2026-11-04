@@ -9,10 +9,24 @@ final class LoudnessNormalisationTests: XCTestCase {
         super.tearDown()
     }
 
-    private func session(payload: String, status: Int = 200) -> URLSession {
+    /// Answers the contract operations a library refresh calls: `listTracks`, `listAlbums` and
+    /// `listLoudness` (one `integratedLufs` measurement per `(trackId, value)` pair).
+    private func session(measurements: [(String, Double)], status: Int = 200) -> URLSession {
+        let hash = String(repeating: "b", count: 64)
+        let items = measurements.map {
+            #"{"trackId":"\#($0.0)","metric":"integratedLufs","value":\#($0.1),"algorithmVersion":"1","assetHash":"\#(hash)"}"#
+        }
         MockURLProtocol.handler = { request in
-            let body = request.url?.path == "/v1/remote/songs" ? "[]" : payload
-            let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!
+            let path = request.url?.path ?? ""
+            let body: String
+            if status != 200 {
+                body = #"{"error":{"code":"unauthenticated","message":"Sign in again.","retryable":false}}"#
+            } else if path == "/v1/loudness" {
+                body = ContractJSON.envelope("listLoudness", result: ContractJSON.page(items))
+            } else {
+                body = ContractJSON.envelope(path == "/v1/albums" ? "listAlbums" : "listTracks", result: ContractJSON.page([]))
+            }
+            let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!
             return (Data(body.utf8), response)
         }
         let configuration = URLSessionConfiguration.ephemeral
@@ -20,27 +34,27 @@ final class LoudnessNormalisationTests: XCTestCase {
         return URLSession(configuration: configuration)
     }
 
-    func testFetchLoudnessAcceptsCurrentAndLegacyEntriesWithOriginalSongIDs() async throws {
-        let session = session(payload: #"{"/Music/曲.flac":{"loudness":-24,"truePeak":-2.5},"uuid-track":-12.5,"pending":{},"invalid":{"loudness":"unknown"}}"#)
+    func testFetchLoudnessReturnsIntegratedLufsKeyedByTrackId() async throws {
+        let session = session(measurements: [("trk-1", -24), ("uuid-track", -12.5)])
         defer { session.invalidateAndCancel() }
-        let client = RemoteAPIClient(baseURLString: "http://desktop.invalid:8765", session: session)
+        let client = RemoteAPIClient(baseURLString: "http://desktop.invalid:8765", deviceId: "dev_test", session: session)
 
         let map = try await client.fetchLoudness()
 
-        XCTAssertEqual(map, ["/Music/曲.flac": -24, "uuid-track": -12.5])
+        XCTAssertEqual(map, ["trk-1": -24, "uuid-track": -12.5])
     }
 
-    func testFetchLoudnessRejectsHTTPFailureInsteadOfReturningAnEmptyMap() async {
-        let session = session(payload: "{}", status: 401)
+    func testFetchLoudnessRejectsAuthFailureInsteadOfReturningAnEmptyMap() async {
+        let session = session(measurements: [], status: 401)
         defer { session.invalidateAndCancel() }
-        let client = RemoteAPIClient(baseURLString: "http://desktop.invalid:8765", session: session)
+        let client = RemoteAPIClient(baseURLString: "http://desktop.invalid:8765", deviceId: "dev_test", session: session)
         do {
             _ = try await client.fetchLoudness()
-            XCTFail("Expected an HTTP error")
+            XCTFail("Expected an authentication failure")
+        } catch let error as RemoteAPIError {
+            XCTAssertTrue(error.isAuthenticationFailure, "received \(error)")
         } catch {
-            guard case RemoteAPIError.httpStatus(401) = error else {
-                return XCTFail("Expected HTTP 401, received \(error)")
-            }
+            XCTFail("Unexpected error \(error)")
         }
     }
 
@@ -50,7 +64,7 @@ final class LoudnessNormalisationTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: suiteName) }
         let originalConfig = UserDefaults.standard.data(forKey: AppConstants.serverConfigKey)
         defer { UserDefaults.standard.set(originalConfig, forKey: AppConstants.serverConfigKey) }
-        let session = session(payload: #"{"/Music/曲.flac":{"loudness":-24,"truePeak":-2.5}}"#)
+        let session = session(measurements: [("trk-1", -24)])
         defer { session.invalidateAndCancel() }
 
         for refreshLibrary in [true, false] {
@@ -63,11 +77,11 @@ final class LoudnessNormalisationTests: XCTestCase {
             } else {
                 await model.refreshLoudnessOnly()
             }
-            XCTAssertEqual(model.player.loudnessMap["/Music/曲.flac"], -24)
+            XCTAssertEqual(model.player.loudnessMap["trk-1"], -24)
 
             // Relaunch without any network request; a downloaded file rewrites only the path.
             let restored = AppModel(loudnessDefaults: defaults)
-            let song = Song(id: "/Music/曲.flac", path: "/Music/曲.flac")
+            let song = Song(id: "trk-1", path: "/Music/曲.flac")
                 .withPath("/DownloadedTracks/hashed-file.flac")
             restored.player.configureForPreview(song: song, isPlaying: false, positionSeconds: 0, durationSeconds: 1)
             restored.player.refreshVolumeForCurrentSong()
@@ -82,7 +96,7 @@ final class LoudnessNormalisationTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
         defaults.set(try JSONEncoder().encode(["track": -12.0]), forKey: AppConstants.loudnessCacheKey)
-        let session = session(payload: "{}", status: 401)
+        let session = session(measurements: [], status: 401)
         defer { session.invalidateAndCancel() }
         let model = AppModel(loudnessDefaults: defaults)
         model.urlSession = session
@@ -221,75 +235,12 @@ final class RemoteAPIClientTests: XCTestCase {
         XCTAssertEqual(config.timeoutIntervalForResource, 45)
     }
 
-    func testPingParsesHostname() async throws {
-        MockURLProtocol.handler = { req in
-            XCTAssertTrue(req.url?.path.contains("v1/identity") ?? false)
-            let data = #"{"hostname":"desk"}"#.data(using: .utf8)!
-            let res = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
-            return (data, res)
-        }
-        let client = RemoteAPIClient(baseURLString: "http://127.0.0.1:8765", session: sessionWithMock())
-        let host = try await client.ping()
-        XCTAssertEqual(host, "desk")
-    }
 
-    func testArtworkURL() {
-        let client = RemoteAPIClient(baseURLString: "http://h:1")
-        XCTAssertEqual(client.artworkURL(artworkId: "x"), "http://h:1/v1/remote/artwork/?id=x")
-        XCTAssertEqual(client.artworkURL(artworkId: ""), "")
-    }
 
-    func testArtworkIdFromArtworkEndpointURL_decodesQuery() throws {
-        let client = RemoteAPIClient(baseURLString: "http://192.168.0.2:8765")
-        let u = try XCTUnwrap(URL(string: client.artworkURL(artworkId: "path/with/slash")))
-        XCTAssertEqual(RemoteAPIClient.artworkId(fromArtworkEndpointURL: u), "path/with/slash")
-    }
 
-    /// Mobile default: original library file via `source=original`.
-    func testRemoteFileDownloadURLIncludesOriginalSource() throws {
-        guard var c = URLComponents(string: "http://192.168.0.5:8765") else {
-            XCTFail("components")
-            return
-        }
-        c.path = "/v1/remote/file"
-        c.queryItems = [
-            URLQueryItem(name: "id", value: "track-1"),
-            URLQueryItem(name: "source", value: "original"),
-        ]
-        let u = try XCTUnwrap(c.url)
-        XCTAssertTrue(u.absoluteString.contains("source=original"), u.absoluteString)
-    }
 
-    /// Regression: path-shaped song ids must use query `id=`, not extra URL path segments (slashes break routing and cache paths).
-    func testRemoteFileDownloadURLUsesQueryParameter() throws {
-        guard var c = URLComponents(string: "http://192.168.0.5:8765") else {
-            XCTFail("components")
-            return
-        }
-        c.path = "/v1/remote/file"
-        c.queryItems = [URLQueryItem(name: "id", value: "/Users/x/EmoCosine/track のコピー.m4a")]
-        let u = try XCTUnwrap(c.url)
-        XCTAssertEqual(u.path, "/v1/remote/file")
-        XCTAssertTrue(u.query?.contains("id=") == true)
-    }
 
-    // MARK: - RemoteAPIClient.downloadFileQueryItems (real production code, not re-derived in the test)
 
-    func testDownloadFileQueryItemsOriginalOmitsBitrateAndAddsSource() {
-        let items = RemoteAPIClient.downloadFileQueryItems(songId: "track-1", preferOriginalAudio: true, aacBitrateKbps: 256)
-        XCTAssertEqual(items, [
-            URLQueryItem(name: "id", value: "track-1"),
-            URLQueryItem(name: "source", value: "original"),
-        ])
-    }
-
-    func testDownloadFileQueryItemsAACIncludesBitrateNotSource() {
-        let items = RemoteAPIClient.downloadFileQueryItems(songId: "track-1", preferOriginalAudio: false, aacBitrateKbps: 192)
-        XCTAssertEqual(items, [
-            URLQueryItem(name: "id", value: "track-1"),
-            URLQueryItem(name: "bitrate", value: "192"),
-        ])
-    }
 
     // MARK: - RemoteAPIClient.songStreamQueryItems / songStreamRequest (Task A stream-first playback)
 
@@ -318,19 +269,8 @@ final class RemoteAPIClientTests: XCTestCase {
         XCTAssertEqual(p.content, "[00:01.00]Hi")
     }
 
-    /// Every LAN API endpoint but `/v1/identity` and `/v1/pairing/*` requires
-    /// `Authorization: Bearer <token>` (see progress/lan-api-v1.md).
-    func testPingSendsBearerHeaderWhenTokenSet() async throws {
-        MockURLProtocol.handler = { req in
-            XCTAssertEqual(req.value(forHTTPHeaderField: "Authorization"), "Bearer secret")
-            let data = #"{"hostname":"desk"}"#.data(using: .utf8)!
-            let res = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
-            return (data, res)
-        }
-        let client = RemoteAPIClient(baseURLString: "http://127.0.0.1:8765", token: "secret", session: sessionWithMock())
-        _ = try await client.ping()
-    }
 
+    /// LEGACY(P4-B2): `fetchState` still reads `/v1/remote/state` (no contract read of the current track / position).
     func testFetchStateOmitsAuthorizationHeaderWhenTokenEmpty() async throws {
         MockURLProtocol.handler = { req in
             XCTAssertNil(req.value(forHTTPHeaderField: "Authorization"))
@@ -342,24 +282,6 @@ final class RemoteAPIClientTests: XCTestCase {
         _ = try await client.fetchState()
     }
 
-    /// The desktop reads an optional `X-Device-Name` header on authenticated LAN requests to
-    /// self-report a display name for devices paired before display-name support existed (see
-    /// `DeviceIdentity.displayName`). URLSession passes non-ASCII header values through unmodified
-    /// (verified empirically), so no percent-encoding is needed — the raw name is sent as-is.
-    func testPingSendsDeviceNameHeader() async throws {
-        MockURLProtocol.handler = { req in
-            XCTAssertEqual(req.value(forHTTPHeaderField: "X-Device-Name"), "Yukiの iPhone")
-            let data = #"{"hostname":"desk"}"#.data(using: .utf8)!
-            let res = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
-            return (data, res)
-        }
-        let client = RemoteAPIClient(
-            baseURLString: "http://127.0.0.1:8765",
-            deviceName: "Yukiの iPhone",
-            session: sessionWithMock()
-        )
-        _ = try await client.ping()
-    }
 
     func testFetchStateThrowsOnUnauthorized() async throws {
         MockURLProtocol.handler = { req in
@@ -377,10 +299,6 @@ final class RemoteAPIClientTests: XCTestCase {
         }
     }
 
-    func testArtworkURL_appendsTokenQueryWhenSet() {
-        let client = RemoteAPIClient(baseURLString: "http://h:1", token: "abc def")
-        XCTAssertEqual(client.artworkURL(artworkId: "x"), "http://h:1/v1/remote/artwork/?id=x&token=abc%20def")
-    }
 
     func testDecodeRemoteLyricsPayloadWithTranslation() throws {
         let json = Data(
@@ -439,216 +357,7 @@ final class RemoteAPIClientTests: XCTestCase {
         XCTAssertEqual(rows[0].pathsNotInLibrary, ["/gone.flac"])
     }
 
-    /// `POST /v1/pairing/redeem` exchanges a one-time QR secret for a device-specific token.
-    func testRedeemPairingSecretPostsSecretDeviceIdAndDisplayName() async throws {
-        MockURLProtocol.handler = { req in
-            XCTAssertEqual(req.httpMethod, "POST")
-            XCTAssertTrue(req.url?.path.contains("v1/pairing/redeem") ?? false)
-            let body = try XCTUnwrap(req.httpBodyStreamOrBody())
-            let obj = try JSONSerialization.jsonObject(with: body) as? [String: Any]
-            XCTAssertEqual(obj?["secret"] as? String, "one-time-secret")
-            XCTAssertEqual(obj?["deviceId"] as? String, "device-1")
-            XCTAssertEqual(obj?["displayName"] as? String, "iPhone")
-            let data = #"{"deviceId":"device-1","token":"issued-token"}"#.data(using: .utf8)!
-            let res = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
-            return (data, res)
-        }
-        let result = try await RemoteAPIClient.redeemPairingSecret(
-            baseURLString: "http://127.0.0.1:8765",
-            secret: "one-time-secret",
-            deviceId: "device-1",
-            displayName: "iPhone",
-            session: sessionWithMock()
-        )
-        XCTAssertEqual(result.deviceId, "device-1")
-        XCTAssertEqual(result.token, "issued-token")
-    }
 
-    func testRedeemPairingSecretThrowsOnInvalidSecret() async throws {
-        MockURLProtocol.handler = { req in
-            let data = #"{"error":{"code":"unauthorized","message":"invalid or expired secret"}}"#.data(using: .utf8)!
-            let res = HTTPURLResponse(url: req.url!, statusCode: 401, httpVersion: nil, headerFields: nil)!
-            return (data, res)
-        }
-        do {
-            _ = try await RemoteAPIClient.redeemPairingSecret(
-                baseURLString: "http://127.0.0.1:8765",
-                secret: "stale",
-                deviceId: "device-1",
-                displayName: "iPhone",
-                session: sessionWithMock()
-            )
-            XCTFail("expected an error")
-        } catch RemoteAPIError.server(let code, let message) {
-            XCTAssertEqual(code, "unauthorized")
-            XCTAssertEqual(message, "invalid or expired secret")
-        }
-    }
 
-    func testSendPlaySongCommandPostsActionAndSongId() async throws {
-        MockURLProtocol.handler = { req in
-            XCTAssertEqual(req.httpMethod, "POST")
-            XCTAssertTrue(req.url?.path.contains("v1/remote/command") ?? false)
-            let body = try XCTUnwrap(req.httpBodyStreamOrBody())
-            let obj = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: String])
-            XCTAssertEqual(obj["action"], "play-song")
-            XCTAssertEqual(obj["songId"], "song-1")
-            let data = #"{"ok":true}"#.data(using: .utf8)!
-            let res = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
-            return (data, res)
-        }
-        let client = RemoteAPIClient(baseURLString: "http://127.0.0.1:8765", session: sessionWithMock())
-        try await client.sendPlaySongCommand(songId: "song-1")
-    }
 
-    /// Headless host case (`progress/remote-play-song.md`): the desktop returns 409 with the
-    /// dedicated `gui_required` code when it has no Wails runtime to route playback through.
-    func testSendPlaySongCommandThrowsGuiRequiredOnHeadlessHost() async throws {
-        MockURLProtocol.handler = { req in
-            let data = #"{"error":{"code":"gui_required","message":"GUI is required to play songs"}}"#.data(using: .utf8)!
-            let res = HTTPURLResponse(url: req.url!, statusCode: 409, httpVersion: nil, headerFields: nil)!
-            return (data, res)
-        }
-        let client = RemoteAPIClient(baseURLString: "http://127.0.0.1:8765", session: sessionWithMock())
-        do {
-            try await client.sendPlaySongCommand(songId: "song-1")
-            XCTFail("expected an error")
-        } catch RemoteAPIError.server(let code, _) {
-            XCTAssertEqual(code, "gui_required")
-        }
-    }
-}
-
-private extension URLRequest {
-    /// `MockURLProtocol` receives the request after `URLSession` has moved the body into
-    /// `httpBodyStream` for POST requests; this reads it back into `Data` for assertions.
-    func httpBodyStreamOrBody() throws -> Data? {
-        if let httpBody { return httpBody }
-        guard let stream = httpBodyStream else { return nil }
-        stream.open()
-        defer { stream.close() }
-        var data = Data()
-        let bufferSize = 4096
-        var buffer = [UInt8](repeating: 0, count: bufferSize)
-        while stream.hasBytesAvailable {
-            let read = stream.read(&buffer, maxLength: bufferSize)
-            if read < 0 { break }
-            if read == 0 { break }
-            data.append(buffer, count: read)
-        }
-        return data
-    }
-}
-
-/// `set-shuffle` / `set-loop` / `queue-jump` と `/v1/remote/queue`（409 `queue_unavailable` / `queue_changed` を型付きで返す）。
-final class RemoteQueueAPIClientTests: XCTestCase {
-    override func tearDown() {
-        MockURLProtocol.handler = nil
-        super.tearDown()
-    }
-
-    private func client(status: Int = 200, body: String = #"{"ok":true}"#, capture: ((URLRequest, [String: Any]?) -> Void)? = nil) -> (RemoteAPIClient, URLSession) {
-        MockURLProtocol.handler = { request in
-            var json: [String: Any]?
-            if let data = request.httpBody ?? request.httpBodyStream.flatMap({ stream -> Data in
-                stream.open(); defer { stream.close() }
-                var data = Data(); var buf = [UInt8](repeating: 0, count: 1024)
-                while stream.hasBytesAvailable { let n = stream.read(&buf, maxLength: 1024); if n <= 0 { break }; data.append(buf, count: n) }
-                return data
-            }) {
-                json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-            }
-            capture?(request, json)
-            let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!
-            return (Data(body.utf8), response)
-        }
-        let config = URLSessionConfiguration.ephemeral
-        config.protocolClasses = [MockURLProtocol.self]
-        let session = URLSession(configuration: config)
-        return (RemoteAPIClient(baseURLString: "http://desktop.invalid:8765", session: session), session)
-    }
-
-    func testSetShuffleBody() async throws {
-        var captured: [String: Any]?
-        let (c, s) = client { _, json in captured = json }
-        defer { s.invalidateAndCancel() }
-        try await c.sendQueueCommand(action: "set-shuffle", intValue: 1)
-        XCTAssertEqual(captured?["action"] as? String, "set-shuffle")
-        XCTAssertEqual(captured?["value"] as? Int, 1)
-    }
-
-    func testSetLoopBody() async throws {
-        var captured: [String: Any]?
-        let (c, s) = client { _, json in captured = json }
-        defer { s.invalidateAndCancel() }
-        try await c.sendQueueCommand(action: "set-loop", mode: "one")
-        XCTAssertEqual(captured?["action"] as? String, "set-loop")
-        XCTAssertEqual(captured?["mode"] as? String, "one")
-        XCTAssertNil(captured?["value"])
-    }
-
-    func testQueueJumpBody() async throws {
-        var captured: [String: Any]?
-        let (c, s) = client { _, json in captured = json }
-        defer { s.invalidateAndCancel() }
-        try await c.sendQueueCommand(action: "queue-jump", intValue: 4, songId: "song-4")
-        XCTAssertEqual(captured?["action"] as? String, "queue-jump")
-        XCTAssertEqual(captured?["value"] as? Int, 4)
-        XCTAssertEqual(captured?["songId"] as? String, "song-4")
-    }
-
-    func test409QueueUnavailableIsTyped() async {
-        let (c, s) = client(status: 409, body: #"{"error":{"code":"queue_unavailable","message":"x"}}"#)
-        defer { s.invalidateAndCancel() }
-        do {
-            try await c.sendQueueCommand(action: "set-shuffle", intValue: 1)
-            XCTFail("expected throw")
-        } catch {
-            XCTAssertEqual(error as? RemoteQueueError, .unavailable)
-        }
-    }
-
-    func test409QueueChangedIsTyped() async {
-        let (c, s) = client(status: 409, body: #"{"error":{"code":"queue_changed","message":"x"}}"#)
-        defer { s.invalidateAndCancel() }
-        do {
-            try await c.sendQueueCommand(action: "queue-jump", intValue: 1, songId: "a")
-            XCTFail("expected throw")
-        } catch {
-            XCTAssertEqual(error as? RemoteQueueError, .changed)
-        }
-    }
-
-    func testOtherErrorsStayRemoteAPIError() async {
-        let (c, s) = client(status: 400, body: #"{"error":{"code":"bad_request","message":"bad"}}"#)
-        defer { s.invalidateAndCancel() }
-        do {
-            try await c.sendQueueCommand(action: "set-loop", mode: "zzz")
-            XCTFail("expected throw")
-        } catch RemoteAPIError.server(let code, _) {
-            XCTAssertEqual(code, "bad_request")
-        } catch {
-            XCTFail("unexpected \(error)")
-        }
-    }
-
-    func testFetchQueueParsesAndHitsQueuePath() async throws {
-        var path: String?
-        let (c, s) = client(body: #"{"available":true,"shuffled":false,"loopMode":"off","index":0,"items":[{"id":"a","title":"A"}]}"#) { req, _ in path = req.url?.path }
-        defer { s.invalidateAndCancel() }
-        let queue = try await c.fetchQueue()
-        XCTAssertEqual(path, "/v1/remote/queue")
-        XCTAssertEqual(queue.items.map(\.id), ["a"])
-    }
-
-    func testFetchQueue409Unavailable() async {
-        let (c, s) = client(status: 409, body: #"{"error":{"code":"queue_unavailable","message":"x"}}"#)
-        defer { s.invalidateAndCancel() }
-        do {
-            _ = try await c.fetchQueue()
-            XCTFail("expected throw")
-        } catch {
-            XCTAssertEqual(error as? RemoteQueueError, .unavailable)
-        }
-    }
 }

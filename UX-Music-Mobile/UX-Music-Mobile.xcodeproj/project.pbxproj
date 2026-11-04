@@ -132,6 +132,8 @@
 		FA3F7612007445CFB16E1869 /* LibraryDerivedCollectionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C717099480F4D13BEA33131 /* LibraryDerivedCollectionsTests.swift */; };
 		D6FD35C83F5142B38EBAB994 /* TVRemoteTargetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CB40C163BCE448FBE07A13E /* TVRemoteTargetTests.swift */; };
 		b1b1b1B70101B1B10101B1B1 /* RemoteAPIClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = b1b1b1B80101B1B10101B1B1 /* RemoteAPIClientTests.swift */; };
+		74BE9C3310BCA7BEB00B575B /* DeviceTokenStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D50B2E4E8328F2CC3A1F9F2 /* DeviceTokenStoreTests.swift */; };
+		616583C929B63E892F6D6E30 /* ContractAPIClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F1C380A2AF17F6147F3678B /* ContractAPIClientTests.swift */; };
 		4008DEFF1C10495FBC1AC7F4 /* YouTubeEmbedPlayerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30B86AAEF3AD46E782970FB2 /* YouTubeEmbedPlayerTests.swift */; };
 		C6A1D8F4E5B6478B9D0C2A14 /* YouTubeBackgroundResumePolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6A1D8F4E5B6478B9D0C2A13 /* YouTubeBackgroundResumePolicyTests.swift */; };
 		8098F3419A4340F2839A8045 /* YouTubeEmbedLoopbackServerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E90895B7C10F45BA81A10875 /* YouTubeEmbedLoopbackServerTests.swift */; };
@@ -212,6 +214,7 @@
 		DBC591AC0E6B4B9F87F6A23E /* TVPlaybackCachePlanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B58148FC2DE8459CAFF9072F /* TVPlaybackCachePlanTests.swift */; };
 		F48971AC1E8245799D2E6410 /* TVPairingReducerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F385E0974C2445A9A2DE832 /* TVPairingReducerTests.swift */; };
 		2EC9A21CD9E645A7A54EAE8B /* TVServerConfigStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B317F60E689E403194490C85 /* TVServerConfigStoreTests.swift */; };
+		5471BBA49E70949A930A96B2 /* URLSessionTVPairingClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9D2D2CFF66DCC257676651A /* URLSessionTVPairingClientTests.swift */; };
 		829F8B2AA8AD4951A4A71FFD /* TVControlTokenStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E9A64D01A824259BB04CF0B /* TVControlTokenStoreTests.swift */; };
 		D832959E2AC74BF7B67909F4 /* TVRelayModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74B936B1D9BC4528B1832796 /* TVRelayModelTests.swift */; };
 		4699912D6FB947E39228F1D5 /* TVAppModelPairingFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55A8151627984709A41BBB75 /* TVAppModelPairingFlowTests.swift */; };
@@ -464,6 +467,8 @@
 		2C717099480F4D13BEA33131 /* LibraryDerivedCollectionsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryDerivedCollectionsTests.swift; sourceTree = "<group>"; };
 		6CB40C163BCE448FBE07A13E /* TVRemoteTargetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVRemoteTargetTests.swift; sourceTree = "<group>"; };
 		b1b1b1B80101B1B10101B1B1 /* RemoteAPIClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteAPIClientTests.swift; sourceTree = "<group>"; };
+		2D50B2E4E8328F2CC3A1F9F2 /* DeviceTokenStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceTokenStoreTests.swift; sourceTree = "<group>"; };
+		4F1C380A2AF17F6147F3678B /* ContractAPIClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContractAPIClientTests.swift; sourceTree = "<group>"; };
 		30B86AAEF3AD46E782970FB2 /* YouTubeEmbedPlayerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeEmbedPlayerTests.swift; sourceTree = "<group>"; };
 		C6A1D8F4E5B6478B9D0C2A13 /* YouTubeBackgroundResumePolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeBackgroundResumePolicyTests.swift; sourceTree = "<group>"; };
 		E90895B7C10F45BA81A10875 /* YouTubeEmbedLoopbackServerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeEmbedLoopbackServerTests.swift; sourceTree = "<group>"; };
@@ -539,6 +544,7 @@
 		B58148FC2DE8459CAFF9072F /* TVPlaybackCachePlanTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVPlaybackCachePlanTests.swift; sourceTree = "<group>"; };
 		6F385E0974C2445A9A2DE832 /* TVPairingReducerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVPairingReducerTests.swift; sourceTree = "<group>"; };
 		B317F60E689E403194490C85 /* TVServerConfigStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVServerConfigStoreTests.swift; sourceTree = "<group>"; };
+		B9D2D2CFF66DCC257676651A /* URLSessionTVPairingClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URLSessionTVPairingClientTests.swift; sourceTree = "<group>"; };
 		9E9A64D01A824259BB04CF0B /* TVControlTokenStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVControlTokenStoreTests.swift; sourceTree = "<group>"; };
 		74B936B1D9BC4528B1832796 /* TVRelayModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVRelayModelTests.swift; sourceTree = "<group>"; };
 		55A8151627984709A41BBB75 /* TVAppModelPairingFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVAppModelPairingFlowTests.swift; sourceTree = "<group>"; };
@@ -649,6 +655,8 @@
 				b1b1b1B60101B1B10101B1B1 /* AlbumTests.swift */,
 				6CB40C163BCE448FBE07A13E /* TVRemoteTargetTests.swift */,
 				b1b1b1B80101B1B10101B1B1 /* RemoteAPIClientTests.swift */,
+				2D50B2E4E8328F2CC3A1F9F2 /* DeviceTokenStoreTests.swift */,
+				4F1C380A2AF17F6147F3678B /* ContractAPIClientTests.swift */,
 				30B86AAEF3AD46E782970FB2 /* YouTubeEmbedPlayerTests.swift */,
 				C6A1D8F4E5B6478B9D0C2A13 /* YouTubeBackgroundResumePolicyTests.swift */,
 				E90895B7C10F45BA81A10875 /* YouTubeEmbedLoopbackServerTests.swift */,
@@ -934,6 +942,7 @@
 				03E5B3C082DC4F5393BF1972 /* spike-sine.wav */,
 				6F385E0974C2445A9A2DE832 /* TVPairingReducerTests.swift */,
 				B317F60E689E403194490C85 /* TVServerConfigStoreTests.swift */,
+				B9D2D2CFF66DCC257676651A /* URLSessionTVPairingClientTests.swift */,
 				9E9A64D01A824259BB04CF0B /* TVControlTokenStoreTests.swift */,
 				74B936B1D9BC4528B1832796 /* TVRelayModelTests.swift */,
 				55A8151627984709A41BBB75 /* TVAppModelPairingFlowTests.swift */,
@@ -1172,6 +1181,8 @@
 				FA3F7612007445CFB16E1869 /* LibraryDerivedCollectionsTests.swift in Sources */,
 				D6FD35C83F5142B38EBAB994 /* TVRemoteTargetTests.swift in Sources */,
 				b1b1b1B70101B1B10101B1B1 /* RemoteAPIClientTests.swift in Sources */,
+				74BE9C3310BCA7BEB00B575B /* DeviceTokenStoreTests.swift in Sources */,
+				616583C929B63E892F6D6E30 /* ContractAPIClientTests.swift in Sources */,
 				4008DEFF1C10495FBC1AC7F4 /* YouTubeEmbedPlayerTests.swift in Sources */,
 				C6A1D8F4E5B6478B9D0C2A14 /* YouTubeBackgroundResumePolicyTests.swift in Sources */,
 				8098F3419A4340F2839A8045 /* YouTubeEmbedLoopbackServerTests.swift in Sources */,
@@ -1445,6 +1456,7 @@
 				0C6BC3CBA5DE4FECA11F0FCF /* MainThreadWatchdogTests.swift in Sources */,
 				F48971AC1E8245799D2E6410 /* TVPairingReducerTests.swift in Sources */,
 				2EC9A21CD9E645A7A54EAE8B /* TVServerConfigStoreTests.swift in Sources */,
+				5471BBA49E70949A930A96B2 /* URLSessionTVPairingClientTests.swift in Sources */,
 				829F8B2AA8AD4951A4A71FFD /* TVControlTokenStoreTests.swift in Sources */,
 				D832959E2AC74BF7B67909F4 /* TVRelayModelTests.swift in Sources */,
 				4699912D6FB947E39228F1D5 /* TVAppModelPairingFlowTests.swift in Sources */,

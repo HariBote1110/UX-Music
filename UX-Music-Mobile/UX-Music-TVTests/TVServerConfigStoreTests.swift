@@ -30,9 +30,11 @@ private final class TVFailoverMockURLProtocol: URLProtocol {
 final class TVServerConfigStoreTests: XCTestCase {
     private var defaults: UserDefaults!
     private var suiteName: String!
+    private var tokens: TVInMemoryTokenStore!
 
     override func setUp() {
         super.setUp()
+        tokens = TVInMemoryTokenStore()
         suiteName = "TVServerConfigStoreTests.\(UUID().uuidString)"
         defaults = UserDefaults(suiteName: suiteName)
     }
@@ -45,14 +47,14 @@ final class TVServerConfigStoreTests: XCTestCase {
     }
 
     func testLoadWithoutPriorSaveReturnsUnconfiguredDefault() {
-        let store = TVServerConfigStore(defaults: defaults)
+        let store = TVServerConfigStore(defaults: defaults, tokens: tokens)
         let config = store.load()
         XCTAssertFalse(config.isConfigured)
         XCTAssertEqual(config.token, "")
     }
 
     func testSaveThenLoadRoundTripsHostPortAndToken() {
-        let store = TVServerConfigStore(defaults: defaults)
+        let store = TVServerConfigStore(defaults: defaults, tokens: tokens)
         let config = ServerConfig(
             host: "192.168.1.10",
             port: 8765,
@@ -70,7 +72,7 @@ final class TVServerConfigStoreTests: XCTestCase {
     }
 
     func testClearRemovesPersistedConfig() {
-        let store = TVServerConfigStore(defaults: defaults)
+        let store = TVServerConfigStore(defaults: defaults, tokens: tokens)
         store.save(ServerConfig(host: "192.168.1.10", port: 8765, token: "tv-token-abc"))
 
         store.clear()
@@ -80,7 +82,7 @@ final class TVServerConfigStoreTests: XCTestCase {
 
     @MainActor
     func testTVWithFailoverRecoversStalePortAndPersistsIt() async throws {
-        let store = TVServerConfigStore(defaults: defaults)
+        let store = TVServerConfigStore(defaults: defaults, tokens: tokens)
         store.save(ServerConfig(
             host: "desktop.invalid",
             port: 8765,
@@ -94,7 +96,7 @@ final class TVServerConfigStoreTests: XCTestCase {
 
         TVFailoverMockURLProtocol.handler = { request in
             let port = request.url?.port
-            if request.url?.path == "/v1/remote/state", port == 8765 {
+            if request.url?.path == "/v1/capabilities", port == 8765 {
                 throw URLError(.cannotConnectToHost)
             }
             if request.url?.path == "/v1/identity", port == 8766 {
@@ -102,10 +104,10 @@ final class TVServerConfigStoreTests: XCTestCase {
                 let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
                 return (data, response)
             }
-            if request.url?.path == "/v1/remote/state", port == 8766 {
+            if request.url?.path == "/v1/capabilities", port == 8766 {
                 XCTAssertEqual(store.load().port, 8766)
                 let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
-                return (Data("{}".utf8), response)
+                return (Data(TVContractJSON.capabilities.utf8), response)
             }
             throw URLError(.cannotConnectToHost)
         }
@@ -116,4 +118,22 @@ final class TVServerConfigStoreTests: XCTestCase {
         XCTAssertEqual(store.load().port, 8766)
         XCTAssertTrue(model.isStoredConnectionReady)
     }
+}
+
+/// In-memory token storage so TV tests never touch the real Keychain.
+final class TVInMemoryTokenStore: DeviceTokenStoring, @unchecked Sendable {
+    private let lock = NSLock()
+    private var token = ""
+    func load() -> String { lock.lock(); defer { lock.unlock() }; return token }
+    func save(_ token: String) { lock.lock(); defer { lock.unlock() }; self.token = token }
+    func delete() { save("") }
+}
+
+/// Minimal contract envelopes for TV tests.
+enum TVContractJSON {
+    static func identity(deviceId: String, displayName: String) -> String {
+        #"{"apiMajor":1,"requestId":"r","operation":"getIdentity","result":{"deviceId":"\#(deviceId)","displayName":"\#(displayName)","roles":["host"],"apiMajor":1,"contractVersion":"1.0.0","contractFingerprint":"\#(String(repeating: "a", count: 64))"},"snapshotCursor":"s","eventWatermark":"0"}"#
+    }
+
+    static let capabilities = #"{"apiMajor":1,"requestId":"r","operation":"getCapabilities","result":{"operations":[],"limits":{"maxQueueEntries":5000,"maxInlineTrackIds":5000,"maxPageSize":200,"maxBatchItems":200,"maxJsonBytes":1048576,"maxOfflineBytes":"0"},"revision":"1"},"snapshotCursor":"s","eventWatermark":"0"}"#
 }

@@ -108,7 +108,7 @@ final class RemoteConnectionResolverTests: XCTestCase {
         )
         let session = resolverSession { request in
             if request.url?.port == 8766 {
-                let data = #"{"deviceId":"other-desktop","hostname":"other","roles":["gui"]}"#.data(using: .utf8)!
+                let data = Data(ContractJSON.identity(deviceId: "other-desktop", displayName: "other").utf8)
                 let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
                 return (data, response)
             }
@@ -148,10 +148,10 @@ final class RemoteConnectionResolverTests: XCTestCase {
                 let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
                 return (data, response)
             }
-            if request.url?.path == "/v1/remote/state", request.url?.port == 8766 {
+            if request.url?.path == "/v1/capabilities", request.url?.port == 8766 {
                 XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer stored-token")
                 let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
-                return (Data("{}".utf8), response)
+                return (Data(ContractJSON.capabilities.utf8), response)
             }
             throw URLError(.cannotConnectToHost)
         }
