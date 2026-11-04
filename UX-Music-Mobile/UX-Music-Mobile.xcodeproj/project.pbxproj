@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B30AA277EDDBF3239136EA97 /* OfflinePlanSequencerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5DAA54500CBEE51AE6D8102 /* OfflinePlanSequencerTests.swift */; };
+		E35AD504D3EF66B8C6E613D0 /* OfflinePlanExecutorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E57F2B5A2F7B12AC879468FE /* OfflinePlanExecutorTests.swift */; };
+		C8E623FECEB7BA59DF2E1445 /* OfflinePlanFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31406A6D8A83CEBEC3A54BDF /* OfflinePlanFixture.swift */; };
 		A11B22C33D44E55F66778811 /* PlaybackCollectionRef.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11B22C33D44E55F66778801 /* PlaybackCollectionRef.swift */; };
 		A11B22C33D44E55F66778812 /* PlaybackCollectionShuffleLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11B22C33D44E55F66778802 /* PlaybackCollectionShuffleLogic.swift */; };
 		A11B22C33D44E55F66778813 /* CollectionShufflePreferenceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11B22C33D44E55F66778803 /* CollectionShufflePreferenceStore.swift */; };
@@ -344,6 +347,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		F5DAA54500CBEE51AE6D8102 /* OfflinePlanSequencerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflinePlanSequencerTests.swift; sourceTree = "<group>"; };
+		E57F2B5A2F7B12AC879468FE /* OfflinePlanExecutorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflinePlanExecutorTests.swift; sourceTree = "<group>"; };
+		31406A6D8A83CEBEC3A54BDF /* OfflinePlanFixture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflinePlanFixture.swift; sourceTree = "<group>"; };
 		A11B22C33D44E55F66778801 /* PlaybackCollectionRef.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackCollectionRef.swift; sourceTree = "<group>"; };
 		A11B22C33D44E55F66778802 /* PlaybackCollectionShuffleLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackCollectionShuffleLogic.swift; sourceTree = "<group>"; };
 		A11B22C33D44E55F66778803 /* CollectionShufflePreferenceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionShufflePreferenceStore.swift; sourceTree = "<group>"; };
@@ -660,6 +666,9 @@
 		b1b1b1BC0101B1B10101B1B1 /* UX-Music-MobileTests */ = {
 			isa = PBXGroup;
 			children = (
+				F5DAA54500CBEE51AE6D8102 /* OfflinePlanSequencerTests.swift */,
+				E57F2B5A2F7B12AC879468FE /* OfflinePlanExecutorTests.swift */,
+				31406A6D8A83CEBEC3A54BDF /* OfflinePlanFixture.swift */,
 				A11B22C33D44E55F66778804 /* CollectionShufflePreferenceTests.swift */,
 				b1b1b1B20101B1B10101B1B1 /* ServerConfigTests.swift */,
 				F7C4B8410CB24C429F22CED8 /* DeviceIdentityTests.swift */,
@@ -1186,6 +1195,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B30AA277EDDBF3239136EA97 /* OfflinePlanSequencerTests.swift in Sources */,
+				E35AD504D3EF66B8C6E613D0 /* OfflinePlanExecutorTests.swift in Sources */,
+				C8E623FECEB7BA59DF2E1445 /* OfflinePlanFixture.swift in Sources */,
 				A11B22C33D44E55F66778831 /* CollectionShufflePreferenceTests.swift in Sources */,
 				b1b1b1B10101B1B10101B1B1 /* ServerConfigTests.swift in Sources */,
 				3E3882F2C47847A79F534D2F /* DeviceIdentityTests.swift in Sources */,
