@@ -62,6 +62,8 @@ type sessionMemory struct {
 }
 type Core struct {
 	options       Options
+	lifecycleMu   sync.Mutex
+	lifecycle     map[*lifecycleCallback]struct{}
 	sessions      sync.Map
 	topology      sync.RWMutex
 	idsMu         sync.Mutex
@@ -335,6 +337,7 @@ func mutateLocked[T any](ctx context.Context, c *Core, caller application.Caller
 			response = bytes(t.decisionError.ToDTO(caller.RequestID))
 		}
 		t.request.Receipts = append(t.request.Receipts, repository.Receipt{Key: rk, Response: response})
+		lifecycleChanges := t.lifecycleChanges()
 		_ = snap.Close()
 		committed, commitErr := c.options.Repository.Commit(ctx, t.request)
 		err = commitErr
@@ -353,6 +356,9 @@ func mutateLocked[T any](ctx context.Context, c *Core, caller application.Caller
 			return zero, err
 		}
 		t.acceptMemory(m)
+		if batch, _ := ctx.Value(lifecycleKey{}).(*lifecycleBatch); batch != nil {
+			batch.changes = append(batch.changes, lifecycleChanges...)
+		}
 		// Delivery follows durability; a failed sink leaves pending available for resynchronisation.
 		deliveryErr := c.deliver(ctx, m, t.published)
 		if c.options.Events != nil {

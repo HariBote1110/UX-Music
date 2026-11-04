@@ -11,6 +11,8 @@ import (
 )
 
 func (c *Core) CreatePlaybackSession(ctx context.Context, caller application.Caller, r api.CreatePlaybackSessionRequest) (api.PlaybackSession, error) {
+	ctx, flushLifecycle := c.lifecycleScope(ctx)
+	defer flushLifecycle()
 	if err := scope(caller, "playback.control"); err != nil {
 		return api.PlaybackSession{}, err
 	}
@@ -42,6 +44,8 @@ func (c *Core) CreatePlaybackSession(ctx context.Context, caller application.Cal
 	})
 }
 func (c *Core) ClosePlaybackSession(ctx context.Context, caller application.Caller, r api.ClosePlaybackSessionRequest) (api.PlaybackSession, error) {
+	ctx, flushLifecycle := c.lifecycleScope(ctx)
+	defer flushLifecycle()
 	if err := scope(caller, "playback.control"); err != nil {
 		return api.PlaybackSession{}, err
 	}
@@ -70,6 +74,8 @@ func (c *Core) ClosePlaybackSession(ctx context.Context, caller application.Call
 	})
 }
 func (c *Core) SetPlaybackProcessing(ctx context.Context, caller application.Caller, r api.SetPlaybackProcessingRequest) (api.PlaybackProcessing, error) {
+	ctx, flushLifecycle := c.lifecycleScope(ctx)
+	defer flushLifecycle()
 	if err := scope(caller, "playback.control"); err != nil {
 		return api.PlaybackProcessing{}, err
 	}
@@ -96,6 +102,8 @@ func publicAttachment(a api.EngineAttachmentRecord) api.EngineAttachment {
 	return api.EngineAttachment{AttachmentId: a.AttachmentId, State: api.EngineAttachmentState(a.State), AuthorityEpoch: a.AuthorityEpoch, ReportSequence: a.ReportSequence}
 }
 func (c *Core) AttachPlaybackEngine(ctx context.Context, caller application.Caller, r api.AttachPlaybackEngineRequest) (api.EngineAttachment, error) {
+	ctx, flushLifecycle := c.lifecycleScope(ctx)
+	defer flushLifecycle()
 	if err := scope(caller, "receiver.report"); err != nil {
 		return api.EngineAttachment{}, err
 	}
@@ -156,6 +164,8 @@ func (c *Core) AttachPlaybackEngine(ctx context.Context, caller application.Call
 	})
 }
 func (c *Core) DetachPlaybackEngine(ctx context.Context, caller application.Caller, r api.DetachPlaybackEngineRequest) (api.MutationReceipt, error) {
+	ctx, flushLifecycle := c.lifecycleScope(ctx)
+	defer flushLifecycle()
 	if err := scope(caller, "receiver.report"); err != nil && caller.Principal.Kind != apicore.Local {
 		return api.MutationReceipt{}, err
 	}
@@ -280,6 +290,8 @@ func (t *transaction) completeClaim() error {
 	return nil
 }
 func (c *Core) ClaimPlaybackTarget(ctx context.Context, caller application.Caller, r api.ClaimPlaybackTargetRequest) (api.PlaybackSession, error) {
+	ctx, flushLifecycle := c.lifecycleScope(ctx)
+	defer flushLifecycle()
 	if err := scope(caller, "playback.control"); err != nil {
 		return api.PlaybackSession{}, err
 	}
@@ -383,6 +395,8 @@ func (c *Core) claimLocked(ctx context.Context, caller application.Caller, op, i
 	})
 }
 func (c *Core) SetPlaybackOutput(ctx context.Context, caller application.Caller, r api.SetPlaybackOutputRequest) (api.PlaybackSession, error) {
+	ctx, flushLifecycle := c.lifecycleScope(ctx)
+	defer flushLifecycle()
 	if err := scope(caller, "playback.control"); err != nil {
 		return api.PlaybackSession{}, err
 	}

@@ -78,6 +78,8 @@ func (t *transaction) putRaw(e repository.EntityChange) {
 	t.changed = true
 }
 func (c *Core) ActivateOffline(ctx context.Context, caller application.Caller, id api.SessionId, plan api.OfflinePlaybackPlan, start api.Sequence, hooks ...OfflineCommitHook) (api.PlaybackSession, error) {
+	ctx, flushLifecycle := c.lifecycleScope(ctx)
+	defer flushLifecycle()
 	if err := scope(caller, "playback.control"); err != nil {
 		return api.PlaybackSession{}, err
 	}
@@ -126,6 +128,8 @@ type OfflineFinalState struct {
 }
 
 func (c *Core) CompleteOfflineReconcile(ctx context.Context, caller application.Caller, id api.SessionId, epoch api.Sequence, final OfflineFinalState, adopt bool, hooks ...OfflineCommitHook) (api.PlaybackSession, error) {
+	ctx, flushLifecycle := c.lifecycleScope(ctx)
+	defer flushLifecycle()
 	if err := scope(caller, "receiver.report"); err != nil {
 		return api.PlaybackSession{}, err
 	}
@@ -207,6 +211,8 @@ func (c *Core) CompleteOfflineReconcile(ctx context.Context, caller application.
 	})
 }
 func (c *Core) AcceptObservations(ctx context.Context, caller application.Caller, origin api.DeviceId, os []api.PlayObservation, epoch api.Sequence, planID api.PlanId, hooks ...OfflineCommitHook) (api.ObservationAck, error) {
+	ctx, flushLifecycle := c.lifecycleScope(ctx)
+	defer flushLifecycle()
 	if err := scope(caller, "receiver.report"); err != nil {
 		return api.ObservationAck{}, err
 	}

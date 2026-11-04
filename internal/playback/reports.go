@@ -138,6 +138,8 @@ func (t *transaction) acceptObservations(os []api.PlayObservation) (api.Observat
 	return ack, t.snap.Err()
 }
 func (c *Core) AppendPlayObservations(ctx context.Context, caller application.Caller, r api.AppendPlayObservationsRequest) (api.ObservationAck, error) {
+	ctx, flushLifecycle := c.lifecycleScope(ctx)
+	defer flushLifecycle()
 	if err := scope(caller, "history.append"); err != nil {
 		return api.ObservationAck{}, err
 	}
@@ -205,6 +207,8 @@ func (t *transaction) acknowledge(ack api.DirectiveAck) error {
 	return nil
 }
 func (c *Core) ReportPlaybackEngine(ctx context.Context, caller application.Caller, r api.ReportPlaybackEngineRequest) (api.EngineReportResult, error) {
+	ctx, flushLifecycle := c.lifecycleScope(ctx)
+	defer flushLifecycle()
 	if err := scope(caller, "receiver.report"); err != nil {
 		return api.EngineReportResult{}, err
 	}

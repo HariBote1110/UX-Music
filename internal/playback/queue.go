@@ -184,6 +184,8 @@ func (t *transaction) order() {
 	}
 }
 func (c *Core) ReplaceQueue(ctx context.Context, caller application.Caller, r api.ReplaceQueueRequest) (api.QueueSnapshot, error) {
+	ctx, flushLifecycle := c.lifecycleScope(ctx)
+	defer flushLifecycle()
 	if err := scope(caller, "playback.control"); err != nil {
 		return api.QueueSnapshot{}, err
 	}
@@ -275,6 +277,8 @@ func applyPolicy(policy *api.QueuePolicy, patch api.QueuePolicyPatch) error {
 	return nil
 }
 func (c *Core) SetQueuePolicy(ctx context.Context, caller application.Caller, r api.SetQueuePolicyRequest) (api.QueueSnapshot, error) {
+	ctx, flushLifecycle := c.lifecycleScope(ctx)
+	defer flushLifecycle()
 	if err := scope(caller, "playback.control"); err != nil {
 		return api.QueueSnapshot{}, err
 	}
@@ -291,6 +295,8 @@ func (c *Core) SetQueuePolicy(ctx context.Context, caller application.Caller, r 
 	})
 }
 func (c *Core) EditQueue(ctx context.Context, caller application.Caller, r api.EditQueueRequest) (api.QueueSnapshot, error) {
+	ctx, flushLifecycle := c.lifecycleScope(ctx)
+	defer flushLifecycle()
 	if err := scope(caller, "playback.control"); err != nil {
 		return api.QueueSnapshot{}, err
 	}
@@ -546,6 +552,8 @@ func (t *transaction) advance(ended bool) error {
 	return t.playFrom(max(i, 0), t.queue.Policy.Repeat == "all")
 }
 func (c *Core) CommandPlayback(ctx context.Context, caller application.Caller, r api.CommandPlaybackRequest) (api.CommandReceipt, error) {
+	ctx, flushLifecycle := c.lifecycleScope(ctx)
+	defer flushLifecycle()
 	if err := scope(caller, "playback.control"); err != nil {
 		return api.CommandReceipt{}, err
 	}
