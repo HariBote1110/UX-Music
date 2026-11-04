@@ -43,6 +43,8 @@ SSoT は [README.md](README.md)。完了条件（README §3）は「選曲・nex
 | C | P4-C3 Watch：WatchConnectivity で offline plan を受け取り、それに従って再生する | Sonnet | B2（C1 と並行。`Core/` は C1 だけが編集する） |
 | D | P4-D 受入：`UXM_DECISIONS_STRICT=1`、Swift/TS の fixture decode、全スキームのビルド、実機の確認項目 | 親（ビルド）・ユーザー（実機） | A〜C |
 
+**A3 の結果（2026-11-04）**：Mac・iOS・TV は `api/generated/swift` を参照する（60368960・21060166・292939b8）。Watch はつないでいない。iOS アプリは Watch を埋め込んでおり、両方の target で swift-openapi-generator の build plugin が同じ出力先に書いて "Multiple commands produce" になるためである。Watch に生成型が要るなら、C3 の前に生成器が Swift のソースを直接書き出す方式（build plugin をやめる）に変える。
+
 Codex の同時実行は 4 本まで。Xcode のビルドとシミュレータは親がホストで直列に回す（同時に一つ）。pbxproj を触るのは A3 と、その後の各単位の中で一つだけ。
 
 ## 担当の分け方
