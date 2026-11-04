@@ -7,6 +7,14 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		3E307D56052BBAFA5E239557 /* OfflinePlaybackControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04D813687560B6893A187700 /* OfflinePlaybackControllerTests.swift */; };
+		23BDA12BE007AF7292D7CEF0 /* OfflineReconcileBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F170ACE5BBFFD8068F3690F /* OfflineReconcileBuilderTests.swift */; };
+		66BD766573AAEBBD7FD0130C /* OfflinePlanStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C28C9F7DF74263E98FC24BF6 /* OfflinePlanStoreTests.swift */; };
+		ABB8BBA9FF63BFBB1781F7EC /* LegacyQueueSequencer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 302E7B51E5E2FB3B2D1221AC /* LegacyQueueSequencer.swift */; };
+		17B8093BE091B4D616C1682B /* PlaybackSequencing.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA98775E444524C9F5006121 /* PlaybackSequencing.swift */; };
+		22D294650C906260C97E7239 /* PlaybackSequencing.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA98775E444524C9F5006121 /* PlaybackSequencing.swift */; };
+		C6C2AFC2E5BCF8388B889AD6 /* OfflinePlanSequencer.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFC9A86A356B46884A9DFC2D /* OfflinePlanSequencer.swift */; };
+		D057F3992CA1D9F4AFC08277 /* OfflinePlanExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B90A72536683EC6499F4B42 /* OfflinePlanExecutor.swift */; };
 		B30AA277EDDBF3239136EA97 /* OfflinePlanSequencerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5DAA54500CBEE51AE6D8102 /* OfflinePlanSequencerTests.swift */; };
 		E35AD504D3EF66B8C6E613D0 /* OfflinePlanExecutorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E57F2B5A2F7B12AC879468FE /* OfflinePlanExecutorTests.swift */; };
 		C8E623FECEB7BA59DF2E1445 /* OfflinePlanFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31406A6D8A83CEBEC3A54BDF /* OfflinePlanFixture.swift */; };
@@ -347,6 +355,13 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		04D813687560B6893A187700 /* OfflinePlaybackControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflinePlaybackControllerTests.swift; sourceTree = "<group>"; };
+		5F170ACE5BBFFD8068F3690F /* OfflineReconcileBuilderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineReconcileBuilderTests.swift; sourceTree = "<group>"; };
+		C28C9F7DF74263E98FC24BF6 /* OfflinePlanStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflinePlanStoreTests.swift; sourceTree = "<group>"; };
+		302E7B51E5E2FB3B2D1221AC /* LegacyQueueSequencer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegacyQueueSequencer.swift; sourceTree = "<group>"; };
+		FA98775E444524C9F5006121 /* PlaybackSequencing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackSequencing.swift; sourceTree = "<group>"; };
+		CFC9A86A356B46884A9DFC2D /* OfflinePlanSequencer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflinePlanSequencer.swift; sourceTree = "<group>"; };
+		3B90A72536683EC6499F4B42 /* OfflinePlanExecutor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflinePlanExecutor.swift; sourceTree = "<group>"; };
 		F5DAA54500CBEE51AE6D8102 /* OfflinePlanSequencerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflinePlanSequencerTests.swift; sourceTree = "<group>"; };
 		E57F2B5A2F7B12AC879468FE /* OfflinePlanExecutorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflinePlanExecutorTests.swift; sourceTree = "<group>"; };
 		31406A6D8A83CEBEC3A54BDF /* OfflinePlanFixture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflinePlanFixture.swift; sourceTree = "<group>"; };
@@ -666,6 +681,9 @@
 		b1b1b1BC0101B1B10101B1B1 /* UX-Music-MobileTests */ = {
 			isa = PBXGroup;
 			children = (
+				04D813687560B6893A187700 /* OfflinePlaybackControllerTests.swift */,
+				5F170ACE5BBFFD8068F3690F /* OfflineReconcileBuilderTests.swift */,
+				C28C9F7DF74263E98FC24BF6 /* OfflinePlanStoreTests.swift */,
 				F5DAA54500CBEE51AE6D8102 /* OfflinePlanSequencerTests.swift */,
 				E57F2B5A2F7B12AC879468FE /* OfflinePlanExecutorTests.swift */,
 				31406A6D8A83CEBEC3A54BDF /* OfflinePlanFixture.swift */,
@@ -792,6 +810,10 @@
 		c0dec0de0101ca0e0101c0d3 /* Services */ = {
 			isa = PBXGroup;
 			children = (
+				302E7B51E5E2FB3B2D1221AC /* LegacyQueueSequencer.swift */,
+				FA98775E444524C9F5006121 /* PlaybackSequencing.swift */,
+				CFC9A86A356B46884A9DFC2D /* OfflinePlanSequencer.swift */,
+				3B90A72536683EC6499F4B42 /* OfflinePlanExecutor.swift */,
 				A11B22C33D44E55F66778803 /* CollectionShufflePreferenceStore.swift */,
 				01A1A1AA0101A1A10101A1A1 /* RemoteAPIClient.swift */,
 				B1BAF17776AD2945CF808CAF /* LegacyRemoteHTTP.swift */,
@@ -1195,6 +1217,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3E307D56052BBAFA5E239557 /* OfflinePlaybackControllerTests.swift in Sources */,
+				23BDA12BE007AF7292D7CEF0 /* OfflineReconcileBuilderTests.swift in Sources */,
+				66BD766573AAEBBD7FD0130C /* OfflinePlanStoreTests.swift in Sources */,
 				B30AA277EDDBF3239136EA97 /* OfflinePlanSequencerTests.swift in Sources */,
 				E35AD504D3EF66B8C6E613D0 /* OfflinePlanExecutorTests.swift in Sources */,
 				C8E623FECEB7BA59DF2E1445 /* OfflinePlanFixture.swift in Sources */,
@@ -1272,6 +1297,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				22D294650C906260C97E7239 /* PlaybackSequencing.swift in Sources */,
+				C6C2AFC2E5BCF8388B889AD6 /* OfflinePlanSequencer.swift in Sources */,
+				D057F3992CA1D9F4AFC08277 /* OfflinePlanExecutor.swift in Sources */,
 				A11B22C33D44E55F66778812 /* PlaybackCollectionShuffleLogic.swift in Sources */,
 				A11B22C33D44E55F66778811 /* PlaybackCollectionRef.swift in Sources */,
 				A11B22C33D44E55F66778813 /* CollectionShufflePreferenceStore.swift in Sources */,
@@ -1411,6 +1439,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				ABB8BBA9FF63BFBB1781F7EC /* LegacyQueueSequencer.swift in Sources */,
+				17B8093BE091B4D616C1682B /* PlaybackSequencing.swift in Sources */,
 				A11B22C33D44E55F66778822 /* PlaybackCollectionShuffleLogic.swift in Sources */,
 				A11B22C33D44E55F66778821 /* PlaybackCollectionRef.swift in Sources */,
 				A11B22C33D44E55F66778823 /* CollectionShufflePreferenceStore.swift in Sources */,
