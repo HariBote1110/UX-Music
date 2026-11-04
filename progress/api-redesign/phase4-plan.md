@@ -76,6 +76,11 @@ K1（8fee0156）で、上の表のうち現在の entry・音量・位置アン�
 | B1b・B3b | `beginEmbedSession` の応答に `engineInstanceId`・`authorityEpoch` がない。WebView の URL を得る操作・音声 tap・unmute の操作がない（D013・D014） | Mac の embed は v2 経路で起動しない。Wails は tap 系を旧経路で残し、embed の directive 実行は旧 event のまま |
 | B1b | `Settings` に置き場のない鍵（`visualizerMode`・`gridDensity`・`youtubePlaybackMode` ほか）、`Track` にパス・customOrder・同期情報がない | 旧経路のまま |
 | B3b | `PlaybackSession` に現在の outputId がない。anchor に duration がない。他クライアントの pause/seek が event にならない | 保存済み設定・library の duration・5 tick ごとの再読込 |
+| C1 | offline plan の transition と状態に entryId がない | 状態 ID の添字を解析している |
+| C1 | 端末の album・playlist の鍵が契約 id でなく、CollectionRef を送れない（B1b・B3b と同じ件） | 端末の shuffle 設定を明示指定で送る |
+| C1 | offline plan を端末で編集する操作がない | **iPhone のキュー編集（並べ替え・削除）をなくした**。「3 秒過ぎたら曲頭へ戻る」規則と、ダウンロード品質の設定も効かなくなった（品質は transcoding の単位で戻す） |
+
+C1 の詳細は [p4-c1/REPORT.md](p4-c1/REPORT.md)。D019（`play`）は TV 用の旧経路として残っており、C2 で消す。D023〜D028 は Watch と TV がまだ使っているので、C2・C3 で消す。D042 は C1 では見送った。
 
 `POST /v1/remote/command` は TV 自身の control server に向けたもので、C2 で control server ごと消す。iOS の全テストで落ちる 3 クラス（LocalizationCatalogCompleteness・ReleaseBundleIdentity・WatchBackgroundAudioInfoPlist）は B2 より前からの失敗で、main にもある。
 
