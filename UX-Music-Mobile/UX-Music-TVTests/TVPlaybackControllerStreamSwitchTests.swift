@@ -127,7 +127,7 @@ private final class TaggedTVRelayStreamPlayer: TVRelayStreamPlayer {
 }
 
 /// Serves `/v1/remote/file` with the bundled fixture (chunked, small delay) for ANY song id, and a
-/// benign `found: false` for `/v1/remote/lyrics`/empty loudness map — enough for
+/// an empty contract `listLoudness` page — enough for
 /// `TVPlaybackController.play()`'s stream-first branch to run end to end without a live host.
 final class UXTVStreamSwitchMockURLProtocol: URLProtocol {
     static func register() {
@@ -142,14 +142,14 @@ final class UXTVStreamSwitchMockURLProtocol: URLProtocol {
 
     override class func canInit(with request: URLRequest) -> Bool {
         let path = request.url?.path
-        return path == "/v1/remote/file" || path == "/v1/remote/loudness"
+        return path == "/v1/remote/file" || path == "/v1/loudness"
     }
 
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
-        if request.url?.path == "/v1/remote/loudness" {
-            let data = "{}".data(using: .utf8)!
+        if request.url?.path == "/v1/loudness" {
+            let data = #"{"apiMajor":1,"requestId":"req_1","operation":"listLoudness","result":{"items":[],"revision":"1","snapshotCursor":"snap","eventWatermark":"0"},"snapshotCursor":"snap","eventWatermark":"0"}"#.data(using: .utf8)!
             let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"])!
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
             client?.urlProtocol(self, didLoad: data)
