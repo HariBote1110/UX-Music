@@ -7,10 +7,10 @@ D005	mac	UX-Music-Mac/Sources/Core/Normalize/NormalizeLogic.swift	clippingSafeGa
 D006	mac	UX-Music-Mac/Sources/Core/Normalize/NormalizeLogic.swift	jobFiles	gain	delegate:normaliseAudio	open
 D007	mac	UX-Music-Mac/Sources/Core/Normalize/NormalizeModels.swift	record	gain	delegate:normaliseAudio	open
 D008	mac	UX-Music-Mac/Sources/Core/Equaliser/EqualiserMaths.swift	legacyBands	gain	delete	open
-D009	mac	UX-Music-Mac/Sources/UI/Stores/PlayerStore.swift	togglePlayPause	selection	delegate:commandPlayback	open
-D010	mac	UX-Music-Mac/Sources/UI/Stores/PlayerStore.swift	toggleShuffle	shuffle	delegate:setQueuePolicy	open
-D011	mac	UX-Music-Mac/Sources/UI/Stores/PlayerStore.swift	cycleLoopMode	repeat	delegate:setQueuePolicy	open
-D012	mac	UX-Music-Mac/Sources/Core/Presentation/PlaybackPresentation.swift	next	repeat	delegate:setQueuePolicy	open
+D009	mac	UX-Music-Mac/Sources/UI/Stores/PlayerStore.swift	togglePlayPause	selection	delegate:commandPlayback	resolved
+D010	mac	UX-Music-Mac/Sources/UI/Stores/PlayerStore.swift	toggleShuffle	shuffle	delegate:setQueuePolicy	resolved
+D011	mac	UX-Music-Mac/Sources/UI/Stores/PlayerStore.swift	cycleLoopMode	repeat	delegate:setQueuePolicy	resolved
+D012	mac	UX-Music-Mac/Sources/Core/Presentation/PlaybackPresentation.swift	next	repeat	delegate:setQueuePolicy	resolved
 D013	mac	UX-Music-Mac/Sources/UI/Stores/YouTubeEmbedSession.swift	receive	embedPolicy	delegate:reportEmbedEngine	open
 D014	mac	UX-Music-Mac/Sources/Core/YouTube/EmbedSessionMachine.swift	observe	embedPolicy	delegate:reportEmbedEngine	open
 D015	ios	UX-Music-Mobile/UX-Music-Mobile/Services/MusicPlayerService.swift	linearGain	gain	delegate:listPlaybackDirectives	open
