@@ -31,7 +31,7 @@ func seedHistory(t *testing.T, h *host, track string) {
 		after = more
 	}
 	snap.Close()
-	o := api.PlayObservation{ObservationId: "obs_" + h.id, OriginDeviceId: h.id, DeviceSequence: number(sequence), TrackId: track, OccurredAt: now, FinishReason: "ended", ElapsedMilliseconds: 1000}
+	o := api.PlayObservation{ObservationId: "obs_" + h.id, OriginDeviceId: h.id, DeviceSequence: number(sequence), TrackId: track, OccurredAt: h.service.options.Clock(), FinishReason: "ended", ElapsedMilliseconds: 1000}
 	validate(t, "PlayObservation", o)
 	entry := api.PlayHistoryEntry{Observation: o, CountContribution: "counted"}
 	validate(t, "PlayHistoryEntry", entry)

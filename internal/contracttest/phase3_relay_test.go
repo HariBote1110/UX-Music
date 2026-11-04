@@ -111,15 +111,16 @@ func TestPhase3Relay(t *testing.T) {
 				t.Run("descriptor", func(t *testing.T) {
 					relay := invoke[api.Relay](t, e, "createRelay", map[string]any{"body": api.RelayCreate{SessionId: id, PrimaryReceiverDeviceId: "dev_contract", Source: "hostAudio"}})
 					r := e.call(t, "readRelay", "native-descriptor", jsonBytes(t, pathInput(relay.RelayId, nil)))
-					if r.code() == "unauthenticated" {
-						t.Skip("service bug: relayservice.ReadRelay requires a device principal despite registered bridge and Wails transports")
+					if allows(t, tr, "readRelay") {
+						t.Error("receiver descriptor exposed on local transport")
 					}
-					requireCode(t, r, "")
+					requireCode(t, r, "not_found")
 				})
 			}
+			// readRelay is LAN-only: the receiver device always reads the lease stream over LAN.
 			reader := e
-			if reader.client == nil {
-				reader = newEndpoint(t, f, ipc)
+			if tr != lan {
+				reader = newEndpoint(t, f, lan)
 			}
 			for _, end := range []string{"stop", "sessionClosed", "revoke"} {
 				relay := invoke[api.Relay](t, e, "createRelay", map[string]any{"body": api.RelayCreate{SessionId: id, PrimaryReceiverDeviceId: "dev_contract", Source: "hostAudio"}})

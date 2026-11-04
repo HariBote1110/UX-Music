@@ -147,12 +147,15 @@ func TestPhase3SyncCatalogueAndMedia(t *testing.T) {
 
 func TestPhase3SyncProposal(t *testing.T) {
 	for _, tr := range transports {
-		if !allows(t, tr, "proposeSyncMutation") {
-			continue
-		}
 		t.Run(string(tr), func(t *testing.T) {
 			if tr != lan {
-				t.Skip("service bug: syncrunner.ProposeSyncMutation rejects the local principal used by registered bridge and Wails transports")
+				if allows(t, tr, "proposeSyncMutation") {
+					t.Error("peer proposal exposed on local transport")
+				}
+				f := newFixture(t, server.APIRuntimeOptions{})
+				e := newEndpoint(t, f, tr)
+				requireCode(t, e.call(t, "proposeSyncMutation", "proposal-exposure", []byte(`{}`)), "not_found")
+				return
 			}
 			f, e, track := scannedLibrary(t, tr)
 			local := newEndpoint(t, f, ipc)

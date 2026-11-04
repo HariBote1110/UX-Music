@@ -20,7 +20,6 @@ import (
 	"ux-music-sidecar/internal/storage"
 )
 
-var testNow = time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC)
 var schemaOnce sync.Once
 var testSpec *openapi3.T
 var testSpecErr error
@@ -80,11 +79,14 @@ func (f *memoryFiles) Read(ctx context.Context, _ application.Caller, kind, id s
 	return v, nil
 }
 
-type memoryAssets struct{ text string }
+type memoryAssets struct {
+	text string
+	now  time.Time
+}
 
 func (a *memoryAssets) Prepare(_ context.Context, c application.Caller, v api.Asset, text []byte) (api.MediaLease, error) {
 	a.text = string(text)
-	return api.MediaLease{AssetId: v.AssetId, LeaseId: "lease", RenditionId: "original", SubjectDeviceId: "dev_host", CredentialGeneration: "1", Etag: `"` + v.Sha256 + `"`, ExpiresAt: testNow.Add(300 * time.Second), TtlSeconds: 300, Renewable: true, Url: "/v1/assets/" + v.AssetId + "/renditions/original?lease=test"}, nil
+	return api.MediaLease{AssetId: v.AssetId, LeaseId: "lease", RenditionId: "original", SubjectDeviceId: "dev_host", CredentialGeneration: "1", Etag: `"` + v.Sha256 + `"`, ExpiresAt: a.now.Add(300 * time.Second), TtlSeconds: 300, Renewable: true, Url: "/v1/assets/" + v.AssetId + "/renditions/original?lease=test"}, nil
 }
 
 type fixture struct {
@@ -106,7 +108,8 @@ func setup(t *testing.T) *fixture {
 	if e != nil {
 		t.Fatal(e)
 	}
-	f := &fixture{repo: r, j: j, c: application.Caller{Principal: apicore.LocalPrincipal(), RequestID: "request"}, files: &memoryFiles{files: map[string]ImportFile{}}, assets: &memoryAssets{}}
+	testNow := time.Now().UTC().Truncate(time.Second)
+	f := &fixture{repo: r, j: j, c: application.Caller{Principal: apicore.LocalPrincipal(), RequestID: "request"}, files: &memoryFiles{files: map[string]ImportFile{}}, assets: &memoryAssets{now: testNow}}
 	f.s = New(Options{Repository: r, Clock: func() time.Time { return testNow }, Jobs: j, Files: f.files, Assets: f.assets})
 	t.Cleanup(func() { j.Close(); r.Close() })
 	b, e := os.ReadFile("../../api/fixtures/track-extra.json")

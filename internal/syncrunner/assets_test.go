@@ -10,7 +10,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	api "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/internal/apicore"
@@ -51,7 +50,7 @@ func (p *assetPeer) CommitUpload(ctx context.Context, _ string, c application.Ca
 }
 func uploader(t *testing.T, h *host) *uploadservice.Service {
 	t.Helper()
-	return uploadservice.New(uploadservice.Options{Repository: h.repo, Clock: func() time.Time { return now }, Store: uploadservice.NewFileBlobStore(t.TempDir()), HostDeviceID: func() string { return h.id }})
+	return uploadservice.New(uploadservice.Options{Repository: h.repo, Clock: h.service.options.Clock, Store: uploadservice.NewFileBlobStore(t.TempDir()), HostDeviceID: func() string { return h.id }})
 }
 func putAsset(t *testing.T, u *uploadservice.Service, data []byte) api.Asset {
 	t.Helper()

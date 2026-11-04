@@ -5,7 +5,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"testing"
-	"time"
 
 	api "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/internal/application"
@@ -69,7 +68,7 @@ func TestSnapshotRecoveryWithWatermarks(t *testing.T) {
 	snap.Close()
 	spool, err := syncprotocol.NewFileSnapshotSpool(filepath.Join(t.TempDir(), "recovery-spool"))
 	require(t, err)
-	protocol, err := syncprotocol.New(syncprotocol.Options{Repository: compactedRepository{b.repo, floor}, Spool: spool, Clock: func() time.Time { return now }, HostDeviceID: func() string { return b.id }})
+	protocol, err := syncprotocol.New(syncprotocol.Options{Repository: compactedRepository{b.repo, floor}, Spool: spool, Clock: b.service.options.Clock, HostDeviceID: func() string { return b.id }})
 	require(t, err)
 	a.peer.protocol = protocol
 	a.service.options.Peers = snapshotDeltaPeer{a.peer, func() { seed(t, b, storage.Tracks, "after_snapshot", fixtureTrack("after_snapshot")) }}

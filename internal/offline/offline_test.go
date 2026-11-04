@@ -94,7 +94,7 @@ func setup(t *testing.T, n int) *fixture {
 	t.Helper()
 	r := must(repository.Open(t.TempDir(), repository.Options{}))
 	t.Cleanup(func() { r.Close() })
-	f := &fixture{t: t, ctx: context.Background(), repo: &crashRepo{Repository: r}, now: time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC), caller: application.Caller{Principal: apicore.LocalPrincipal()}}
+	f := &fixture{t: t, ctx: context.Background(), repo: &crashRepo{Repository: r}, now: time.Now().UTC().Truncate(time.Second), caller: application.Caller{Principal: apicore.LocalPrincipal()}}
 	f.core = playback.New(playback.Options{Repository: f.repo, Media: media{}, Clock: func() time.Time { return f.now }, IDs: func(p string) string { f.serial++; return fmt.Sprintf("%s_%d", p, f.serial) }})
 	f.service = New(Options{Repository: f.repo, Playback: f.core, Assets: assets{}, Clock: func() time.Time { return f.now }, IDs: func(p string) string { f.serial++; return fmt.Sprintf("%s_%d", p, f.serial) }})
 	f.put(storage.Devices, "dev_phone", api.Device{DeviceId: "dev_phone", Scopes: []api.FeatureScope{"receiver.report", "history.append"}, CredentialExpiresAt: f.now.Add(365 * 24 * time.Hour), Revision: "1"})

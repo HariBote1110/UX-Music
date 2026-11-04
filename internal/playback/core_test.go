@@ -38,14 +38,17 @@ func code(t *testing.T, err error, want string) {
 	}
 }
 
-type fakeMedia struct{ unavailable map[string]bool }
+type fakeMedia struct {
+	unavailable map[string]bool
+	now         time.Time
+}
 
 func (m *fakeMedia) Resolve(_ context.Context, _ application.Caller, track api.TrackId, _ api.DeviceId, _ api.EngineProfile) (api.MediaResolution, error) {
 	var v api.MediaResolution
 	if m.unavailable[track] {
 		_ = v.FromMediaUnavailable(api.MediaUnavailable{Kind: "unavailable", Reason: "official_player_required"})
 	} else {
-		_ = v.FromMediaReady(api.MediaReady{Kind: "ready", AssetId: "asset", RenditionId: "rendition", ByteSize: "1", ContentType: "audio/flac", Etag: "etag", Profile: "original", Sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", Seekable: true, Lease: api.MediaLease{LeaseId: "lease", AssetId: "asset", RenditionId: "rendition", SubjectDeviceId: "dev_host", CredentialGeneration: "1", ExpiresAt: time.Date(2026, 11, 3, 0, 5, 0, 0, time.UTC), Url: "/v1/media/asset/rendition", Renewable: true, TtlSeconds: 300, Etag: "etag"}})
+		_ = v.FromMediaReady(api.MediaReady{Kind: "ready", AssetId: "asset", RenditionId: "rendition", ByteSize: "1", ContentType: "audio/flac", Etag: "etag", Profile: "original", Sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", Seekable: true, Lease: api.MediaLease{LeaseId: "lease", AssetId: "asset", RenditionId: "rendition", SubjectDeviceId: "dev_host", CredentialGeneration: "1", ExpiresAt: m.now.Add(5 * time.Minute), Url: "/v1/media/asset/rendition", Renewable: true, TtlSeconds: 300, Etag: "etag"}})
 	}
 	return v, nil
 }
@@ -98,9 +101,10 @@ func setup(t *testing.T) *fixture {
 	t.Helper()
 	r := must(repository.Open(t.TempDir(), repository.Options{}))
 	t.Cleanup(func() { _ = r.Close() })
-	f := &fixture{t: t, ctx: context.Background(), repo: r, caller: application.Caller{Principal: apicore.LocalPrincipal()}, media: &fakeMedia{unavailable: map[string]bool{}}}
+	now := time.Now().UTC().Truncate(time.Second)
+	f := &fixture{t: t, ctx: context.Background(), repo: r, caller: application.Caller{Principal: apicore.LocalPrincipal()}, media: &fakeMedia{now: now, unavailable: map[string]bool{}}}
 	f.sink = &fakeSink{pending: map[string]api.PlaybackDirective{}, repo: r, t: t}
-	f.c = New(Options{Repository: r, Clock: func() time.Time { return time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC) }, IDs: func(prefix string) string { f.serial++; return fmt.Sprintf("%s_%d", prefix, f.serial) }, HostDeviceID: "dev_host", BootEpoch: "boot_new", Media: f.media, Directives: f.sink, HostOutputAvailable: func() bool { return true }})
+	f.c = New(Options{Repository: r, Clock: func() time.Time { return now }, IDs: func(prefix string) string { f.serial++; return fmt.Sprintf("%s_%d", prefix, f.serial) }, HostDeviceID: "dev_host", BootEpoch: "boot_new", Media: f.media, Directives: f.sink, HostOutputAvailable: func() bool { return true }})
 	if err := f.c.Recover(f.ctx); err != nil {
 		t.Fatal(err)
 	}

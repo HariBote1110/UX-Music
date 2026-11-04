@@ -130,7 +130,7 @@ func selected(t *testing.T, s *p.Service, c application.Caller, kind string) api
 
 func TestGrantLifecycle(t *testing.T) {
 	var seconds atomic.Int64
-	start := time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC)
+	start := time.Now().UTC().Truncate(time.Second)
 	path := filepath.Join(t.TempDir(), "song.flac")
 	s := p.New(p.Options{Repository: repo(t), Clock: func() time.Time { return start.Add(time.Duration(seconds.Load()) * time.Second) }, Dialogs: dialogFunc(func(context.Context, api.FileSelectionRequest) ([]string, error) { return []string{path}, nil }), Shutdown: drainFunc(func(context.Context) error { return nil })})
 	v := selected(t, s, local, "file")
@@ -522,7 +522,7 @@ func TestShutdownStoredReceiptReplay(t *testing.T) {
 }
 func TestConcurrentGrantExpiry(t *testing.T) {
 	var tick atomic.Int64
-	start := time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC)
+	start := time.Now().UTC().Truncate(time.Second)
 	path := filepath.Join(t.TempDir(), "song")
 	if e := os.WriteFile(path, nil, 0600); e != nil {
 		t.Fatal(e)

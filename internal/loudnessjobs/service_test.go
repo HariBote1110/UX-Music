@@ -25,7 +25,6 @@ import (
 )
 
 var ctx = context.Background()
-var now = time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC)
 var specOnce sync.Once
 var spec *openapi3.T
 
@@ -122,6 +121,7 @@ func setup(t *testing.T) *fixture {
 		t.Fatal(e)
 	}
 	t.Cleanup(func() { f.j.Close(); r.Close() })
+	now := time.Now().UTC().Truncate(time.Second)
 	f.s = New(Options{Repository: f.r, Clock: func() time.Time { return now }, Jobs: f.j, Grants: grants{f.out}, Analyser: analyserFunc(func(_ context.Context, p string, _ api.LoudnessMeasurementMetric) (float64, error) {
 		if strings.Contains(p, "bad") {
 			return 0, apicore.PreconditionFailed()

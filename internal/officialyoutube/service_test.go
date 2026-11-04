@@ -46,7 +46,8 @@ func setup(t *testing.T) *Service {
 		t.Fatal(e)
 	}
 	t.Cleanup(func() { r.Close() })
-	return New(Options{Repository: r, Clock: func() time.Time { return time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC) }})
+	now := time.Now().UTC().Truncate(time.Second)
+	return New(Options{Repository: r, Clock: func() time.Time { return now }})
 }
 func caller(id string) application.Caller {
 	return application.Caller{Principal: apicore.LocalPrincipal(), RequestID: id}

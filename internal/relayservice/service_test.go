@@ -118,7 +118,7 @@ func setup(t *testing.T) *fixture {
 	if e != nil {
 		t.Fatal(e)
 	}
-	c := &fakeClock{now: time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC)}
+	c := &fakeClock{now: time.Now().UTC().Truncate(time.Second)}
 	snap, e := r.Snapshot(ctx)
 	if e != nil {
 		t.Fatal(e)

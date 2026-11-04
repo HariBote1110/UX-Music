@@ -127,7 +127,7 @@ func newFixture(t *testing.T) *fixture {
 	}
 	t.Cleanup(func() { r.Close() })
 	f := &fixture{r: &observedRepo{Repository: r}, secrets: &memorySecrets{entries: map[string][]byte{}}}
-	f.now.Store(time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC).UnixNano())
+	f.now.Store(time.Now().UTC().Truncate(time.Second).UnixNano())
 	f.s = New(Options{Repository: f.r, Clock: f.clock, Random: rand.New(rand.NewSource(7)), Secrets: f.secrets, HostDeviceID: func() string { return "dev_host" }, Revoker: revokerFunc(func(id string) {
 		snap, e := r.Snapshot(ctx)
 		if e != nil {

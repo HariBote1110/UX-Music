@@ -56,7 +56,7 @@ func (r failingRepository) Commit(c context.Context, q repository.CommitRequest)
 }
 func setup(t *testing.T, change func(*Options)) *fixture {
 	t.Helper()
-	f := &fixture{now: time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC)}
+	f := &fixture{now: time.Now().UTC().Truncate(time.Second)}
 	r, e := repository.Open(filepath.Join(t.TempDir(), "repo"), repository.Options{})
 	if e != nil {
 		t.Fatal(e)

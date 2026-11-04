@@ -189,7 +189,8 @@ func setup(t *testing.T) *fixture {
 	d := &fakeDrive{disc: Drive{ID: "drive0", TOC: toc, CDText: &cdrip.ReleaseInfo{ID: "cdtext", Title: "Disc", Tracks: []cdrip.Track{{Number: 1, Title: "One", Sectors: 150}, {Number: 2, Title: "Two", Sectors: 225}}}}, reached: make(chan struct{}), release: make(chan struct{})}
 	dir := t.TempDir()
 	im := &importer{jobs: j}
-	s, e := New(Options{Repository: r, Clock: func() time.Time { return time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC) }, Jobs: j, Drives: d, Grants: fileGrants{dir}, Issuer: fileGrants{dir}, Importer: im, Artwork: artwork{}})
+	now := time.Now().UTC().Truncate(time.Second)
+	s, e := New(Options{Repository: r, Clock: func() time.Time { return now }, Jobs: j, Drives: d, Grants: fileGrants{dir}, Issuer: fileGrants{dir}, Importer: im, Artwork: artwork{}})
 	if e != nil {
 		t.Fatal(e)
 	}

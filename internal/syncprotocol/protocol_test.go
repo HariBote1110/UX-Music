@@ -81,7 +81,7 @@ func setup(t *testing.T) *fixture {
 	if e != nil {
 		t.Fatal(e)
 	}
-	f := &fixture{t: t, repo: r, clock: &testClock{now: time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC)}, spool: spool, root: root}
+	f := &fixture{t: t, repo: r, clock: &testClock{now: time.Now().UTC().Truncate(time.Second)}, spool: spool, root: root}
 	f.service = f.newService(r, 0)
 	return f
 }

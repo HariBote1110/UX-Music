@@ -27,7 +27,6 @@ import (
 )
 
 var ctx = context.Background()
-var fixed = time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC)
 
 type testIDs struct{}
 
@@ -128,6 +127,7 @@ func setupWithOptions(t *testing.T, n int, options repository.Options) *fixture 
 	if e != nil {
 		t.Fatal(e)
 	}
+	fixed := time.Now().UTC().Truncate(time.Second)
 	s := New(Options{Repository: o, Clock: func() time.Time { return fixed }, Jobs: j, Grants: g, Scanner: sc, Files: remover{}, IDs: testIDs{}})
 	return &fixture{s, o, j, sc, g, c, dir}
 }
@@ -233,7 +233,7 @@ func TestScanReconcile(t *testing.T) {
 	if len(first) != 2 || len(entities(t, f, storage.Albums)) != 2 {
 		t.Fatal("classification")
 	}
-	catalog := librarycatalog.New(librarycatalog.Options{Repository: f.r, Clock: func() time.Time { return fixed }})
+	catalog := librarycatalog.New(librarycatalog.Options{Repository: f.r, Clock: f.s.options.Clock})
 	page, e := catalog.ListTracks(ctx, f.c, api.ListTracksRequest{})
 	if e != nil {
 		t.Fatal(e)

@@ -99,7 +99,7 @@ func TestDeleteWritesTombstones(t *testing.T) {
 					t.Fatal(e)
 				}
 				valid(t, "TombstoneRecord", v)
-				if !expected[row.ID] || v.Collection+"/"+v.EntityId != row.ID || !v.DeletedAt.Equal(fixed) || v.OwnerDeviceId == nil || *v.OwnerDeviceId != "dev_host" {
+				if !expected[row.ID] || v.Collection+"/"+v.EntityId != row.ID || !v.DeletedAt.Equal(f.s.options.Clock()) || v.OwnerDeviceId == nil || *v.OwnerDeviceId != "dev_host" {
 					t.Fatal(v)
 				}
 				f.r.mu.Lock()

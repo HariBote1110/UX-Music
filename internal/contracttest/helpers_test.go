@@ -34,7 +34,7 @@ import (
 
 const waitLimit = 5 * time.Second
 
-var fixedTime = time.Date(2026, 11, 2, 12, 0, 0, 0, time.UTC)
+var fixedTime = time.Now().UTC().Truncate(time.Second)
 
 type transport string
 

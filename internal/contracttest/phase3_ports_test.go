@@ -28,12 +28,9 @@ func TestPhase3StreamPortOverrides(t *testing.T) {
 				t.Fatal("upload override ignored")
 			}
 			if e.client == nil {
+				// readRelay is LAN-only, so local transports must not reach the relay port.
 				r := e.call(t, "readRelay", "override-relay", jsonBytes(t, pathInput("override", nil)))
-				requireCode(t, r, "")
-				descriptor := decodeDTO[api.RelayStreamDescriptor](t, r.Result)
-				if descriptor.Generation != "7" {
-					t.Fatal("relay override ignored")
-				}
+				requireCode(t, r, "not_found")
 			}
 		})
 	}

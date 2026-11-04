@@ -30,7 +30,7 @@ import (
 
 func TestRuntimeEventsAndLifecycle(t *testing.T) {
 	dir := runtimeData(t)
-	clock := time.Date(2026, 11, 2, 12, 0, 0, 0, time.UTC)
+	clock := time.Now().UTC().Truncate(time.Second)
 	r := runtimeFor(t, APIRuntimeOptions{DataDir: dir, Clock: func() time.Time { return clock }})
 	first := invokeRuntime(t, r, "readEventBatch", "event-start", apitypes.ReadEventBatchRequest{Query: apitypes.ReadEventBatchQuery{Topics: []string{"local.settings"}}}).Body.(apicore.ResponseEnvelope).Result.(apitypes.EventBatch)
 	invokeRuntime(t, r, "updateSettings", "event-write", settingsRequest(t, "0", `"playback":{"defaultVolume":{"kind":"set","value":0.5}}`))

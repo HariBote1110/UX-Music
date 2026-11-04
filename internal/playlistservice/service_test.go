@@ -57,7 +57,8 @@ func fixture(t *testing.T) (*Service, repository.Repository, application.Caller)
 	if _, err = repo.Commit(context.Background(), repository.CommitRequest{Entities: changes}); err != nil {
 		t.Fatal(err)
 	}
-	return New(Options{Repository: repo, Clock: func() time.Time { return time.Date(2026, 11, 3, 12, 0, 0, 0, time.UTC) }}), repo, application.Caller{Principal: apicore.LocalPrincipal(), RequestID: "create"}
+	now := time.Now().UTC().Truncate(time.Second)
+	return New(Options{Repository: repo, Clock: func() time.Time { return now }}), repo, application.Caller{Principal: apicore.LocalPrincipal(), RequestID: "create"}
 }
 func TestPlaylistLifecycle(t *testing.T) {
 	s, repo, caller := fixture(t)

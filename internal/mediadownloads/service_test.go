@@ -251,7 +251,8 @@ func setup(t *testing.T) *fixture {
 	data := bytes.Repeat([]byte("music"), 20000)
 	h := sha256.Sum256(data)
 	f := &fixture{t: t, ctx: context.Background(), repo: r, jobs: j, free: 10000000, dir: dir, blobs: uploadservice.NewFileBlobStore(filepath.Join(dir, "cache")), peer: &fakePeer{data: data, hash: hex.EncodeToString(h[:])}, c: application.Caller{Principal: apicore.LocalPrincipal(), RequestID: "request"}, schemas: New(Options{}).schemas}
-	f.s = New(Options{Repository: r, Clock: func() time.Time { return time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC) }, Jobs: j, Blobs: f.blobs, Peers: f.peer, Leases: leaseFake{}, HostDeviceID: func() string { return "dev_host" }, FreeSpace: func(context.Context) (int64, error) { return f.free, nil }})
+	now := time.Now().UTC().Truncate(time.Second)
+	f.s = New(Options{Repository: r, Clock: func() time.Time { return now }, Jobs: j, Blobs: f.blobs, Peers: f.peer, Leases: leaseFake{}, HostDeviceID: func() string { return "dev_host" }, FreeSpace: func(context.Context) (int64, error) { return f.free, nil }})
 	t.Cleanup(func() { j.Close(); r.Close() })
 	f.put(storage.Settings, storage.SingletonID, defaultSettings())
 	return f

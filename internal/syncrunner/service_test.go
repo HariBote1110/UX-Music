@@ -32,7 +32,6 @@ import (
 var _ Protocol = (*syncprotocol.Service)(nil)
 var _ application.SyncService = (*Service)(nil)
 var background = context.Background()
-var now = time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC)
 var schemaOnce sync.Once
 var schemas *openapi3.T
 var schemaErr error
@@ -89,6 +88,7 @@ type host struct {
 
 func newHost(t *testing.T, id string) *host {
 	t.Helper()
+	now := time.Now().UTC().Truncate(time.Second)
 	root := t.TempDir()
 	repo, e := repository.Open(filepath.Join(root, "repo"), repository.Options{})
 	require(t, e)
@@ -127,6 +127,7 @@ func pair(t *testing.T, a, b *host) {
 		for scope := range apicore.DefaultDeviceGrant() {
 			scopes = append(scopes, api.FeatureScope(scope))
 		}
+		now := h.service.options.Clock()
 		seed(t, h, storage.Devices, p.id, api.Device{DeviceId: p.id, DisplayName: p.id, Revision: "1", CredentialExpiresAt: now.Add(time.Hour), Scopes: scopes, Roles: []api.DeviceRoles{}, ReportRelayDeviceIds: []string{}})
 		seed(t, h, storage.Credentials, p.id, api.CredentialRecord{DeviceId: p.id, CredentialGeneration: "1", CreatedAt: now, ExpiresAt: now.Add(time.Hour), Scopes: scopes, SecretRef: "secret", TokenHash: strings.Repeat("0", 64)})
 		pRec := api.PeerAuthorisationRecord{DeviceId: p.id, Roles: []string{}, UpdatedAt: now, Authorisation: &api.PeerAuthorisation{PeerDeviceId: p.id, AllowedOwnerIds: []string{p.id}, AllowedOriginIds: []string{p.id}, Revision: "1"}}
@@ -573,6 +574,7 @@ func testPeerSyncPinning(t *testing.T, shared bool) {
 	defer srv.Close()
 	hash := sha256.Sum256(srv.Certificate().RawSubjectPublicKeyInfo)
 	pin := base64.RawURLEncoding.EncodeToString(hash[:])
+	now := h.service.options.Clock()
 	rec := api.PeerAuthorisationRecord{DeviceId: "dev_b", Roles: []string{}, UpdatedAt: now}
 	rec.Reachability.Addresses = []string{strings.TrimPrefix(srv.URL, "https://")}
 	rec.Reachability.SpkiFingerprint = &pin

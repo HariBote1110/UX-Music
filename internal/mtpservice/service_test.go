@@ -289,7 +289,8 @@ func setup(t *testing.T) *fixture {
 		t.Fatal(e)
 	}
 	f := &fixture{r: r, j: j, b: fake(), g: &grants{paths: map[string][]string{}, kinds: map[string]api.FileGrantKind{}}, c: application.Caller{Principal: apicore.LocalPrincipal(), RequestID: "open"}, dir: t.TempDir()}
-	f.s = New(Options{Repository: r, Jobs: j, Backend: f.b, Grants: f.g, Issuer: f.g, Importer: f.g, Clock: func() time.Time { return time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC) }})
+	now := time.Now().UTC().Truncate(time.Second)
+	f.s = New(Options{Repository: r, Jobs: j, Backend: f.b, Grants: f.g, Issuer: f.g, Importer: f.g, Clock: func() time.Time { return now }})
 	t.Cleanup(func() { j.Close(); r.Close() })
 	v, e := f.s.OpenMtpSession(ctx, f.c, api.OpenMtpSessionRequest{Body: api.MtpSessionCreate{DeviceId: "dev_mtp"}})
 	f.session = must(t, v, e)
