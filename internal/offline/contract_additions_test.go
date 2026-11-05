@@ -80,10 +80,10 @@ func TestOfflineManifestGainFixture(t *testing.T) {
 	}
 	computed := hex.EncodeToString(h.Sum(nil))
 	t.Logf("gain fixture hash=%s", computed)
-	if computed != "02cc28a1675b68e5cf0b9d854c9e6169e190213be2355e43613db5a934bcfd3f" {
+	if computed != "76d3993bfa4fbb6efb0f84b51ac0bd42c19217cbb4a319de82323e2018c14ac5" {
 		t.Fatal("gain fixture changed")
 	}
-	if p.ManifestHash != computed || computed == "6054c29c971889063288fa70be2d38c5f88547e7b07dd3459aef7b385cdcf133" {
+	if p.ManifestHash != computed || computed == "334a06f7b018d8d7cd36f6ea055f89df14f6dfa481e01cde5aefb1d0996fa275" {
 		t.Fatal("gain absent from manifest hash")
 	}
 }

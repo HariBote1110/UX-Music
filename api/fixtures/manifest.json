@@ -1219,5 +1219,30 @@
     "file": "failure-unauthenticated.json",
     "schema": "FailureResponse",
     "expectation": "accept"
+  },
+  {
+    "file": "p4-k2-equaliser.json",
+    "schema": "Equaliser",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-k2-anchor.json",
+    "schema": "PlaybackPositionAnchor",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-k2-anchor-unknown.json",
+    "schema": "PlaybackPositionAnchor",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-k2-embed.json",
+    "schema": "EmbedSessionDescriptor",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-k2-session.json",
+    "schema": "PlaybackSession",
+    "expectation": "accept"
   }
 ]

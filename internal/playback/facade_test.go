@@ -51,7 +51,7 @@ func TestPlaybackFacade(t *testing.T) {
 	session = f.get(id)
 	invoke("claimPlaybackTarget", fmt.Sprintf(`{%s,"body":{"expectedRevision":%q,"expectedAuthorityEpoch":%q,"targetDeviceId":"dev_host","engineInstanceId":"engine","releasePrevious":false}}`, path, session.Revision, session.AuthorityEpoch))
 	invoke("setPlaybackOutput", fmt.Sprintf(`{%s,"body":{"expectedRevision":%q,"outputId":"hostAudio"}}`, path, refresh()))
-	invoke("setPlaybackProcessing", fmt.Sprintf(`{%s,"body":{"expectedRevision":%q,"processing":{"equaliser":{"enabled":false,"bands":[]},"normalisation":true,"liveCorrection":false,"targetLufs":-14}}}`, path, refresh()))
+	invoke("setPlaybackProcessing", fmt.Sprintf(`{%s,"body":{"expectedRevision":%q,"processing":{"equaliser":{"enabled":false,"preampDb":0,"bands":[]},"normalisation":true,"liveCorrection":false,"targetLufs":-14}}}`, path, refresh()))
 	invoke("commandPlayback", fmt.Sprintf(`{%s,"body":{"kind":"play","expectedRevision":%q,"idempotencyKey":"facade_play"}}`, path, refresh()))
 	invoke("listPlaybackDirectives", `{`+path+`}`)
 	session = f.get(id)

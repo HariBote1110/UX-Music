@@ -225,7 +225,7 @@ type fakePlayback struct {
 
 func (f *fakePlayback) Begin(_ context.Context, _ application.Caller, q api.EmbedSessionCreate) (api.EmbedSessionDescriptor, string, error) {
 	f.begins++
-	return api.EmbedSessionDescriptor{SessionId: fmt.Sprintf("embed_%d", f.begins), OfficialVideoId: q.VideoId, OriginPolicy: "officialOnly", LocalDocumentHandle: "document_handle", ExpiresAt: f.clock().Add(time.Hour)}, "7", nil
+	return api.EmbedSessionDescriptor{SessionId: fmt.Sprintf("embed_%d", f.begins), OfficialVideoId: q.VideoId, OriginPolicy: "officialOnly", DocumentUrl: "http://127.0.0.1:1234/embed/document_token", EngineInstanceId: "engine", AuthorityEpoch: "7", DeviceSequence: "1", ExpiresAt: f.clock().Add(time.Hour)}, "7", nil
 }
 func (f *fakePlayback) End(context.Context, application.Caller, api.EmbedSessionDescriptor) error {
 	f.ends++

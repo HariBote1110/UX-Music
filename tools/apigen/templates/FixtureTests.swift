@@ -50,3 +50,25 @@ func patchRoundTrip(_ name: String) throws {
         try decoder().decode(Components.Schemas.EventEnvelope.self, from: unknown)
     }
 }
+
+@Test func equaliserPreampRoundTrip() throws {
+    let data = try fixture("p4-k2-equaliser")
+    let value = try decoder().decode(Components.Schemas.Equaliser.self, from: data)
+    #expect(try equal(data, encoder().encode(value)))
+}
+@Test(arguments: ["p4-k2-anchor", "p4-k2-anchor-unknown"])
+func playbackAnchorRoundTrip(_ name: String) throws {
+    let data = try fixture(name)
+    let value = try decoder().decode(Components.Schemas.PlaybackPositionAnchor.self, from: data)
+    #expect(try equal(data, encoder().encode(value)))
+}
+@Test func embedSessionRoundTrip() throws {
+    let data = try fixture("p4-k2-embed")
+    let value = try decoder().decode(Components.Schemas.EmbedSessionDescriptor.self, from: data)
+    #expect(try equal(data, encoder().encode(value)))
+}
+@Test func playbackSessionRoundTrip() throws {
+    let data = try fixture("p4-k2-session")
+    let value = try decoder().decode(Components.Schemas.PlaybackSession.self, from: data)
+    #expect(try equal(data, encoder().encode(value)))
+}

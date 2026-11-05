@@ -4,6 +4,12 @@ import type { components } from '../../../../api/generated/ts/schema';
 import { eventPayloadSchemas } from '../../../../api/generated/ts/operations';
 type Schemas = components['schemas'];
 const typedFixtures: Record<string, unknown> = {
+"p4-k2-equaliser.json": {"enabled": true, "preampDb": -6, "bands": []} satisfies Schemas["Equaliser"],
+"p4-k2-anchor.json": {"anchoredAt": "2026-11-05T00:00:00Z", "positionMs": 12000, "durationMs": 180000, "playing": true, "rate": 1} satisfies Schemas["PlaybackPositionAnchor"],
+"p4-k2-anchor-unknown.json": {"anchoredAt": "2026-11-05T00:00:00Z", "positionMs": 0, "durationMs": null, "playing": false, "rate": 0} satisfies Schemas["PlaybackPositionAnchor"],
+"p4-k2-embed.json": {"sessionId": "embed_fixture", "officialVideoId": "dQw4w9WgXcQ", "originPolicy": "officialOnly", "engineInstanceId": "engine_fixture", "authorityEpoch": "7", "deviceSequence": "1", "documentUrl": "http://127.0.0.1:12345/embed/ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmno1234", "expiresAt": "2026-11-05T00:05:00Z"} satisfies Schemas["EmbedSessionDescriptor"],
+"p4-k2-session.json": {"sessionId": "session_fixture", "revision": "1", "state": "open", "phase": "idle", "authorityDeviceId": "dev_host", "targetDeviceId": "dev_host", "authorityEpoch": "1", "bootEpoch": "boot_fixture", "queueRevision": "0", "executionMode": "online", "directiveWatermark": "0", "ackedDirectiveWatermark": "0", "pendingDirectiveCount": 0, "resolvedPolicy": {"repeat": "off", "shuffle": false, "analysed": false}, "currentEntryId": null, "volume": 1, "outputId": null, "positionAnchor": {"anchoredAt": "2026-11-05T00:00:00Z", "positionMs": 0, "durationMs": null, "playing": false, "rate": 1}} satisfies Schemas["PlaybackSession"],
+
 "patch-omitted.json": {} satisfies Schemas["TrackMetadataPatch"],
 "patch-set.json": {"title": {"kind": "set", "value": ""}, "durationSeconds": {"kind": "set", "value": 0}, "trackNumber": {"kind": "set", "value": 0}, "genres": {"kind": "set", "value": []}} satisfies Schemas["TrackMetadataPatch"],
 "patch-clear.json": {"title": {"kind": "clear"}, "durationSeconds": {"kind": "clear"}, "trackNumber": {"kind": "clear"}, "genres": {"kind": "clear"}} satisfies Schemas["TrackMetadataPatch"],
@@ -30,7 +36,7 @@ const typedFixtures: Record<string, unknown> = {
 "union-CreditListPatch-1.json": {"kind": "clear"} satisfies Schemas["CreditListPatch"],
 "union-ByteSizePatch-0.json": {"kind": "set", "value": "9007199254740993"} satisfies Schemas["ByteSizePatch"],
 "union-ByteSizePatch-1.json": {"kind": "clear"} satisfies Schemas["ByteSizePatch"],
-"union-PlaybackSettingsEqualiserPatch-0.json": {"kind": "set", "value": {"enabled": false, "bands": []}} satisfies Schemas["PlaybackSettingsEqualiserPatch"],
+"union-PlaybackSettingsEqualiserPatch-0.json": {"kind": "set", "value": {"enabled": false, "bands": [], "preampDb": 0}} satisfies Schemas["PlaybackSettingsEqualiserPatch"],
 "union-PlaybackSettingsEqualiserPatch-1.json": {"kind": "clear"} satisfies Schemas["PlaybackSettingsEqualiserPatch"],
 "union-ImportSettingsDiscEncodingPatch-0.json": {"kind": "set", "value": {"format": "flac"}} satisfies Schemas["ImportSettingsDiscEncodingPatch"],
 "union-ImportSettingsDiscEncodingPatch-1.json": {"kind": "clear"} satisfies Schemas["ImportSettingsDiscEncodingPatch"],
@@ -51,7 +57,7 @@ const typedFixtures: Record<string, unknown> = {
 "union-DirectiveAction-3.json": {"kind": "stop"} satisfies Schemas["DirectiveAction"],
 "union-DirectiveAction-4.json": {"kind": "seek", "positionSeconds": 0} satisfies Schemas["DirectiveAction"],
 "union-DirectiveAction-5.json": {"kind": "setVolume", "volume": 0} satisfies Schemas["DirectiveAction"],
-"union-DirectiveAction-6.json": {"kind": "setProcessing", "processing": {"equaliser": {"enabled": false, "bands": []}, "normalisation": false, "liveCorrection": false, "targetLufs": 0}} satisfies Schemas["DirectiveAction"],
+"union-DirectiveAction-6.json": {"kind": "setProcessing", "processing": {"equaliser": {"enabled": false, "bands": [], "preampDb": 0}, "normalisation": false, "liveCorrection": false, "targetLufs": 0}} satisfies Schemas["DirectiveAction"],
 "union-DirectiveAction-7.json": {"kind": "activateOfflinePlan", "planId": "x", "executionEpoch": "9007199254740993"} satisfies Schemas["DirectiveAction"],
 "union-DirectiveAction-8.json": {"kind": "officialEmbed", "videoId": "x"} satisfies Schemas["DirectiveAction"],
 "union-EngineReportBatch-0.json": {"kind": "online", "reports": []} satisfies Schemas["EngineReportBatch"],
@@ -193,7 +199,7 @@ const typedFixtures: Record<string, unknown> = {
 "field-F31.json": {"artworkId": "x", "availability": {"state": "local"}, "renditions": []} satisfies Schemas["ArtworkDescriptor"],
 "field-F32.json": {"playCount": "9007199254740993"} satisfies Schemas["TrackStatistics"],
 "field-F33.json": {"cdRipMode": "secure", "discEncoding": {"format": "flac"}} satisfies Schemas["ImportSettings"],
-"field-F34.json": {"defaultShuffle": false, "defaultRepeat": "off", "defaultVolume": 0, "normalisation": false, "liveCorrection": false, "targetLufs": 0, "equaliser": {"enabled": false, "bands": []}, "selectionPolicy": "normal"} satisfies Schemas["PlaybackSettings"],
+"field-F34.json": {"defaultShuffle": false, "defaultRepeat": "off", "defaultVolume": 0, "normalisation": false, "liveCorrection": false, "targetLufs": 0, "equaliser": {"enabled": false, "bands": [], "preampDb": 0}, "selectionPolicy": "normal"} satisfies Schemas["PlaybackSettings"],
 "field-F35.json": {"field": "F35", "kind": "removed", "resolution": "Excluded from active DTO; original value remains in the migration backup."} satisfies Schemas["MigrationIssue"],
 "field-F36.json": {"deviceAuthTokens": {"dev_fixture": {"secretRef": "fixture-secret-ref", "needsPairing": false, "deviceId": "dev_fixture", "tokenHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "scopes": [], "createdAt": "2026-11-02T00:00:00Z", "expiresAt": "2026-11-02T00:00:00Z", "credentialGeneration": "9007199254740993"}}} satisfies Schemas["CredentialStore"],
 "field-F37.json": {"deviceId": "dev_fixture"} satisfies Schemas["LocalIdentity"],
@@ -241,6 +247,7 @@ if (patch.durationSeconds?.kind === 'set') assert.equal(patch.durationSeconds.va
 const observation = typedFixtures['field-F49.json'] as Schemas['PlayObservation'];
 assert.equal(observation.deviceSequence, (BigInt(Number.MAX_SAFE_INTEGER) + 2n).toString());
 console.log(`Typed fixture checks passed: ${rows.length}`);
+
 
 // Compile-time checks exercise operation-specific invocation at the renderer boundary.
 import type { Invoke, OperationMap } from '../../../../api/generated/ts/operations';

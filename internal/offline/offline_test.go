@@ -186,7 +186,7 @@ func TestOfflinePlanOnly(t *testing.T) {
 		}
 		orders := ordersFor(p.PlanId, es, p.InitialState.EntryId)
 		t.Logf("hash=%s orders=%v transitions=%d", p.ManifestHash, orders, len(ts))
-		if p.ManifestHash != "6054c29c971889063288fa70be2d38c5f88547e7b07dd3459aef7b385cdcf133" || !slices.Equal(orders[1], []string{"entry_0", "entry_1", "entry_4", "entry_2", "entry_3"}) {
+		if p.ManifestHash != "334a06f7b018d8d7cd36f6ea055f89df14f6dfa481e01cde5aefb1d0996fa275" || !slices.Equal(orders[1], []string{"entry_0", "entry_1", "entry_4", "entry_2", "entry_3"}) {
 			t.Fatal("canonical fixture changed")
 		}
 		if !slices.Equal(p.AllowedActions, []api.OfflineAction{"play", "pause", "stop", "next", "previous", "ended", "toggleShuffle", "setRepeatOff", "setRepeatAll", "setRepeatOne", "select"}) {

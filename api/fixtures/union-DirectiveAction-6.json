@@ -3,7 +3,8 @@
   "processing": {
     "equaliser": {
       "enabled": false,
-      "bands": []
+      "bands": [],
+      "preampDb": 0
     },
     "normalisation": false,
     "liveCorrection": false,

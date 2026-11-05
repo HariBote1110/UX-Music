@@ -17,6 +17,14 @@ type row struct {
 func model(t *testing.T, name string) any {
 	t.Helper()
 	switch name {
+	case "Equaliser":
+		return &apitypes.Equaliser{}
+	case "PlaybackPositionAnchor":
+		return &apitypes.PlaybackPositionAnchor{}
+	case "PlaybackSession":
+		return &apitypes.PlaybackSession{}
+	case "EmbedSessionDescriptor":
+		return &apitypes.EmbedSessionDescriptor{}
 	case "FeatureScopeListPatch":
 		return &apitypes.FeatureScopeListPatch{}
 	case "Album":

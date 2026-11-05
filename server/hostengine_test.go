@@ -173,7 +173,7 @@ func TestHostEngineDirectives(t *testing.T) {
 	paths := seedHostTracks(t, r)
 	id := hostSession(t, r, r.hostDeviceID)
 	s := playbackSession(t, r, id)
-	playbackCall(t, r, "setPlaybackProcessing", map[string]any{"path": map[string]string{"id": id}, "body": map[string]any{"expectedRevision": s.Revision, "processing": map[string]any{"equaliser": map[string]any{"enabled": false, "bands": []any{}}, "normalisation": true, "liveCorrection": false, "targetLufs": -14}}})
+	playbackCall(t, r, "setPlaybackProcessing", map[string]any{"path": map[string]string{"id": id}, "body": map[string]any{"expectedRevision": s.Revision, "processing": map[string]any{"equaliser": map[string]any{"enabled": false, "preampDb": 0, "bands": []any{}}, "normalisation": true, "liveCorrection": false, "targetLufs": -14}}})
 	waitHost(t, func() bool { s := playbackSession(t, r, id); return s.AckedDirectiveWatermark == s.DirectiveWatermark })
 	hostCommand(t, r, id, "play", "play", nil)
 	waitHost(t, func() bool { p.mu.Lock(); defer p.mu.Unlock(); return len(p.paths) == 1 })
