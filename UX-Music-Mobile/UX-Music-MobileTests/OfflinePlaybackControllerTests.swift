@@ -543,4 +543,34 @@ final class OfflinePlaybackControllerTests: XCTestCase {
         XCTAssertEqual(move.entryId, "qe_3")
         XCTAssertEqual(move.beforeEntryId, "qe_1")
     }
+
+    // MARK: - Turning a list drag into a move
+
+    func testDraggingAnEntryDownNamesTheEntryItLandsBefore() {
+        let ids = ["a", "b", "c", "d"]
+        // SwiftUI's destination is a gap in the original array: gap 3 is between c and d.
+        XCTAssertEqual(OfflineQueueEdit.reorder(entryIds: ids, from: 0, to: 3), .move(entryId: "a", before: "d"))
+    }
+
+    func testDraggingAnEntryPastTheLastRowMovesItToTheEnd() {
+        XCTAssertEqual(OfflineQueueEdit.reorder(entryIds: ["a", "b", "c"], from: 0, to: 3), .move(entryId: "a", before: nil))
+    }
+
+    func testDraggingAnEntryUpNamesTheEntryItLandsBefore() {
+        XCTAssertEqual(OfflineQueueEdit.reorder(entryIds: ["a", "b", "c"], from: 2, to: 0), .move(entryId: "c", before: "a"))
+    }
+
+    func testDroppingAnEntryWhereItWasIsNoEdit() {
+        let ids = ["a", "b", "c"]
+        XCTAssertNil(OfflineQueueEdit.reorder(entryIds: ids, from: 1, to: 1))
+        XCTAssertNil(OfflineQueueEdit.reorder(entryIds: ids, from: 1, to: 2))
+        XCTAssertNil(OfflineQueueEdit.reorder(entryIds: ids, from: 5, to: 0))
+    }
+
+    func testEditResultsExplainThemselvesToTheUserExceptSuccess() {
+        XCTAssertNil(OfflineQueueEditResult.applied.userMessage)
+        for result in [OfflineQueueEditResult.noPlan, .hostUnreachable, .notApplied, .rejected("no"), .failed("no")] {
+            XCTAssertNotNil(result.userMessage, "\(result)")
+        }
+    }
 }
