@@ -56,6 +56,13 @@ type App struct {
 	mediaSongID       string
 	mediaArtworkID    string
 	deviceWatcherStop chan struct{}
+	// hostOutputsObserver receives device-list and default-output observations
+	// once the API runtime exists; nil means nothing is observed. It is read
+	// from the device watcher goroutine, so it is stored atomically.
+	hostOutputsObserver atomic.Pointer[hostOutputsObserverFunc]
+	// hostOutputsFingerprint is the device-list fingerprint from the latest
+	// watcher poll. Only the watcher goroutine writes it.
+	hostOutputsFingerprint string
 	// bootedOutResidentAgent records whether lock acquisition or Startup booted out a resident
 	// `--serve` LaunchAgent to take over port 8765 (see performGUIHandoff in
 	// app_handoff.go). When set, Shutdown re-bootstraps the agent so it

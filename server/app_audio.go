@@ -551,7 +551,9 @@ func (a *App) StartDeviceWatcher() {
 					continue
 				}
 				listFP := deviceListFingerprint(devices)
-				if listFP != lastListFP {
+				listChanged := listFP != lastListFP
+				a.hostOutputsFingerprint = listFP
+				if listChanged {
 					lastListFP = listFP
 					fmt.Println("[Audio] Device list changed, notifying frontend")
 					a.emit("audio-devices-changed", nil)
@@ -560,6 +562,8 @@ func (a *App) StartDeviceWatcher() {
 				if currentDefault != lastDefaultName {
 					lastDefaultName = currentDefault
 					a.handleDefaultOutputChange(currentDefault)
+				} else if listChanged {
+					a.observeHostOutputs(currentDefault)
 				}
 			}
 		}
@@ -571,6 +575,7 @@ func (a *App) handleDefaultOutputChange(name string) {
 	unlock, err := a.lockLegacyPlayback()
 	if err != nil {
 		a.emit("audio-default-device-changed", nil)
+		a.observeHostOutputs(name)
 		return
 	}
 	if a.audioPlayer != nil {
@@ -583,6 +588,31 @@ func (a *App) handleDefaultOutputChange(name string) {
 	}
 	unlock()
 	a.emit("audio-default-device-changed", nil)
+	a.observeHostOutputs(name)
+}
+
+// hostOutputsObserverFunc receives the device-list fingerprint and the system
+// default output name after either one changes.
+type hostOutputsObserverFunc func(fingerprint, defaultName string)
+
+// setHostOutputsObserver installs the observer that the API runtime provides.
+// Passing nil detaches it.
+func (a *App) setHostOutputsObserver(observe hostOutputsObserverFunc) {
+	if observe == nil {
+		a.hostOutputsObserver.Store(nil)
+		return
+	}
+	a.hostOutputsObserver.Store(&observe)
+}
+
+// observeHostOutputs forwards the watcher's latest observation, if an observer
+// is installed.
+func (a *App) observeHostOutputs(defaultName string) {
+	observe := a.hostOutputsObserver.Load()
+	if observe == nil {
+		return
+	}
+	(*observe)(a.hostOutputsFingerprint, defaultName)
 }
 
 // StopDeviceWatcher stops the device polling goroutine.

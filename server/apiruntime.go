@@ -84,6 +84,9 @@ type APIRuntime struct {
 	wails        *wailsapi.Facade
 	closeOnce    sync.Once
 	streams      sync.WaitGroup
+	// hostOutputAvailable reports whether the host audio output can play; it
+	// feeds both listOutputs and host output observations.
+	hostOutputAvailable func() bool
 }
 
 var runtimeConstruction struct {
@@ -387,6 +390,7 @@ func (a *App) startAPIRuntime(ctx context.Context) {
 		return
 	}
 	a.apiRuntime = runtime
+	a.setHostOutputsObserver(runtime.observeHostOutputs)
 }
 
 func (r *APIRuntime) TLSConfig(ctx context.Context) (*tls.Config, error) {

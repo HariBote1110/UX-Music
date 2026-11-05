@@ -41,6 +41,8 @@ var emittedReasons = map[string]api.PlaybackTransitionedReason{
 var nonEmittingOperations = map[string]bool{
 	"acceptOfflineObservations": true,
 	"appendPlayObservations":    true,
+	// Host output observations publish only the outputs topic.
+	"observeHostOutputs": true,
 }
 
 func TestTransitionReasonMapsEveryEmittedReason(t *testing.T) {
