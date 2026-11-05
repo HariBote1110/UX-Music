@@ -145,7 +145,7 @@ enum ContractJSON {
 
     static func session(id: String = "sess_1", revision: String = "7", phase: String = "playing", state: String = "open", shuffle: Bool = false, repeatMode: String = "off") -> String {
         """
-        {"sessionId":"\(id)","revision":"\(revision)","state":"\(state)","phase":"\(phase)","authorityDeviceId":"dev_host","targetDeviceId":"dev_host","authorityEpoch":"1","bootEpoch":"boot_1","queueRevision":"3","executionMode":"online","directiveWatermark":"0","ackedDirectiveWatermark":"0","pendingDirectiveCount":0,"resolvedPolicy":{"shuffle":\(shuffle),"repeat":"\(repeatMode)","analysed":false}}
+        {"sessionId":"\(id)","revision":"\(revision)","state":"\(state)","phase":"\(phase)","authorityDeviceId":"dev_host","targetDeviceId":"dev_host","authorityEpoch":"1","bootEpoch":"boot_1","queueRevision":"3","executionMode":"online","directiveWatermark":"0","ackedDirectiveWatermark":"0","pendingDirectiveCount":0,"resolvedPolicy":{"shuffle":\(shuffle),"repeat":"\(repeatMode)","analysed":false},"currentEntryId":null,"volume":1,"outputId":null,"positionAnchor":{"anchoredAt":"2026-11-05T00:00:00Z","positionMs":0,"durationMs":null,"playing":false,"rate":1}}
         """
     }
 
@@ -513,7 +513,10 @@ final class ContractAPIClientTests: XCTestCase {
             "listPlaybackSessions",
             result: ContractJSON.page([ContractJSON.session(shuffle: true, repeatMode: "one")])
         ))
-        let entries = [#"{"entryId":"q_1","trackId":"trk_a","position":0}"#, #"{"entryId":"q_2","trackId":"trk_b","position":1}"#]
+        let entries = [
+            #"{"entryId":"q_1","trackId":"trk_a","position":0,"playPosition":0}"#,
+            #"{"entryId":"q_2","trackId":"trk_b","position":1,"playPosition":1}"#,
+        ]
         ContractStubProtocol.stub("GET /v1/playback-sessions/sess_1/queue", body: ContractJSON.envelope(
             "getQueue",
             result: #"{"items":[\#(entries.joined(separator: ","))],"revision":"4","queueRevision":"4","snapshotCursor":"s","eventWatermark":"0"}"#
