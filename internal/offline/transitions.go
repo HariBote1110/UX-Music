@@ -12,7 +12,7 @@ import (
 	"ux-music-sidecar/internal/apicore"
 )
 
-var actionNames = []string{"play", "pause", "stop", "next", "previous", "ended", "toggleShuffle", "setRepeatOff", "setRepeatAll", "setRepeatOne", "select"}
+var actionNames = []string{"play", "pause", "stop", "next", "previous", "restart", "ended", "toggleShuffle", "setRepeatOff", "setRepeatAll", "setRepeatOne", "select"}
 
 func stateID(index int, shuffle bool, repeat string) string {
 	mode := "o"
@@ -59,8 +59,11 @@ func ordersFor(id string, entries []api.OfflineManifestEntry, current *string) [
 	return orders
 }
 func makeTransitions(id string, entries []api.OfflineManifestEntry, current *string) []api.OfflineTransition {
-	orders := ordersFor(id, entries, current)
-	out := make([]api.OfflineTransition, 0, len(entries)*66)
+	return transitionsFor(ordersFor(id, entries, current))
+}
+
+func transitionsFor(orders [2][]string) []api.OfflineTransition {
+	out := make([]api.OfflineTransition, 0, len(orders[0])*6*len(actionNames))
 	for mode, order := range orders {
 		shuffle := mode == 1
 		for _, repeat := range []string{"off", "all", "one"} {
@@ -69,6 +72,8 @@ func makeTransitions(id string, entries []api.OfflineManifestEntry, current *str
 					ni, ns, nr := i, shuffle, repeat
 					effect := "retain"
 					switch action {
+					case "restart":
+						effect = "play"
 					case "play", "pause", "stop":
 						effect = action
 					case "next", "ended":
@@ -100,7 +105,7 @@ func makeTransitions(id string, entries []api.OfflineManifestEntry, current *str
 					case "select":
 						effect = "selectManifestEntry"
 					}
-					out = append(out, api.OfflineTransition{StateId: stateID(i, shuffle, repeat), Action: api.OfflineAction(action), NextStateId: stateID(ni, ns, nr), Effect: api.OfflineTransitionEffect(effect)})
+					out = append(out, api.OfflineTransition{StateId: stateID(i, shuffle, repeat), EntryId: entry, Shuffle: shuffle, Repeat: api.OfflineTransitionRepeat(repeat), Action: api.OfflineAction(action), NextStateId: stateID(ni, ns, nr), Effect: api.OfflineTransitionEffect(effect)})
 				}
 			}
 		}
@@ -114,27 +119,27 @@ func Step(plan api.OfflinePlaybackPlan, entries []api.OfflineManifestEntry, tran
 	if !slices.Contains(plan.AllowedActions, api.OfflineAction(action)) {
 		return "", "", unavailable("offline_action_unavailable")
 	}
-	i, shuffle, repeat, e := parseStateID(state)
-	if e != nil || i >= len(entries) {
-		return "", "", apicore.InvalidRequest()
-	}
+	known := false
 	for _, t := range transitions {
-		if t.StateId != state || string(t.Action) != action {
+		if t.StateId != state {
+			continue
+		}
+		known = true
+		if string(t.Action) != action {
 			continue
 		}
 		if action == "select" {
-			orders := ordersFor(plan.PlanId, entries, plan.InitialState.EntryId)
-			mode := 0
-			if shuffle {
-				mode = 1
+			for _, target := range transitions {
+				if target.EntryId == entry && target.Shuffle == t.Shuffle && target.Repeat == t.Repeat {
+					return target.StateId, string(t.Effect), nil
+				}
 			}
-			i = slices.Index(orders[mode], entry)
-			if i < 0 {
-				return "", "", apicore.InvalidRequest()
-			}
-			return stateID(i, shuffle, repeat), string(t.Effect), nil
+			return "", "", apicore.InvalidRequest()
 		}
 		return t.NextStateId, string(t.Effect), nil
+	}
+	if !known {
+		return "", "", apicore.InvalidRequest()
 	}
 	return "", "", unavailable("offline_action_unavailable")
 }

@@ -7719,6 +7719,75 @@ paths:
             schema:
               $ref: '#/components/schemas/OfflinePlaybackPlanCreate'
       x-input-schema: OfflinePlaybackPlanCreate
+  /v1/offline-playback-plans/{id}/revisions:
+    post:
+      operationId: reviseOfflinePlaybackPlan
+      x-transports:
+      - lan
+      - bridge
+      - wails
+      x-scopes:
+      - library.read
+      - media.read
+      - playback.control
+      x-capabilities: []
+      x-call-class: command
+      x-gui-only: false
+      x-request-schema: ReviseOfflinePlaybackPlanRequest
+      x-response-schema: OfflinePlaybackPlan
+      responses:
+        '400':
+          $ref: '#/components/responses/Failure400'
+        '401':
+          $ref: '#/components/responses/Failure401'
+        '403':
+          $ref: '#/components/responses/Failure403'
+        '404':
+          $ref: '#/components/responses/Failure404'
+        '405':
+          $ref: '#/components/responses/Failure405'
+        '406':
+          $ref: '#/components/responses/Failure406'
+        '409':
+          $ref: '#/components/responses/Failure409'
+        '410':
+          $ref: '#/components/responses/Failure410'
+        '412':
+          $ref: '#/components/responses/Failure412'
+        '413':
+          $ref: '#/components/responses/Failure413'
+        '416':
+          $ref: '#/components/responses/Failure416'
+        '429':
+          $ref: '#/components/responses/Failure429'
+        '500':
+          $ref: '#/components/responses/Failure500'
+        '503':
+          $ref: '#/components/responses/Failure503'
+        '504':
+          $ref: '#/components/responses/Failure504'
+        '507':
+          $ref: '#/components/responses/Failure507'
+        '200':
+          description: Typed result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviseOfflinePlaybackPlanResponse'
+      x-deadline-milliseconds: 5000
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfflinePlaybackPlanRevision'
+      x-input-schema: OfflinePlaybackPlanRevision
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/PlanId'
   /v1/jobs:
     get:
       operationId: listJobs
@@ -12944,6 +13013,7 @@ components:
       - stop
       - next
       - previous
+      - restart
       - ended
       - toggleShuffle
       - setRepeatOff
@@ -12969,6 +13039,90 @@ components:
       - targetKind
       - source
       - engineProfile
+    OfflinePlaybackPlanRevision:
+      type: object
+      description: Atomically apply edits in list order to the current play order. A stale, expired, retired or already revised base fails with precondition_failed. Removing the current entry fails with invalid_request. A new immutable plan preserves session, current entry, position and unchanged entry identifiers. Download transferState.missingAssetIds, acknowledge and activate the new plan. Activation retires its ancestors; reports for an active ancestor and its pending revision are accepted until retirement. Activate the latest revision; a superseded pending plan cannot activate. Request-id replay returns the original result.
+      properties:
+        planRevision:
+          $ref: '#/components/schemas/Revision'
+        currentStateId:
+          type: string
+          minLength: 1
+          description: Current opaque device state identifier. Supply it after local shuffle or repeat transitions to preserve the current modes; omission uses the base plan initial modes. It must identify currentEntryId.
+        currentEntryId:
+          $ref: '#/components/schemas/QueueEntryId'
+        positionMs:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        edits:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/OfflinePlanEdit'
+      required:
+      - planRevision
+      - currentEntryId
+      - positionMs
+      - edits
+    OfflinePlanInsert:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [insertNext, append]
+        source:
+          $ref: '#/components/schemas/QueueSource'
+      required: [kind, source]
+    OfflinePlanMove:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [move]
+        entryId:
+          $ref: '#/components/schemas/QueueEntryId'
+        beforeEntryId:
+          type: string
+          minLength: 1
+          nullable: true
+          description: Null moves the entry to the end of play order.
+      required: [kind, entryId, beforeEntryId]
+    OfflinePlanRemove:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [remove]
+        entryId:
+          $ref: '#/components/schemas/QueueEntryId'
+      required: [kind, entryId]
+    OfflinePlanEdit:
+      oneOf:
+      - $ref: '#/components/schemas/OfflinePlanInsert'
+      - $ref: '#/components/schemas/OfflinePlanMove'
+      - $ref: '#/components/schemas/OfflinePlanRemove'
+      discriminator:
+        propertyName: kind
+        mapping:
+          insertNext: '#/components/schemas/OfflinePlanInsert'
+          append: '#/components/schemas/OfflinePlanInsert'
+          move: '#/components/schemas/OfflinePlanMove'
+          remove: '#/components/schemas/OfflinePlanRemove'
+    ReviseOfflinePlaybackPlanPath:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/PlanId'
+      required: [id]
+    ReviseOfflinePlaybackPlanRequest:
+      type: object
+      properties:
+        path:
+          $ref: '#/components/schemas/ReviseOfflinePlaybackPlanPath'
+        body:
+          $ref: '#/components/schemas/OfflinePlaybackPlanRevision'
+      required: [path, body]
     OfflineState:
       type: object
       properties:
@@ -12998,6 +13152,7 @@ components:
           - failed
       required:
       - stateId
+      - entryId
       - shuffle
       - repeat
       - positionSeconds
@@ -13034,6 +13189,15 @@ components:
           $ref: '#/components/schemas/PageRef'
         transitionPageRef:
           $ref: '#/components/schemas/PageRef'
+        basePlanId:
+          $ref: '#/components/schemas/PlanId'
+        previousRestartThresholdMs:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          description: Use previous at positionMs <= this threshold, otherwise use restart; restart plays the same entry from zero.
+        transferState:
+          $ref: '#/components/schemas/OfflinePlanTransferState'
         initialState:
           $ref: '#/components/schemas/OfflineState'
         allowedActions:
@@ -13062,11 +13226,13 @@ components:
       - manifestPageRef
       - transitionPageRef
       - initialState
+      - previousRestartThresholdMs
+      - transferState
       - allowedActions
       - createdAt
       - validUntil
       description: 'Prepared exclusively by Go. Valid until the earlier of 30 days and credential expiry. File assets
-        only: official YouTube and relay are unavailable. No queue creation, reorder, seek or volume action. Verify
+        only: official YouTube and relay are unavailable. No on-device queue editing, seek or volume action. Queue edits require the reachable host via reviseOfflinePlaybackPlan. State identifiers are opaque; use entryId. For revisions, manifest order is the edited play order and both shuffle modes retain that order. Verify
         manifestHash and each asset sha256 before activation.'
     OfflineManifestEntry:
       type: object
@@ -13106,9 +13272,17 @@ components:
       - downloadRequirement
     OfflineTransition:
       type: object
+      description: The entryId, shuffle and repeat fields describe stateId. Resolve nextStateId through any row with that stateId to obtain the destination state. State identifiers are opaque. Rows are grouped by shuffle, repeat and play order, with one row per allowed action per state; filter by mode and a single action to display play order without index calculations. previous and restart play from position zero. selectManifestEntry selects the row matching the supplied entryId and current modes.
       properties:
         stateId:
           type: string
+        entryId:
+          $ref: '#/components/schemas/QueueEntryId'
+        shuffle:
+          type: boolean
+        repeat:
+          type: string
+          enum: ['off', all, one]
         action:
           $ref: '#/components/schemas/OfflineAction'
         nextStateId:
@@ -13123,6 +13297,9 @@ components:
           - selectManifestEntry
       required:
       - stateId
+      - entryId
+      - shuffle
+      - repeat
       - action
       - nextStateId
       - effect
@@ -21799,6 +21976,32 @@ components:
       - result
       - snapshotCursor
       - eventWatermark
+    ReviseOfflinePlaybackPlanResponse:
+      type: object
+      properties:
+        apiMajor:
+          type: integer
+          enum:
+          - 1
+        requestId:
+          $ref: '#/components/schemas/RequestId'
+        operation:
+          type: string
+          enum:
+          - reviseOfflinePlaybackPlan
+        result:
+          $ref: '#/components/schemas/OfflinePlaybackPlan'
+        snapshotCursor:
+          $ref: '#/components/schemas/Cursor'
+        eventWatermark:
+          $ref: '#/components/schemas/Sequence'
+      required:
+      - apiMajor
+      - requestId
+      - operation
+      - result
+      - snapshotCursor
+      - eventWatermark
     GetOfflinePlaybackPlanResponse:
       type: object
       properties:
@@ -24352,6 +24555,7 @@ components:
       - resolveMedia
       - resolveYouTube
       - retireOfflinePlaybackPlan
+      - reviseOfflinePlaybackPlan
       - revokeDevice
       - ripDisc
       - rotateCredential
