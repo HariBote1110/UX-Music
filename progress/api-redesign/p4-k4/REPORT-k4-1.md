@@ -54,3 +54,56 @@ C 構造体レイアウト（`api/generated/c/layout.golden.json`）と Go / TS 
 
 - 実機またはシミュレータで Mac アプリからファイル選択を行い、得られた grant を使う操作（ライブラリのルート設定など）が成功することを確認する。上記の未解決問題 1 があるため、現状では失敗する見込みである。
 - Swift 側が paths 形式で応答していること。
+
+## 追補: 選択 presenter を runtime の単一 platformservice に注入（未解決の配線問題の解消）
+
+判断（調整者）: presenter だけを runtime 内の単一 platformservice に注入し、`Ports.Platform` は差し替えない。`getDependencies` などの ABI 利用可能性も合成の報告に従う。
+
+### 変更
+
+- `server/apiruntime.go`: `APIRuntimeOptions.FileDialog`（`platformservice.DialogPresenter`）を追加し、`phase3.FileDialog` へ渡す。`startAPIRuntime` は `Ports.Platform` を設定しない。
+- `server/apiruntime_serving.go`: `NativeAPIRuntime(app, ctx, dialogs platformservice.DialogPresenter)` は presenter を `app.apiDialogs` に保存する。
+- `server/app.go`: `apiPlatform application.PlatformService` を `apiDialogs platformservice.DialogPresenter` に置き換える。指示の許可外のファイルだが、フィールド型の変更に必要な最小限の変更である。
+- `internal/phase3adapters/composition.go`: platformservice の `Headless` を `o.Headless && o.FileDialog == nil` とする。ヘッドレス ABI（`uxm_run_headless`）は以前、ホストのダイアログへ問い合わせていた。presenter がある場合は同じ動作を保つ。
+- `cmd/uxcore/abi_v2.go`: `v2Dialogs` は `core` だけを持つ `presenter`（`Select` を実装）になった。`service`、`OperationAvailability`、`SelectLocalFiles` と `newV2Dialogs` は削除した。ヘッドレスと GUI の両方で `FileDialog` として渡す。
+- `OperationAvailability` の扱い: 旧実装は `selectLocalFiles` のみ常に利用可能とし、他は `missingService` としていた。`selectLocalFiles` の利用可能性は合成の platformservice でも常に真であり、presenter がない場合の呼び出し時の失敗（`capability_unavailable`）も同じである。したがって、失われた挙動はない。他の platform 操作は合成の報告どおりに利用可能になる（調整者の判断どおり）。操作ごとの利用可能性は個別には確認していない。
+- `cmd/uxcore/main.go`, `ctest_fixture.go`, `gui_startup_test.go`: 引数の型を presenter に変更し、`Ports` ではなく `FileDialog` を渡す。
+
+### Wails 経路（手順 3）
+
+`startAPIRuntime` は以前から `a.apiPlatform` を `Ports.Platform` に入れていた。Wails 経路では `NativeAPIRuntime` が呼ばれないため `apiPlatform` は nil で、差し替えは起きていなかった。したがって Wails の grant は合成の表に入り、library・disc・import から解決できていた。今回の変更後も `apiDialogs` は nil のままであり、挙動は変わらない。ただし、Wails 経路では `selectLocalFiles` にダイアログ presenter が注入されていないため、現状は `capability_unavailable` を返す（今回の変更前から同じ）。
+
+### テスト（TDD）
+
+- Red（コミット `ac695b07`、ログ `red-library-root-abi.txt`）: ABI 経由でフォルダ選択の grant を `setLibraryRoots` に渡すと `not_found` となった。
+- Red（コミット `89eaa35d`、ログ `red-library-root-runtime.txt`）: `server/apiruntime_native_dialog_test.go` は `APIRuntimeOptions.FileDialog` がないためコンパイルに失敗した。
+- Green: コミット `705ad740`（実装）、`cc192b87`（テスト修正と C ハーネス）。
+
+### C ハーネスによる登録の確認
+
+`cmd/uxcore/ctest_v2/main.c` は、`folder` の選択（paths `["/tmp"]`）で発行された grant を、`getLibraryRoots` で読んだ revision とともに `setLibraryRoots` へ渡す。結果が `available:true` の `roots` であることを確認する。ABI 経由で登録が確認できる。両モード（通常と `--mode-off`）で成功する。
+
+モード間の問題: 両モードは同じ一時データディレクトリを共有するため、同じ `requestId`（`roots-set`）で別の grant を渡すと、保存された受領結果とハッシュが合わず `precondition_failed` になった。モードごとに要求 ID を分けて解決した。
+
+### テスト結果（最終コード）
+
+- `go vet ./cmd/... ./internal/platformservice ./server ./internal/phase3adapters`: 終了コード 0。
+- `go test -count=1 -race ./cmd/uxcore ./internal/platformservice`: 終了コード 0。
+- `go test -count=1 ./server -run 'APIRuntime|Native|Serving'`: 終了コード 0。
+- `go test -count=1 ./cmd/uxcore`: 終了コード 0（`ok ux-music-sidecar/cmd/uxcore 20.397s`）。
+- `go test -count=1 ./internal/...`: `internal/playback` の `TestQueueReplaceLarge` のみ失敗（既知の負荷依存）。単独では `ok ... 0.936s`。
+- `go test -C tools/apigen -count=1 ./...`: 終了コード 0（`ok ... 10.108s`）。
+- `bash cmd/uxcore/ctest_v2/run.sh`: 終了コード 0（通常モードと `--mode-off` の両方で `C harness: ... OK`）。
+- ジェネレーター入力は今回変更していないため、再実行は不要。
+
+### 追加要件: `server/repository.sqlite` と `server/sync-snapshots/` の混入
+
+- 原因: 新規テスト `TestRuntimeFileDialogGrantResolvesInLibraryRoots` が `runtimeFor` に `DataDir` を指定していなかった。その場合 `NewAPIRuntime` は `config.GetUserDataPath()` を使い、テストの作業ディレクトリ（`server/`）に書き込んだ。`runtimeFor` の `UXM_USER_DATA_PATH` は設定時に読まれないため、隔離されなかった。
+- 修正: `runtimeFor(t, APIRuntimeOptions{DataDir: runtimeData(t), ...})` とした（既存テストと同じ方法）。
+- 対応: 2 つの未追跡パスを削除した。`go test -run TestRuntimeFileDialogGrant ./server` を 2 回実行しても再作成されないことを確認した。`git status --short server/ cmd/ internal/` にも未追跡の混入はない。
+- `cmd/uxcore` のテストは `config.SetUserDataPath(t.TempDir())` で隔離しており、混入を起こさなかった。
+
+### 残りのリスク
+
+- 他の platform 操作（`getDependencies`、`getDiagnostics`、`shutdownLocalInstance`、`getVisualisation` など）の ABI 上の利用可能性は、個別に確認していない。
+- Wails 経路の `selectLocalFiles` はダイアログ presenter がないため、利用不可のまま（今回の変更で変わらない）。
