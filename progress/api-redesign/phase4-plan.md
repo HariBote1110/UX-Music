@@ -105,3 +105,22 @@ K2（e891f2de）で preamp・embed descriptor・outputId・anchor の duration�
 | Mac | 旧 `equalizer` キーに保存済みの EQ を契約 Settings へ移す処理がない | 旧キーは読まない（既定値から始まる） |
 | Mac・Wails | `playback.transitioned` の reason に列挙がない。stop の directive の ack の期限が契約から読めない | 再生中の遷移で同じ曲を再 begin する |
 | iOS | `fetchQueue` の現在位置が旧 `/v1/remote/state` 由来 | 解決（`PlaybackSession.currentEntryId` から取る） |
+
+K4（Go：7daff9d0〜740d8ade、Mac：3fe10afe〜f38296d7）で、上の表のうち次の 4 件を埋めた。詳細は [p4-k4/](p4-k4/) の各 REPORT と [p4-b1/REPORT-k4.md](p4-b1/REPORT-k4.md)。
+
+- file grant：ホストは選ばれたパスだけを返し、Go が grant を発行・登録する（K4-1）。Mac の `FileGrantRegistry` は削除した。
+- 旧 `equalizer` キーの EQ：初回の移行と、起動時に一度だけ動く移行で契約 Settings へ移す。3 バンドはクライアントと同じ重みで 10 バンドに畳む（K4-2）。
+- `playback.transitioned` の reason：16 値の列挙にした（K4-3）。ack の期限は Go が強制していないので、`ackDeadlineMs` は足していない。
+- 既定の出力先の変化：機器の一覧か既定の出力先が変わったときに `outputs.changed` を出す（K4-4）。Mac は旧 event を待たなくなった。
+
+全体検証（740d8ade の clean worktree）は、既知の 2 件以外すべて通った。既知の 2 件は、旧 App の `TestMetadataLibrarySaveFailureRestoresFiles` と、負荷下の `TestQueueReplaceLarge`（単体では 1 秒弱で通る）。
+
+K4 のあとに残る不足：
+
+| 見つけた単位 | 不足 | いまの扱い |
+|---|---|---|
+| K4-4 | 契約の出力先は抽象的な `hostAudio` と receiver だけで、物理的なオーディオ機器を一覧・選択する操作がない | 旧経路のまま |
+| K4-1 | Wails には dialog の presenter がなく、`selectLocalFiles` が使えない | 旧 dialog のまま（B3 で扱う） |
+| Mac | event の購読が切れて再接続（`.resync`）しても、出力先の一覧を読み直さない | 次の `outputs.changed` まで古いまま |
+| K4-4 | 観測の記録はメモリにしか持たないので、再起動のあとに `outputs.changed` が一度余分に出る | 害はないので受け入れる |
+| Wails | 旧 `audio-default-device-changed` を待っている | Wails の移行で `outputs.changed` に移す |
