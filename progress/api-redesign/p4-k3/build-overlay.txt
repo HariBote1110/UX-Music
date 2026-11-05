@@ -1,0 +1,5 @@
+$ go build -overlay=/Users/yuki/GitHub/UX-Music-native-bridge-oe/.gocache/k3-build-overlay.json -o /dev/null .
+# ux-music-sidecar
+ld: warning: ignoring duplicate libraries: '-lobjc'
+
+exit=0

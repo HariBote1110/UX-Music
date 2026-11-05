@@ -245,15 +245,15 @@ func (s *Service) validateBatch(snap repository.Snapshot, p api.OfflinePlaybackP
 		}
 		state := b.FinalState
 		i, shuffle, repeat, e := parseStateID(state.StateId)
-		if e != nil || i >= len(entries) || state.EntryId == nil || math.IsNaN(state.PositionSeconds) || math.IsInf(state.PositionSeconds, 0) || state.PositionSeconds < 0 || shuffle != state.Shuffle || repeat != string(state.Repeat) {
+		if e != nil || i >= len(entries) || state.EntryId == "" || math.IsNaN(state.PositionSeconds) || math.IsInf(state.PositionSeconds, 0) || state.PositionSeconds < 0 || shuffle != state.Shuffle || repeat != string(state.Repeat) {
 			return 0, 0, 0, apicore.InvalidRequest()
 		}
-		orders := ordersFor(p.PlanId, entries, p.InitialState.EntryId)
+		orders := planOrders(p, entries)
 		mode := 0
 		if shuffle {
 			mode = 1
 		}
-		if orders[mode][i] != *state.EntryId {
+		if orders[mode][i] != state.EntryId {
 			return 0, 0, 0, apicore.InvalidRequest()
 		}
 	}
@@ -354,16 +354,15 @@ func (s *Service) ReconcileReport(ctx context.Context, c application.Caller, r a
 		}
 		return result(old), nil
 	}
-	if record.State != "active" && record.State != "retiring" {
-		snap.Close()
-		return api.EngineReportResult{}, precondition("plan_not_active")
-	}
 	checkpoint, hasFinal, e := receipt[finalCheckpoint](snap, finalKey(p))
 	if e != nil {
 		snap.Close()
 		return api.EngineReportResult{}, e
 	}
 	old, duplicate, e := receipt[api.ReconcileResult](snap, key)
+	if e == nil && !duplicate {
+		e = s.reportable(snap, p, record)
+	}
 	snap.Close()
 	if e != nil {
 		return api.EngineReportResult{}, e
@@ -399,6 +398,9 @@ func (s *Service) ReconcileReport(ctx context.Context, c application.Caller, r a
 			return q, e
 		}
 		if e = valid(current); e != nil {
+			return q, e
+		}
+		if e = s.reportable(snap, p, current); e != nil {
 			return q, e
 		}
 		if _, e = s.authorise(snap, c, p, forward); e != nil {
@@ -532,7 +534,7 @@ func (s *Service) complete(ctx context.Context, c application.Caller, p api.Offl
 		completed = *current.Result
 		completed.Phase = "completed"
 		completed.PositionDisposition = "rejectedStaleAuthority"
-		if session.TargetDeviceId == p.TargetDeviceId && session.AuthorityEpoch == next(p.AuthorityEpoch) && session.State != "closed" {
+		if session.TargetDeviceId == p.TargetDeviceId && session.AuthorityEpoch == next(p.AuthorityEpoch) && session.State != "closed" && session.OfflineExecution != nil && session.OfflineExecution.ExecutionEpoch == p.ExecutionEpoch {
 			completed.PositionDisposition = "accepted"
 		}
 		completed.AuthorityEpoch = session.AuthorityEpoch
@@ -571,4 +573,29 @@ func (s *Service) complete(ctx context.Context, c application.Caller, p api.Offl
 		return api.EngineReportResult{}, e
 	}
 	return result(*stored.Result), nil
+}
+
+// Pending revisions can journal reports while an ancestor is still executing.
+func (s *Service) reportable(snap repository.Snapshot, p api.OfflinePlaybackPlan, record api.OfflinePlanRecord) error {
+	if record.State == "active" || record.State == "retiring" {
+		return nil
+	}
+	if record.State != "ready" && record.State != "transferring" && record.State != "verified" {
+		return precondition("plan_not_active")
+	}
+	ancestor := p.BasePlanId
+	for ancestor != nil {
+		base, old, err := s.planAt(snap, *ancestor)
+		if err != nil {
+			return err
+		}
+		if old.State == "expired" || old.State == "retired" {
+			return precondition("plan_not_active")
+		}
+		if old.State == "active" || old.State == "retiring" {
+			return nil
+		}
+		ancestor = base.BasePlanId
+	}
+	return precondition("plan_not_active")
 }

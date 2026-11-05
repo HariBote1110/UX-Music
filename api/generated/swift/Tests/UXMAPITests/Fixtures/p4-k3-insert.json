@@ -1,0 +1,9 @@
+{
+  "kind": "insertNext",
+  "source": {
+    "kind": "inlineTrackIds",
+    "trackIds": [
+      "track_1"
+    ]
+  }
+}

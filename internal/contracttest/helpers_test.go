@@ -86,6 +86,7 @@ type fixture struct {
 
 // Store and config are process globals. These tests deliberately run serially.
 func newFixture(t *testing.T, o server.APIRuntimeOptions) *fixture {
+	t.Setenv("UXM_USER_DATA_PATH", t.TempDir())
 	t.Helper()
 	previousStore, previousDir := store.Instance, config.GetUserDataPath()
 	store.Instance = &store.Store{}

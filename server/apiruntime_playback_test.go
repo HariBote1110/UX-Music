@@ -25,7 +25,7 @@ import (
 	"ux-music-sidecar/internal/events"
 )
 
-var runtimePlaybackOperations = []string{"createPlaybackSession", "listPlaybackSessions", "getPlaybackSession", "closePlaybackSession", "commandPlayback", "replaceQueue", "editQueue", "getQueue", "setQueuePolicy", "setPlaybackProcessing", "setPlaybackOutput", "claimPlaybackTarget", "attachPlaybackEngine", "detachPlaybackEngine", "reportPlaybackEngine", "listPlaybackDirectives", "appendPlayObservations", "listPlayHistory", "listOutputs", "resolveMedia", "inspectMedia", "readMedia", "createOfflinePlaybackPlan", "getOfflinePlaybackPlan", "listOfflinePlanEntries", "listOfflinePlanTransitions", "ackOfflinePlaybackPlan", "activateOfflinePlaybackPlan", "retireOfflinePlaybackPlan"}
+var runtimePlaybackOperations = []string{"createPlaybackSession", "listPlaybackSessions", "getPlaybackSession", "closePlaybackSession", "commandPlayback", "replaceQueue", "editQueue", "getQueue", "setQueuePolicy", "setPlaybackProcessing", "setPlaybackOutput", "claimPlaybackTarget", "attachPlaybackEngine", "detachPlaybackEngine", "reportPlaybackEngine", "listPlaybackDirectives", "appendPlayObservations", "listPlayHistory", "listOutputs", "resolveMedia", "inspectMedia", "readMedia", "createOfflinePlaybackPlan", "reviseOfflinePlaybackPlan", "getOfflinePlaybackPlan", "listOfflinePlanEntries", "listOfflinePlanTransitions", "ackOfflinePlaybackPlan", "activateOfflinePlaybackPlan", "retireOfflinePlaybackPlan"}
 
 func lanPlaybackCall(t *testing.T, r *APIRuntime, op string, body any, id string) json.RawMessage {
 	t.Helper()

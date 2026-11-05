@@ -149,7 +149,7 @@ func get[T any](f *fixture, col, id string) T {
 	return v
 }
 func (f *fixture) plan(kind api.OfflineTargetKind) (api.OfflinePlaybackPlan, error) {
-	return f.service.BuildPlan(f.ctx, f.call(), api.OfflinePlaybackPlanCreate{SessionId: "session", TargetDeviceId: "dev_phone", TargetKind: kind, EngineProfile: api.EngineProfile{Kind: api.EngineProfileKind(kind)}}, "")
+	return f.service.BuildPlan(f.ctx, f.call(), api.OfflinePlaybackPlanCreate{SessionId: "session", TargetDeviceId: "dev_phone", TargetKind: kind, EngineProfile: api.EngineProfile{Kind: api.EngineProfileKind(kind), AcceptedProfiles: []string{}, SupportedActions: []string{}}}, "")
 }
 func (f *fixture) activate(p api.OfflinePlaybackPlan) {
 	f.t.Helper()
@@ -173,7 +173,7 @@ func TestOfflinePlanOnly(t *testing.T) {
 		p := must(f.plan("iPhone"))
 		es := must(f.service.manifest(f.ctx, p.PlanId))
 		ts := must(f.service.transitions(f.ctx, p.PlanId))
-		if len(ts) != 5*2*3*11 {
+		if len(ts) != 5*2*3*len(actionNames) {
 			t.Fatalf("transitions=%d", len(ts))
 		}
 		h := sha256.New()
@@ -184,12 +184,12 @@ func TestOfflinePlanOnly(t *testing.T) {
 		if p.ManifestHash != hex.EncodeToString(h.Sum(nil)) {
 			t.Fatal("manifest hash")
 		}
-		orders := ordersFor(p.PlanId, es, p.InitialState.EntryId)
+		orders := ordersFor(p.PlanId, es, &p.InitialState.EntryId)
 		t.Logf("hash=%s orders=%v transitions=%d", p.ManifestHash, orders, len(ts))
 		if p.ManifestHash != "334a06f7b018d8d7cd36f6ea055f89df14f6dfa481e01cde5aefb1d0996fa275" || !slices.Equal(orders[1], []string{"entry_0", "entry_1", "entry_4", "entry_2", "entry_3"}) {
 			t.Fatal("canonical fixture changed")
 		}
-		if !slices.Equal(p.AllowedActions, []api.OfflineAction{"play", "pause", "stop", "next", "previous", "ended", "toggleShuffle", "setRepeatOff", "setRepeatAll", "setRepeatOne", "select"}) {
+		if !slices.Equal(p.AllowedActions, []api.OfflineAction{"play", "pause", "stop", "next", "previous", "restart", "ended", "toggleShuffle", "setRepeatOff", "setRepeatAll", "setRepeatOne", "select"}) {
 			t.Fatal(p.AllowedActions)
 		}
 		for shuffle := 0; shuffle < 2; shuffle++ {
@@ -220,6 +220,8 @@ func TestOfflinePlanOnly(t *testing.T) {
 						wantI, wantS, wantR := i, shuffle == 1, repeat
 						wantEffect := "retain"
 						switch action {
+						case "restart":
+							wantEffect = "play"
 						case "play", "pause", "stop":
 							wantEffect = action
 						case "next", "ended":
@@ -609,7 +611,7 @@ func TestOfflineFinalStateAndFencing(t *testing.T) {
 		p := must(f.plan("iPhone"))
 		f.activate(p)
 		b := f.batch(p, 1, 5, true)
-		b.FinalState.EntryId = ptr("entry_4")
+		b.FinalState.EntryId = "entry_4"
 		b.FinalState.StateId = stateID(4, false, "off")
 		b.Reports = []api.EngineReport{{Kind: "started", EngineInstanceId: "engine", AuthorityEpoch: "1", DeviceSequence: "5"}}
 		r := must(f.report(f.receiver("dev_phone"), b))

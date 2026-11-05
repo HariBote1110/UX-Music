@@ -1,0 +1,5 @@
+--- FAIL: TestRevisionPreservesDeviceModes (0.30s)
+    revisions_test.go:296: device modes not retained: {EntryId:entry_1 Phase:<nil> PositionSeconds:4.567 Repeat:off Shuffle:false StateId:o/off/0001}
+FAIL
+FAIL	ux-music-sidecar/internal/offline	0.714s
+FAIL

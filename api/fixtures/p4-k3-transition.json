@@ -1,0 +1,9 @@
+{
+  "action": "play",
+  "effect": "play",
+  "entryId": "entry_0",
+  "nextStateId": "o/off/0000",
+  "repeat": "off",
+  "shuffle": false,
+  "stateId": "o/off/0000"
+}

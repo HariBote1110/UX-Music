@@ -78,7 +78,7 @@ func TestP4K2CLIApprovalEndToEnd(t *testing.T) {
 	cli := func(data string, args ...string) *exec.Cmd {
 		raw, _ := json.Marshal(args)
 		command := exec.CommandContext(ipcCtx, executable, "-test.run=^TestP4K2CLIProcess$", "-test.timeout=2m")
-		command.Env = append(os.Environ(), "UXM_K2_CLI_HELPER=1", "UXM_K2_CLI_DATA="+data, "UXM_K2_CLI_ARGS="+string(raw))
+		command.Env = append(os.Environ(), "UXM_USER_DATA_PATH="+data, "UXM_K2_CLI_HELPER=1", "UXM_K2_CLI_DATA="+data, "UXM_K2_CLI_ARGS="+string(raw))
 		return command
 	}
 	candidateDir := t.TempDir()

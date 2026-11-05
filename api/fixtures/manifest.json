@@ -1339,5 +1339,85 @@
     "file": "p4-t1-upload.json",
     "schema": "UploadCreate",
     "expectation": "accept"
+  },
+  {
+    "file": "p4-k3-plan.json",
+    "schema": "OfflinePlaybackPlan",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-k3-state.json",
+    "schema": "OfflineState",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-k3-transition.json",
+    "schema": "OfflineTransition",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-k3-action.json",
+    "schema": "OfflineAction",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-k3-revision.json",
+    "schema": "OfflinePlaybackPlanRevision",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-k3-insert.json",
+    "schema": "OfflinePlanInsert",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-k3-move.json",
+    "schema": "OfflinePlanMove",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-k3-remove.json",
+    "schema": "OfflinePlanRemove",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-k3-edit-insert.json",
+    "schema": "OfflinePlanEdit",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-k3-edit-append.json",
+    "schema": "OfflinePlanEdit",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-k3-edit-move.json",
+    "schema": "OfflinePlanEdit",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-k3-edit-remove.json",
+    "schema": "OfflinePlanEdit",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-k3-path.json",
+    "schema": "ReviseOfflinePlaybackPlanPath",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-k3-request.json",
+    "schema": "ReviseOfflinePlaybackPlanRequest",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-k3-response.json",
+    "schema": "ReviseOfflinePlaybackPlanResponse",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-k3-operation.json",
+    "schema": "OperationId",
+    "expectation": "accept"
   }
 ]

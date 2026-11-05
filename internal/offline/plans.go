@@ -178,7 +178,7 @@ func (s *Service) build(ctx context.Context, c application.Caller, r api.Offline
 	if snapshot.Queue.Policy.Shuffle {
 		mode = 1
 	}
-	initial := api.OfflineState{StateId: stateID(slices.Index(orders[mode], *current), mode == 1, repeat), EntryId: current, Shuffle: mode == 1, Repeat: api.OfflineStateRepeat(repeat), PositionSeconds: position}
+	initial := api.OfflineState{StateId: stateID(slices.Index(orders[mode], *current), mode == 1, repeat), EntryId: *current, Shuffle: mode == 1, Repeat: api.OfflineStateRepeat(repeat), PositionSeconds: position}
 	now := s.options.Clock()
 	until := now.Add(30 * 24 * time.Hour)
 	if s.options.CredentialExpiry != nil {
@@ -197,7 +197,10 @@ func (s *Service) build(ctx context.Context, c application.Caller, r api.Offline
 	for _, a := range actionNames {
 		actions = append(actions, api.OfflineAction(a))
 	}
-	p := api.OfflinePlaybackPlan{PlanId: id, PlanRevision: "1", SessionId: r.SessionId, AuthorityDeviceId: snapshot.Session.AuthorityDeviceId, TargetDeviceId: r.TargetDeviceId, TargetKind: r.TargetKind, EngineProfile: r.EngineProfile, AuthorityEpoch: snapshot.Session.AuthorityEpoch, ExecutionEpoch: epoch, QueueRevision: snapshot.Queue.QueueRevision, EntryCount: len(entries), ManifestHash: hex.EncodeToString(h.Sum(nil)), ManifestPageRef: api.PageRef{Resource: "/offline-playback-plans/" + id + "/entries", SnapshotRevision: "1", Cursor: id}, TransitionPageRef: api.PageRef{Resource: "/offline-playback-plans/" + id + "/transitions", SnapshotRevision: "1", Cursor: id}, InitialState: initial, AllowedActions: actions, CreatedAt: now, ValidUntil: until}
+	p := api.OfflinePlaybackPlan{PlanId: id, PlanRevision: "1", SessionId: r.SessionId, AuthorityDeviceId: snapshot.Session.AuthorityDeviceId, TargetDeviceId: r.TargetDeviceId, TargetKind: r.TargetKind, EngineProfile: r.EngineProfile, AuthorityEpoch: snapshot.Session.AuthorityEpoch, ExecutionEpoch: epoch, QueueRevision: snapshot.Queue.QueueRevision, EntryCount: len(entries), ManifestHash: hex.EncodeToString(h.Sum(nil)), ManifestPageRef: api.PageRef{Resource: "/offline-playback-plans/" + id + "/entries", SnapshotRevision: "1", Cursor: id}, TransitionPageRef: api.PageRef{Resource: "/offline-playback-plans/" + id + "/transitions", SnapshotRevision: "1", Cursor: id}, InitialState: initial, PreviousRestartThresholdMs: 3000, TransferState: api.OfflinePlanTransferState{PlanId: id, State: "receiving", MissingAssetIds: []string{}, Revision: "1"}, AllowedActions: actions, CreatedAt: now, ValidUntil: until}
+	for _, entry := range entries {
+		p.TransferState.MissingAssetIds = append(p.TransferState.MissingAssetIds, entry.AssetId)
+	}
 	transitions := makeTransitions(id, entries, current)
 	record := api.OfflinePlanRecord{PlanId: id, State: "ready", ManifestPages: (len(entries) + 199) / 200, TransitionPages: (len(transitions) + 199) / 200}
 	if jobID != "" {
@@ -357,10 +360,33 @@ func (s *Service) ActivateOfflinePlaybackPlan(ctx context.Context, c application
 		if record.State != "verified" {
 			return repository.CommitRequest{}, precondition("plan_not_verified")
 		}
+		if _, exists, err := receipt[string](snap, successorKey(p.PlanId)); err != nil {
+			return repository.CommitRequest{}, err
+		} else if exists {
+			return repository.CommitRequest{}, precondition("plan_superseded")
+		}
 		record.State = "active"
 		record.ActivatedAt = pointer(s.options.Clock())
 		record.StartingDeviceSequence = pointer(session.OfflineExecution.StartingDeviceSequence)
-		return repository.CommitRequest{Entities: []repository.EntityChange{change(storage.OfflinePlanRecords, p.PlanId, record)}}, nil
+		q := repository.CommitRequest{Entities: []repository.EntityChange{change(storage.OfflinePlanRecords, p.PlanId, record)}}
+		ancestor := p.BasePlanId
+		for ancestor != nil {
+			base, old, err := s.planAt(snap, *ancestor)
+			if err != nil {
+				return repository.CommitRequest{}, err
+			}
+			if old.State == "retired" && base.PlanId != *p.BasePlanId {
+				break
+			}
+			if old.State == "expired" || old.State == "retired" {
+				return repository.CommitRequest{}, precondition("revision_base_unavailable")
+			}
+			old.State = "retired"
+			old.RetiredAt = pointer(s.options.Clock())
+			q.Entities = append(q.Entities, change(storage.OfflinePlanRecords, base.PlanId, old))
+			ancestor = base.BasePlanId
+		}
+		return q, nil
 	})
 	if e != nil {
 		return api.CommandReceipt{}, e

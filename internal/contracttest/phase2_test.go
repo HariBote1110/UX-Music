@@ -404,7 +404,7 @@ func TestOfflineToOnline(t *testing.T) {
 			entry := entries[i]
 			observations = append(observations, api.PlayObservation{ObservationId: fmt.Sprintf("obs_offline_%d", i), OriginDeviceId: "dev_contract", DeviceSequence: fmt.Sprint(start + uint64(i)), TrackId: entry.TrackId, PlaybackSessionId: &id, PlanId: &planID, ExecutionEpoch: &p.ExecutionEpoch, EntryId: &entry.EntryId, EntryOccurrence: ptr(i + 1), FinishReason: "ended", OccurredAt: fixedTime.Add(time.Duration(i) * time.Second), ElapsedMilliseconds: 180000})
 		}
-		finalState := api.OfflineState{StateId: state, EntryId: &entries[2].EntryId, Repeat: "off", PositionSeconds: 19, Phase: ptr(api.OfflineStatePhase("paused"))}
+		finalState := api.OfflineState{StateId: state, EntryId: entries[2].EntryId, Repeat: "off", PositionSeconds: 19, Phase: ptr(api.OfflineStatePhase("paused"))}
 		batches := []api.OfflineReconcileBatch{}
 		for i, o := range observations {
 			b := api.OfflineReconcileBatch{Kind: "offline", PlanId: planID, ExecutionEpoch: p.ExecutionEpoch, ReconcileId: "reconcile_p2", FirstSequence: o.DeviceSequence, LastSequence: o.DeviceSequence, Reports: []api.EngineReport{}, Observations: []api.PlayObservation{o}, IsFinal: i == 2}

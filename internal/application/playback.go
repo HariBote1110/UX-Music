@@ -69,6 +69,9 @@ func (f *Facade) registerPlaybackRoutes() {
 	f.routes["inspectMedia"] = route{port: deps.Media, handler: bind(f, "inspectMedia", func(ctx context.Context, caller Caller, input apitypes.InspectMediaRequest) (apitypes.MediaHeaders, error) {
 		return deps.Media.InspectMedia(ctx, caller, input)
 	})}
+	f.routes["reviseOfflinePlaybackPlan"] = route{port: deps.Offline, handler: bind(f, "reviseOfflinePlaybackPlan", func(ctx context.Context, caller Caller, input apitypes.ReviseOfflinePlaybackPlanRequest) (apitypes.OfflinePlaybackPlan, error) {
+		return deps.Offline.ReviseOfflinePlaybackPlan(ctx, caller, input)
+	})}
 	f.routes["createOfflinePlaybackPlan"] = route{port: deps.Offline, handler: bind(f, "createOfflinePlaybackPlan", func(ctx context.Context, caller Caller, input apitypes.CreateOfflinePlaybackPlanRequest) (apitypes.Job, error) {
 		return deps.Offline.CreateOfflinePlaybackPlan(ctx, caller, input)
 	})}

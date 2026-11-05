@@ -1,0 +1,5 @@
+--- FAIL: TestRevisionReplayIgnoresObjectKeyOrder (0.22s)
+    revisions_test.go:307: reordered replay: precondition_failed: precondition failed
+FAIL
+FAIL	ux-music-sidecar/internal/offline	0.601s
+FAIL

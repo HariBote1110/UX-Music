@@ -14,6 +14,7 @@
 | remove-operation | `commitSelection` | — | README §1.1 キュー作成の単純化 |
 | remove-operation | `deleteSelection` | — | README §1.1 キュー作成の単純化 |
 | change-operation | `replaceQueue` | command | README §1.1、5秒の同期確定、QueueSnapshot を返す |
+| add-operation | `reviseOfflinePlaybackPlan` | command | P4-K3：到達可能なホストで計画のキューを改訂し、新計画を返す。 |
 | add-operation | `cancelPairingInvitation` | command | ユーザー指定「local invitation cancel を維持」。§4 の97行には取消操作がないため DELETE /local/pairing-invitations/{id} を追加 |
 
 | スキーマ・操作 | 処置 | 出典 |

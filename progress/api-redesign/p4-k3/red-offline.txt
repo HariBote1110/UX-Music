@@ -1,0 +1,14 @@
+# ux-music-sidecar/internal/offline [ux-music-sidecar/internal/offline.test]
+internal/offline/revisions_test.go:15:80: undefined: api.OfflinePlaybackPlanRevision
+internal/offline/revisions_test.go:16:12: undefined: api.OfflinePlaybackPlanRevision
+internal/offline/revisions_test.go:20:58: undefined: api.OfflinePlaybackPlanRevision
+internal/offline/revisions_test.go:21:19: f.service.ReviseOfflinePlaybackPlan undefined (type *Service has no field or method ReviseOfflinePlaybackPlan)
+internal/offline/revisions_test.go:21:66: undefined: api.ReviseOfflinePlaybackPlanRequest
+internal/offline/revisions_test.go:21:109: undefined: api.ReviseOfflinePlaybackPlanPath
+internal/offline/revisions_test.go:30:91: cannot use &p.InitialState.EntryId (value of type **apitypes.QueueEntryId) as *string value in argument to ordersFor
+internal/offline/revisions_test.go:34:138: invalid operation: revised.InitialState.EntryId != current (mismatched types *apitypes.QueueEntryId and string)
+internal/offline/revisions_test.go:39:14: revised.TransferState undefined (type apitypes.OfflinePlaybackPlan has no field or method TransferState)
+internal/offline/revisions_test.go:42:125: target.EntryId undefined (type apitypes.OfflineTransition has no field or method EntryId)
+internal/offline/revisions_test.go:42:125: too many errors
+FAIL	ux-music-sidecar/internal/offline [build failed]
+FAIL

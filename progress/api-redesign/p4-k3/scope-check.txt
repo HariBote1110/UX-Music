@@ -1,0 +1,6 @@
+$ git diff --check
+exit=0
+$ git diff --name-only -- go.mod go.sum tools/apigen/go.mod tools/apigen/go.sum ux-music-sidecar
+exit=0
+$ git status --short -- UX-Music-Mac/ UX-Music-Mobile/ src/renderer/ cmd/uxcore/ progress/api-redesign/p4-00/decisions.tsv
+exit=0

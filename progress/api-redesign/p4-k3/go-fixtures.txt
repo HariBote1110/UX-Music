@@ -1,0 +1,4 @@
+$ go test -count=1 ./api/fixtures
+ok  	ux-music-sidecar/api/fixtures	0.615s
+
+exit=0

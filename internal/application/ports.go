@@ -139,6 +139,7 @@ type PlaybackService interface {
 
 // OfflineService owns offline plans and reconciliation of offline and forwarded reports.
 type OfflineService interface {
+	ReviseOfflinePlaybackPlan(context.Context, Caller, apitypes.ReviseOfflinePlaybackPlanRequest) (apitypes.OfflinePlaybackPlan, error)
 	CreateOfflinePlaybackPlan(context.Context, Caller, apitypes.CreateOfflinePlaybackPlanRequest) (apitypes.Job, error)
 	GetOfflinePlaybackPlan(context.Context, Caller, apitypes.GetOfflinePlaybackPlanRequest) (apitypes.OfflinePlaybackPlan, error)
 	ListOfflinePlanEntries(context.Context, Caller, apitypes.ListOfflinePlanEntriesRequest) (apitypes.OfflineManifestPage, error)

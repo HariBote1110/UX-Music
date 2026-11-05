@@ -1,0 +1,40 @@
+{
+  "body": {
+    "currentEntryId": "entry_0",
+    "currentStateId": "o/off/0000",
+    "edits": [
+      {
+        "kind": "insertNext",
+        "source": {
+          "kind": "inlineTrackIds",
+          "trackIds": [
+            "track_1"
+          ]
+        }
+      },
+      {
+        "kind": "append",
+        "source": {
+          "kind": "inlineTrackIds",
+          "trackIds": [
+            "track_2"
+          ]
+        }
+      },
+      {
+        "kind": "move",
+        "entryId": "entry_2",
+        "beforeEntryId": null
+      },
+      {
+        "kind": "remove",
+        "entryId": "entry_1"
+      }
+    ],
+    "planRevision": "1",
+    "positionMs": 4567
+  },
+  "path": {
+    "id": "plan_2"
+  }
+}

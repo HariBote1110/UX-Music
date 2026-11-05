@@ -90,11 +90,11 @@ func (c *Core) ActivateOffline(ctx context.Context, caller application.Caller, i
 		epoch := "0"
 		if t.session.OfflineExecution != nil {
 			epoch = t.session.OfflineExecution.ExecutionEpoch
-			if t.session.OfflineExecution.State != "retired" {
+			if t.session.OfflineExecution.State != "retired" && plan.BasePlanId == nil {
 				return api.PlaybackSession{}, precondition(t.previousRevision, "offline_execution_active")
 			}
 		}
-		if increment(epoch) != plan.ExecutionEpoch {
+		if (plan.BasePlanId == nil && increment(epoch) != plan.ExecutionEpoch) || (plan.BasePlanId != nil && number(plan.ExecutionEpoch) <= number(epoch)) {
 			return api.PlaybackSession{}, precondition(t.previousRevision, "execution_epoch_mismatch")
 		}
 		if t.session.EngineInstanceId == nil {
@@ -104,6 +104,57 @@ func (c *Core) ActivateOffline(ctx context.Context, caller application.Caller, i
 		if err != nil {
 			return api.PlaybackSession{}, err
 		}
+		if plan.BasePlanId != nil {
+			ancestor := plan.BasePlanId
+			matched := t.session.OfflineExecution == nil
+			for ancestor != nil {
+				base, ok, err := read[api.OfflinePlaybackPlan](t.snap, storage.OfflinePlans, *ancestor)
+				if err != nil {
+					return api.PlaybackSession{}, err
+				}
+				if !ok || base.SessionId != plan.SessionId {
+					return api.PlaybackSession{}, precondition(t.previousRevision, "invalid_plan_ancestry")
+				}
+				if t.session.OfflineExecution != nil && base.PlanId == t.session.OfflineExecution.PlanId {
+					matched = true
+				}
+				ancestor = base.BasePlanId
+			}
+			if !matched {
+				return api.PlaybackSession{}, precondition(t.previousRevision, "unrelated_plan")
+			}
+			record, ok, err := read[api.OfflinePlanRecord](t.snap, storage.OfflinePlanRecords, plan.PlanId)
+			if err != nil {
+				return api.PlaybackSession{}, err
+			}
+			if !ok {
+				return api.PlaybackSession{}, apicore.NotFound()
+			}
+			t.queue.Entries = []api.QueueEntry{}
+			t.queue.PlayOrder = []string{}
+			for page := 0; page < record.ManifestPages; page++ {
+				manifest, ok, err := read[api.OfflineManifestPageRecord](t.snap, storage.OfflineManifestPages, fmt.Sprintf("%s/%020d", plan.PlanId, page))
+				if err != nil {
+					return api.PlaybackSession{}, err
+				}
+				if !ok {
+					return api.PlaybackSession{}, apicore.InternalError()
+				}
+				for _, entry := range manifest.Items {
+					t.queue.Entries = append(t.queue.Entries, api.QueueEntry{EntryId: entry.EntryId, TrackId: entry.TrackId, Position: len(t.queue.Entries)})
+					t.queue.PlayOrder = append(t.queue.PlayOrder, entry.EntryId)
+				}
+			}
+			t.queue.CurrentEntryId = ptr(plan.InitialState.EntryId)
+			t.runtime.CurrentEntryId = ptr(plan.InitialState.EntryId)
+			t.runtime.PositionSeconds = plan.InitialState.PositionSeconds
+			t.runtime.PositionObservedAt = ptr(c.options.Clock())
+			t.positionSampled = true
+			t.queue.Policy.Shuffle = plan.InitialState.Shuffle
+			t.queue.Policy.Repeat = api.QueuePolicyRepeat(plan.InitialState.Repeat)
+			t.queueUpdated()
+		}
+
 		t.fence()
 		t.session.ExecutionMode = "offlineExecuting"
 		t.session.OfflineExecution = &api.OfflineExecution{PlanId: plan.PlanId, ExecutionEpoch: plan.ExecutionEpoch, StartingDeviceSequence: start, State: "activated", TargetKind: plan.TargetKind}
@@ -135,6 +186,14 @@ func (c *Core) CompleteOfflineReconcile(ctx context.Context, caller application.
 	}
 	return mutate(ctx, c, caller, "completeOfflineReconcile", id+"/"+epoch, id, "", true, func(t *transaction) (api.PlaybackSession, error) {
 		if t.session.OfflineExecution == nil || t.session.OfflineExecution.ExecutionEpoch != epoch {
+			if t.session.OfflineExecution != nil && number(t.session.OfflineExecution.ExecutionEpoch) > number(epoch) {
+				// Durable reports from an older plan may finish after activation.
+				// Only complete their receipts; never adopt their playback state.
+				if err := t.offlineHooks(hooks, api.ObservationAck{}); err != nil {
+					return api.PlaybackSession{}, err
+				}
+				return t.session, nil
+			}
 			return api.PlaybackSession{}, precondition(t.previousRevision, "execution_epoch_mismatch")
 		}
 		if t.session.OfflineExecution.State == "retired" {
@@ -149,11 +208,11 @@ func (c *Core) CompleteOfflineReconcile(ctx context.Context, caller application.
 			if final.Phase != "playing" && final.Phase != "paused" && final.Phase != "stopped" && final.Phase != "preparing" {
 				return api.PlaybackSession{}, apicore.InvalidRequest()
 			}
-			if final.State.EntryId == nil || t.index(*final.State.EntryId) < 0 || math.IsNaN(final.State.PositionSeconds) || math.IsInf(final.State.PositionSeconds, 0) || final.State.PositionSeconds < 0 {
+			if final.State.EntryId == "" || t.index(final.State.EntryId) < 0 || math.IsNaN(final.State.PositionSeconds) || math.IsInf(final.State.PositionSeconds, 0) || final.State.PositionSeconds < 0 {
 				return api.PlaybackSession{}, apicore.InvalidRequest()
 			}
-			t.queue.CurrentEntryId = final.State.EntryId
-			t.runtime.CurrentEntryId = final.State.EntryId
+			t.queue.CurrentEntryId = ptr(final.State.EntryId)
+			t.runtime.CurrentEntryId = ptr(final.State.EntryId)
 			t.runtime.PositionSeconds = final.State.PositionSeconds
 			t.positionSampled = true
 			t.runtime.PositionObservedAt = ptr(c.options.Clock())
@@ -279,4 +338,14 @@ func (t *transaction) offlineStartingSequence(requested, origin string) (string,
 		}
 	}
 	return fmt.Sprint(start), nil
+}
+
+// OfflineSource pins and validates a queue source using the plan snapshot.
+func (c *Core) OfflineSource(ctx context.Context, caller application.Caller, snap repository.Snapshot, source api.QueueSource) ([]string, error) {
+	t := transaction{c: c, ctx: ctx, caller: caller, snap: snap}
+	ids, err := t.source(source)
+	if err == nil {
+		err = t.validateTracks(ids)
+	}
+	return ids, err
 }

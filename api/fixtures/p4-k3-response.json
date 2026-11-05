@@ -1,0 +1,70 @@
+{
+  "apiMajor": 1,
+  "eventWatermark": "1",
+  "operation": "reviseOfflinePlaybackPlan",
+  "requestId": "fixture-request",
+  "result": {
+    "allowedActions": [
+      "play",
+      "pause",
+      "stop",
+      "next",
+      "previous",
+      "restart",
+      "ended",
+      "toggleShuffle",
+      "setRepeatOff",
+      "setRepeatAll",
+      "setRepeatOne",
+      "select"
+    ],
+    "authorityDeviceId": "dev_host",
+    "authorityEpoch": "1",
+    "basePlanId": "plan_2",
+    "createdAt": "2026-11-05T00:00:00Z",
+    "engineProfile": {
+      "acceptedProfiles": [],
+      "kind": "iPhone",
+      "supportedActions": []
+    },
+    "entryCount": 4,
+    "executionEpoch": "2",
+    "initialState": {
+      "entryId": "entry_0",
+      "positionSeconds": 4.567,
+      "repeat": "off",
+      "shuffle": false,
+      "stateId": "o/off/0000"
+    },
+    "manifestHash": "625a3fc36d2278c90b4a9ac51b44cc188bd9999deba2c3218bfadae96ce71f32",
+    "manifestPageRef": {
+      "cursor": "plan_6",
+      "resource": "/offline-playback-plans/plan_6/entries",
+      "snapshotRevision": "2"
+    },
+    "planId": "plan_6",
+    "planRevision": "2",
+    "previousRestartThresholdMs": 3000,
+    "queueRevision": "1",
+    "sessionId": "session",
+    "targetDeviceId": "dev_phone",
+    "targetKind": "iPhone",
+    "transferState": {
+      "missingAssetIds": [
+        "asset_track_0",
+        "asset_track_1",
+        "asset_track_2"
+      ],
+      "planId": "plan_6",
+      "revision": "2",
+      "state": "receiving"
+    },
+    "transitionPageRef": {
+      "cursor": "plan_6",
+      "resource": "/offline-playback-plans/plan_6/transitions",
+      "snapshotRevision": "2"
+    },
+    "validUntil": "2026-12-05T00:00:00Z"
+  },
+  "snapshotCursor": "plan_6"
+}

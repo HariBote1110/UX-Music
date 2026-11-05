@@ -1,0 +1,20 @@
+exit=0
+generated file hashes unchanged: True
+git diff --stat api/generated unchanged: True
+ api/generated/c/layout.golden.json                 |   2 +-
+ api/generated/c/uxm_abi.h                          |   2 +-
+ api/generated/go/types.gen.go                      | 361 +++++++++++++++++++--
+ api/generated/registry/openapi.yaml                | 206 +++++++++++-
+ api/generated/registry/registry.go                 |   3 +-
+ api/generated/swift/.gitignore                     |   2 +-
+ api/generated/swift/Package.swift                  |   2 +-
+ .../swift/Sources/UXMAPIClient/Module.swift        |   2 +-
+ .../UXMAPIClient/openapi-generator-config.yaml     |   2 +-
+ .../swift/Sources/UXMAPIClient/openapi.yaml        | 206 +++++++++++-
+ .../swift/Sources/UXMAPITypes/Operations.swift     |   4 +-
+ .../UXMAPITypes/openapi-generator-config.yaml      |   2 +-
+ .../swift/Sources/UXMAPITypes/openapi.yaml         | 206 +++++++++++-
+ .../swift/Tests/UXMAPITests/FixtureTests.swift     |  98 +++++-
+ api/generated/ts/operations.ts                     |   4 +-
+ api/generated/ts/schema.d.ts                       | 130 +++++++-
+ 16 files changed, 1190 insertions(+), 42 deletions(-)

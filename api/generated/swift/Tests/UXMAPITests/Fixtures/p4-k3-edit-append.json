@@ -1,0 +1,9 @@
+{
+  "kind": "append",
+  "source": {
+    "kind": "inlineTrackIds",
+    "trackIds": [
+      "track_2"
+    ]
+  }
+}
