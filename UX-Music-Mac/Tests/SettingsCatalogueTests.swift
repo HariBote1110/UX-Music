@@ -75,7 +75,6 @@ struct AppSettingsTests {
         #expect(settings.enableYoutubeAdvancedModes == false)
         #expect(settings.gridDensity == .standard)
         #expect(settings.hiddenDeviceIds.isEmpty)
-        #expect(settings.audioOutputId == "default")
     }
 
     @Test func savedValuesAreRead() {
@@ -84,7 +83,7 @@ struct AppSettingsTests {
             "enableEasterEggs": .bool(false), "importMode": .string("performance"), "cdRipMode": .string("burst"),
             "visualizerMode": .string("static"), "youtubePlaybackMode": .string("stream"), "youtubeDownloadQuality": .string("audio_only"),
             "enableYoutubeAdvancedModes": .bool(true), "gridDensity": .string("large"),
-            "hiddenDeviceIds": .array([.string("2"), .string("5")]), "audioOutputId": .string("2")
+            "hiddenDeviceIds": .array([.string("2"), .string("5")])
         ]
         let settings = AppSettings(saved: saved)
         #expect(settings.analysedQueueEnabled == true)
@@ -98,7 +97,6 @@ struct AppSettingsTests {
         #expect(settings.enableYoutubeAdvancedModes == true)
         #expect(settings.gridDensity == .large)
         #expect(settings.hiddenDeviceIds == ["2", "5"])
-        #expect(settings.audioOutputId == "2")
     }
 
     @Test func unknownValuesFallBackLikeTheWebDoes() {

@@ -57,7 +57,7 @@ struct VolumeLevelTests {
 
 struct PlaybackPositionFilterTests {
     private func snapshot(_ position: Double, generation: UInt64, duration: Double = 200) -> PlaybackSnapshot {
-        PlaybackSnapshot(position: position, duration: duration, isPlaying: true, isPaused: false, isLive: false, generation: generation)
+        PlaybackSnapshot(position: position, duration: duration, generation: generation)
     }
 
     @Test func passesThroughWithoutASeek() {

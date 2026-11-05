@@ -37,7 +37,7 @@ func successCompletion(_ requestID: String, operation: String, result: String) -
 }
 
 private let sessionJSON = #"""
-{"sessionId":"s1","revision":"3","state":"open","phase":"playing","authorityDeviceId":"dev","targetDeviceId":"dev","engineInstanceId":"eng","authorityEpoch":"1","bootEpoch":"boot","queueRevision":"2","executionMode":"online","directiveWatermark":"0","ackedDirectiveWatermark":"0","pendingDirectiveCount":0,"resolvedPolicy":{"shuffle":true,"repeat":"all","analysed":false},"currentEntryId":null,"volume":1,"positionAnchor":{"positionMs":0,"anchoredAt":"2026-11-05T00:00:00Z","playing":false,"rate":1}}
+{"sessionId":"s1","revision":"3","state":"open","phase":"playing","authorityDeviceId":"dev","targetDeviceId":"dev","engineInstanceId":"eng","authorityEpoch":"1","bootEpoch":"boot","queueRevision":"2","executionMode":"online","directiveWatermark":"0","ackedDirectiveWatermark":"0","pendingDirectiveCount":0,"resolvedPolicy":{"shuffle":true,"repeat":"all","analysed":false},"currentEntryId":null,"outputId":null,"volume":1,"positionAnchor":{"positionMs":0,"durationMs":null,"anchoredAt":"2026-11-05T00:00:00Z","playing":false,"rate":1}}
 """#
 
 private func makeClient(_ transport: ContractTransport) -> Client {

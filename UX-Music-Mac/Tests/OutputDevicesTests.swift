@@ -30,13 +30,13 @@ struct OutputDevicesTests {
         #expect(OutputDeviceList.entries(devices: [], hiddenIDs: [], activeID: "default").map(\.id) == ["default"])
     }
 
-    @Test func theActiveDeviceIsTheSavedOneWhileGoStillListsIt() {
+    @Test func theActiveDeviceIsTheOutputOfTheSessionWhileGoStillListsIt() {
         let devices = [speakers, dac]
-        #expect(OutputDeviceList.activeID(saved: nil, devices: devices) == "default")
-        #expect(OutputDeviceList.activeID(saved: "default", devices: devices) == "default")
-        #expect(OutputDeviceList.activeID(saved: "2", devices: devices) == "2")
-        // The saved output is gone from Go's list.
-        #expect(OutputDeviceList.activeID(saved: "9", devices: devices) == "default")
+        #expect(OutputDeviceList.activeID(current: nil, devices: devices) == "default")
+        #expect(OutputDeviceList.activeID(current: "default", devices: devices) == "default")
+        #expect(OutputDeviceList.activeID(current: "2", devices: devices) == "2")
+        // The session's output is not in Go's list (a logical output, or a device that went away).
+        #expect(OutputDeviceList.activeID(current: "9", devices: devices) == "default")
     }
 
     @Test func rightClickHidingAppendsOnce() {

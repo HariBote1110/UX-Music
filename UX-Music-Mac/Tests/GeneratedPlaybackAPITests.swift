@@ -16,7 +16,7 @@ struct GeneratedPlaybackAPITests {
     }
 
     private let sessionWithEntry = #"""
-    {"sessionId":"s1","revision":"3","state":"open","phase":"playing","authorityDeviceId":"dev","targetDeviceId":"dev","engineInstanceId":"eng","authorityEpoch":"1","bootEpoch":"boot","queueRevision":"2","executionMode":"online","directiveWatermark":"0","ackedDirectiveWatermark":"0","pendingDirectiveCount":0,"resolvedPolicy":{"shuffle":true,"repeat":"all","analysed":false},"currentEntryId":"e7","volume":0.4,"positionAnchor":{"positionMs":1500,"anchoredAt":"2026-11-05T00:00:00Z","playing":true,"rate":1}}
+    {"sessionId":"s1","revision":"3","state":"open","phase":"playing","authorityDeviceId":"dev","targetDeviceId":"dev","engineInstanceId":"eng","authorityEpoch":"1","bootEpoch":"boot","queueRevision":"2","executionMode":"online","directiveWatermark":"0","ackedDirectiveWatermark":"0","pendingDirectiveCount":0,"resolvedPolicy":{"shuffle":true,"repeat":"all","analysed":false},"currentEntryId":"e7","outputId":"hostAudio","volume":0.4,"positionAnchor":{"positionMs":1500,"durationMs":240000,"anchoredAt":"2026-11-05T00:00:00Z","playing":true,"rate":1}}
     """#
 
     @Test func theSessionCarriesTheCurrentEntryAndTheVolume() async throws {
@@ -24,6 +24,23 @@ struct GeneratedPlaybackAPITests {
         let state = try await api(invoker) { _ in sessionWithEntry }.session(id: "s1")
         #expect(state.currentEntryID == "e7")
         #expect(state.volume == 0.4)
+    }
+
+    @Test func theSessionCarriesTheOutputAndTheTrackLengthGoReports() async throws {
+        let invoker = FakeInvoker()
+        let state = try await api(invoker) { _ in sessionWithEntry }.session(id: "s1")
+        #expect(state.outputID == "hostAudio")
+        #expect(state.durationSeconds == 240)
+    }
+
+    @Test func anUnclaimedOutputAndAnUnknownLengthReadAsNil() async throws {
+        let invoker = FakeInvoker()
+        let bare = sessionWithEntry
+            .replacingOccurrences(of: #""outputId":"hostAudio""#, with: #""outputId":null"#)
+            .replacingOccurrences(of: #""durationMs":240000"#, with: #""durationMs":null"#)
+        let state = try await api(invoker) { _ in bare }.session(id: "s1")
+        #expect(state.outputID == nil)
+        #expect(state.durationSeconds == nil)
     }
 
     @Test func aSessionWithoutACurrentEntryHasNone() async throws {
@@ -97,7 +114,7 @@ struct GeneratedPlaybackAPITests {
     // MARK: Settings, outputs and processing
 
     private let settingsJSON = #"""
-    {"revision":"3","playback":{"defaultShuffle":false,"defaultRepeat":"off","defaultVolume":0.8,"normalisation":true,"liveCorrection":false,"targetLufs":-18,"equaliser":{"enabled":false,"bands":[{"frequencyHz":31,"gainDb":0,"q":1},{"frequencyHz":62,"gainDb":0,"q":1.2}]},"selectionPolicy":"normal"},"library":{"scanPolicy":"manual","importPolicy":"copy"},"import":{"cdRipMode":"secure","discEncoding":{"format":"flac"}},"cache":{"minimumFreeBytes":"0","quotaBytes":"0","evictionPolicy":"lru","preferredProfile":"original"},"platform":{"hiddenOutputIds":["x"],"preferredOutputId":"o2"}}
+    {"revision":"3","playback":{"defaultShuffle":false,"defaultRepeat":"off","defaultVolume":0.8,"normalisation":true,"liveCorrection":false,"targetLufs":-18,"equaliser":{"enabled":false,"preampDb":2,"bands":[{"frequencyHz":31,"gainDb":0,"q":1},{"frequencyHz":62,"gainDb":0,"q":1.2}]},"selectionPolicy":"normal"},"library":{"scanPolicy":"manual","importPolicy":"copy"},"import":{"cdRipMode":"secure","discEncoding":{"format":"flac"}},"cache":{"minimumFreeBytes":"0","quotaBytes":"0","evictionPolicy":"lru","preferredProfile":"original"},"platform":{"hiddenOutputIds":["x"],"preferredOutputId":"o2"}}
     """#
 
     @Test func theDefaultVolumeIsSavedAsASettingsPatchOnTheCurrentRevision() async throws {
@@ -154,5 +171,27 @@ struct GeneratedPlaybackAPITests {
         #expect(bands.map { $0["gainDb"] as? Double } == [3, -2])
         #expect(bands.map { $0["frequencyHz"] as? Double } == [31, 62])
         #expect(bands.map { $0["q"] as? Double } == [1, 1.2])
+    }
+
+    @Test func theProcessingCarriesThePreampTheEqualiserHoldsNotTheStoredOne() async throws {
+        let invoker = FakeInvoker()
+        let settings = settingsJSON
+        let reply = api(invoker) { $0 == "getSettings" ? settings : "{}" }
+        try await reply.setEqualiser(sessionID: "s1", expectedRevision: "9", payload: EqualiserBackendPayload(active: true, preamp: 4.5, bands: [3, -2]))
+        let sent = invoker.sent.map { $0.request }
+        let body = try #require((sent[1]["input"] as? [String: Any])?["body"] as? [String: Any])
+        let equaliser = try #require((body["processing"] as? [String: Any])?["equaliser"] as? [String: Any])
+        #expect(equaliser["preampDb"] as? Double == 4.5)
+    }
+
+    @Test func aFlatPayloadSendsAZeroPreamp() async throws {
+        let invoker = FakeInvoker()
+        let settings = settingsJSON
+        let reply = api(invoker) { $0 == "getSettings" ? settings : "{}" }
+        try await reply.setEqualiser(sessionID: "s1", expectedRevision: "9", payload: EqualiserBackendPayload(active: false, preamp: 0, bands: [0, 0]))
+        let body = try #require((invoker.sent.map { $0.request }[1]["input"] as? [String: Any])?["body"] as? [String: Any])
+        let equaliser = try #require((body["processing"] as? [String: Any])?["equaliser"] as? [String: Any])
+        #expect(equaliser["preampDb"] as? Double == 0)
+        #expect(equaliser["enabled"] as? Bool == false)
     }
 }

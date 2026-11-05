@@ -3,7 +3,7 @@ import Testing
 
 struct EmbedSessionMachineTests {
     private func info(_ songID: String = "song-a", videoID: String = "AAAAAAAAAAA", hasVideo: Bool = true) -> EmbedSessionInfo {
-        EmbedSessionInfo(songId: songID, videoId: videoID, url: "http://127.0.0.1:1/embed?v=\(videoID)", hasVideo: hasVideo, title: "t", artist: "a", generation: 1)
+        EmbedSessionInfo(songId: songID, videoId: videoID, url: "http://127.0.0.1:1/embed/\(videoID)", hasVideo: hasVideo)
     }
 
     /// A machine with `song-a` begun and its page loaded and ready.
@@ -23,7 +23,7 @@ struct EmbedSessionMachineTests {
         #expect(machine.pageMessage(.state(0), pageVideoID: nil) == [])
         #expect(machine.pageMessage(.ready, pageVideoID: nil) == [])
         #expect(machine.pageMessage(.time(position: 1, duration: 100, state: 2), pageVideoID: nil)
-                == [.reportPlayback(position: 1, duration: 100, playing: false)])
+                == [.report(.paused(position: 1)), .report(.position(1))])
     }
 
     // MARK: Begin
@@ -38,7 +38,7 @@ struct EmbedSessionMachineTests {
     @Test func beginSuccessLoadsTheUrl() {
         var machine = EmbedSessionMachine()
         _ = machine.embedQueued(songID: "song-a")
-        #expect(machine.beginSucceeded(info()) == [.load(url: "http://127.0.0.1:1/embed?v=AAAAAAAAAAA")])
+        #expect(machine.beginSucceeded(info()) == [.load(url: "http://127.0.0.1:1/embed/AAAAAAAAAAA")])
         #expect(machine.session?.songID == "song-a")
         #expect(machine.session?.hasVideo == true)
         #expect(machine.pendingSongID == nil)
@@ -50,12 +50,12 @@ struct EmbedSessionMachineTests {
         _ = machine.embedQueued(songID: "song-b")
         #expect(machine.beginSucceeded(info("song-a")) == [])
         #expect(machine.session == nil)
-        #expect(machine.beginSucceeded(info("song-b", videoID: "BBBBBBBBBBB")) == [.load(url: "http://127.0.0.1:1/embed?v=BBBBBBBBBBB")])
+        #expect(machine.beginSucceeded(info("song-b", videoID: "BBBBBBBBBBB")) == [.load(url: "http://127.0.0.1:1/embed/BBBBBBBBBBB")])
     }
 
-    @Test func aNewEmbedDropsTheOldSessionWithoutTellingGoItEnded() {
+    @Test func aNewEmbedEndsTheOldSessionBeforeBeginningTheNewOne() {
         var machine = started()
-        #expect(machine.embedQueued(songID: "song-b") == [.begin(songID: "song-b")])
+        #expect(machine.embedQueued(songID: "song-b") == [.endSession(songID: "song-a"), .begin(songID: "song-b")])
         #expect(machine.session == nil)
     }
 
@@ -80,38 +80,45 @@ struct EmbedSessionMachineTests {
         var machine = started()
         #expect(machine.pageMessage(.state(-1), pageVideoID: nil) == [])
         #expect(machine.pageMessage(.state(3), pageVideoID: nil) == [])
-        #expect(machine.pageMessage(.state(1), pageVideoID: nil) == [.startTap(songID: "song-a")])
-        #expect(machine.pageMessage(.state(2), pageVideoID: nil) == [])
-        #expect(machine.pageMessage(.state(1), pageVideoID: nil) == [])
+        #expect(machine.pageMessage(.state(1), pageVideoID: nil) == [.report(.started(position: 0)), .startTap(songID: "song-a")])
+        #expect(machine.pageMessage(.state(2), pageVideoID: nil) == [.report(.paused(position: 0))])
+        // Playing again after a pause is reported, but the tap is requested once per session.
+        #expect(machine.pageMessage(.state(1), pageVideoID: nil) == [.report(.started(position: 0))])
     }
 
     @Test func aPlayingStateSeenOnATimeMessageAlsoRequestsTheTap() {
         var machine = started()
         let actions = machine.pageMessage(.time(position: 0.5, duration: 200, state: 1), pageVideoID: nil)
-        #expect(actions == [.startTap(songID: "song-a"), .reportPlayback(position: 0.5, duration: 200, playing: true)])
-        #expect(machine.pageMessage(.time(position: 0.75, duration: 200, state: 1), pageVideoID: nil)
-                == [.reportPlayback(position: 0.75, duration: 200, playing: true)])
+        #expect(actions == [.report(.started(position: 0.5)), .startTap(songID: "song-a"), .report(.position(0.5))])
+        // Position reports are paced: less than a second of progress is not worth another call.
+        #expect(machine.pageMessage(.time(position: 0.75, duration: 200, state: 1), pageVideoID: nil) == [])
     }
 
-    @Test func timeIsReportedWithThePlayingFlag() {
+    @Test func positionIsReportedOnceASecondOfProgressHasPassed() {
         var machine = started()
         _ = machine.pageMessage(.state(2), pageVideoID: nil)
-        #expect(machine.pageMessage(.time(position: 5, duration: 100, state: nil), pageVideoID: nil)
-                == [.reportPlayback(position: 5, duration: 100, playing: false)])
-        #expect(machine.pageMessage(.time(position: 6, duration: 100, state: 2), pageVideoID: nil)
-                == [.reportPlayback(position: 6, duration: 100, playing: false)])
+        #expect(machine.pageMessage(.time(position: 5, duration: 100, state: nil), pageVideoID: nil) == [.report(.position(5))])
+        #expect(machine.pageMessage(.time(position: 5.25, duration: 100, state: nil), pageVideoID: nil) == [])
+        #expect(machine.pageMessage(.time(position: 6, duration: 100, state: 2), pageVideoID: nil) == [.report(.position(6))])
+    }
+
+    @Test func aSeekBackwardsIsReportedAtOnce() {
+        var machine = started()
+        _ = machine.pageMessage(.time(position: 50, duration: 100, state: 2), pageVideoID: nil)
+        #expect(machine.pageMessage(.time(position: 10, duration: 100, state: 2), pageVideoID: nil) == [.report(.position(10))])
     }
 
     @Test func endedIsReportedOnceAndStopsTheTimeReports() {
         var machine = started()
-        #expect(machine.pageMessage(.state(0), pageVideoID: nil) == [.reportEnded(songID: "song-a")])
+        _ = machine.pageMessage(.time(position: 199.5, duration: 200, state: 2), pageVideoID: nil)
+        #expect(machine.pageMessage(.state(0), pageVideoID: nil) == [.report(.ended(position: 199.5))])
         #expect(machine.pageMessage(.state(0), pageVideoID: nil) == [])
         #expect(machine.pageMessage(.time(position: 200, duration: 200, state: 0), pageVideoID: nil) == [])
     }
 
     @Test func errorIsReportedOnceAndStopsTheTimeReports() {
         var machine = started()
-        #expect(machine.pageMessage(.error(150), pageVideoID: nil) == [.reportError(songID: "song-a", code: 150)])
+        #expect(machine.pageMessage(.error(150), pageVideoID: nil) == [.report(.failed(code: 150))])
         #expect(machine.pageMessage(.error(101), pageVideoID: nil) == [])
         #expect(machine.pageMessage(.time(position: 0, duration: 0, state: -1), pageVideoID: nil) == [])
     }
@@ -120,7 +127,7 @@ struct EmbedSessionMachineTests {
         var machine = started()
         #expect(machine.pageMessage(.state(1), pageVideoID: "ZZZZZZZZZZZ") == [])
         #expect(machine.pageMessage(.state(0), pageVideoID: "ZZZZZZZZZZZ") == [])
-        #expect(machine.pageMessage(.state(1), pageVideoID: "AAAAAAAAAAA") == [.startTap(songID: "song-a")])
+        #expect(machine.pageMessage(.state(1), pageVideoID: "AAAAAAAAAAA") == [.report(.started(position: 0)), .startTap(songID: "song-a")])
     }
 
     @Test func messagesWithoutASessionAreIgnored() {
@@ -173,7 +180,7 @@ struct EmbedSessionMachineTests {
 
     @Test func stopPausesAndTearsDownWithoutCallingGoBack() {
         var machine = started()
-        #expect(machine.goCommand(.init(action: "stop", value: 0, songId: "song-a")) == [.script(.pause), .teardown])
+        #expect(machine.goCommand(.init(action: "stop", value: 0, songId: "song-a")) == [.endSession(songID: "song-a"), .script(.pause), .teardown])
         #expect(machine.session == nil)
         #expect(machine.pageMessage(.time(position: 1, duration: 2, state: 1), pageVideoID: nil) == [])
     }
@@ -185,13 +192,13 @@ struct EmbedSessionMachineTests {
         #expect(machine.currentItemChanged(id: "song-a", isEmbed: true) == [])
         #expect(machine.currentItemChanged(id: "song-c", isEmbed: true) == [])
         #expect(machine.session != nil)
-        #expect(machine.currentItemChanged(id: "local-1", isEmbed: false) == [.script(.pause), .teardown])
+        #expect(machine.currentItemChanged(id: "local-1", isEmbed: false) == [.endSession(songID: "song-a"), .script(.pause), .teardown])
         #expect(machine.session == nil)
     }
 
     @Test func aStoppedQueueTearsTheSessionDown() {
         var machine = started()
-        #expect(machine.currentItemChanged(id: nil, isEmbed: false) == [.script(.pause), .teardown])
+        #expect(machine.currentItemChanged(id: nil, isEmbed: false) == [.endSession(songID: "song-a"), .script(.pause), .teardown])
     }
 
     @Test func nothingToTearDownIsSilent() {

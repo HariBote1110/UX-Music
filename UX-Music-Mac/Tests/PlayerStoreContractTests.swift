@@ -37,6 +37,11 @@ actor FakePlaybackAPI: PlaybackAPI {
         state.volume = volume
         bump()
     }
+    func script(outputID: String?, durationSeconds: Double?) {
+        state.outputID = outputID
+        state.durationSeconds = durationSeconds
+        bump()
+    }
     func script(phase: PlaybackPhase, shuffle: Bool? = nil, repeatMode: QueueLoopMode? = nil) {
         state.phase = phase
         if let shuffle { state.shuffle = shuffle }
@@ -167,10 +172,16 @@ private struct Harness {
         func next() -> String { value += 1; return "key-\(value)" }
     }
 
-    init() {
+    /// `clock` stands in for the host clock (`uxm_read_clock`); `trackDuration` is the library's length of every track.
+    init(clock: ClockSample? = nil, nowNanos: Int64 = 0, trackDuration: Double? = nil) {
         let errors = ErrorLog()
         let keys = KeyCounter()
-        let store = PlayerStore(itemResolver: { item($0) }, idempotencyKey: { keys.next() }, engineWait: .milliseconds(500), enginePoll: .milliseconds(2))
+        let store = PlayerStore(itemResolver: { id in
+            var resolved = item(id)
+            resolved.duration = trackDuration
+            return resolved
+        }, idempotencyKey: { keys.next() }, engineWait: .milliseconds(500), enginePoll: .milliseconds(2),
+                                clock: { clock }, nowNanos: { nowNanos })
         store.errorReporter = { errors.messages.append($0) }
         store.volumeSaver = { _ in }
         let resolver = FakeCollectionResolver()
@@ -579,5 +590,85 @@ struct PlayerStoreRestoreTests {
         h.store.next()
         await h.store.settle()
         #expect(h.store.volume == 0.65)
+    }
+}
+
+@MainActor
+struct PlayerStoreTimingTests {
+    private func started(_ h: Harness) async {
+        h.store.play(songIDs: ["a"], startIndex: 0)
+        await h.store.settle()
+    }
+
+    private func sample(position: Double = 10, rate: Double = 1) -> ClockSample {
+        ClockSample(position: position, rate: rate, generation: 3, observedAtUnixNanos: 1_000_000_000)
+    }
+
+    @Test func theTrackLengthIsTheAnchorsDuration() async {
+        let h = Harness(clock: sample(), nowNanos: 1_000_000_000, trackDuration: 999)
+        await h.api.script(outputID: "hostAudio", durationSeconds: 240)
+        await started(h)
+        #expect(h.store.timing().duration == 240)
+    }
+
+    @Test func aNullAnchorDurationFallsBackToTheTracksOwnLength() async {
+        let h = Harness(clock: sample(), nowNanos: 1_000_000_000, trackDuration: 200)
+        await h.api.script(outputID: nil, durationSeconds: nil)
+        await started(h)
+        #expect(h.store.timing().duration == 200)
+    }
+
+    @Test func noLengthFromEitherSourceReadsZero() async {
+        let h = Harness(clock: sample(), nowNanos: 1_000_000_000)
+        await h.api.script(outputID: nil, durationSeconds: nil)
+        await started(h)
+        #expect(h.store.timing().duration == 0)
+    }
+
+    @Test func thePositionIsTheHostClocksAdvancedByTheTimeSinceItWasObserved() async {
+        let h = Harness(clock: sample(position: 10, rate: 1), nowNanos: 3_500_000_000)
+        await h.api.script(outputID: nil, durationSeconds: 240)
+        await started(h)
+        #expect(h.store.timing().position == 12.5)
+    }
+
+    @Test func withoutAPublishedClockThereIsNoPosition() async {
+        let h = Harness(clock: nil)
+        await h.api.script(outputID: nil, durationSeconds: 240)
+        await started(h)
+        #expect(h.store.timing().position == 0)
+    }
+
+    @Test func theOutputIsWhatTheSessionReports() async {
+        let h = Harness()
+        await h.api.script(outputID: "hostAudio", durationSeconds: nil)
+        await started(h)
+        #expect(h.store.outputID == "hostAudio")
+        await h.api.script(outputID: nil, durationSeconds: nil)
+        h.events.yield(.transitioned(sessionID: "s1", entryID: "e0", reason: "output"))
+        await waitUntil("output cleared") { h.store.outputID == nil }
+    }
+
+    @Test func aTransitionWithTheSameEntryRereadsTheSessionOnceAndNothingPolls() async throws {
+        let h = Harness()
+        await started(h)
+        let readsBefore = await h.api.calls.filter { $0 == "session:s1" }.count
+        let revisionBefore = h.store.timelineRevision
+        await h.api.script(phase: .paused)
+        h.events.yield(.transitioned(sessionID: "s1", entryID: "e0", reason: "pause"))
+        await waitUntil("paused") { h.store.isPaused }
+        #expect(h.store.timelineRevision != revisionBefore)
+        let readsAfterEvent = await h.api.calls.filter { $0 == "session:s1" }.count
+        #expect(readsAfterEvent == readsBefore + 1)
+        try await Task.sleep(for: .milliseconds(600))
+        #expect(await h.api.calls.filter { $0 == "session:s1" }.count == readsAfterEvent)
+    }
+
+    @Test func aSeekTransitionRefreshesTheAnchorsLength() async {
+        let h = Harness()
+        await started(h)
+        await h.api.script(outputID: nil, durationSeconds: 123)
+        h.events.yield(.transitioned(sessionID: "s1", entryID: "e0", reason: "seek"))
+        await waitUntil("length from the new anchor") { h.store.timing().duration == 123 }
     }
 }
