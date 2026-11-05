@@ -1,0 +1,20 @@
+acceptance-apigen.txt: exit=0
+acceptance-internal.txt: exit=0
+acceptance-services-race.txt: exit=0
+acceptance-contract-race-1.txt: exit=0
+acceptance-contract-race-2.txt: exit=0
+acceptance-contract-race-3.txt: exit=0
+acceptance-cli-recheck.txt: exit=0
+acceptance-vet.txt: exit=0
+acceptance-build-overlay.txt: exit=0
+acceptance-legacy-ledger.txt: exit=0
+acceptance-client-ledger.txt: exit=0
+acceptance-list.txt: exit=0
+acceptance-race-list.txt: exit=0
+acceptance-server-race-serial.txt: exit=1（指定済みの既知失敗 1 件のみ）
+CLI 待機超過: 単独の全件再実行で再現せず
+data race: なし
+acceptance-build-plain.txt: exit=1（未生成 renderer dist）。代替 overlay リンク検査: exit=0
+全 52 件: 通常 / race 列挙・3 分割・個別成功行のすべてが一致。重複 0、未割当て 0
+REPORT と網羅表: 未確定の結果なし、ローカルリンクの参照先すべて存在
+監査 exit=0

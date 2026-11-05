@@ -1,0 +1,5 @@
+--- FAIL: TestRenditionSourcesCountSharedBytesOnce (0.45s)
+    extra_test.go:192: duplicate source would inflate eviction play counts [ast_41cf6794ba4200b839c53531555f0f39 ast_41cf6794ba4200b839c53531555f0f39]
+FAIL
+FAIL	ux-music-sidecar/internal/transcode	0.843s
+FAIL

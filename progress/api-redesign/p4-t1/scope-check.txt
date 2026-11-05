@@ -1,0 +1,3 @@
+PASS: all changed files are in the requested scope, including the sync push upload path
+PASS: go.mod/go.sum and the tracked sidecar binary are unchanged
+Branch: p4/transcoding

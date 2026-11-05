@@ -1,0 +1,3 @@
+ok  	ux-music-sidecar/internal/syncrunner	235.035s
+ok  	ux-music-sidecar/internal/mediadownloads	66.557s
+exit=0

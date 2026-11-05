@@ -1,0 +1,12 @@
+$ git diff --check
+
+exit=0
+$ git diff --exit-code -- go.mod go.sum tools/apigen/go.mod tools/apigen/go.sum ux-music-sidecar
+
+exit=0
+変更範囲: 許可されたパスのみ
+module / バイナリ: 変更なし
+branch: p4/transcoding
+push 経路の uploadservice: 許可範囲として確認
+コミット: 未実行
+exit=0

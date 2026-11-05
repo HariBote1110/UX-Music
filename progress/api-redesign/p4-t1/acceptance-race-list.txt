@@ -1,0 +1,57 @@
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ld: warning: '/private/var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/go-link-1158192524/000037.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+TestClientDecisionLedger
+TestClientDecisionIdentifier
+TestClientDecisionDelegation
+TestExposureParity
+TestCrashCommitParity
+TestCancellationParity
+TestLegacyCoverageLedger
+TestP4K1ControllerSnapshot
+TestP4K1RecommendationTracks
+TestP4K1QueueOrder
+TestP4K1LocalPairingApproval
+TestP4K1AnchorReport
+TestP4K2CLIProcess
+TestP4K2CLIApprovalEndToEnd
+TestP4K2ReadModel
+TestP4K2EmbedDocument
+TestP4K2CodePairPeerAfterHostApproval
+TestP4K2ControllerInvalidations
+TestP4K2PreampContract
+TestP4T1RenditionRange
+TestP4T1MissingTranscoder
+TestP4T1JoinedDeviceCanReadJob
+TestTransportParity
+TestPhase2EndToEnd
+TestDirectiveRecovery
+TestSessionTargetLifecycle
+TestHostRestartRecovery
+TestLargeQueueSelection
+TestOutputReadModelIsolation
+TestOfflineToOnline
+TestPhase3CacheLeaseGuard
+TestPhase3LibraryJobs
+TestPhase3Playlists
+TestPhase3TwoRuntimeRepositories
+TestPhase3UploadExpirySchedule
+TestPhase3Lyrics
+TestPhase3PairingAndDevices
+TestPhase3Platform
+TestPhase3DialogOutcomes
+TestPhase3LegacyPreferences
+TestPhase3StreamPortOverrides
+TestPhase3Relay
+TestPhase3RuntimeComposition
+TestPhase3PrivateEventsAndWatermark
+TestPhase3PublicEvents
+TestPhase3WatermarkRestart
+TestPhase3AssetEvents
+TestPhase3SyncCatalogueAndMedia
+TestPhase3SyncProposal
+TestPhase3SyncPinnedTLS
+TestPhase3UploadChunksAndCancel
+TestPhase3OfficialYouTube
+ok  	ux-music-sidecar/internal/contracttest	1.691s
+exit=0

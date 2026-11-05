@@ -1,0 +1,7 @@
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestP4T1JoinedDeviceCanReadJob (1.77s)
+    p4_t1_test.go:76: error code = "not_found", want "": {"statusClass":4,"error":{"code":"not_found","message":"not found","retryable":false}}
+FAIL
+FAIL	ux-music-sidecar/internal/contracttest	2.312s
+FAIL

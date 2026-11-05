@@ -1,0 +1,2 @@
+ok  	ux-music-sidecar/internal/media	3.692s
+ok  	ux-music-sidecar/internal/transcode	(cached)

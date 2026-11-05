@@ -1,0 +1,8 @@
+# ux-music-sidecar/internal/syncrunner [ux-music-sidecar/internal/syncrunner.test]
+internal/syncrunner/transcode_test.go:18:20: a.service.options.Transcoder undefined (type Options has no field or method Transcoder)
+--- FAIL: TestDownloadAACProfile (0.41s)
+    transcode_test.go:14:  [{<nil> transfer_00000000000000000000 0x14000532858 succeeded}]
+FAIL
+FAIL	ux-music-sidecar/internal/mediadownloads	0.825s
+FAIL	ux-music-sidecar/internal/syncrunner [build failed]
+FAIL

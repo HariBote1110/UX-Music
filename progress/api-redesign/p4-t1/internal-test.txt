@@ -1,0 +1,57 @@
+?   	ux-music-sidecar/internal/analyzer	[no test files]
+ok  	ux-music-sidecar/internal/apicore	0.940s
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ok  	ux-music-sidecar/internal/apihttp	2.978s
+2026/11/05 13:30:23 ERROR Response contract validation failed operation=resolveMedia requestId=request detail="doesn't match schema due to: Error at \"/profile\": value is not one of the allowed values [\"original\",\"aac_128\",\"aac_192\",\"aac_256\",\"aac_320\",\"mp3_320\"]\nSchema:\n  {\n    \"description\": \"Original bytes or AAC-LC in a seekable faststart M4A container, 44.1 kHz stereo. Retains the existing cache policy value mp3_320.\",\n    \"enum\": [\n      \"original\",\n      \"aac_128\",\n      \"aac_192\",\n      \"aac_256\",\n      \"aac_320\",\n      \"mp3_320\"\n    ],\n    \"type\": \"string\",\n    \"x-go-type\": \"string\"\n  }\n\nValue:\n  \"x\"\n"
+--- FAIL: TestRegisteredOperations (0.10s)
+    --- FAIL: TestRegisteredOperations/resolveMedia (0.00s)
+        facade_test.go:851: resolveMedia: internal_error: internal error; input={"body":{"acceptedProfiles":["aac_192"],"purpose":"download","resource":{"kind":"track","trackId":"trk_fixture"}}}
+2026/11/05 13:30:24 ERROR Response contract validation failed operation=resolveMedia requestId=request detail="doesn't match schema due to: Error at \"/profile\": value is not one of the allowed values [\"original\",\"aac_128\",\"aac_192\",\"aac_256\",\"aac_320\",\"mp3_320\"]\nSchema:\n  {\n    \"description\": \"Original bytes or AAC-LC in a seekable faststart M4A container, 44.1 kHz stereo. Retains the existing cache policy value mp3_320.\",\n    \"enum\": [\n      \"original\",\n      \"aac_128\",\n      \"aac_192\",\n      \"aac_256\",\n      \"aac_320\",\n      \"mp3_320\"\n    ],\n    \"type\": \"string\",\n    \"x-go-type\": \"string\"\n  }\n\nValue:\n  \"x\"\n"
+--- FAIL: TestPlaybackFacadeMediaAndOffline (0.08s)
+    --- FAIL: TestPlaybackFacadeMediaAndOffline/resolveMedia (0.00s)
+        playback_test.go:364: internal_error: internal error
+FAIL
+FAIL	ux-music-sidecar/internal/application	3.001s
+?   	ux-music-sidecar/internal/config	[no test files]
+ok  	ux-music-sidecar/internal/contracttest	375.332s
+ok  	ux-music-sidecar/internal/deviceservice	11.963s
+ok  	ux-music-sidecar/internal/diagnostics	0.981s
+ok  	ux-music-sidecar/internal/discservice	16.646s
+ok  	ux-music-sidecar/internal/events	2.586s
+ok  	ux-music-sidecar/internal/instancelock	0.743s
+ok  	ux-music-sidecar/internal/jobs	16.580s
+ok  	ux-music-sidecar/internal/librarycatalog	12.322s
+ok  	ux-music-sidecar/internal/libraryjobs	20.732s
+ok  	ux-music-sidecar/internal/librarymetadata	25.698s
+ok  	ux-music-sidecar/internal/localipc	2.308s
+ok  	ux-music-sidecar/internal/loudnessjobs	17.681s
+ok  	ux-music-sidecar/internal/lyrics	1.754s
+ok  	ux-music-sidecar/internal/lyricsservice	6.504s
+ok  	ux-music-sidecar/internal/media	7.423s
+ok  	ux-music-sidecar/internal/mediadownloads	43.511s
+ok  	ux-music-sidecar/internal/migration	26.751s
+ok  	ux-music-sidecar/internal/mtpservice	27.967s
+ok  	ux-music-sidecar/internal/nativebridge	0.986s
+ok  	ux-music-sidecar/internal/officialyoutube	13.727s
+ok  	ux-music-sidecar/internal/offline	19.766s
+ok  	ux-music-sidecar/internal/pairingservice	10.725s
+ok  	ux-music-sidecar/internal/pathutil	0.312s
+ok  	ux-music-sidecar/internal/phase3adapters	32.537s
+ok  	ux-music-sidecar/internal/platformservice	5.483s
+ok  	ux-music-sidecar/internal/playback	29.604s
+ok  	ux-music-sidecar/internal/playlist	0.373s
+ok  	ux-music-sidecar/internal/playlistservice	3.498s
+ok  	ux-music-sidecar/internal/relayservice	7.401s
+ok  	ux-music-sidecar/internal/repository	9.407s
+ok  	ux-music-sidecar/internal/scanner	0.424s
+?   	ux-music-sidecar/internal/storage	[no test files]
+ok  	ux-music-sidecar/internal/store	5.120s
+ok  	ux-music-sidecar/internal/syncprotocol	26.714s
+ok  	ux-music-sidecar/internal/syncrunner	44.553s
+ok  	ux-music-sidecar/internal/transcode	5.670s
+ok  	ux-music-sidecar/internal/uploadservice	21.957s
+ok  	ux-music-sidecar/internal/uxsync	0.838s
+ok  	ux-music-sidecar/internal/wailsapi	1.212s
+ok  	ux-music-sidecar/internal/youtube	0.393s
+FAIL

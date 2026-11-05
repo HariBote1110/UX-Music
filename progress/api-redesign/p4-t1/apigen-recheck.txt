@@ -1,0 +1,47 @@
+--- FAIL: TestFixtureRoundTrip (4.09s)
+    contract_test.go:413: go [test ./api/fixtures -count=1]: exit status 1
+        --- FAIL: TestGeneratedFixtureRoundTrip (0.01s)
+            --- FAIL: TestGeneratedFixtureRoundTrip/p4-t1-profile-original.json (0.00s)
+                roundtrip_test.go:191: fixture schema has no generated model: MediaProfile
+            --- FAIL: TestGeneratedFixtureRoundTrip/p4-t1-profile-aac_128.json (0.00s)
+                roundtrip_test.go:191: fixture schema has no generated model: MediaProfile
+            --- FAIL: TestGeneratedFixtureRoundTrip/p4-t1-profile-aac_192.json (0.00s)
+                roundtrip_test.go:191: fixture schema has no generated model: MediaProfile
+            --- FAIL: TestGeneratedFixtureRoundTrip/p4-t1-profile-aac_256.json (0.00s)
+                roundtrip_test.go:191: fixture schema has no generated model: MediaProfile
+            --- FAIL: TestGeneratedFixtureRoundTrip/p4-t1-profile-aac_320.json (0.00s)
+                roundtrip_test.go:191: fixture schema has no generated model: MediaProfile
+            --- FAIL: TestGeneratedFixtureRoundTrip/p4-t1-profile-mp3_320.json (0.00s)
+                roundtrip_test.go:191: fixture schema has no generated model: MediaProfile
+            --- FAIL: TestGeneratedFixtureRoundTrip/p4-t1-profile-set.json (0.00s)
+                roundtrip_test.go:191: fixture schema has no generated model: SetMediaProfile
+            --- FAIL: TestGeneratedFixtureRoundTrip/p4-t1-profile-patch.json (0.00s)
+                roundtrip_test.go:191: fixture schema has no generated model: MediaProfilePatch
+            --- FAIL: TestGeneratedFixtureRoundTrip/p4-t1-profile-clear.json (0.00s)
+                roundtrip_test.go:191: fixture schema has no generated model: MediaProfilePatch
+            --- FAIL: TestGeneratedFixtureRoundTrip/p4-t1-cache.json (0.00s)
+                roundtrip_test.go:191: fixture schema has no generated model: CachePolicy
+            --- FAIL: TestGeneratedFixtureRoundTrip/p4-t1-cache-patch.json (0.00s)
+                roundtrip_test.go:191: fixture schema has no generated model: CachePolicyPatch
+            --- FAIL: TestGeneratedFixtureRoundTrip/p4-t1-engine.json (0.00s)
+                roundtrip_test.go:191: fixture schema has no generated model: EngineProfile
+            --- FAIL: TestGeneratedFixtureRoundTrip/p4-t1-resolve.json (0.00s)
+                roundtrip_test.go:191: fixture schema has no generated model: MediaResolve
+            --- FAIL: TestGeneratedFixtureRoundTrip/p4-t1-preparing.json (0.00s)
+                roundtrip_test.go:191: fixture schema has no generated model: MediaPreparing
+            --- FAIL: TestGeneratedFixtureRoundTrip/p4-t1-unavailable.json (0.00s)
+                roundtrip_test.go:191: fixture schema has no generated model: MediaUnavailable
+            --- FAIL: TestGeneratedFixtureRoundTrip/p4-t1-ready.json (0.00s)
+                roundtrip_test.go:191: fixture schema has no generated model: MediaReady
+            --- FAIL: TestGeneratedFixtureRoundTrip/p4-t1-download.json (0.00s)
+                roundtrip_test.go:191: fixture schema has no generated model: DownloadCreate
+            --- FAIL: TestGeneratedFixtureRoundTrip/p4-t1-upload-rendition.json (0.00s)
+                roundtrip_test.go:191: fixture schema has no generated model: UploadRendition
+            --- FAIL: TestGeneratedFixtureRoundTrip/p4-t1-upload.json (0.00s)
+                roundtrip_test.go:191: fixture schema has no generated model: UploadCreate
+        FAIL
+        FAIL	ux-music-sidecar/api/fixtures	0.483s
+        FAIL
+FAIL
+FAIL	ux-music/tools/apigen	11.842s
+FAIL

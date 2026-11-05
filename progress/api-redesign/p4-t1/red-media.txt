@@ -1,0 +1,4 @@
+# ux-music-sidecar/internal/media [ux-music-sidecar/internal/media.test]
+internal/media/transcode_test.go:20:54: f.s.options.Transcoder undefined (type Options has no field or method Transcoder)
+FAIL	ux-music-sidecar/internal/media [build failed]
+FAIL

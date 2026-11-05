@@ -1,0 +1,204 @@
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+TestClientDecisionLedger
+TestClientDecisionIdentifier
+TestClientDecisionDelegation
+TestExposureParity
+TestCrashCommitParity
+TestCancellationParity
+TestLegacyCoverageLedger
+TestP4K1ControllerSnapshot
+TestP4K1RecommendationTracks
+TestP4K1QueueOrder
+TestP4K1LocalPairingApproval
+TestP4K1AnchorReport
+TestP4K2CLIProcess
+TestP4K2CLIApprovalEndToEnd
+TestP4K2ReadModel
+TestP4K2EmbedDocument
+TestP4K2CodePairPeerAfterHostApproval
+TestP4K2ControllerInvalidations
+TestP4K2PreampContract
+TestP4T1RenditionRange
+TestP4T1MissingTranscoder
+TestP4T1JoinedDeviceCanReadJob
+TestTransportParity
+TestPhase2EndToEnd
+TestDirectiveRecovery
+TestSessionTargetLifecycle
+TestHostRestartRecovery
+TestLargeQueueSelection
+TestOutputReadModelIsolation
+TestOfflineToOnline
+TestPhase3CacheLeaseGuard
+TestPhase3LibraryJobs
+TestPhase3Playlists
+TestPhase3TwoRuntimeRepositories
+TestPhase3UploadExpirySchedule
+TestPhase3Lyrics
+TestPhase3PairingAndDevices
+TestPhase3Platform
+TestPhase3DialogOutcomes
+TestPhase3LegacyPreferences
+TestPhase3StreamPortOverrides
+TestPhase3Relay
+TestPhase3RuntimeComposition
+TestPhase3PrivateEventsAndWatermark
+TestPhase3PublicEvents
+TestPhase3WatermarkRestart
+TestPhase3AssetEvents
+TestPhase3SyncCatalogueAndMedia
+TestPhase3SyncProposal
+TestPhase3SyncPinnedTLS
+TestPhase3UploadChunksAndCancel
+TestPhase3OfficialYouTube
+operation invocation: ackOfflinePlaybackPlan map[]
+operation invocation: ackSyncChanges map[]
+operation invocation: activateOfflinePlaybackPlan map[]
+operation invocation: addPlaylistEntries map[]
+operation invocation: analyseLoudness map[]
+operation invocation: appendPlayObservations map[]
+operation invocation: approvePairingSession map[]
+operation invocation: attachPlaybackEngine map[]
+operation invocation: beginEmbedSession map[]
+operation invocation: cancelJob map[]
+operation invocation: cancelPairingInvitation map[]
+operation invocation: cancelUpload map[]
+operation invocation: claimPlaybackTarget map[]
+operation invocation: closeMtpSession map[]
+operation invocation: closePlaybackSession map[]
+operation invocation: commandPlayback map[]
+operation invocation: commitUpload map[]
+operation invocation: confirmPairingSession map[]
+operation invocation: createMtpDirectory map[]
+operation invocation: createOfflinePlaybackPlan map[]
+operation invocation: createPairingInvitation map[]
+operation invocation: createPlaybackSession map[]
+operation invocation: createPlaylist map[]
+operation invocation: createRelay map[]
+operation invocation: createSyncSnapshot map[]
+operation invocation: createUpload map[]
+operation invocation: deleteMtpEntry map[]
+operation invocation: deletePlaylist map[]
+operation invocation: deleteTracks map[]
+operation invocation: detachPlaybackEngine map[]
+operation invocation: discoverDevices map[]
+operation invocation: downloadTracks map[]
+operation invocation: editQueue map[]
+operation invocation: ejectDisc map[]
+operation invocation: ejectMtpDevice map[]
+operation invocation: endEmbedSession map[]
+operation invocation: evictCache map[]
+operation invocation: exportLyrics map[]
+operation invocation: getAlbum map[]
+operation invocation: getArtist map[]
+operation invocation: getCache map[]
+operation invocation: getCapabilities map[]
+operation invocation: getCollectionPreferences map[]
+operation invocation: getDependencies map[]
+operation invocation: getDiagnostics map[]
+operation invocation: getIdentity map[]
+operation invocation: getJob map[]
+operation invocation: getLibraryRoots map[]
+operation invocation: getLocalInstanceStatus map[]
+operation invocation: getLyrics map[]
+operation invocation: getNetworkStatus map[]
+operation invocation: getOfflinePlaybackPlan map[]
+operation invocation: getPairingInvitation map[]
+operation invocation: getPairingSession map[]
+operation invocation: getPlaybackSession map[]
+operation invocation: getPlaylist map[]
+operation invocation: getQueue map[]
+operation invocation: getSettings map[]
+operation invocation: getSidecarAssignment map[]
+operation invocation: getSyncPolicy map[]
+operation invocation: getTrack map[]
+operation invocation: getTrackMetadata map[]
+operation invocation: getVisualisation map[]
+operation invocation: importLegacyDevicePreferences map[]
+operation invocation: importLocalFiles map[]
+operation invocation: importLyrics map[]
+operation invocation: importSyncChanges map[]
+operation invocation: importYouTubePlaylist map[]
+operation invocation: inspectMedia map[]
+operation invocation: listAlbumTracks map[]
+operation invocation: listAlbums map[]
+operation invocation: listArtists map[]
+operation invocation: listDevices map[]
+operation invocation: listDiscs map[]
+operation invocation: listJobItems map[]
+operation invocation: listJobs map[]
+operation invocation: listLoudness map[]
+operation invocation: listMtpDevices map[]
+operation invocation: listMtpEntries map[]
+operation invocation: listMtpStorages map[]
+operation invocation: listOfflinePlanEntries map[]
+operation invocation: listOfflinePlanTransitions map[]
+operation invocation: listOutputs map[]
+operation invocation: listPairingInvitations map[]
+operation invocation: listPairingSessions map[]
+operation invocation: listPlayHistory map[]
+operation invocation: listPlaybackDirectives map[]
+operation invocation: listPlaybackSessions map[]
+operation invocation: listPlaylistEntries map[]
+operation invocation: listPlaylistRecommendationTracks map[]
+operation invocation: listPlaylistRecommendations map[]
+operation invocation: listPlaylists map[]
+operation invocation: listRelays map[]
+operation invocation: listSyncChanges map[]
+operation invocation: listTracks map[]
+operation invocation: normaliseAudio map[]
+operation invocation: openMtpSession map[]
+operation invocation: pairPeer map[]
+operation invocation: planMtpTransfer map[]
+operation invocation: planPrefetch map[]
+operation invocation: proposeSyncMutation map[]
+operation invocation: putLyrics map[]
+operation invocation: readEventBatch map[]
+operation invocation: readMedia map[]
+operation invocation: readRelay map[]
+operation invocation: readSyncSnapshot map[]
+operation invocation: redeemPairingInvitation map[]
+operation invocation: registerYouTube map[]
+operation invocation: rejectPairingSession map[]
+operation invocation: reloadTrackTags map[]
+operation invocation: removePlaylistEntry map[]
+operation invocation: replaceQueue map[]
+operation invocation: reportEmbedEngine map[]
+operation invocation: reportPlaybackEngine map[]
+operation invocation: resolveMedia map[]
+operation invocation: resolveYouTube map[]
+operation invocation: retireOfflinePlaybackPlan map[]
+operation invocation: revokeDevice map[]
+operation invocation: ripDisc map[]
+operation invocation: rotateCredential map[]
+operation invocation: runSync map[]
+operation invocation: scanLibrary map[]
+operation invocation: searchDiscMetadata map[]
+operation invocation: selectDiscMetadata map[]
+operation invocation: selectLocalFiles map[]
+operation invocation: setAlbumArtwork map[]
+operation invocation: setAlbumTrackOrder map[]
+operation invocation: setCachePolicy map[]
+operation invocation: setCollectionPreferences map[]
+operation invocation: setLibraryRoots map[]
+operation invocation: setPlaybackOutput map[]
+operation invocation: setPlaybackProcessing map[]
+operation invocation: setPlaylistEntryOrder map[]
+operation invocation: setQueuePolicy map[]
+operation invocation: setSidecarAssignment map[]
+operation invocation: setSyncPeerAuthorisation map[]
+operation invocation: setSyncPolicy map[]
+operation invocation: shutdownLocalInstance map[]
+operation invocation: startPairingSession map[]
+operation invocation: stopRelay map[]
+operation invocation: subscribeEvents map[]
+operation invocation: transferMtpFiles map[]
+operation invocation: updateDevice map[]
+operation invocation: updatePlaylist map[]
+operation invocation: updateSettings map[]
+operation invocation: updateTrackMetadata map[]
+operation invocation: writeUpload map[]
+operation coverage: 0/147; missing=[ackOfflinePlaybackPlan ackSyncChanges activateOfflinePlaybackPlan addPlaylistEntries analyseLoudness appendPlayObservations approvePairingSession attachPlaybackEngine beginEmbedSession cancelJob cancelPairingInvitation cancelUpload claimPlaybackTarget closeMtpSession closePlaybackSession commandPlayback commitUpload confirmPairingSession createMtpDirectory createOfflinePlaybackPlan createPairingInvitation createPlaybackSession createPlaylist createRelay createSyncSnapshot createUpload deleteMtpEntry deletePlaylist deleteTracks detachPlaybackEngine discoverDevices downloadTracks editQueue ejectDisc ejectMtpDevice endEmbedSession evictCache exportLyrics getAlbum getArtist getCache getCapabilities getCollectionPreferences getDependencies getDiagnostics getIdentity getJob getLibraryRoots getLocalInstanceStatus getLyrics getNetworkStatus getOfflinePlaybackPlan getPairingInvitation getPairingSession getPlaybackSession getPlaylist getQueue getSettings getSidecarAssignment getSyncPolicy getTrack getTrackMetadata getVisualisation importLegacyDevicePreferences importLocalFiles importLyrics importSyncChanges importYouTubePlaylist inspectMedia listAlbumTracks listAlbums listArtists listDevices listDiscs listJobItems listJobs listLoudness listMtpDevices listMtpEntries listMtpStorages listOfflinePlanEntries listOfflinePlanTransitions listOutputs listPairingInvitations listPairingSessions listPlayHistory listPlaybackDirectives listPlaybackSessions listPlaylistEntries listPlaylistRecommendationTracks listPlaylistRecommendations listPlaylists listRelays listSyncChanges listTracks normaliseAudio openMtpSession pairPeer planMtpTransfer planPrefetch proposeSyncMutation putLyrics readEventBatch readMedia readRelay readSyncSnapshot redeemPairingInvitation registerYouTube rejectPairingSession reloadTrackTags removePlaylistEntry replaceQueue reportEmbedEngine reportPlaybackEngine resolveMedia resolveYouTube retireOfflinePlaybackPlan revokeDevice ripDisc rotateCredential runSync scanLibrary searchDiscMetadata selectDiscMetadata selectLocalFiles setAlbumArtwork setAlbumTrackOrder setCachePolicy setCollectionPreferences setLibraryRoots setPlaybackOutput setPlaybackProcessing setPlaylistEntryOrder setQueuePolicy setSidecarAssignment setSyncPeerAuthorisation setSyncPolicy shutdownLocalInstance startPairingSession stopRelay subscribeEvents transferMtpFiles updateDevice updatePlaylist updateSettings updateTrackMetadata writeUpload]
+FAIL	ux-music-sidecar/internal/contracttest	0.556s
+FAIL

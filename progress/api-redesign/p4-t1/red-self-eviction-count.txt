@@ -1,0 +1,4 @@
+# ux-music-sidecar/internal/mediadownloads [ux-music-sidecar/internal/mediadownloads.test]
+internal/mediadownloads/transcode_test.go:117:8: undefined: storage
+FAIL	ux-music-sidecar/internal/mediadownloads [build failed]
+FAIL

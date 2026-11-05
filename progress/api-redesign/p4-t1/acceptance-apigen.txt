@@ -1,0 +1,9 @@
+generate_exit=0
+generated_files=45
+second_generate_exit=0
+PASS: regeneration left all 45 generated files byte-for-byte unchanged
+idempotence_exit=0
+Generated files match the contract.
+check_exit=0
+ok  	ux-music/tools/apigen	19.797s
+exit=0
