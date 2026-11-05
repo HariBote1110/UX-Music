@@ -11411,7 +11411,7 @@ components:
           - leastPlayed
           - manual
         preferredProfile:
-          type: string
+          $ref: '#/components/schemas/MediaProfile'
       required:
       - minimumFreeBytes
       - quotaBytes
@@ -11540,7 +11540,7 @@ components:
         evictionPolicy:
           $ref: '#/components/schemas/CachePolicyEvictionPolicyPatch'
         preferredProfile:
-          $ref: '#/components/schemas/StringPatch'
+          $ref: '#/components/schemas/MediaProfilePatch'
       required:
       - expectedRevision
     PlatformSettingsPatch:
@@ -12447,7 +12447,7 @@ components:
         acceptedProfiles:
           type: array
           items:
-            type: string
+            $ref: '#/components/schemas/MediaProfile'
         supportedActions:
           type: array
           items:
@@ -13996,6 +13996,29 @@ components:
       description: Expires after 300 seconds. Renew with the current credential and same resource/rendition/ETag;
         old lease remains valid until its own expiry. Revoke or rotate invalidates both. Stop active transfers on
         expiry or revocation.
+    MediaProfile:
+      type: string
+      enum: [original, aac_128, aac_192, aac_256, aac_320, mp3_320]
+      x-go-type: string
+      description: Original bytes or AAC-LC in a seekable faststart M4A container, 44.1 kHz stereo. Retains the existing cache policy value mp3_320.
+    SetMediaProfile:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [set]
+        value:
+          $ref: '#/components/schemas/MediaProfile'
+      required: [kind, value]
+    MediaProfilePatch:
+      oneOf:
+      - $ref: '#/components/schemas/SetMediaProfile'
+      - $ref: '#/components/schemas/ClearValue'
+      discriminator:
+        propertyName: kind
+        mapping:
+          set: '#/components/schemas/SetMediaProfile'
+          clear: '#/components/schemas/ClearValue'
     MediaResolve:
       type: object
       properties:
@@ -14004,7 +14027,7 @@ components:
         acceptedProfiles:
           type: array
           items:
-            type: string
+            $ref: '#/components/schemas/MediaProfile'
         purpose:
           type: string
           enum:
@@ -14058,7 +14081,7 @@ components:
         etag:
           type: string
         profile:
-          type: string
+          $ref: '#/components/schemas/MediaProfile'
         seekable:
           type: boolean
       required:
@@ -14125,9 +14148,22 @@ components:
         lease:
           $ref: '#/components/schemas/LeaseToken'
       required: []
+    UploadRendition:
+      type: object
+      description: Associates uploaded media bytes with a canonical source without changing sync catalogue payloads.
+      properties:
+        trackId:
+          $ref: '#/components/schemas/TrackId'
+        source:
+          $ref: '#/components/schemas/Asset'
+        profile:
+          $ref: '#/components/schemas/MediaProfile'
+      required: [source, profile]
     UploadCreate:
       type: object
       properties:
+        rendition:
+          $ref: '#/components/schemas/UploadRendition'
         byteSize:
           $ref: '#/components/schemas/ByteSize'
         sha256:
@@ -14243,6 +14279,8 @@ components:
           maxItems: 5000
         targetDeviceId:
           $ref: '#/components/schemas/DeviceId'
+        profile:
+          $ref: '#/components/schemas/MediaProfile'
         pin:
           type: boolean
       required:

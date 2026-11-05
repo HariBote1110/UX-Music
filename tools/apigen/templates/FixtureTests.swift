@@ -72,3 +72,77 @@ func playbackAnchorRoundTrip(_ name: String) throws {
     let value = try decoder().decode(Components.Schemas.PlaybackSession.self, from: data)
     #expect(try equal(data, encoder().encode(value)))
 }
+
+@Test func transcodingFixturesRoundTrip() throws {
+    _ = try decoder().decode(Components.Schemas.MediaProfile.self, from: fixture("p4-t1-profile-original"))
+    _ = try decoder().decode(Components.Schemas.MediaProfile.self, from: fixture("p4-t1-profile-aac_128"))
+    _ = try decoder().decode(Components.Schemas.MediaProfile.self, from: fixture("p4-t1-profile-aac_192"))
+    _ = try decoder().decode(Components.Schemas.MediaProfile.self, from: fixture("p4-t1-profile-aac_256"))
+    _ = try decoder().decode(Components.Schemas.MediaProfile.self, from: fixture("p4-t1-profile-aac_320"))
+    _ = try decoder().decode(Components.Schemas.MediaProfile.self, from: fixture("p4-t1-profile-mp3_320"))
+    do {
+        let data = try fixture("p4-t1-profile-set")
+        let value = try decoder().decode(Components.Schemas.SetMediaProfile.self, from: data)
+        #expect(try equal(data, encoder().encode(value)))
+    }
+    do {
+        let data = try fixture("p4-t1-profile-patch")
+        let value = try decoder().decode(Components.Schemas.MediaProfilePatch.self, from: data)
+        #expect(try equal(data, encoder().encode(value)))
+    }
+    do {
+        let data = try fixture("p4-t1-profile-clear")
+        let value = try decoder().decode(Components.Schemas.MediaProfilePatch.self, from: data)
+        #expect(try equal(data, encoder().encode(value)))
+    }
+    do {
+        let data = try fixture("p4-t1-cache")
+        let value = try decoder().decode(Components.Schemas.CachePolicy.self, from: data)
+        #expect(try equal(data, encoder().encode(value)))
+    }
+    do {
+        let data = try fixture("p4-t1-cache-patch")
+        let value = try decoder().decode(Components.Schemas.CachePolicyPatch.self, from: data)
+        #expect(try equal(data, encoder().encode(value)))
+    }
+    do {
+        let data = try fixture("p4-t1-engine")
+        let value = try decoder().decode(Components.Schemas.EngineProfile.self, from: data)
+        #expect(try equal(data, encoder().encode(value)))
+    }
+    do {
+        let data = try fixture("p4-t1-resolve")
+        let value = try decoder().decode(Components.Schemas.MediaResolve.self, from: data)
+        #expect(try equal(data, encoder().encode(value)))
+    }
+    do {
+        let data = try fixture("p4-t1-preparing")
+        let value = try decoder().decode(Components.Schemas.MediaPreparing.self, from: data)
+        #expect(try equal(data, encoder().encode(value)))
+    }
+    do {
+        let data = try fixture("p4-t1-unavailable")
+        let value = try decoder().decode(Components.Schemas.MediaUnavailable.self, from: data)
+        #expect(try equal(data, encoder().encode(value)))
+    }
+    do {
+        let data = try fixture("p4-t1-ready")
+        let value = try decoder().decode(Components.Schemas.MediaReady.self, from: data)
+        #expect(try equal(data, encoder().encode(value)))
+    }
+    do {
+        let data = try fixture("p4-t1-download")
+        let value = try decoder().decode(Components.Schemas.DownloadCreate.self, from: data)
+        #expect(try equal(data, encoder().encode(value)))
+    }
+    do {
+        let data = try fixture("p4-t1-upload-rendition")
+        let value = try decoder().decode(Components.Schemas.UploadRendition.self, from: data)
+        #expect(try equal(data, encoder().encode(value)))
+    }
+    do {
+        let data = try fixture("p4-t1-upload")
+        let value = try decoder().decode(Components.Schemas.UploadCreate.self, from: data)
+        #expect(try equal(data, encoder().encode(value)))
+    }
+}

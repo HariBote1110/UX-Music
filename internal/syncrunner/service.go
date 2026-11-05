@@ -23,6 +23,7 @@ import (
 	"ux-music-sidecar/internal/jobs"
 	"ux-music-sidecar/internal/repository"
 	"ux-music-sidecar/internal/storage"
+	"ux-music-sidecar/internal/transcode"
 )
 
 type Protocol interface {
@@ -55,6 +56,7 @@ type Jobs interface {
 	Start(string, jobs.Runner) error
 }
 type Options struct {
+	Transcoder   *transcode.Service
 	Repository   repository.Repository
 	Clock        func() time.Time
 	Random       io.Reader
@@ -75,6 +77,9 @@ type Service struct {
 }
 
 func New(o Options) *Service {
+	if o.Transcoder == nil {
+		o.Transcoder = transcode.FromRepository(o.Repository)
+	}
 	if o.Clock == nil {
 		o.Clock = time.Now
 	}

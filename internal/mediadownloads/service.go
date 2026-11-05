@@ -21,6 +21,7 @@ import (
 	"ux-music-sidecar/internal/jobs"
 	"ux-music-sidecar/internal/repository"
 	"ux-music-sidecar/internal/storage"
+	"ux-music-sidecar/internal/transcode"
 	"ux-music-sidecar/internal/uploadservice"
 )
 
@@ -53,6 +54,7 @@ type JobAcceptor interface {
 	Start(string, jobs.Runner) error
 }
 type Options struct {
+	Transcoder   *transcode.Service
 	Repository   repository.Repository
 	Clock        func() time.Time
 	Random       io.Reader
@@ -75,6 +77,9 @@ var contractOnce sync.Once
 var contractSchemas map[string]*openapi3.SchemaRef
 
 func New(o Options) *Service {
+	if o.Transcoder == nil {
+		o.Transcoder = transcode.FromRepository(o.Repository)
+	}
 	if o.Clock == nil {
 		o.Clock = time.Now
 	}

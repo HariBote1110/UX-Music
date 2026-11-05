@@ -1,0 +1,6 @@
+{
+  "minimumFreeBytes": "0",
+  "quotaBytes": "1048576",
+  "evictionPolicy": "lru",
+  "preferredProfile": "aac_192"
+}

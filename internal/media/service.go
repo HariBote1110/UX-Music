@@ -18,6 +18,8 @@ import (
 	"ux-music-sidecar/internal/application"
 	"ux-music-sidecar/internal/repository"
 	"ux-music-sidecar/internal/storage"
+	"ux-music-sidecar/internal/transcode"
+	"ux-music-sidecar/internal/uploadservice"
 )
 
 // Inventory checks live filesystem availability rather than stored track flags.
@@ -31,6 +33,7 @@ type Blobs interface {
 	StatBlob(context.Context, string) (os.FileInfo, error)
 }
 type Options struct {
+	Transcoder *transcode.Service
 	Blobs      Blobs
 	LeaseGuard func(context.Context, func() error) error
 	// OnLocalRead runs asynchronously after a successfully read rendition closes.
@@ -60,6 +63,9 @@ type Service struct {
 }
 
 func New(o Options) *Service {
+	if o.Transcoder == nil {
+		o.Transcoder = transcode.FromRepository(o.Repository)
+	}
 	if o.Clock == nil {
 		o.Clock = time.Now
 	}
@@ -216,12 +222,18 @@ func (s *Service) resolveMedia(ctx context.Context, caller application.Caller, r
 		if e != nil {
 			return api.MediaResolution{}, apicore.InvalidRequest()
 		}
-		if ref.RenditionId != nil && *ref.RenditionId != "original" {
-			return api.MediaResolution{}, apicore.NotFound()
+		if ref.RenditionId != nil {
+			req.Body.AcceptedProfiles = []string{*ref.RenditionId}
+		}
+		if !slices.Contains(req.Body.AcceptedProfiles, "original") && s.options.Transcoder != nil {
+			var a api.Asset
+			if e := s.get(ctx, storage.Assets, ref.AssetId, &a); e == nil {
+				return s.profileResolution(ctx, p, a, req)
+			}
 		}
 		if asset, f, _, err := s.openBlobAsset(ctx, ref.AssetId); err == nil {
 			f.Close()
-			return s.readyResolution(p, asset, req)
+			return s.profileResolution(ctx, p, asset, req)
 		}
 		path, e = s.assetPath(ctx, ref.AssetId)
 		if e != nil {
@@ -229,9 +241,6 @@ func (s *Service) resolveMedia(ctx context.Context, caller application.Caller, r
 		}
 	default:
 		return api.MediaResolution{}, apicore.InvalidRequest()
-	}
-	if !slices.Contains(req.Body.AcceptedProfiles, "original") {
-		return unavailable("profile_not_accepted")
 	}
 	f, e := os.Open(path)
 	if e != nil {
@@ -248,29 +257,42 @@ func (s *Service) resolveMedia(ctx context.Context, caller application.Caller, r
 			return api.MediaResolution{}, apicore.NotFound()
 		}
 	}
-	return s.readyResolution(p, asset, req)
+	return s.profileResolution(ctx, p, asset, req)
 }
 func (s *Service) resolveTrackBlob(ctx context.Context, p apicore.Principal, track api.Track, req api.ResolveMediaRequest) (api.MediaResolution, error) {
 	source, err := track.Source.AsFileTrackSource()
-	if err != nil || source.AssetId == nil {
+	if err != nil {
 		return unavailable("file_missing")
+	}
+	if source.AssetId == nil {
+		var a api.Asset
+		if e := s.get(ctx, uploadservice.TrackSourceCollection, track.Id, &a); e != nil {
+			return unavailable("file_missing")
+		}
+		source.AssetId = &a.AssetId
+	}
+	if !slices.Contains(req.Body.AcceptedProfiles, "original") && s.options.Transcoder != nil {
+		var a api.Asset
+		if e := s.get(ctx, storage.Assets, *source.AssetId, &a); e == nil {
+			return s.profileResolution(ctx, p, a, req)
+		}
 	}
 	asset, f, _, err := s.openBlobAsset(ctx, *source.AssetId)
 	if err != nil {
 		return unavailable("file_missing")
 	}
 	f.Close()
-	return s.readyResolution(p, asset, req)
+	return s.profileResolution(ctx, p, asset, req)
 }
 func (s *Service) readyResolution(p apicore.Principal, asset api.Asset, req api.ResolveMediaRequest) (api.MediaResolution, error) {
-	if !slices.Contains(req.Body.AcceptedProfiles, "original") {
-		return unavailable("profile_not_accepted")
-	}
-	l, e := s.issue(p, asset, req.Body.RenewLeaseId)
+	return s.readyProfile(p, asset, "original", req)
+}
+func (s *Service) readyProfile(p apicore.Principal, asset api.Asset, profile string, req api.ResolveMediaRequest) (api.MediaResolution, error) {
+	l, e := s.issueProfile(p, asset, profile, req.Body.RenewLeaseId)
 	if e != nil {
 		return api.MediaResolution{}, e
 	}
-	r := api.MediaReady{Kind: "ready", AssetId: asset.AssetId, RenditionId: "original", ContentType: asset.ContentType, ByteSize: asset.ByteSize, Sha256: asset.Sha256, Etag: l.Etag, Lease: l, Profile: "original", Seekable: true}
+	r := api.MediaReady{Kind: "ready", AssetId: asset.AssetId, RenditionId: profile, ContentType: asset.ContentType, ByteSize: asset.ByteSize, Sha256: asset.Sha256, Etag: l.Etag, Lease: l, Profile: profile, Seekable: true}
 	var result api.MediaResolution
 	e = result.FromMediaReady(r)
 	return result, e
@@ -302,4 +324,51 @@ func (s *Service) InspectMedia(ctx context.Context, c application.Caller, in api
 		r.Query = &api.ReadMediaQuery{Lease: in.Query.Lease}
 	}
 	return s.ReadMedia(ctx, c, r)
+}
+
+func (s *Service) profileResolution(ctx context.Context, p apicore.Principal, asset api.Asset, req api.ResolveMediaRequest) (api.MediaResolution, error) {
+	if slices.Contains(req.Body.AcceptedProfiles, "original") {
+		return s.readyProfile(p, asset, "original", req)
+	}
+	if s.options.Transcoder != nil {
+		for _, profile := range req.Body.AcceptedProfiles {
+			if cached, e := s.options.Transcoder.Cached(ctx, asset, profile); e == nil {
+				cached.AssetId = asset.AssetId
+				return s.readyProfile(p, cached, profile, req)
+			}
+		}
+	}
+	for _, profile := range req.Body.AcceptedProfiles {
+		if profile != "aac_128" && profile != "aac_192" && profile != "aac_256" && profile != "aac_320" && profile != "mp3_320" {
+			continue
+		}
+		if s.options.Transcoder == nil {
+			return unavailable("transcoder_unavailable")
+		}
+		result, e := s.options.Transcoder.Resolve(ctx, p, asset, profile, func(ctx context.Context) (io.ReadSeekCloser, error) {
+			if _, f, _, e := s.openBlobAsset(ctx, asset.AssetId); e == nil {
+				return f, nil
+			}
+			path, e := s.assetPath(ctx, asset.AssetId)
+			if e != nil {
+				return nil, e
+			}
+			return os.Open(path)
+		})
+		if e != nil {
+			return api.MediaResolution{}, e
+		}
+		if result.Reason != "" {
+			return unavailable(result.Reason)
+		}
+		if result.Ready != nil {
+			a := *result.Ready
+			a.AssetId = asset.AssetId
+			return s.readyProfile(p, a, profile, req)
+		}
+		var out api.MediaResolution
+		e = out.FromMediaPreparing(api.MediaPreparing{Kind: "preparing", JobId: result.JobID})
+		return out, e
+	}
+	return unavailable("profile_not_accepted")
 }

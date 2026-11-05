@@ -56,15 +56,33 @@ func (s *Service) assets(ctx context.Context, id, peer, direction string, c appl
 				continue
 			}
 			tr, ok := changeTrack(ch)
-			if !ok {
+			kind, _ := tr.Source.Discriminator()
+			if !ok || kind != "file" {
 				continue
 			}
 			asset := trackAsset(tr)
-			if asset == "" || seen[asset] {
+			key := asset
+			if key == "" {
+				snap, e := s.options.Repository.Snapshot(ctx)
+				if e != nil {
+					return e
+				}
+				_, local := snap.Get(storage.FileLocators, tr.Id)
+				e = snap.Err()
+				snap.Close()
+				if e != nil {
+					return e
+				}
+				if !local {
+					continue
+				}
+				key = "track:" + tr.Id
+			}
+			if seen[key] {
 				continue
 			}
-			seen[asset] = true
-			if e := s.pushAsset(ctx, id, peer, c, asset); e != nil {
+			seen[key] = true
+			if e := s.pushAsset(ctx, id, peer, c, asset, &tr); e != nil {
 				return e
 			}
 		}
@@ -188,26 +206,62 @@ func (s *Service) awaitChild(ctx context.Context, id string) error {
 		}
 	}
 }
-func (s *Service) pushAsset(ctx context.Context, jobID, peer string, c application.Caller, assetID string) error {
+func (s *Service) pushAsset(ctx context.Context, jobID, peer string, c application.Caller, assetID string, tracks ...*api.Track) error {
 	if s.options.Uploader == nil {
 		return apicore.DependencyUnavailable()
 	}
-	file, asset, e := s.options.Uploader.OpenAsset(ctx, assetID)
+	file, asset, open, e := s.pushSource(ctx, assetID, tracks)
 	if e != nil {
 		return failure(e)
 	}
+	assetID = asset.AssetId
 	if file == nil {
 		return apicore.InternalError()
 	}
-	defer file.Close()
 	if asset.AssetId != assetID || s.validate("Asset", asset) != nil {
+		file.Close()
 		return apicore.InternalError()
 	}
+	var rendition *api.UploadRendition
+	profile, e := s.pushEncoding(ctx, jobID)
+	if e != nil {
+		file.Close()
+		return e
+	}
+	if profile != "original" {
+		file.Close()
+		if s.options.Transcoder == nil {
+			return apicore.DependencyUnavailable()
+		}
+		source := asset
+		owner := apicore.LocalPrincipal()
+		owner.DeviceID = s.options.HostDeviceID()
+		asset, e = s.options.Transcoder.Ensure(ctx, owner, source, profile, open)
+		if e != nil {
+			return e
+		}
+		file, e = s.options.Transcoder.Open(ctx, source, profile)
+		if e != nil {
+			return e
+		}
+		rendition = &api.UploadRendition{Source: source, Profile: profile}
+	}
+	if len(tracks) > 0 {
+		if rendition == nil {
+			rendition = &api.UploadRendition{Source: asset, Profile: "original"}
+		}
+		rendition.TrackId = &tracks[0].Id
+	}
+	defer file.Close()
 	size, e := strconv.ParseUint(asset.ByteSize, 10, 63)
 	if e != nil {
 		return apicore.InternalError()
 	}
-	key := "syncrunner:upload:" + digest([]string{peer, assetID, asset.Sha256, c.Principal.CredentialGeneration})
+	trackKey := ""
+	if rendition != nil && rendition.TrackId != nil {
+		trackKey = *rendition.TrackId
+	}
+	key := "syncrunner:upload:" + digest([]string{peer, assetID, asset.Sha256, c.Principal.CredentialGeneration, profile, trackKey})
 	state, found, e := s.uploadState(ctx, key)
 	if e != nil {
 		return e
@@ -217,7 +271,7 @@ func (s *Service) pushAsset(ctx context.Context, jobID, peer string, c applicati
 	}
 	if !found {
 		c.RequestID = "sync_upload_" + digest(key)
-		upload, e := s.options.Peers.CreateUpload(ctx, peer, c, api.CreateUploadRequest{Body: api.UploadCreate{ByteSize: asset.ByteSize, Sha256: asset.Sha256, ContentType: asset.ContentType, Purpose: "sync"}})
+		upload, e := s.options.Peers.CreateUpload(ctx, peer, c, api.CreateUploadRequest{Body: api.UploadCreate{ByteSize: asset.ByteSize, Sha256: asset.Sha256, ContentType: asset.ContentType, Purpose: "sync", Rendition: rendition}})
 		if e != nil {
 			return e
 		}
@@ -264,7 +318,7 @@ func (s *Service) pushAsset(ctx context.Context, jobID, peer string, c applicati
 	if e != nil {
 		return e
 	}
-	if s.validate("Asset", receipt) != nil || receipt.AssetId != assetID || receipt.Sha256 != asset.Sha256 || receipt.ByteSize != asset.ByteSize {
+	if s.validate("Asset", receipt) != nil || receipt.AssetId != asset.AssetId || receipt.Sha256 != asset.Sha256 || receipt.ByteSize != asset.ByteSize {
 		return apicore.DependencyUnavailable()
 	}
 	state.Complete = true

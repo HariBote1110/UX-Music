@@ -141,33 +141,48 @@ func (b *transportBody) Close() error {
 	return e
 }
 func (p *HTTPSPeerMedia) Resolve(ctx context.Context, device, track string) (api.MediaReady, error) {
+	return p.ResolveProfile(ctx, device, track, "original")
+}
+func (p *HTTPSPeerMedia) ResolveProfile(ctx context.Context, device, track, profile string) (api.MediaReady, error) {
 	var resource api.MediaResource
 	resource.FromTrackMediaRef(api.TrackMediaRef{Kind: "track", TrackId: track})
-	request := api.MediaResolve{AcceptedProfiles: []string{"original"}, Purpose: "download", Resource: resource}
-	response, e := p.request(ctx, device, http.MethodPost, "/v1/media-resolutions", raw(request), 0, "")
-	if e != nil {
-		return api.MediaReady{}, e
+	request := api.MediaResolve{AcceptedProfiles: []string{profile}, Purpose: "download", Resource: resource}
+	for {
+		response, e := p.request(ctx, device, http.MethodPost, "/v1/media-resolutions", raw(request), 0, "")
+		if e != nil {
+			return api.MediaReady{}, e
+		}
+		b, e := io.ReadAll(io.LimitReader(response.Body, (1<<20)+1))
+		response.Body.Close()
+		if e != nil || len(b) > 1<<20 {
+			return api.MediaReady{}, apicore.DependencyUnavailable()
+		}
+		var out struct {
+			Result api.MediaResolution `json:"result"`
+		}
+		if json.Unmarshal(b, &out) != nil {
+			return api.MediaReady{}, apicore.DependencyUnavailable()
+		}
+		kind, e := out.Result.Discriminator()
+		if e == nil && kind == "preparing" {
+			timer := time.NewTimer(100 * time.Millisecond)
+			select {
+			case <-ctx.Done():
+				timer.Stop()
+				return api.MediaReady{}, failure(ctx.Err())
+			case <-timer.C:
+				continue
+			}
+		}
+		if e != nil || kind != "ready" {
+			return api.MediaReady{}, apicore.DependencyUnavailable()
+		}
+		ready, e := out.Result.AsMediaReady()
+		if e != nil || ready.Profile != profile {
+			return ready, apicore.DependencyUnavailable()
+		}
+		return ready, nil
 	}
-	defer response.Body.Close()
-	b, e := io.ReadAll(io.LimitReader(response.Body, (1<<20)+1))
-	if e != nil || len(b) > 1<<20 {
-		return api.MediaReady{}, apicore.DependencyUnavailable()
-	}
-	var out struct {
-		Result api.MediaResolution `json:"result"`
-	}
-	if json.Unmarshal(b, &out) != nil {
-		return api.MediaReady{}, apicore.DependencyUnavailable()
-	}
-	kind, e := out.Result.Discriminator()
-	if e != nil || kind != "ready" {
-		return api.MediaReady{}, apicore.DependencyUnavailable()
-	}
-	ready, e := out.Result.AsMediaReady()
-	if e != nil {
-		return ready, apicore.DependencyUnavailable()
-	}
-	return ready, nil
 }
 func (p *HTTPSPeerMedia) Read(ctx context.Context, device string, media api.MediaReady, offset int64) (io.ReadCloser, error) {
 	size, e := number(media.ByteSize)

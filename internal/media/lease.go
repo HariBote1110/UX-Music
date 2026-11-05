@@ -10,6 +10,7 @@ import (
 	api "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/internal/apicore"
 	"ux-music-sidecar/internal/apihttp"
+	"ux-music-sidecar/internal/storage"
 )
 
 type lease struct {
@@ -65,10 +66,16 @@ func (s *Service) checkRenewalLocked(id string, p apicore.Principal, asset, etag
 	return nil
 }
 func (s *Service) issue(p apicore.Principal, a api.Asset, renewID *api.LeaseId) (api.MediaLease, error) {
+	return s.issueProfile(p, a, "original", renewID)
+}
+func (s *Service) issueProfile(p apicore.Principal, a api.Asset, profile string, renewID *api.LeaseId) (api.MediaLease, error) {
 	s.leasesMu.Lock()
 	defer s.leasesMu.Unlock()
 	s.sweepLocked()
 	if renewID != nil {
+		if s.leases[*renewID] != nil && s.leases[*renewID].value.RenditionId != profile {
+			return api.MediaLease{}, apicore.InvalidRequest()
+		}
 		if e := s.checkRenewalLocked(*renewID, p, a.AssetId, `"`+a.Sha256+`"`); e != nil {
 			return api.MediaLease{}, e
 		}
@@ -98,7 +105,7 @@ func (s *Service) issue(p apicore.Principal, a api.Asset, renewID *api.LeaseId) 
 		delete(s.leases, oldest.value.LeaseId)
 		delete(s.secrets, oldest.secret)
 	}
-	v := api.MediaLease{LeaseId: id, AssetId: a.AssetId, RenditionId: "original", SubjectDeviceId: p.DeviceID, CredentialGeneration: p.CredentialGeneration, ExpiresAt: s.options.Clock().Add(s.options.LeaseTTL), TtlSeconds: api.MediaLeaseTtlSeconds(s.options.LeaseTTL / time.Second), Renewable: true, Etag: `"` + a.Sha256 + `"`, Url: "/v1/assets/" + url.PathEscape(a.AssetId) + "/renditions/original?lease=" + secret}
+	v := api.MediaLease{LeaseId: id, AssetId: a.AssetId, RenditionId: profile, SubjectDeviceId: p.DeviceID, CredentialGeneration: p.CredentialGeneration, ExpiresAt: s.options.Clock().Add(s.options.LeaseTTL), TtlSeconds: api.MediaLeaseTtlSeconds(s.options.LeaseTTL / time.Second), Renewable: true, Etag: `"` + a.Sha256 + `"`, Url: "/v1/assets/" + url.PathEscape(a.AssetId) + "/renditions/" + url.PathEscape(profile) + "?lease=" + secret}
 	// Retain an immutable principal; callers may reuse or mutate their scope map.
 	scopes := apicore.ScopeSet{}
 	for k := range p.Scopes {
@@ -177,8 +184,18 @@ func (s *Service) ActiveLease(assetID string) bool {
 	s.sweepLocked()
 	now := s.options.Clock()
 	for _, l := range s.leases {
-		if l.value.AssetId == assetID && !l.revoked && now.Before(l.value.ExpiresAt) {
-			return true
+		if !l.revoked && now.Before(l.value.ExpiresAt) {
+			if l.value.AssetId == assetID {
+				return true
+			}
+			if l.value.RenditionId != "original" && s.options.Transcoder != nil {
+				var source api.Asset
+				if s.get(context.Background(), storage.Assets, l.value.AssetId, &source) == nil {
+					if a, e := s.options.Transcoder.Cached(context.Background(), source, l.value.RenditionId); e == nil && a.AssetId == assetID {
+						return true
+					}
+				}
+			}
 		}
 	}
 	return false

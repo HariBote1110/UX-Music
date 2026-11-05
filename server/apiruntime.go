@@ -20,6 +20,7 @@ import (
 	"ux-music-sidecar/internal/events"
 	"ux-music-sidecar/internal/jobs"
 	"ux-music-sidecar/internal/localipc"
+	"ux-music-sidecar/internal/media"
 	"ux-music-sidecar/internal/nativebridge"
 	"ux-music-sidecar/internal/offline"
 	"ux-music-sidecar/internal/pairingservice"
@@ -27,12 +28,15 @@ import (
 	"ux-music-sidecar/internal/playback"
 	"ux-music-sidecar/internal/repository"
 	"ux-music-sidecar/internal/store"
+	"ux-music-sidecar/internal/transcode"
 	"ux-music-sidecar/internal/wailsapi"
 )
 
 // APIRuntimeOptions fixes process capabilities at construction. Ports override
 // individual adapters; RepositoryDecorator instruments the same store handle.
 type APIRuntimeOptions struct {
+	TranscodeEncode     transcode.EncodeFunc
+	TranscodeFFmpegPath string
 	HostPlayer          HostPlayer
 	hostTicks           <-chan time.Time
 	Headless            bool
@@ -47,6 +51,7 @@ type APIRuntimeOptions struct {
 // APIRuntime is the composition root. Transports are opt-in until Phase 5.
 // The legacy store remains the owner of the single repository handle.
 type APIRuntime struct {
+	transcoder   *transcode.Service
 	repo         repository.Repository
 	uploadPort   application.UploadService
 	relayPort    application.RelayService
@@ -136,6 +141,7 @@ func NewAPIRuntime(ctx context.Context, o APIRuntimeOptions) (_ *APIRuntime, err
 	defer func() {
 		if err != nil {
 			cancel()
+			r.closeTranscode()
 			if r.embed != nil {
 				r.embed.close()
 			}
@@ -169,7 +175,7 @@ func NewAPIRuntime(ctx context.Context, o APIRuntimeOptions) (_ *APIRuntime, err
 	if r.detach, err = r.watchRepository(o.Clock); err != nil {
 		return nil, err
 	}
-	notifier := &jobNotifier{broker: r.Broker, repo: repo, clock: o.Clock, revisions: map[string]uint64{}}
+	notifier := &transcodeNotifications{base: &jobNotifier{broker: r.Broker, repo: repo, clock: o.Clock, revisions: map[string]uint64{}}, peers: map[string]*jobNotifier{}}
 	r.Jobs, err = jobs.New(repo, notifier)
 	if err != nil {
 		return nil, err
@@ -177,12 +183,14 @@ func NewAPIRuntime(ctx context.Context, o APIRuntimeOptions) (_ *APIRuntime, err
 	if err = r.Jobs.Recover(lifetime); err != nil {
 		return nil, err
 	}
+	sharedRepository := r.wireTranscode(root, o, notifier)
 	phase3 := o.Phase3
-	phase3.Repository, phase3.Jobs, phase3.Clock, phase3.DataDir, phase3.Headless = repo, r.Jobs, o.Clock, root, o.Headless
+	phase3.Repository, phase3.Jobs, phase3.Clock, phase3.DataDir, phase3.Headless = sharedRepository, r.Jobs, o.Clock, root, o.Headless
 	r.composition, err = phase3adapters.New(lifetime, phase3)
 	if err != nil {
 		return nil, err
 	}
+	r.transcoder.SetGuard(r.composition.MediaOptions(media.Options{}).LeaseGuard)
 	if err = r.wirePlayback(lifetime, o); err != nil {
 		return nil, err
 	}
@@ -218,7 +226,7 @@ func NewAPIRuntime(ctx context.Context, o APIRuntimeOptions) (_ *APIRuntime, err
 	}
 
 	if deps.Jobs == nil {
-		deps.Jobs = runtimeJobs{service: r.Jobs, cancel: r.composition.CancelJob}
+		deps.Jobs = transcodeJobs{runtimeJobs: runtimeJobs{service: r.Jobs, cancel: r.composition.CancelJob}, shared: r.transcoder}
 	}
 	if deps.Events == nil {
 		deps.Events = runtimeEvents{broker: r.Broker}
@@ -314,6 +322,7 @@ func (r *APIRuntime) Close() {
 			r.host.close()
 		}
 		r.cancel()
+		r.closeTranscode()
 		if r.embed != nil {
 			r.embed.close()
 		}
