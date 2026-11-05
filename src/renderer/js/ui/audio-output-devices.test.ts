@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
     listOutputs: vi.fn(),
+    getView: vi.fn(() => null as { outputId: string | null } | null),
     setOutput: vi.fn(async () => undefined),
     setAudioOutput: vi.fn(async () => undefined),
     loadNormalizedSettings: vi.fn(),
@@ -9,7 +10,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('../features/playback-session.js', () => ({
-    getPlaybackSession: () => ({ listOutputs: mocks.listOutputs, setOutput: mocks.setOutput }),
+    getPlaybackSession: () => ({ listOutputs: mocks.listOutputs, setOutput: mocks.setOutput, getView: mocks.getView }),
 }));
 vi.mock('../features/playback-manager.js', () => ({ playSong: vi.fn() }));
 vi.mock('../features/player.js', () => ({
@@ -52,17 +53,25 @@ describe('出力デバイス一覧は契約の listOutputs から出す', () => 
         expect(items.map((i) => i.dataset.deviceId)).toEqual(['out_a', 'out_b']);
     });
 
-    it('保存済みの出力があればそれを、なければ Go の既定の出力を選択中にする', async () => {
+    it('session が claim している outputId を選択中にし、保存済み設定は見ない', async () => {
         mocks.listOutputs.mockResolvedValue([output({ outputId: 'out_a', isDefault: true }), output({ outputId: 'out_b', displayName: 'USB DAC' })]);
         const { updateAudioDevices } = await import('./ui-manager.js');
 
-        mocks.loadNormalizedSettings.mockResolvedValue({ audioOutputId: 'out_b' });
+        mocks.loadNormalizedSettings.mockResolvedValue({ audioOutputId: 'out_a' });
+        mocks.getView.mockReturnValue({ outputId: 'out_b' });
         await updateAudioDevices();
         expect([...document.querySelectorAll('.device-popup-item.active')].map((i) => (i as HTMLElement).dataset.deviceId)).toEqual(['out_b']);
+    });
 
-        mocks.loadNormalizedSettings.mockResolvedValue({});
+    it('outputId が null（未 claim）なら選択中の印を付けない（保存済み設定や既定からの推測をしない）', async () => {
+        mocks.listOutputs.mockResolvedValue([output({ outputId: 'out_a', isDefault: true }), output({ outputId: 'out_b', displayName: 'USB DAC' })]);
+        mocks.loadNormalizedSettings.mockResolvedValue({ audioOutputId: 'out_b' });
+        mocks.getView.mockReturnValue({ outputId: null });
+        const { updateAudioDevices } = await import('./ui-manager.js');
+
         await updateAudioDevices();
-        expect([...document.querySelectorAll('.device-popup-item.active')].map((i) => (i as HTMLElement).dataset.deviceId)).toEqual(['out_a']);
+
+        expect(document.querySelectorAll('.device-popup-item.active')).toHaveLength(0);
     });
 
     it('選択すると outputId をそのまま player.setAudioOutput へ渡す', async () => {

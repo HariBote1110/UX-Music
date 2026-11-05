@@ -12,7 +12,7 @@ function fakeHost(options: { sessions?: any[]; failures?: Record<string, Contrac
     let entries: { entryId: string; trackId: string; position: number; playPosition: number }[] = [];
     let playOrder: number[] | null = null;
     const failures = options.failures ?? {};
-    const anchor = () => ({ positionMs: 0, anchoredAt: '2026-01-01T00:00:00Z', playing: false, rate: 1 });
+    const anchor = () => ({ durationMs: null, positionMs: 0, anchoredAt: '2026-01-01T00:00:00Z', playing: false, rate: 1 });
     const host = {
         calls,
         sessions,
@@ -39,7 +39,7 @@ function fakeHost(options: { sessions?: any[]; failures?: Record<string, Contrac
                 case 'listPlaybackSessions':
                     return { items: sessions, revision: String(revision), snapshotCursor: 'c', eventWatermark: '0' };
                 case 'createPlaybackSession': {
-                    const session = { sessionId: 'ps_1', revision: String(revision), state: 'open', phase: 'idle', authorityDeviceId: 'dev_host', targetDeviceId: request.body.targetDeviceId, queueRevision: '1', resolvedPolicy: { shuffle: false, repeat: 'off', analysed: false }, currentEntryId: null, volume: 1, positionAnchor: anchor() };
+                    const session = { sessionId: 'ps_1', revision: String(revision), state: 'open', phase: 'idle', authorityDeviceId: 'dev_host', targetDeviceId: request.body.targetDeviceId, queueRevision: '1', resolvedPolicy: { shuffle: false, repeat: 'off', analysed: false }, currentEntryId: null, volume: 1, outputId: null, positionAnchor: anchor() };
                     sessions.push(session);
                     return session;
                 }
@@ -115,7 +115,7 @@ function fakeEvents() {
     };
 }
 
-const baseSession = () => ({ sessionId: 'ps_1', revision: '1', state: 'open', phase: 'idle', authorityDeviceId: 'dev_host', targetDeviceId: 'dev_host', queueRevision: '1', resolvedPolicy: { shuffle: false, repeat: 'off', analysed: false }, currentEntryId: null, volume: 1, positionAnchor: { positionMs: 0, anchoredAt: '2026-01-01T00:00:00Z', playing: false, rate: 1 } });
+const baseSession = () => ({ sessionId: 'ps_1', revision: '1', state: 'open', phase: 'idle', authorityDeviceId: 'dev_host', targetDeviceId: 'dev_host', queueRevision: '1', resolvedPolicy: { shuffle: false, repeat: 'off', analysed: false }, currentEntryId: null, volume: 1, outputId: null, positionAnchor: { durationMs: null, positionMs: 0, anchoredAt: '2026-01-01T00:00:00Z', playing: false, rate: 1 } });
 
 async function started(host = fakeHost(), events = fakeEvents()) {
     let n = 0;
@@ -268,6 +268,42 @@ describe('views and events', () => {
         expect(controller.getView()!.currentIndex).toBe(2);
     });
 
+    it('re-reads the session on playback.transitioned even when the entry is unchanged (pause, resume, seek)', async () => {
+        const { controller, events, host } = await started();
+        await controller.playQueue(['t0', 't1'], 0);
+        host.calls.length = 0;
+        host.sessions[0].phase = 'paused';
+        host.sessions[0].positionAnchor = { durationMs: 200_000, positionMs: 42_000, anchoredAt: '2026-01-01T00:00:10Z', playing: false, rate: 1 };
+        events.emitKnown('playback.transitioned', { sessionId: 'ps_1', entryId: 'qe_0', reason: 'paused', authorityEpoch: '1' });
+        await controller.settled();
+        expect(host.calls.filter((c) => c.op === 'getPlaybackSession')).toHaveLength(1);
+        expect(controller.getView()!.phase).toBe('paused');
+        expect(controller.getView()!.anchor).toMatchObject({ durationMs: 200_000, positionMs: 42_000, playing: false });
+    });
+
+    it('carries the claimed output id of the session in the view, null when none', async () => {
+        const { controller, events, host } = await started();
+        expect(controller.getView()!.outputId).toBeNull();
+        host.sessions[0].outputId = 'hostAudio';
+        events.emitKnown('playback.transitioned', { sessionId: 'ps_1', reason: 'outputChanged', authorityEpoch: '1' });
+        await controller.settled();
+        expect(controller.getView()!.outputId).toBe('hostAudio');
+    });
+
+    it('never re-reads the session on a timer: only events cause a read', async () => {
+        vi.useFakeTimers();
+        try {
+            const { controller, host } = await started();
+            await controller.playQueue(['t0'], 0);
+            host.calls.length = 0;
+            await vi.advanceTimersByTimeAsync(120_000);
+            expect(host.calls).toEqual([]);
+            expect(vi.getTimerCount()).toBe(0);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it('clears the current index when the transition has no entry', async () => {
         const { controller, events, host } = await started();
         await controller.playQueue(['t0'], 0);
@@ -411,7 +447,7 @@ describe('output and processing', () => {
 
     it('sets the processing block with the session revision', async () => {
         const { host, controller } = await started();
-        const processing = { equaliser: { enabled: true, bands: [] }, normalisation: true, liveCorrection: false, targetLufs: -18 };
+        const processing = { equaliser: { preampDb: 0, enabled: true, bands: [] }, normalisation: true, liveCorrection: false, targetLufs: -18 };
         host.calls.length = 0;
         await controller.setProcessing(processing);
         const sent = host.calls.find((c) => c.op === 'setPlaybackProcessing')!;

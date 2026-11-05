@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { clockFromAnchor } from './playback-clock.js';
 
-const anchor = (overrides: Partial<{ positionMs: number; anchoredAt: string; playing: boolean; rate: number }> = {}) => ({
+const anchor = (overrides: Partial<{ durationMs: number | null; positionMs: number; anchoredAt: string; playing: boolean; rate: number }> = {}) => ({
+    durationMs: null as number | null,
     positionMs: 10_000,
     anchoredAt: '2026-01-01T00:00:00.000Z',
     playing: true,
@@ -28,6 +29,17 @@ describe('clockFromAnchor', () => {
 
     it('leaves the position unclamped while the duration is unknown', () => {
         expect(clockFromAnchor({ phase: 'playing', anchor: anchor() }, at(5), 0).position).toBeCloseTo(15);
+    });
+
+    it('takes the duration from the engine anchor when Go reports one, ignoring the track length', () => {
+        const clock = clockFromAnchor({ phase: 'playing', anchor: anchor({ durationMs: 180_000 }) }, at(500), 200);
+        expect(clock.duration).toBe(180);
+        expect(clock.position).toBe(180);
+    });
+
+    it('uses the track duration only when the anchor duration is null', () => {
+        expect(clockFromAnchor({ phase: 'playing', anchor: anchor({ durationMs: null }) }, at(1), 200).duration).toBe(200);
+        expect(clockFromAnchor({ phase: 'playing', anchor: anchor({ durationMs: null }) }, at(1), 0).duration).toBe(0);
     });
 
     it('is idle at zero without a view', () => {

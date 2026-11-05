@@ -19,7 +19,8 @@ function view(overrides: Partial<PlaybackView> = {}): PlaybackView {
         currentEntryId: null,
         currentIndex: -1,
         volume: 1,
-        anchor: { positionMs: 0, anchoredAt: '2026-01-01T00:00:00Z', playing: false, rate: 1 },
+        outputId: null,
+        anchor: { durationMs: null, positionMs: 0, anchoredAt: '2026-01-01T00:00:00Z', playing: false, rate: 1 },
         ...overrides,
     };
 }

@@ -48,7 +48,7 @@ describe('playback clock', () => {
         session.getView.mockReturnValue({
             phase: 'playing',
             currentIndex: 0,
-            anchor: { positionMs: 10_000, anchoredAt: '2026-01-01T00:00:00.000Z', playing: true, rate: 1 },
+            anchor: { durationMs: null, positionMs: 10_000, anchoredAt: '2026-01-01T00:00:00.000Z', playing: true, rate: 1 },
         });
         const { state } = await import('../core/state.js');
         state.playbackQueue = [{ id: 'a', duration: 200 }] as never;
@@ -65,7 +65,28 @@ describe('playback clock', () => {
         expect(AudioGetStatus).not.toHaveBeenCalled();
     });
 
-    it('asks the session for a fresh anchor now and then, because pause and seek from other clients raise no event', async () => {
+    it('takes the duration from the anchor (durationMs) and ignores the track length', async () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date('2026-01-01T00:00:02.000Z'));
+        (window as unknown as { go: unknown }).go = { server: { App: {} } };
+        session.getView.mockReturnValue({
+            phase: 'playing',
+            currentIndex: 0,
+            anchor: { durationMs: 187_500, positionMs: 10_000, anchoredAt: '2026-01-01T00:00:00.000Z', playing: true, rate: 1 },
+        });
+        const { state } = await import('../core/state.js');
+        state.playbackQueue = [{ id: 'a', duration: 200 }] as never;
+        state.currentSongIndex = 0;
+        await mountControls();
+
+        const { initPlayer, getDuration } = await import('./player.js');
+        await initPlayer(null, { onNextSong: () => {}, onPrevSong: () => {} });
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(getDuration()).toBe(187.5);
+    });
+
+    it('does not re-read the session on a timer: the display clock only advances the anchor locally', async () => {
         vi.useFakeTimers();
         (window as unknown as { go: unknown }).go = { server: { App: {} } };
         session.getView.mockReturnValue(null);
@@ -74,8 +95,8 @@ describe('playback clock', () => {
 
         const { initPlayer } = await import('./player.js');
         await initPlayer(null, { onNextSong: () => {}, onPrevSong: () => {} });
-        await vi.advanceTimersByTimeAsync(10_000);
+        await vi.advanceTimersByTimeAsync(60_000);
 
-        expect(session.refresh).toHaveBeenCalled();
+        expect(session.refresh).not.toHaveBeenCalled();
     });
 });
