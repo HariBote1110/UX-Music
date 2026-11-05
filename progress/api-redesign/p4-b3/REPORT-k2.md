@@ -29,7 +29,7 @@
 - `npx vitest run`: 65 files / 561 tests passed（着手前 63 files / 544 tests）。
 - `npx vite build`: 成功（index-BjBWxEfK.js 336.08 kB）。
 - 追加したテスト: `equaliser-processing.test.ts`（payload に preampDb・Go の帯域表を保持・clamp・保留と flush・直列化）、`audio-graph-equaliser.test.ts`（旧 AudioSetEqualizer を呼ばない）、`embed-session.test.ts`（descriptor の ids・first deviceSequence・directive stream の実行と ack・他 engine/重複の無視・stream の close）、`youtube-embed-player.test.ts`（documentUrl をそのまま読み込み・旧 URL 取得なし・URL をログに出さない）、`playback-clock.test.ts` と `player-poll-initial-tick.test.ts`（durationMs と null 時の fallback・時計が session を再読込しない）、`playback-session.test.ts`（transitioned で再読込・outputId・タイマーによる読込なし）、`audio-output-devices.test.ts`（outputId のみで選択、null は印なし）、`playback-manager.test.ts`（旧 event を購読しない・出力再描画・EQ flush）。
-- コミット: test（bd4487b7 の 1 つ前を含む 2 本）→ feat bd3b37a0 の次 → refactor → chore（版）。
+- コミット（renderer）: test b465d0d1 → test bd3b37a0 → feat 118e61e4 → refactor e16f3ad5 → chore 75a4906c。
 
 ## 台帳 id
 今回の項目で新たに解消した台帳 id はない（`decisions.tsv` の client=wails の行は B3b で解消済み）。D068 の `P4-DELEGATED(D068)`（`playCurrent`）は維持した。
