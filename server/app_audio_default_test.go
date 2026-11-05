@@ -46,3 +46,39 @@ func TestHandleDefaultOutputChangeFollowsBeforeEmitting(t *testing.T) {
 		})
 	}
 }
+
+func TestHandleDefaultOutputChangeNotifiesHostOutputsAfterFollow(t *testing.T) {
+	original := audioFollowSystemDefaultPlayer
+	t.Cleanup(func() { audioFollowSystemDefaultPlayer = original })
+	var order []string
+	audioFollowSystemDefaultPlayer = func(*audio.Player, string) (bool, error) {
+		order = append(order, "follow")
+		return true, nil
+	}
+	app := &App{ctx: context.Background(), audioPlayer: &audio.Player{},
+		playCountsEmitter: func(_ context.Context, name string, _ interface{}) {
+			order = append(order, "emit")
+		},
+	}
+	app.hostOutputsFingerprint = "Built-in\x00Headphones"
+	app.setHostOutputsObserver(func(fingerprint, defaultName string) {
+		if fingerprint != "Built-in\x00Headphones" || defaultName != "Headphones" {
+			t.Fatalf("observer received fingerprint %q, default %q", fingerprint, defaultName)
+		}
+		order = append(order, "observe")
+	})
+	app.handleDefaultOutputChange("Headphones")
+	if want := []string{"follow", "emit", "observe"}; !reflect.DeepEqual(order, want) {
+		t.Fatalf("call order = %v, want %v", order, want)
+	}
+}
+
+func TestHandleDefaultOutputChangeWithoutObserverDoesNothingExtra(t *testing.T) {
+	original := audioFollowSystemDefaultPlayer
+	t.Cleanup(func() { audioFollowSystemDefaultPlayer = original })
+	audioFollowSystemDefaultPlayer = func(*audio.Player, string) (bool, error) { return false, nil }
+	app := &App{ctx: context.Background(), audioPlayer: &audio.Player{},
+		playCountsEmitter: func(context.Context, string, interface{}) {},
+	}
+	app.handleDefaultOutputChange("Headphones")
+}

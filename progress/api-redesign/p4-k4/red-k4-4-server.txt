@@ -1,0 +1,5 @@
+# ux-music-sidecar/server [ux-music-sidecar/server.test]
+server/app_audio_default_test.go:63:6: app.hostOutputsFingerprint undefined (type *App has no field or method hostOutputsFingerprint)
+server/app_audio_default_test.go:64:6: app.setHostOutputsObserver undefined (type *App has no field or method setHostOutputsObserver)
+FAIL	ux-music-sidecar/server [build failed]
+FAIL
