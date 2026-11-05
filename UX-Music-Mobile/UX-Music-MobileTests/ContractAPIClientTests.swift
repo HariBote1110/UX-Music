@@ -703,7 +703,7 @@ final class ContractAPIClientTests: XCTestCase {
         ContractStubProtocol.stub("GET /v1/offline-playback-plans/plan_6", body: ContractJSON.envelope(
             "getOfflinePlaybackPlan", result: OfflineK3Fixtures.planJSON
         ))
-        ContractStubProtocol.stub("GET /v1/offline-playback-plans/plan_6/entries", body: ContractJSON.envelope(
+        ContractStubProtocol.stub("GET /v1/offline-playback-plans/plan_6/manifest", body: ContractJSON.envelope(
             "listOfflinePlanEntries", result: ContractJSON.page([])
         ))
         ContractStubProtocol.stub("GET /v1/offline-playback-plans/plan_6/transitions", body: ContractJSON.envelope(
@@ -792,7 +792,7 @@ final class ContractAPIClientTests: XCTestCase {
         ContractStubProtocol.stub("PATCH /v1/playback-sessions/sess_1/queue-policy", body: ContractJSON.envelope("setQueuePolicy", result: ContractJSON.queueSnapshot()))
         ContractStubProtocol.stub("POST /v1/offline-playback-plans", status: 202, body: ContractJSON.envelope(
             "createOfflinePlaybackPlan",
-            result: #"{"jobId":"job_p","operationId":"createOfflinePlaybackPlan","ownerDeviceId":"dev_test","status":"failed","revision":"1","progress":{"stage":"planning","itemsDone":0},"resumeCapability":"none","error":{"code":"internal_error","message":"stop here","retryable":false}}"#
+            result: #"{"jobId":"job_p","operationId":"createOfflinePlaybackPlan","ownerDeviceId":"dev_test","status":"failed","revision":"1","progress":{"stage":"running","itemsDone":0},"resumeCapability":"none","error":{"code":"internal_error","message":"stop here","retryable":false}}"#
         ))
         let request = OfflinePlanRequest(
             source: .trackIds(["trk_a"]), startTrackIndex: 0, repeatMode: .off, shuffle: nil, profile: .aac_256
@@ -849,7 +849,7 @@ final class ContractAPIClientTests: XCTestCase {
         ContractStubProtocol.stub("GET /v1/identity", body: ContractJSON.identity(deviceId: "dev_host", displayName: "Desk"))
         ContractStubProtocol.stub("POST /v1/downloads", status: 202, body: ContractJSON.envelope(
             "downloadTracks",
-            result: #"{"jobId":"job_1","operationId":"downloadTracks","ownerDeviceId":"dev_test","status":"succeeded","revision":"1","progress":{"stage":"downloading","itemsDone":1},"resumeCapability":"none"}"#
+            result: #"{"jobId":"job_1","operationId":"downloadTracks","ownerDeviceId":"dev_test","status":"succeeded","revision":"1","progress":{"stage":"completed","itemsDone":1},"resumeCapability":"none"}"#
         ))
 
         try await client().prepareDownload(trackIds: ["trk_a", "trk_b"], profile: .aac_320)
