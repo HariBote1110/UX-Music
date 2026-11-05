@@ -1,6 +1,6 @@
 {
   "kind": "playback.transitioned",
   "sessionId": "x",
-  "reason": "x",
+  "reason": "commandPlayback",
   "authorityEpoch": "9007199254740993"
 }

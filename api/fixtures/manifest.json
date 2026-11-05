@@ -1419,5 +1419,15 @@
     "file": "p4-k3-operation.json",
     "schema": "OperationId",
     "expectation": "accept"
+  },
+  {
+    "file": "p4-k4-transitioned-set-output.json",
+    "schema": "PlaybackTransitioned",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-k4-transitioned-no-playable.json",
+    "schema": "PlaybackTransitioned",
+    "expectation": "accept"
   }
 ]

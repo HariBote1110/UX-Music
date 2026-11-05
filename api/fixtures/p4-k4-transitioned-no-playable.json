@@ -1,0 +1,6 @@
+{
+  "authorityEpoch": "3",
+  "kind": "playback.transitioned",
+  "reason": "no_playable_entries",
+  "sessionId": "session_fixture"
+}

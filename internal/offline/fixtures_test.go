@@ -36,3 +36,26 @@ func TestWriteP4K3Fixtures(t *testing.T) {
 		}
 	}
 }
+
+// Regenerate the playback.transitioned reason fixtures from the generated Go types.
+func TestWriteP4K4Fixtures(t *testing.T) {
+	if os.Getenv("UXM_UPDATE_FIXTURES") != "1" {
+		t.Skip("fixture update disabled")
+	}
+	values := map[string]any{
+		"transitioned-set-output": api.PlaybackTransitioned{
+			Kind: api.PlaybackTransitionedKindPlaybackTransitioned, SessionId: "session_fixture", AuthorityEpoch: "2",
+			EntryId: pointer(api.QueueEntryId("entry_0")), Reason: api.PlaybackTransitionedReasonSetPlaybackOutput,
+		},
+		"transitioned-no-playable": api.PlaybackTransitioned{
+			Kind: api.PlaybackTransitionedKindPlaybackTransitioned, SessionId: "session_fixture", AuthorityEpoch: "3",
+			Reason: api.PlaybackTransitionedReasonNoPlayableEntries,
+		},
+	}
+	for name, value := range values {
+		b := must(json.MarshalIndent(value, "", "  "))
+		if err := os.WriteFile(filepath.Join("../../api/fixtures", "p4-k4-"+name+".json"), append(b, '\n'), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

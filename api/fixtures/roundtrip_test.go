@@ -88,6 +88,8 @@ func model(t *testing.T, name string) any {
 		return &apitypes.PlaybackPositionAnchor{}
 	case "PlaybackSession":
 		return &apitypes.PlaybackSession{}
+	case "PlaybackTransitioned":
+		return &apitypes.PlaybackTransitioned{}
 	case "EmbedSessionDescriptor":
 		return &apitypes.EmbedSessionDescriptor{}
 	case "FeatureScopeListPatch":

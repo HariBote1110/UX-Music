@@ -43,6 +43,8 @@ const typedFixtures: Record<string, unknown> = {
 "p4-k2-anchor.json": {"anchoredAt": "2026-11-05T00:00:00Z", "positionMs": 12000, "durationMs": 180000, "playing": true, "rate": 1} satisfies Schemas["PlaybackPositionAnchor"],
 "p4-k2-anchor-unknown.json": {"anchoredAt": "2026-11-05T00:00:00Z", "positionMs": 0, "durationMs": null, "playing": false, "rate": 0} satisfies Schemas["PlaybackPositionAnchor"],
 "p4-k2-embed.json": {"sessionId": "embed_fixture", "officialVideoId": "dQw4w9WgXcQ", "originPolicy": "officialOnly", "engineInstanceId": "engine_fixture", "authorityEpoch": "7", "deviceSequence": "1", "documentUrl": "http://127.0.0.1:12345/embed/ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmno1234", "expiresAt": "2026-11-05T00:05:00Z"} satisfies Schemas["EmbedSessionDescriptor"],
+"p4-k4-transitioned-set-output.json": {"authorityEpoch": "2", "entryId": "entry_0", "kind": "playback.transitioned", "reason": "setPlaybackOutput", "sessionId": "session_fixture"} satisfies Schemas["PlaybackTransitioned"],
+"p4-k4-transitioned-no-playable.json": {"authorityEpoch": "3", "kind": "playback.transitioned", "reason": "no_playable_entries", "sessionId": "session_fixture"} satisfies Schemas["PlaybackTransitioned"],
 "p4-k2-session.json": {"sessionId": "session_fixture", "revision": "1", "state": "open", "phase": "idle", "authorityDeviceId": "dev_host", "targetDeviceId": "dev_host", "authorityEpoch": "1", "bootEpoch": "boot_fixture", "queueRevision": "0", "executionMode": "online", "directiveWatermark": "0", "ackedDirectiveWatermark": "0", "pendingDirectiveCount": 0, "resolvedPolicy": {"repeat": "off", "shuffle": false, "analysed": false}, "currentEntryId": null, "volume": 1, "outputId": null, "positionAnchor": {"anchoredAt": "2026-11-05T00:00:00Z", "positionMs": 0, "durationMs": null, "playing": false, "rate": 1}} satisfies Schemas["PlaybackSession"],
 
 "patch-omitted.json": {} satisfies Schemas["TrackMetadataPatch"],
@@ -159,7 +161,7 @@ const typedFixtures: Record<string, unknown> = {
 "union-EventPayload-7.json": {"kind": "local.mtp.changed", "mtpRevision": "9007199254740993", "connected": false, "affectedJobIds": []} satisfies Schemas["EventPayload"],
 "union-EventPayload-8.json": {"kind": "library.statisticsChanged", "libraryRevision": "9007199254740993", "commitId": "x"} satisfies Schemas["EventPayload"],
 "union-EventPayload-9.json": {"kind": "library.playlistChanged", "playlistId": "x", "playlistRevision": "9007199254740993", "deleted": false} satisfies Schemas["EventPayload"],
-"union-EventPayload-10.json": {"kind": "playback.transitioned", "sessionId": "x", "reason": "x", "authorityEpoch": "9007199254740993"} satisfies Schemas["EventPayload"],
+"union-EventPayload-10.json": {"kind": "playback.transitioned", "sessionId": "x", "reason": "commandPlayback", "authorityEpoch": "9007199254740993"} satisfies Schemas["EventPayload"],
 "union-EventPayload-11.json": {"kind": "queue.changed", "sessionId": "x", "queueRevision": "9007199254740993", "totalEntries": 0, "pageRef": {"cursor": "x", "resource": "x", "snapshotRevision": "9007199254740993"}} satisfies Schemas["EventPayload"],
 "union-EventPayload-12.json": {"kind": "local.settings.changed", "settingsRevision": "9007199254740993", "sections": []} satisfies Schemas["EventPayload"],
 "union-EventPayload-13.json": {"kind": "library.tracksChanged", "libraryRevision": "9007199254740993", "commitId": "x"} satisfies Schemas["EventPayload"],

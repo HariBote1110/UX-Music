@@ -240,3 +240,15 @@ func playbackAnchorRoundTrip(_ name: String) throws {
     let value = try decoder().decode(Components.Schemas.OperationId.self, from: data)
     #expect(try decoder().decode(Components.Schemas.OperationId.self, from: encoder().encode(value)) == value)
 }
+
+@Test func p4K4TransitionedSetOutputRoundTrip() throws {
+    let data = try fixture("p4-k4-transitioned-set-output")
+    let value = try decoder().decode(Components.Schemas.PlaybackTransitioned.self, from: data)
+    #expect(try equal(data, encoder().encode(value)))
+}
+
+@Test func p4K4TransitionedNoPlayableRoundTrip() throws {
+    let data = try fixture("p4-k4-transitioned-no-playable")
+    let value = try decoder().decode(Components.Schemas.PlaybackTransitioned.self, from: data)
+    #expect(try equal(data, encoder().encode(value)))
+}
