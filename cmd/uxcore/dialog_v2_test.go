@@ -247,3 +247,47 @@ func TestV2DialogAnswerAfterCancellationCreatesNoGrant(t *testing.T) {
 		t.Fatal("late answer was accepted")
 	}
 }
+
+func decodeNativeResult[T any](t *testing.T, done nativeCompletion) T {
+	t.Helper()
+	var completion struct {
+		Result struct {
+			Result T `json:"result"`
+		} `json:"result"`
+	}
+	if done.status != nativebridge.OK {
+		t.Fatalf("completion=%d %s", done.status, done.body)
+	}
+	if err := json.Unmarshal(done.body, &completion); err != nil {
+		t.Fatal(err)
+	}
+	return completion.Result.Result
+}
+
+func (env *nativeDialogEnv) invoke(requestID, operation, input string) nativeCompletion {
+	env.t.Helper()
+	env.handle++
+	handle := env.handle
+	request := []byte(`{"requestId":"` + requestID + `","operationId":"` + operation + `","input":` + input + `}`)
+	if code := env.core.Invoke(request, handle); code != nativebridge.OK {
+		env.t.Fatal(code)
+	}
+	return env.waitCompletion(handle)
+}
+
+// A grant minted by a native folder answer must resolve in a runtime operation, not only in the ABI's own table.
+func TestV2DialogFolderGrantResolvesInLibraryRoots(t *testing.T) {
+	env := newNativeDialogEnv(t)
+	dir := t.TempDir()
+	done, _ := env.run("root-folder", `{"kind":"folder","purpose":"libraryRoot"}`, `{"status":"selected","paths":["`+dir+`"]}`)
+	selection := decodeNativeResult[api.FileSelection](t, done)
+	if selection.Status != "selected" || len(selection.Grants) != 1 {
+		t.Fatalf("selection=%+v", selection)
+	}
+	roots := decodeNativeResult[api.LibraryRoots](t, env.invoke("roots-get", "getLibraryRoots", `{}`))
+	done = env.invoke("roots-set", "setLibraryRoots", `{"body":{"expectedRevision":"`+roots.Revision+`","grantIds":["`+selection.Grants[0].GrantId+`"]}}`)
+	updated := decodeNativeResult[api.LibraryRoots](t, done)
+	if len(updated.Roots) != 1 || !updated.Roots[0].Available {
+		t.Fatalf("roots=%+v", updated.Roots)
+	}
+}

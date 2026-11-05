@@ -1,0 +1,7 @@
+# ux-music-sidecar/server [ux-music-sidecar/server.test]
+server/apiruntime_native_dialog_test.go:33:39: unknown field FileDialog in struct literal of type APIRuntimeOptions
+server/apiruntime_native_dialog_test.go:34:199: invokeRuntime(t, r, "selectLocalFiles", "runtime-root", map[string]any{…}).Result undefined (type apicore.Result has no field or method Result)
+server/apiruntime_native_dialog_test.go:38:130: invokeRuntime(t, r, "getLibraryRoots", "runtime-roots-get", map[string]any{}).Result undefined (type apicore.Result has no field or method Result)
+server/apiruntime_native_dialog_test.go:39:240: invokeRuntime(t, r, "setLibraryRoots", "runtime-roots-set", map[string]any{…}).Result undefined (type apicore.Result has no field or method Result)
+FAIL	ux-music-sidecar/server [build failed]
+FAIL

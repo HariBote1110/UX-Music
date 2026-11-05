@@ -1,0 +1,7 @@
+# ux-music-sidecar/cmd/uxcore.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestV2DialogFolderGrantResolvesInLibraryRoots (1.43s)
+    dialog_v2_test.go:289: completion=1 {"requestId":"roots-set","ok":false,"error":{"code":"not_found","message":"not found","retryable":false}}
+FAIL
+FAIL	ux-music-sidecar/cmd/uxcore	3.690s
+FAIL
