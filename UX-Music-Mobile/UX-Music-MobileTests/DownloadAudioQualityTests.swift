@@ -1,7 +1,39 @@
 import XCTest
+import UXMAPITypes
 @testable import UX_Music_Mobile
 
 final class DownloadAudioQualityTests: XCTestCase {
+    // MARK: - Mapping to the contract's MediaProfile
+
+    func testOriginalQualityDownloadsTheOriginalOnly() {
+        for bitrate in DownloadAACBitrate.allCases {
+            XCTAssertEqual(DownloadAudioQuality.original.profiles(aacBitrate: bitrate), [.original])
+        }
+    }
+
+    func testAACQualityDownloadsTheChosenBitrateOnly() {
+        XCTAssertEqual(DownloadAudioQuality.aac.profiles(aacBitrate: .kbps128), [.aac_128])
+        XCTAssertEqual(DownloadAudioQuality.aac.profiles(aacBitrate: .kbps192), [.aac_192])
+        XCTAssertEqual(DownloadAudioQuality.aac.profiles(aacBitrate: .kbps256), [.aac_256])
+        XCTAssertEqual(DownloadAudioQuality.aac.profiles(aacBitrate: .kbps320), [.aac_320])
+    }
+
+    func testFullPlusAACDownloadsTheOriginalThenTheAACVariant() {
+        XCTAssertEqual(DownloadAudioQuality.both.profiles(aacBitrate: .kbps192), [.original, .aac_192])
+    }
+
+    func testEveryBitrateHasAContractProfile() {
+        XCTAssertEqual(DownloadAACBitrate.allCases.map(\.mediaProfile), [.aac_128, .aac_192, .aac_256, .aac_320])
+    }
+
+    func testThePlaybackProfileIsTheFirstDownloadedProfile() {
+        // The profile the plan asks Go for must be the one whose bytes sit in the main file.
+        XCTAssertEqual(DownloadAudioQuality.original.playbackProfile(aacBitrate: .kbps320), .original)
+        XCTAssertEqual(DownloadAudioQuality.aac.playbackProfile(aacBitrate: .kbps320), .aac_320)
+        XCTAssertEqual(DownloadAudioQuality.both.playbackProfile(aacBitrate: .kbps320), .original)
+    }
+
+
     // MARK: - Raw value round-trip / restore
 
     func testRawValueRoundTrip() {

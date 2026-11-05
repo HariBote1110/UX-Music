@@ -66,9 +66,7 @@ final class OfflineReconcileBuilderTests: XCTestCase {
     }
 
     func testTheFinalBatchCarriesTheDevicesFinalState() {
-        var state = OfflinePlanExecutorTests.offInitial
-        state.stateId = "o/off/0003"
-        state.entryId = "qe_3"
+        var state = OfflinePlanExecutorTests.state(entry: "qe_3")
         state.phase = .ended
         let batches = OfflineReconcileBuilder.batches(
             plan: plan, journal: [record(5), record(6)], deviceId: "dev_phone", final: .init(state: state, boundarySequence: 7)

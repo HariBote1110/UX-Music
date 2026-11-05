@@ -30,7 +30,7 @@ final class OfflinePlanExecutorTests: XCTestCase {
             authorityDeviceId: "dev_host",
             targetDeviceId: "dev_phone",
             targetKind: .iPhone,
-            engineProfile: .init(kind: .iPhone, acceptedProfiles: ["original"], supportedActions: []),
+            engineProfile: .init(kind: .iPhone, acceptedProfiles: [.original], supportedActions: []),
             authorityEpoch: "1",
             executionEpoch: "1",
             queueRevision: "1",
@@ -38,6 +38,8 @@ final class OfflinePlanExecutorTests: XCTestCase {
             manifestHash: String(repeating: "a", count: 64),
             manifestPageRef: .init(cursor: "c", resource: "/m", snapshotRevision: "1"),
             transitionPageRef: .init(cursor: "c", resource: "/t", snapshotRevision: "1"),
+            previousRestartThresholdMs: 3000,
+            transferState: .init(planId: OfflinePlanFixture.planId, state: .receiving, missingAssetIds: [], revision: "1"),
             initialState: initial,
             allowedActions: allowed,
             createdAt: Date(timeIntervalSince1970: 0),
@@ -45,9 +47,20 @@ final class OfflinePlanExecutorTests: XCTestCase {
         )
     }
 
-    static let offInitial = Schemas.OfflineState(
-        stateId: "o/off/0001", entryId: "qe_1", shuffle: false, _repeat: .off, positionSeconds: 12
-    )
+    /// A state of the fixture's table, found by what it describes rather than by its opaque id.
+    static func state(
+        entry: String,
+        shuffle: Bool = false,
+        repeatMode: Schemas.OfflineState._repeatPayload = .off,
+        position: Double = 0
+    ) -> Schemas.OfflineState {
+        Schemas.OfflineState(
+            stateId: OfflinePlanFixture.stateId(entry: entry, shuffle: shuffle, repeatMode: repeatMode.rawValue),
+            entryId: entry, shuffle: shuffle, _repeat: repeatMode, positionSeconds: position
+        )
+    }
+
+    static let offInitial = state(entry: "qe_1", position: 12)
 
     func makeExecutor(
         initial: Schemas.OfflineState = OfflinePlanExecutorTests.offInitial,
@@ -60,11 +73,60 @@ final class OfflinePlanExecutorTests: XCTestCase {
         )
     }
 
+    // MARK: - P4-K3 contract fixtures decode into the app's types
+
+    private func decodeContract<T: Decodable>(_ json: String) throws -> T {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try decoder.decode(T.self, from: Data(json.utf8))
+    }
+
+    func testK3PlanFixtureDecodesWithTheNewRequiredFields() throws {
+        let plan: Schemas.OfflinePlaybackPlan = try decodeContract(OfflineK3Fixtures.planJSON)
+        XCTAssertEqual(plan.planId, "plan_6")
+        XCTAssertEqual(plan.basePlanId, "plan_2")
+        XCTAssertEqual(plan.previousRestartThresholdMs, 3000)
+        XCTAssertEqual(plan.transferState.missingAssetIds, ["asset_track_0", "asset_track_1", "asset_track_2"])
+        XCTAssertEqual(plan.transferState.state, .receiving)
+        XCTAssertTrue(plan.allowedActions.contains(.restart))
+        XCTAssertEqual(plan.initialState.entryId, "entry_0")
+    }
+
+    func testK3StateAndTransitionFixturesCarryTheEntryAndModes() throws {
+        let state: Schemas.OfflineState = try decodeContract(OfflineK3Fixtures.stateJSON)
+        XCTAssertEqual(state.entryId, "entry_0")
+        XCTAssertEqual(state.shuffle, false)
+        XCTAssertEqual(state._repeat, .off)
+        XCTAssertEqual(state.positionSeconds, 4.567)
+        let row: Schemas.OfflineTransition = try decodeContract(OfflineK3Fixtures.transitionJSON)
+        XCTAssertEqual(row.entryId, "entry_0")
+        XCTAssertEqual(row.shuffle, false)
+        XCTAssertEqual(row._repeat, .off)
+        XCTAssertEqual(row.action, .play)
+    }
+
+    func testRestartIsAnOfflineAction() throws {
+        let action: Schemas.OfflineAction = try decodeContract(#""restart""#)
+        XCTAssertEqual(action, .restart)
+    }
+
+    func testAPlanStoredByAnEarlierBuildFailsToDecode() throws {
+        // C1 builds stored plans without the K3 fields; they must not decode (the store then
+        // discards them and the plan is created again from the host).
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(OfflineK3Fixtures.planJSON.utf8)) as? [String: Any])
+        object.removeValue(forKey: "previousRestartThresholdMs")
+        object.removeValue(forKey: "transferState")
+        let data = try JSONSerialization.data(withJSONObject: object)
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        XCTAssertThrowsError(try decoder.decode(Schemas.OfflinePlaybackPlan.self, from: data))
+    }
+
     // MARK: - Fixture sanity
 
     func testFixtureDecodesFromGoOutput() throws {
         XCTAssertEqual(try Self.fixtureEntries().map(\.entryId), OfflinePlanFixture.manifestOrder)
-        XCTAssertEqual(try Self.fixtureTransitions().count, 4 * 6 * 11)
+        XCTAssertEqual(try Self.fixtureTransitions().count, 4 * 6 * 12)
     }
 
     // MARK: - Initial state
@@ -77,7 +139,7 @@ final class OfflinePlanExecutorTests: XCTestCase {
     }
 
     func testStartsInGoShuffledOrderWhenThePlanBeginsShuffled() throws {
-        let initial = Schemas.OfflineState(stateId: "s/off/0000", entryId: "qe_1", shuffle: true, _repeat: .off, positionSeconds: 0)
+        let initial = Self.state(entry: "qe_1", shuffle: true)
         let executor = try makeExecutor(initial: initial)
         XCTAssertEqual(executor.currentEntry?.entryId, "qe_1")
         XCTAssertEqual(executor.playOrder.map(\.entryId), OfflinePlanFixture.shuffledOrder)
@@ -91,13 +153,13 @@ final class OfflinePlanExecutorTests: XCTestCase {
         XCTAssertEqual(step.effect, .play)
         XCTAssertEqual(step.entry?.entryId, "qe_2")
         XCTAssertEqual(executor.currentEntry?.entryId, "qe_2")
-        XCTAssertEqual(executor.state.stateId, "o/off/0002")
+        XCTAssertEqual(executor.state.stateId, OfflinePlanFixture.stateId(entry: "qe_2"))
         XCTAssertEqual(executor.state.positionSeconds, 0)
         XCTAssertEqual(executor.state.phase, .playing)
     }
 
     func testNextAtTheEndWithRepeatOffStopsOnTheLastEntry() throws {
-        let initial = Schemas.OfflineState(stateId: "o/off/0003", entryId: "qe_3", shuffle: false, _repeat: .off, positionSeconds: 0)
+        let initial = Self.state(entry: "qe_3")
         var executor = try makeExecutor(initial: initial)
         let step = try executor.apply(.next)
         XCTAssertEqual(step.effect, .stop)
@@ -106,7 +168,7 @@ final class OfflinePlanExecutorTests: XCTestCase {
     }
 
     func testEndedWithRepeatAllWrapsToTheFirstEntry() throws {
-        let initial = Schemas.OfflineState(stateId: "o/all/0003", entryId: "qe_3", shuffle: false, _repeat: .all, positionSeconds: 0)
+        let initial = Self.state(entry: "qe_3", repeatMode: .all)
         var executor = try makeExecutor(initial: initial)
         let step = try executor.apply(.ended)
         XCTAssertEqual(step.effect, .play)
@@ -114,7 +176,7 @@ final class OfflinePlanExecutorTests: XCTestCase {
     }
 
     func testEndedWithRepeatOneReplaysTheSameEntry() throws {
-        let initial = Schemas.OfflineState(stateId: "o/one/0002", entryId: "qe_2", shuffle: false, _repeat: .one, positionSeconds: 0)
+        let initial = Self.state(entry: "qe_2", repeatMode: .one)
         var executor = try makeExecutor(initial: initial)
         let step = try executor.apply(.ended)
         XCTAssertEqual(step.effect, .play)
@@ -122,7 +184,7 @@ final class OfflinePlanExecutorTests: XCTestCase {
     }
 
     func testEndedAtTheEndWithRepeatOffReportsEndedPhase() throws {
-        let initial = Schemas.OfflineState(stateId: "o/off/0003", entryId: "qe_3", shuffle: false, _repeat: .off, positionSeconds: 0)
+        let initial = Self.state(entry: "qe_3")
         var executor = try makeExecutor(initial: initial)
         let step = try executor.apply(.ended)
         XCTAssertEqual(step.effect, .stop)
@@ -137,7 +199,7 @@ final class OfflinePlanExecutorTests: XCTestCase {
     }
 
     func testPreviousOnTheFirstEntryWithRepeatOffStaysOnItAndPlaysIt() throws {
-        let initial = Schemas.OfflineState(stateId: "o/off/0000", entryId: "qe_0", shuffle: false, _repeat: .off, positionSeconds: 40)
+        let initial = Self.state(entry: "qe_0", position: 40)
         var executor = try makeExecutor(initial: initial)
         let step = try executor.apply(.previous)
         XCTAssertEqual(step.entry?.entryId, "qe_0")
@@ -154,7 +216,7 @@ final class OfflinePlanExecutorTests: XCTestCase {
         XCTAssertEqual(executor.state._repeat, .all)
         XCTAssertEqual(executor.currentEntry?.entryId, "qe_1")
         XCTAssertEqual(executor.state.positionSeconds, 12)
-        XCTAssertEqual(executor.state.stateId, "o/all/0001")
+        XCTAssertEqual(executor.state.stateId, OfflinePlanFixture.stateId(entry: "qe_1", repeatMode: "all"))
     }
 
     func testToggleShuffleKeepsTheCurrentEntryAndSwitchesToGoShuffledOrder() throws {
@@ -195,7 +257,7 @@ final class OfflinePlanExecutorTests: XCTestCase {
         let step = try executor.apply(.select, selecting: "qe_3")
         XCTAssertEqual(step.entry?.entryId, "qe_3")
         XCTAssertEqual(executor.state._repeat, .all)
-        XCTAssertEqual(executor.state.stateId, "o/all/0003")
+        XCTAssertEqual(executor.state.stateId, OfflinePlanFixture.stateId(entry: "qe_3", repeatMode: "all"))
     }
 
     func testSelectWhileShuffledFindsTheEntryInTheShuffledOrder() throws {
@@ -240,7 +302,7 @@ final class OfflinePlanExecutorTests: XCTestCase {
         var executor = try makeExecutor()
         executor.updatePosition(87.5)
         XCTAssertEqual(executor.state.positionSeconds, 87.5)
-        XCTAssertEqual(executor.state.stateId, "o/off/0001")
+        XCTAssertEqual(executor.state.stateId, OfflinePlanFixture.stateId(entry: "qe_1"))
     }
 
     func testResumingFromASavedStateRestoresEntryModesAndPosition() throws {
@@ -262,7 +324,86 @@ final class OfflinePlanExecutorTests: XCTestCase {
     func testAStateTheTableDoesNotKnowIsRejectedAtConstruction() throws {
         let bogus = Schemas.OfflineState(stateId: "x/off/0001", entryId: "qe_1", shuffle: false, _repeat: .off, positionSeconds: 0)
         XCTAssertThrowsError(try makeExecutor(initial: bogus)) {
-            XCTAssertEqual($0 as? OfflinePlanError, .malformedStateId("x/off/0001"))
+            XCTAssertEqual($0 as? OfflinePlanError, .unknownState("x/off/0001"))
+        }
+    }
+
+    // MARK: - State ids are opaque keys
+
+    func testAStateIdThatLooksLikeTheOldFormatIsJustAnUnknownKey() throws {
+        // The old `<o|s>/<repeat>/<index>` id is no longer an address: only the table's rows name states.
+        let legacyLooking = Schemas.OfflineState(stateId: "o/off/0001", entryId: "qe_1", shuffle: false, _repeat: .off, positionSeconds: 0)
+        XCTAssertThrowsError(try makeExecutor(initial: legacyLooking))
+    }
+
+    func testTheCurrentEntryComesFromTheTablesRowNotFromTheCallersState() throws {
+        // A saved state whose entryId disagrees with its stateId follows the stateId's row.
+        var saved = Self.state(entry: "qe_2")
+        saved.entryId = "qe_0"
+        let executor = try OfflinePlanExecutor(
+            plan: Self.makePlan(initial: Self.offInitial),
+            entries: Self.fixtureEntries(),
+            transitions: Self.fixtureTransitions(),
+            resuming: saved
+        )
+        XCTAssertEqual(executor.currentEntry?.entryId, "qe_2")
+    }
+
+    func testAnOpaqueIdMayBeAnyStringTheRowsAgreeOn() throws {
+        var rows = try Self.fixtureTransitions()
+        rows = rows.map { row in
+            var row = row
+            row.stateId = "x:" + row.stateId
+            row.nextStateId = "x:" + row.nextStateId
+            return row
+        }
+        var initial = Self.offInitial
+        initial.stateId = "x:" + initial.stateId
+        var executor = try OfflinePlanExecutor(
+            plan: Self.makePlan(initial: initial), entries: Self.fixtureEntries(), transitions: rows
+        )
+        XCTAssertEqual(try executor.apply(.next).entry?.entryId, "qe_2")
+        XCTAssertEqual(executor.state.stateId, "x:" + OfflinePlanFixture.stateId(entry: "qe_2"))
+    }
+
+    // MARK: - previous / restart (the plan's threshold)
+
+    func testPreviousActionIsPreviousUpToAndIncludingTheThreshold() throws {
+        let executor = try makeExecutor()
+        XCTAssertEqual(executor.plan.previousRestartThresholdMs, 3000)
+        XCTAssertEqual(executor.previousAction(positionMs: 0), .previous)
+        XCTAssertEqual(executor.previousAction(positionMs: 2999), .previous)
+        XCTAssertEqual(executor.previousAction(positionMs: 3000), .previous)
+    }
+
+    func testPreviousActionIsRestartOnceTheThresholdIsExceeded() throws {
+        let executor = try makeExecutor()
+        XCTAssertEqual(executor.previousAction(positionMs: 3001), .restart)
+        XCTAssertEqual(executor.previousAction(positionMs: 90_000), .restart)
+    }
+
+    func testPreviousActionFollowsTheThresholdTheHostDeclared() throws {
+        var plan = Self.makePlan(initial: Self.offInitial)
+        plan.previousRestartThresholdMs = 500
+        let executor = try OfflinePlanExecutor(plan: plan, entries: Self.fixtureEntries(), transitions: Self.fixtureTransitions())
+        XCTAssertEqual(executor.previousAction(positionMs: 500), .previous)
+        XCTAssertEqual(executor.previousAction(positionMs: 501), .restart)
+    }
+
+    func testRestartStaysOnTheEntryAndPlaysFromZero() throws {
+        var executor = try makeExecutor()
+        executor.updatePosition(40)
+        let step = try executor.apply(.restart)
+        XCTAssertEqual(step.effect, .play)
+        XCTAssertEqual(step.entry?.entryId, "qe_1")
+        XCTAssertEqual(executor.state.positionSeconds, 0)
+        XCTAssertEqual(executor.state.phase, .playing)
+    }
+
+    func testRestartIsRefusedWhenThePlanDoesNotAllowIt() throws {
+        var executor = try makeExecutor(allowed: [.play, .previous])
+        XCTAssertThrowsError(try executor.apply(.restart)) {
+            XCTAssertEqual($0 as? OfflinePlanError, .actionNotAllowed(.restart))
         }
     }
 

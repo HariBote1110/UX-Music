@@ -73,6 +73,43 @@ final class MusicPlayerServiceQueueTests: XCTestCase {
         XCTAssertEqual(player.currentSong?.id, "A")
     }
 
+    func testPreviousAsksTheSequencerWhichBackActionToTakeAtTheCurrentPosition() async {
+        let player = MusicPlayerService()
+        let sequencer = StubSequencer(items: songs(["A", "B", "C"]), current: 1)
+        sequencer.backAction = .restart
+        await player.begin(sequencer)
+
+        await player.previous()
+
+        XCTAssertEqual(sequencer.actions, [.restart])
+        XCTAssertEqual(sequencer.backActionPositions, [player.positionSeconds])
+        XCTAssertEqual(player.currentSong?.id, "B", "restart stays on the same song")
+        XCTAssertEqual(sequencer.finishes.map(\.reason), [.userSkip])
+    }
+
+    func testAdoptingASequencerKeepsTheCurrentSongAndSwapsTheQueue() async {
+        let player = MusicPlayerService()
+        await player.begin(StubSequencer(items: songs(["A", "B", "C"]), current: 1))
+        let revised = StubSequencer(items: songs(["A", "B", "X", "C"]), current: 1)
+
+        let adopted = player.adopt(revised)
+
+        XCTAssertTrue(adopted)
+        XCTAssertEqual(player.currentEntryId, "B")
+        XCTAssertEqual(player.playbackItems.map(\.id), ["A", "B", "X", "C"])
+        XCTAssertTrue(revised.actions.isEmpty, "adopting must not ask the new sequencer to play anything")
+    }
+
+    func testAdoptingASequencerOnAnotherItemIsRefused() async {
+        let player = MusicPlayerService()
+        await player.begin(StubSequencer(items: songs(["A", "B", "C"]), current: 1))
+
+        let adopted = player.adopt(StubSequencer(items: songs(["A", "B", "C"]), current: 2))
+
+        XCTAssertFalse(adopted)
+        XCTAssertEqual(player.currentEntryId, "B")
+    }
+
     func testAStopAnswerLeavesTheCurrentSongInPlace() async {
         let player = MusicPlayerService()
         let sequencer = StubSequencer(items: songs(["A", "B"]), current: 1)
@@ -251,6 +288,14 @@ final class StubSequencer: PlaybackSequencing {
     private var shuffled = false
     var failure: PlaybackSequenceError?
     var stopAtEnd = false
+    /// What `previousAction` answers, and the positions it was asked about.
+    var backAction: PlaybackSequenceAction = .previous
+    private(set) var backActionPositions: [Double] = []
+
+    func previousAction(positionSeconds: Double) -> PlaybackSequenceAction {
+        backActionPositions.append(positionSeconds)
+        return backAction
+    }
 
     init(items songs: [Song], current: Int) {
         rows = songs.map { PlaybackSequenceItem(id: $0.id, song: $0, gainDb: nil) }
@@ -277,6 +322,8 @@ final class StubSequencer: PlaybackSequencing {
             return PlaybackSequenceStep(effect: .play, item: currentItem)
         case .previous:
             index = max(index - 1, 0)
+            return PlaybackSequenceStep(effect: .play, item: currentItem)
+        case .restart:
             return PlaybackSequenceStep(effect: .play, item: currentItem)
         case .select(let entryId):
             index = rows.firstIndex { $0.id == entryId } ?? index

@@ -60,9 +60,7 @@ final class OfflinePlanStoreTests: XCTestCase {
     func testStateAndJournalSurviveARestart() throws {
         let store = makeStore()
         store.activate(try makeBundle())
-        var state = OfflinePlanExecutorTests.offInitial
-        state.stateId = "o/off/0002"
-        state.entryId = "qe_2"
+        let state = OfflinePlanExecutorTests.state(entry: "qe_2", position: 5)
         store.saveState(state)
         store.appendJournal(record("qe_1"))
         let reloaded = makeStore()
@@ -100,6 +98,46 @@ final class OfflinePlanStoreTests: XCTestCase {
         XCTAssertTrue(store.journal.isEmpty)
         XCTAssertEqual(store.unreportedPlans.map(\.bundle.plan.planId), [OfflinePlanFixture.planId])
         XCTAssertEqual(store.unreportedPlans.first?.journal.map(\.entryId), ["qe_1"])
+    }
+
+    func testActivatingWithoutKeepingUnreportedDropsTheOldPlaysOfARetiredPlan() throws {
+        // A revision's activation retires the old plan, which then refuses reports: whatever it
+        // still holds is dropped rather than retried for ever.
+        let store = makeStore()
+        store.activate(try makeBundle())
+        store.appendJournal(record("qe_1"))
+        var next = try makeBundle()
+        next.plan.planId = "plan_rev"
+        store.activate(next, keepingUnreportedPlays: false)
+        XCTAssertEqual(store.activeBundle?.plan.planId, "plan_rev")
+        XCTAssertTrue(store.journal.isEmpty)
+        XCTAssertTrue(store.unreportedPlans.isEmpty)
+        XCTAssertTrue(makeStore().unreportedPlans.isEmpty)
+    }
+
+    func testAPlanStoredByAnEarlierBuildIsDiscardedAtLaunch() throws {
+        // C1 stored plans without previousRestartThresholdMs / transferState and states without
+        // entryId. There is no migration: the plan, its state and its journal are dropped.
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        var plan = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(OfflinePlanExecutorTests.makePlan(initial: OfflinePlanExecutorTests.offInitial))) as? [String: Any])
+        plan.removeValue(forKey: "previousRestartThresholdMs")
+        plan.removeValue(forKey: "transferState")
+        let bundle: [String: Any] = ["plan": plan, "entries": [], "transitions": []]
+        try JSONSerialization.data(withJSONObject: bundle).write(to: directory.appendingPathComponent("active-bundle.json"))
+        try Data(#"{"stateId":"o/off/0001","shuffle":false,"repeat":"off","positionSeconds":3}"#.utf8)
+            .write(to: directory.appendingPathComponent("active-state.json"))
+        let journal = [record("qe_1")]
+        try JSONEncoder().encode(journal).write(to: directory.appendingPathComponent("active-journal.json"))
+
+        let store = makeStore()
+
+        XCTAssertNil(store.activeBundle)
+        XCTAssertNil(store.savedState)
+        XCTAssertTrue(store.journal.isEmpty)
+        XCTAssertTrue(store.unreportedPlans.isEmpty)
+        // A fresh plan can then be activated and survives a restart.
+        store.activate(try makeBundle())
+        XCTAssertEqual(makeStore().activeBundle?.plan.planId, OfflinePlanFixture.planId)
     }
 
     func testClearingRemovesEverything() throws {

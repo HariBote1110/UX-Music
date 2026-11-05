@@ -143,9 +143,10 @@ enum ContractJSON {
         return #"{"id":"\#(id)","revision":"1","title":"\#(title)","artists":[{"artistId":"art_1","name":"Artist A"}],"trackOrder":[],"trackCount":1,"tracksPageRef":{"cursor":"c","resource":"album/\#(id)","snapshotRevision":"1"}\#(artwork)}"#
     }
 
-    static func session(id: String = "sess_1", revision: String = "7", phase: String = "playing", state: String = "open", shuffle: Bool = false, repeatMode: String = "off") -> String {
-        """
-        {"sessionId":"\(id)","revision":"\(revision)","state":"\(state)","phase":"\(phase)","authorityDeviceId":"dev_host","targetDeviceId":"dev_host","authorityEpoch":"1","bootEpoch":"boot_1","queueRevision":"3","executionMode":"online","directiveWatermark":"0","ackedDirectiveWatermark":"0","pendingDirectiveCount":0,"resolvedPolicy":{"shuffle":\(shuffle),"repeat":"\(repeatMode)","analysed":false},"currentEntryId":null,"volume":1,"outputId":null,"positionAnchor":{"anchoredAt":"2026-11-05T00:00:00Z","positionMs":0,"durationMs":null,"playing":false,"rate":1}}
+    static func session(id: String = "sess_1", revision: String = "7", phase: String = "playing", state: String = "open", shuffle: Bool = false, repeatMode: String = "off", currentEntryId: String? = nil) -> String {
+        let current = currentEntryId.map { "\"\($0)\"" } ?? "null"
+        return """
+        {"sessionId":"\(id)","revision":"\(revision)","state":"\(state)","phase":"\(phase)","authorityDeviceId":"dev_host","targetDeviceId":"dev_host","authorityEpoch":"1","bootEpoch":"boot_1","queueRevision":"3","executionMode":"online","directiveWatermark":"0","ackedDirectiveWatermark":"0","pendingDirectiveCount":0,"resolvedPolicy":{"shuffle":\(shuffle),"repeat":"\(repeatMode)","analysed":false},"currentEntryId":\(current),"volume":1,"outputId":null,"positionAnchor":{"anchoredAt":"2026-11-05T00:00:00Z","positionMs":0,"durationMs":null,"playing":false,"rate":1}}
         """
     }
 
@@ -511,7 +512,7 @@ final class ContractAPIClientTests: XCTestCase {
     func testFetchQueueMapsEntriesPolicyAndCurrentIndex() async throws {
         ContractStubProtocol.stub("GET /v1/playback-sessions", body: ContractJSON.envelope(
             "listPlaybackSessions",
-            result: ContractJSON.page([ContractJSON.session(shuffle: true, repeatMode: "one")])
+            result: ContractJSON.page([ContractJSON.session(shuffle: true, repeatMode: "one", currentEntryId: "q_2")])
         ))
         let entries = [
             #"{"entryId":"q_1","trackId":"trk_a","position":0,"playPosition":0}"#,
@@ -523,7 +524,6 @@ final class ContractAPIClientTests: XCTestCase {
         ))
         ContractStubProtocol.stub("GET /v1/tracks/trk_a", body: ContractJSON.envelope("getTrack", result: ContractJSON.track(id: "trk_a", title: "A", artworkId: "aw_a")))
         ContractStubProtocol.stub("GET /v1/tracks/trk_b", body: ContractJSON.envelope("getTrack", result: ContractJSON.track(id: "trk_b", title: "B")))
-        ContractStubProtocol.stub("GET /v1/remote/state", body: #"{"songId":"trk_b","title":"B"}"#) // LEGACY(P4-B2)
 
         let queue = try await client().fetchQueue()
 
@@ -535,6 +535,43 @@ final class ContractAPIClientTests: XCTestCase {
         XCTAssertEqual(queue.items.map(\.entryId), ["q_1", "q_2"])
         XCTAssertEqual(queue.items.map(\.title), ["A", "B"])
         XCTAssertEqual(queue.items[0].artworkId, "aw_a")
+    }
+
+    func testFetchQueueTakesTheCurrentIndexFromTheSessionsCurrentEntryNotFromLegacyState() async throws {
+        ContractStubProtocol.stub("GET /v1/playback-sessions", body: ContractJSON.envelope(
+            "listPlaybackSessions",
+            result: ContractJSON.page([ContractJSON.session(currentEntryId: "q_1")])
+        ))
+        // The same track twice: only the entry id tells the positions apart.
+        let entries = [
+            #"{"entryId":"q_0","trackId":"trk_a","position":0,"playPosition":0}"#,
+            #"{"entryId":"q_1","trackId":"trk_a","position":1,"playPosition":1}"#,
+        ]
+        ContractStubProtocol.stub("GET /v1/playback-sessions/sess_1/queue", body: ContractJSON.envelope(
+            "getQueue",
+            result: #"{"items":[\#(entries.joined(separator: ","))],"revision":"4","queueRevision":"4","snapshotCursor":"s","eventWatermark":"0"}"#
+        ))
+        ContractStubProtocol.stub("GET /v1/tracks/trk_a", body: ContractJSON.envelope("getTrack", result: ContractJSON.track(id: "trk_a", title: "A")))
+
+        let queue = try await client().fetchQueue()
+
+        XCTAssertEqual(queue.index, 1)
+        XCTAssertTrue(ContractStubProtocol.requests(matching: "GET /v1/remote/state").isEmpty)
+    }
+
+    func testFetchQueueWithoutACurrentEntryHasNoIndex() async throws {
+        ContractStubProtocol.stub("GET /v1/playback-sessions", body: ContractJSON.envelope(
+            "listPlaybackSessions", result: ContractJSON.page([ContractJSON.session()])
+        ))
+        ContractStubProtocol.stub("GET /v1/playback-sessions/sess_1/queue", body: ContractJSON.envelope(
+            "getQueue",
+            result: #"{"items":[{"entryId":"q_0","trackId":"trk_a","position":0,"playPosition":0}],"revision":"4","queueRevision":"4","snapshotCursor":"s","eventWatermark":"0"}"#
+        ))
+        ContractStubProtocol.stub("GET /v1/tracks/trk_a", body: ContractJSON.envelope("getTrack", result: ContractJSON.track(id: "trk_a", title: "A")))
+
+        let queue = try await client().fetchQueue()
+
+        XCTAssertEqual(queue.index, -1)
     }
 
     func testPlaySongCommandReplacesQueueThenPlays() async throws {
@@ -647,6 +684,128 @@ final class ContractAPIClientTests: XCTestCase {
         XCTAssertEqual(body["resolutionJobId"] as? String, "job_1")
     }
 
+    // MARK: offline plan revisions
+
+    private func baseBundle(planId: String = "plan_2") -> OfflinePlanBundle {
+        var plan = OfflinePlanExecutorTests.makePlan(initial: OfflinePlanExecutorTests.offInitial)
+        plan.planId = planId
+        return OfflinePlanBundle(plan: plan, entries: [], transitions: [])
+    }
+
+    private func k3Revision() throws -> ContractSchemas.OfflinePlaybackPlanRevision {
+        try JSONDecoder().decode(ContractSchemas.OfflinePlaybackPlanRevision.self, from: Data(OfflineK3Fixtures.revisionJSON.utf8))
+    }
+
+    private func stubRevisedPlan() {
+        ContractStubProtocol.stub("POST /v1/offline-playback-plans/plan_2/revisions", body: ContractJSON.envelope(
+            "reviseOfflinePlaybackPlan", result: OfflineK3Fixtures.planJSON
+        ))
+        ContractStubProtocol.stub("GET /v1/offline-playback-plans/plan_6", body: ContractJSON.envelope(
+            "getOfflinePlaybackPlan", result: OfflineK3Fixtures.planJSON
+        ))
+        ContractStubProtocol.stub("GET /v1/offline-playback-plans/plan_6/entries", body: ContractJSON.envelope(
+            "listOfflinePlanEntries", result: ContractJSON.page([])
+        ))
+        ContractStubProtocol.stub("GET /v1/offline-playback-plans/plan_6/transitions", body: ContractJSON.envelope(
+            "listOfflinePlanTransitions", result: ContractJSON.page([])
+        ))
+    }
+
+    func testReviseOfflinePlanPostsTheRevisionAndReadsTheNewPlan() async throws {
+        stubRevisedPlan()
+
+        let bundle = try await client().reviseOfflinePlan(baseBundle(), with: k3Revision())
+
+        XCTAssertEqual(bundle.plan.planId, "plan_6")
+        XCTAssertEqual(bundle.plan.basePlanId, "plan_2")
+        XCTAssertEqual(bundle.plan.previousRestartThresholdMs, 3000)
+        let body = try ContractStubProtocol.jsonBody(of: "POST /v1/offline-playback-plans/plan_2/revisions")
+        XCTAssertEqual(body["planRevision"] as? String, "1")
+        XCTAssertEqual(body["currentEntryId"] as? String, "entry_0")
+        XCTAssertEqual(body["currentStateId"] as? String, "o/off/0000")
+        XCTAssertEqual(body["positionMs"] as? Int, 4567)
+        let edits = try XCTUnwrap(body["edits"] as? [[String: Any]])
+        XCTAssertEqual(edits.map { $0["kind"] as? String }, ["insertNext", "append", "move", "remove"])
+    }
+
+    func testAMoveToTheEndSendsAnExplicitNullBeforeEntryId() async throws {
+        stubRevisedPlan()
+
+        _ = try await client().reviseOfflinePlan(baseBundle(), with: k3Revision())
+
+        let body = try ContractStubProtocol.jsonBody(of: "POST /v1/offline-playback-plans/plan_2/revisions")
+        let move = try XCTUnwrap((body["edits"] as? [[String: Any]])?[2])
+        XCTAssertTrue(move["beforeEntryId"] is NSNull, "the contract requires the key, null meaning the end")
+    }
+
+    func testAMoveBeforeAnEntryKeepsItsId() async throws {
+        stubRevisedPlan()
+        var revision = try k3Revision()
+        revision.edits = [OfflineQueueEdit.move(entryId: "entry_2", before: "entry_0").contractEdit]
+
+        _ = try await client().reviseOfflinePlan(baseBundle(), with: revision)
+
+        let body = try ContractStubProtocol.jsonBody(of: "POST /v1/offline-playback-plans/plan_2/revisions")
+        let move = try XCTUnwrap((body["edits"] as? [[String: Any]])?.first)
+        XCTAssertEqual(move["beforeEntryId"] as? String, "entry_0")
+    }
+
+    func testAStaleBaseIsTypedAsPreconditionFailed() async {
+        ContractStubProtocol.stub(
+            "POST /v1/offline-playback-plans/plan_2/revisions",
+            status: 412,
+            body: #"{"error":{"code":"precondition_failed","message":"stale","retryable":false}}"#
+        )
+        do {
+            _ = try await client().reviseOfflinePlan(baseBundle(), with: try k3Revision())
+            XCTFail("expected a failure")
+        } catch {
+            XCTAssertEqual(error as? OfflineRevisionError, .preconditionFailed)
+        }
+    }
+
+    func testAnInvalidEditIsTypedAsInvalidRequestWithTheHostsMessage() async {
+        ContractStubProtocol.stub(
+            "POST /v1/offline-playback-plans/plan_2/revisions",
+            status: 400,
+            body: #"{"error":{"code":"invalid_request","message":"The current entry cannot be removed.","retryable":false}}"#
+        )
+        do {
+            _ = try await client().reviseOfflinePlan(baseBundle(), with: try k3Revision())
+            XCTFail("expected a failure")
+        } catch {
+            XCTAssertEqual(error as? OfflineRevisionError, .invalidRequest("The current entry cannot be removed."))
+        }
+    }
+
+    func testPlanCreationAsksForTheChosenProfileAndEveryAction() async throws {
+        ContractStubProtocol.stub("GET /v1/playback-sessions", body: ContractJSON.envelope(
+            "listPlaybackSessions", result: ContractJSON.page([])
+        ))
+        ContractStubProtocol.stub("POST /v1/playback-sessions", body: ContractJSON.envelope(
+            "createPlaybackSession", result: ContractJSON.session()
+        ))
+        ContractStubProtocol.stub("PUT /v1/playback-sessions/sess_1/queue", body: ContractJSON.envelope("replaceQueue", result: ContractJSON.queueSnapshot()))
+        ContractStubProtocol.stub("GET /v1/playback-sessions/sess_1", body: ContractJSON.envelope(
+            "getPlaybackSession", result: ContractJSON.session()
+        ))
+        ContractStubProtocol.stub("PATCH /v1/playback-sessions/sess_1/queue-policy", body: ContractJSON.envelope("setQueuePolicy", result: ContractJSON.queueSnapshot()))
+        ContractStubProtocol.stub("POST /v1/offline-playback-plans", status: 202, body: ContractJSON.envelope(
+            "createOfflinePlaybackPlan",
+            result: #"{"jobId":"job_p","operationId":"createOfflinePlaybackPlan","ownerDeviceId":"dev_test","status":"failed","revision":"1","progress":{"stage":"planning","itemsDone":0},"resumeCapability":"none","error":{"code":"internal_error","message":"stop here","retryable":false}}"#
+        ))
+        let request = OfflinePlanRequest(
+            source: .trackIds(["trk_a"]), startTrackIndex: 0, repeatMode: .off, shuffle: nil, profile: .aac_256
+        )
+
+        _ = try? await client().createOfflinePlan(request)
+
+        let body = try ContractStubProtocol.jsonBody(of: "POST /v1/offline-playback-plans")
+        let engine = try XCTUnwrap(body["engineProfile"] as? [String: Any])
+        XCTAssertEqual(engine["acceptedProfiles"] as? [String], ["aac_256"])
+        XCTAssertTrue((engine["supportedActions"] as? [String] ?? []).contains("restart"))
+    }
+
     // MARK: media and artwork
 
     private func leaseJSON(url: String) -> String {
@@ -672,6 +831,33 @@ final class ContractAPIClientTests: XCTestCase {
         XCTAssertEqual(resource["trackId"] as? String, "trk_a")
         XCTAssertEqual(body["purpose"] as? String, "download")
         XCTAssertEqual(body["acceptedProfiles"] as? [String], ["original"])
+    }
+
+    func testDownloadURLAsksForTheChosenProfileOnly() async throws {
+        ContractStubProtocol.stub("POST /v1/media-resolutions", body: ContractJSON.envelope(
+            "resolveMedia", result: readyMedia(url: "/v1/assets/ast_1/renditions/aac_192?lease=lease-secret")
+        ))
+
+        _ = try await client().downloadURL(songId: "trk_a", profile: .aac_192)
+
+        let body = try ContractStubProtocol.jsonBody(of: "POST /v1/media-resolutions")
+        XCTAssertEqual(body["acceptedProfiles"] as? [String], ["aac_192"])
+        XCTAssertEqual(body["purpose"] as? String, "download")
+    }
+
+    func testPrepareDownloadSendsTheProfileOnDownloadCreate() async throws {
+        ContractStubProtocol.stub("GET /v1/identity", body: ContractJSON.identity(deviceId: "dev_host", displayName: "Desk"))
+        ContractStubProtocol.stub("POST /v1/downloads", status: 202, body: ContractJSON.envelope(
+            "downloadTracks",
+            result: #"{"jobId":"job_1","operationId":"downloadTracks","ownerDeviceId":"dev_test","status":"succeeded","revision":"1","progress":{"stage":"downloading","itemsDone":1},"resumeCapability":"none"}"#
+        ))
+
+        try await client().prepareDownload(trackIds: ["trk_a", "trk_b"], profile: .aac_320)
+
+        let body = try ContractStubProtocol.jsonBody(of: "POST /v1/downloads")
+        XCTAssertEqual(body["profile"] as? String, "aac_320")
+        XCTAssertEqual(body["trackIds"] as? [String], ["trk_a", "trk_b"])
+        XCTAssertEqual(body["targetDeviceId"] as? String, "dev_host")
     }
 
     func testUnavailableMediaIsReportedAsMediaFormatUnavailable() async {

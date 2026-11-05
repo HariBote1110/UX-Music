@@ -14,6 +14,11 @@ final class FakeOfflineHost: OfflinePlanHosting, @unchecked Sendable {
     var reachable = true
     var reportError: Error?
     var startingSequence: UInt64 = 1
+    /// What `revise` answers; `reviseError` makes it fail instead.
+    var revised: OfflinePlanBundle?
+    var reviseError: Error?
+    var revisions: [ContractSchemas.OfflinePlaybackPlanRevision] = []
+    var revisionBases: [String] = []
 
     init(bundle: OfflinePlanBundle) {
         self.bundle = bundle
@@ -46,12 +51,24 @@ final class FakeOfflineHost: OfflinePlanHosting, @unchecked Sendable {
     func retire(_ bundle: OfflinePlanBundle) async throws {
         calls.append("retire")
     }
+
+    func revise(_ base: OfflinePlanBundle, with revision: ContractSchemas.OfflinePlaybackPlanRevision) async throws -> OfflinePlanBundle {
+        calls.append("revise")
+        revisions.append(revision)
+        revisionBases.append(base.plan.planId)
+        if let reviseError { throw reviseError }
+        return revised ?? bundle
+    }
 }
 
 @MainActor
 final class FakeOfflineAssets: OfflineAssetStoring {
     var failing: Set<String> = []
     private(set) var ensured: [String] = []
+    /// Runs while an asset is being fetched (a user action during a long download).
+    var onEnsure: (@MainActor (String) async -> Void)?
+
+    func resetEnsured() { ensured = [] }
 
     func localSong(trackId: String) -> Song? {
         Song(id: trackId, path: "/nonexistent/\(trackId).m4a", title: trackId)
@@ -59,6 +76,7 @@ final class FakeOfflineAssets: OfflineAssetStoring {
 
     func ensureAsset(for entry: ContractSchemas.OfflineManifestEntry) async throws -> ContractSchemas.AssetReceipt {
         ensured.append(entry.entryId)
+        await onEnsure?(entry.entryId)
         if failing.contains(entry.entryId) { throw URLError(.cannotConnectToHost) }
         return .init(assetId: entry.assetId, sha256: entry.sha256, byteSize: entry.byteSize)
     }
@@ -112,7 +130,8 @@ final class OfflinePlaybackControllerTests: XCTestCase {
     private func makeRig(
         host: FakeOfflineHost? = nil,
         store: OfflinePlanStore? = nil,
-        shufflePreference: @escaping (PlaybackCollectionRef) -> Bool? = { _ in nil }
+        shufflePreference: @escaping (PlaybackCollectionRef) -> Bool? = { _ in nil },
+        downloadProfile: @escaping () -> ContractSchemas.MediaProfile = { .original }
     ) throws -> Rig {
         let host = try host ?? FakeOfflineHost(bundle: makeBundle())
         let assets = FakeOfflineAssets()
@@ -120,7 +139,7 @@ final class OfflinePlaybackControllerTests: XCTestCase {
         let player = MusicPlayerService()
         let controller = OfflinePlaybackController(
             player: player, host: host, assets: assets, store: store, deviceId: "dev_phone",
-            shufflePreference: shufflePreference
+            shufflePreference: shufflePreference, downloadProfile: downloadProfile
         )
         return Rig(controller: controller, player: player, host: host, assets: assets, store: store)
     }
@@ -295,5 +314,233 @@ final class OfflinePlaybackControllerTests: XCTestCase {
         XCTAssertEqual(rig.host.reports.last?.planId, OfflinePlanFixture.planId)
         XCTAssertTrue(rig.host.calls.contains("retire"))
         XCTAssertEqual(rig.store.activeBundle?.plan.planId, "plan_two")
+    }
+
+    // MARK: - Download quality travels with the plan request
+
+    func testThePlanRequestCarriesTheProfileOfTheDownloadQuality() async throws {
+        let rig = try makeRig(downloadProfile: { .aac_192 })
+        let list = songs(["trk_0", "trk_1"])
+        await rig.controller.play(list[0], in: list, collection: nil)
+        XCTAssertEqual(rig.host.requests.first?.profile, .aac_192)
+    }
+
+    // MARK: - Queue editing through a plan revision
+
+    /// The base plan already playing, with `qe_1` current, ready for edits.
+    private func playing(host: FakeOfflineHost? = nil) async throws -> Rig {
+        let rig = try makeRig(host: host)
+        let list = songs(["trk_0", "trk_1", "trk_2", "trk_3"])
+        await rig.controller.play(list[1], in: list, collection: nil)
+        rig.host.calls = []
+        return rig
+    }
+
+    /// The plan the host would answer a revision with: the fixture entries under a new plan id,
+    /// the same current entry, and `qe_2`'s asset still to fetch.
+    private func revisedBundle(current entry: String = "qe_1", missing: [String] = ["ast_2"]) throws -> OfflinePlanBundle {
+        var bundle = try makeBundle()
+        bundle.plan.planId = "plan_rev"
+        bundle.plan.basePlanId = OfflinePlanFixture.planId
+        bundle.plan.planRevision = "2"
+        bundle.plan.executionEpoch = "2"
+        bundle.plan.initialState = OfflinePlanExecutorTests.state(entry: entry, position: 12)
+        bundle.plan.transferState = .init(planId: "plan_rev", state: .receiving, missingAssetIds: missing, revision: "2")
+        return bundle
+    }
+
+    func testEditingTheQueueRevisesFetchesMissingAssetsAcknowledgesThenActivates() async throws {
+        let rig = try await playing()
+        rig.host.revised = try revisedBundle()
+        rig.assets.resetEnsured()
+
+        let result = await rig.controller.editQueue([.playNext(trackIds: ["trk_9"])])
+
+        XCTAssertEqual(result, .applied)
+        XCTAssertEqual(rig.host.calls, ["revise", "ack:1", "activate"])
+        XCTAssertEqual(rig.assets.ensured, ["qe_2"], "only the assets the host lists as missing are fetched")
+        XCTAssertEqual(rig.store.activeBundle?.plan.planId, "plan_rev")
+        XCTAssertEqual(rig.host.revisionBases, [OfflinePlanFixture.planId])
+        XCTAssertFalse(rig.host.calls.contains("retire"), "activating the revision retires its base on the host")
+    }
+
+    func testTheRevisionNamesThePlanRevisionTheCurrentEntryAndPosition() async throws {
+        let rig = try await playing()
+        rig.host.revised = try revisedBundle()
+
+        _ = await rig.controller.editQueue([.playNext(trackIds: ["trk_9"]), .remove(entryId: "qe_3")])
+
+        let revision = try XCTUnwrap(rig.host.revisions.first)
+        XCTAssertEqual(revision.planRevision, "1")
+        XCTAssertEqual(revision.currentEntryId, "qe_1")
+        XCTAssertEqual(revision.positionMs, 0)
+        XCTAssertEqual(revision.edits.count, 2)
+        XCTAssertNil(revision.currentStateId, "the modes did not change on the device")
+    }
+
+    func testTheOldJournalIsReportedAsNotFinalBeforeTheNewPlanIsActivated() async throws {
+        let rig = try await playing()
+        await rig.player.next()                       // a play worth reporting: qe_1 is left
+        rig.host.calls = []
+        rig.host.revised = try revisedBundle(current: "qe_2")
+
+        let result = await rig.controller.editQueue([.append(trackIds: ["trk_9"])])
+
+        XCTAssertEqual(result, .applied)
+        XCTAssertEqual(rig.host.calls, ["revise", "ack:1", "report", "activate"])
+        let batch = try XCTUnwrap(rig.host.reports.last)
+        XCTAssertFalse(batch.isFinal, "a revision must not finalise (and so retire) the base plan")
+        XCTAssertEqual(batch.planId, OfflinePlanFixture.planId)
+        XCTAssertEqual(batch.observations.map(\.entryId), ["qe_1"])
+        XCTAssertTrue(rig.store.journal.isEmpty)
+        XCTAssertTrue(rig.store.unreportedPlans.isEmpty)
+    }
+
+    func testTheNewPlanTakesOverWithoutRestartingTheCurrentSong() async throws {
+        let rig = try await playing()
+        rig.host.revised = try revisedBundle()
+        let before = rig.player.currentSong?.id
+
+        _ = await rig.controller.editQueue([.remove(entryId: "qe_3")])
+
+        XCTAssertEqual(rig.player.currentSong?.id, before)
+        XCTAssertEqual(rig.player.currentEntryId, "qe_1")
+        XCTAssertEqual(rig.player.playbackItems.map(\.id), OfflinePlanFixture.manifestOrder)
+        XCTAssertTrue(rig.player.sequencer is OfflinePlanSequencer)
+        XCTAssertEqual((rig.player.sequencer as? OfflinePlanSequencer)?.plan.planId, "plan_rev")
+    }
+
+    func testAModeChangedOnTheDeviceIsSentAsTheCurrentStateId() async throws {
+        let rig = try await playing()
+        await rig.controller.toggleShuffle()          // shuffle: the device is now in a different state
+        rig.host.revised = try revisedBundle()
+        let state = try XCTUnwrap((rig.player.sequencer as? OfflinePlanSequencer)?.state)
+
+        _ = await rig.controller.editQueue([.append(trackIds: ["trk_9"])])
+
+        XCTAssertEqual(rig.host.revisions.first?.currentStateId, state.stateId)
+        XCTAssertTrue(state.shuffle)
+    }
+
+    func testWithoutMissingAssetsNothingIsAcknowledged() async throws {
+        let rig = try await playing()
+        rig.host.revised = try revisedBundle(missing: [])
+        rig.assets.resetEnsured()
+
+        let result = await rig.controller.editQueue([.move(entryId: "qe_3", before: nil)])
+
+        XCTAssertEqual(result, .applied)
+        XCTAssertEqual(rig.host.calls, ["revise", "activate"])
+        XCTAssertTrue(rig.assets.ensured.isEmpty)
+    }
+
+    func testWithTheHostUnreachableTheQueueStaysReadOnly() async throws {
+        let rig = try await playing()
+        rig.host.reachable = false
+
+        await rig.controller.refreshHostReachability()
+        let result = await rig.controller.editQueue([.playNext(trackIds: ["trk_9"])])
+
+        XCTAssertFalse(rig.controller.canEditQueue)
+        XCTAssertEqual(result, .hostUnreachable)
+        XCTAssertTrue(rig.host.calls.isEmpty, "no revision is attempted without the host")
+        XCTAssertEqual(rig.store.activeBundle?.plan.planId, OfflinePlanFixture.planId)
+    }
+
+    func testEditingIsEnabledOnlyWhileAPlanIsPlayingAndTheHostIsReachable() async throws {
+        let rig = try await playing()
+        await rig.controller.refreshHostReachability()
+        XCTAssertTrue(rig.controller.canEditQueue)
+        rig.host.reachable = false
+        await rig.controller.refreshHostReachability()
+        XCTAssertFalse(rig.controller.canEditQueue)
+    }
+
+    func testAStalePlanTellsTheUserTheEditWasNotAppliedAndRecreatesThePlan() async throws {
+        let rig = try await playing()
+        rig.host.reviseError = OfflineRevisionError.preconditionFailed
+        var recreated = try makeBundle()
+        recreated.plan.planId = "plan_fresh"
+        recreated.plan.initialState = OfflinePlanExecutorTests.state(entry: "qe_1", position: 0)
+        recreated.plan.transferState = .init(planId: "plan_fresh", state: .receiving, missingAssetIds: [], revision: "1")
+        rig.host.bundle = recreated
+
+        let result = await rig.controller.editQueue([.remove(entryId: "qe_3")])
+
+        XCTAssertEqual(result, .notApplied)
+        XCTAssertEqual(rig.host.calls.first, "revise")
+        XCTAssertTrue(rig.host.calls.contains("create"), "the plan is created again from the host")
+        XCTAssertEqual(rig.host.requests.last?.source, .trackIds(["trk_0", "trk_1", "trk_2", "trk_3"]))
+        XCTAssertEqual(rig.host.requests.last?.startTrackIndex, 1)
+        XCTAssertEqual(rig.store.activeBundle?.plan.planId, "plan_fresh")
+    }
+
+    func testARejectedEditLeavesThePlanAndCarriesTheHostsReason() async throws {
+        let rig = try await playing()
+        rig.host.reviseError = OfflineRevisionError.invalidRequest("The current entry cannot be removed.")
+
+        let result = await rig.controller.editQueue([.remove(entryId: "qe_1")])
+
+        XCTAssertEqual(result, .rejected("The current entry cannot be removed."))
+        XCTAssertEqual(rig.host.calls, ["revise"])
+        XCTAssertEqual(rig.store.activeBundle?.plan.planId, OfflinePlanFixture.planId)
+    }
+
+    func testAFailedReportOfTheOldPlaysStopsBeforeActivating() async throws {
+        let rig = try await playing()
+        await rig.player.next()
+        rig.host.calls = []
+        rig.host.revised = try revisedBundle(current: "qe_2")
+        rig.host.reportError = URLError(.timedOut)
+
+        let result = await rig.controller.editQueue([.append(trackIds: ["trk_9"])])
+
+        guard case .failed = result else { return XCTFail("expected a failure, got \(result)") }
+        XCTAssertFalse(rig.host.calls.contains("activate"))
+        XCTAssertEqual(rig.store.activeBundle?.plan.planId, OfflinePlanFixture.planId)
+        XCTAssertEqual(rig.store.journal.map(\.entryId), ["qe_1"], "the plays stay for the next report")
+    }
+
+    func testSkippingDuringTheDownloadMeansTheStaleRevisionIsNotActivated() async throws {
+        let rig = try await playing()
+        rig.host.revised = try revisedBundle()
+        rig.assets.onEnsure = { [player = rig.player] _ in await player.next() }
+
+        let result = await rig.controller.editQueue([.append(trackIds: ["trk_9"])])
+
+        XCTAssertEqual(result, .notApplied)
+        XCTAssertFalse(rig.host.calls.contains("activate"))
+        XCTAssertEqual(rig.store.activeBundle?.plan.planId, OfflinePlanFixture.planId)
+    }
+
+    // MARK: - Edits on the wire
+
+    func testTheFourEditKindsEncodeToTheSharedContractFixtures() throws {
+        let edits: [OfflineQueueEdit] = [
+            .playNext(trackIds: ["track_1"]),
+            .append(trackIds: ["track_2"]),
+            .move(entryId: "entry_2", before: nil),
+            .remove(entryId: "entry_1"),
+        ]
+        let expected = [
+            OfflineK3Fixtures.insertEditJSON, OfflineK3Fixtures.appendEditJSON,
+            OfflineK3Fixtures.moveEditJSON, OfflineK3Fixtures.removeEditJSON,
+        ]
+        for (edit, json) in zip(edits, expected) {
+            let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(edit.contractEdit)) as? NSDictionary
+            var want = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+            // A Swift optional omits null; the transport adds the explicit null (see ContractTransport).
+            want.removeValue(forKey: "beforeEntryId")
+            let got = NSMutableDictionary(dictionary: encoded ?? [:])
+            got.removeObject(forKey: "beforeEntryId")
+            XCTAssertEqual(got, NSDictionary(dictionary: want), "\(edit)")
+        }
+    }
+
+    func testMovingBeforeAnEntryNamesIt() throws {
+        let edit = OfflineQueueEdit.move(entryId: "qe_3", before: "qe_1").contractEdit
+        guard case .move(let move) = edit else { return XCTFail("expected a move") }
+        XCTAssertEqual(move.entryId, "qe_3")
+        XCTAssertEqual(move.beforeEntryId, "qe_1")
     }
 }

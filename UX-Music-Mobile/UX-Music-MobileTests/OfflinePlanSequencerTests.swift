@@ -45,6 +45,48 @@ final class OfflinePlanSequencerTests: XCTestCase {
         XCTAssertEqual(sequencer.currentItem?.id, "qe_2")
     }
 
+    // MARK: previous vs restart (the plan's threshold decides, the sequencer only picks the action)
+
+    func testPreviousWithinTheThresholdMovesToThePreviousItem() throws {
+        let sequencer = try makeSequencer(songs: { self.song(for: $0) })
+        for position in [0, 2.999, 3.0] {
+            XCTAssertEqual(sequencer.previousAction(positionSeconds: position), .previous, "at \(position) s")
+        }
+    }
+
+    func testPreviousPastTheThresholdRestartsTheCurrentItem() throws {
+        let sequencer = try makeSequencer(songs: { self.song(for: $0) })
+        XCTAssertEqual(sequencer.previousAction(positionSeconds: 3.001), .restart)
+        XCTAssertEqual(sequencer.previousAction(positionSeconds: 120), .restart)
+    }
+
+    func testPositionsAreComparedInWholeMillisecondsSoTheBoundaryIsExact() throws {
+        let sequencer = try makeSequencer(songs: { self.song(for: $0) })
+        // 2999.6 ms rounds to 3000 ms (previous); 3000.6 ms rounds to 3001 ms (restart).
+        XCTAssertEqual(sequencer.previousAction(positionSeconds: 2.9996), .previous)
+        XCTAssertEqual(sequencer.previousAction(positionSeconds: 3.0006), .restart)
+    }
+
+    func testRestartKeepsTheSameItemAndPlaysIt() throws {
+        let sequencer = try makeSequencer(songs: { self.song(for: $0) })
+        sequencer.checkpoint(positionSeconds: 40)
+        let step = try sequencer.apply(.restart)
+        XCTAssertEqual(step.effect, .play)
+        XCTAssertEqual(step.item?.id, "qe_1")
+        XCTAssertEqual(sequencer.state.positionSeconds, 0)
+    }
+
+    func testPreviousFollowsTheTableRowToTheEarlierItem() throws {
+        let sequencer = try makeSequencer(songs: { self.song(for: $0) })
+        let step = try sequencer.apply(.previous)
+        XCTAssertEqual(step.item?.id, "qe_0")
+    }
+
+    func testOtherSequencersAlwaysAnswerPreviousForTheBackButton() {
+        XCTAssertEqual(IdleSequencer().previousAction(positionSeconds: 99), .previous)
+        XCTAssertEqual(SingleSongSequencer(song: Song(id: "yt", path: "", title: "yt")).previousAction(positionSeconds: 99), .previous)
+    }
+
     func testSelectPlaysTheChosenEntry() throws {
         let sequencer = try makeSequencer(songs: { self.song(for: $0) })
         let step = try sequencer.apply(.select(entryId: "qe_3"))
