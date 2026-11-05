@@ -1,0 +1,5 @@
+# ux-music-sidecar/cmd/uxcore [ux-music-sidecar/cmd/uxcore.test]
+cmd/uxcore/dialog_v2_test.go:47:14: undefined: newV2Dialogs
+cmd/uxcore/dialog_v2_test.go:144:22: env.platform.service undefined (type *v2Dialogs has no field or method service)
+FAIL	ux-music-sidecar/cmd/uxcore [build failed]
+FAIL

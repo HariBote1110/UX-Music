@@ -1,13 +1,14 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
+	"path/filepath"
 	"testing"
 	"time"
 
 	api "ux-music-sidecar/api/generated/go"
+	"ux-music-sidecar/internal/apicore"
 	"ux-music-sidecar/internal/application"
 	"ux-music-sidecar/internal/config"
 	"ux-music-sidecar/internal/nativebridge"
@@ -15,78 +16,233 @@ import (
 	"ux-music-sidecar/server"
 )
 
-func TestV2DialogRoundTrip(t *testing.T) {
+// The host answers native dialogs with host paths; Go mints every grant.
+type nativeCompletion struct {
+	handle uint64
+	status int32
+	body   []byte
+}
+
+type nativeOpen struct {
+	handle uint64
+	body   []byte
+}
+
+type nativeDialogEnv struct {
+	t         *testing.T
+	core      *nativebridge.Core
+	platform  *v2Dialogs
+	completed chan nativeCompletion
+	opened    chan nativeOpen
+	closed    chan uint64
+	handle    uint64
+}
+
+func newNativeDialogEnv(t *testing.T) *nativeDialogEnv {
+	t.Helper()
 	oldPath := config.GetUserDataPath()
 	config.SetUserDataPath(t.TempDir())
 	t.Cleanup(func() { store.Instance.Close(); config.SetUserDataPath(oldPath) })
 	var r *server.APIRuntime
-	platform := &v2Dialogs{core: func() *nativebridge.Core { return r.NativeBridge() }}
+	platform := newV2Dialogs(func() *nativebridge.Core { return r.NativeBridge() })
 	var err error
 	r, err = server.NewAPIRuntime(context.Background(), server.APIRuntimeOptions{Ports: application.Deps{Platform: platform}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer r.Close()
-	core := r.NativeBridge()
-	for i := range 2 {
-		answer := api.FileSelection{Status: "cancelled", Grants: []api.FileGrant{}}
-		if i == 0 {
-			answer.Status = "selected"
-			answer.Grants = []api.FileGrant{{GrantId: "grant_native", Kind: "file", DisplayName: "track.flac", ExpiresAt: time.Now().Add(time.Hour)}}
+	t.Cleanup(r.Close)
+	env := &nativeDialogEnv{t: t, core: r.NativeBridge(), platform: platform, completed: make(chan nativeCompletion, 16), opened: make(chan nativeOpen, 16), closed: make(chan uint64, 16)}
+	env.core.SetCompletionHandler(func(handle uint64, status int32, b []byte) {
+		env.completed <- nativeCompletion{handle, status, append([]byte(nil), b...)}
+	})
+	env.core.SetDialogHandler(func(handle uint64, action uint32, b []byte) {
+		if action == nativebridge.DialogClose {
+			env.closed <- handle
+			return
 		}
-		raw, err := json.Marshal(answer)
-		if err != nil {
-			t.Fatal(err)
+		env.opened <- nativeOpen{handle, append([]byte(nil), b...)}
+	})
+	return env
+}
+
+// run opens a selectLocalFiles dialog, answers it with answer, and waits for completion and close.
+func (env *nativeDialogEnv) run(requestID, body, answer string) (nativeCompletion, []byte) {
+	env.t.Helper()
+	env.handle++
+	handle := env.handle
+	request := []byte(`{"requestId":"` + requestID + `","operationId":"selectLocalFiles","input":{"body":` + body + `}}`)
+	if code := env.core.Invoke(request, handle); code != nativebridge.OK {
+		env.t.Fatal(code)
+	}
+	open := env.waitOpen(handle)
+	if code := env.core.DialogResult(handle, []byte(answer)); code != nativebridge.OK {
+		env.t.Fatalf("dialog result=%d", code)
+	}
+	done := env.waitCompletion(handle)
+	env.waitClosed(handle)
+	return done, open.body
+}
+
+func (env *nativeDialogEnv) waitOpen(handle uint64) nativeOpen {
+	env.t.Helper()
+	select {
+	case open := <-env.opened:
+		if open.handle != handle {
+			env.t.Fatalf("dialog handle=%d want %d", open.handle, handle)
 		}
-		finished := make(chan []byte, 1)
-		closed := make(chan struct{}, 1)
-		core.SetCompletionHandler(func(_ uint64, status int32, b []byte) {
-			if status != nativebridge.OK {
-				t.Errorf("completion=%d %s", status, b)
+		return open
+	case <-time.After(5 * time.Second):
+		env.t.Fatal("dialog did not open")
+	}
+	return nativeOpen{}
+}
+
+func (env *nativeDialogEnv) waitCompletion(handle uint64) nativeCompletion {
+	env.t.Helper()
+	select {
+	case done := <-env.completed:
+		if done.handle != handle {
+			env.t.Fatalf("completion handle=%d want %d", done.handle, handle)
+		}
+		return done
+	case <-time.After(5 * time.Second):
+		env.t.Fatal("dialog did not complete")
+	}
+	return nativeCompletion{}
+}
+
+func (env *nativeDialogEnv) waitClosed(handle uint64) {
+	env.t.Helper()
+	select {
+	case closed := <-env.closed:
+		if closed != handle {
+			env.t.Fatalf("closed handle=%d want %d", closed, handle)
+		}
+	case <-time.After(5 * time.Second):
+		env.t.Fatal("dialog did not close")
+	}
+}
+
+func (env *nativeDialogEnv) selection(done nativeCompletion) api.FileSelection {
+	env.t.Helper()
+	var completion struct {
+		Result struct {
+			Result api.FileSelection `json:"result"`
+		} `json:"result"`
+	}
+	if done.status != nativebridge.OK {
+		env.t.Fatalf("completion=%d %s", done.status, done.body)
+	}
+	if err := json.Unmarshal(done.body, &completion); err != nil {
+		env.t.Fatal(err)
+	}
+	return completion.Result.Result
+}
+
+func (env *nativeDialogEnv) resolve(requestID string, id api.GrantId) ([]string, api.FileGrantKind, error) {
+	caller := application.Caller{Principal: apicore.LocalPrincipal(), RequestID: requestID}
+	return env.platform.service.ResolveGrant(context.Background(), caller, id)
+}
+
+func TestV2DialogRoundTrip(t *testing.T) {
+	env := newNativeDialogEnv(t)
+	dir := t.TempDir()
+	first, second := filepath.Join(dir, "track.flac"), filepath.Join(dir, "cover.jpg")
+	body := `{"kind":"files","purpose":"import"}`
+	done, open := env.run("roundtrip-files", body, `{"status":"selected","paths":["`+first+`","`+second+`"]}`)
+	var q api.SelectLocalFilesRequest
+	if err := json.Unmarshal(open, &q); err != nil || q.Body.Kind != "files" || q.Body.Purpose != "import" {
+		t.Fatalf("dialog request=%s error=%v", open, err)
+	}
+	selection := env.selection(done)
+	if selection.Status != "selected" || len(selection.Grants) != 2 {
+		t.Fatalf("selection=%+v", selection)
+	}
+	for i, want := range []string{first, second} {
+		g := selection.Grants[i]
+		paths, kind, err := env.resolve("roundtrip-files", g.GrantId)
+		if err != nil || kind != "file" || len(paths) != 1 || paths[0] != want {
+			t.Fatalf("resolve %s: paths=%v kind=%s err=%v", g.GrantId, paths, kind, err)
+		}
+	}
+}
+
+func TestV2DialogFolderGrantIsDirectory(t *testing.T) {
+	env := newNativeDialogEnv(t)
+	dir := t.TempDir()
+	done, _ := env.run("roundtrip-folder", `{"kind":"folder","purpose":"libraryRoot"}`, `{"status":"selected","paths":["`+dir+`"]}`)
+	selection := env.selection(done)
+	if selection.Status != "selected" || len(selection.Grants) != 1 {
+		t.Fatalf("selection=%+v", selection)
+	}
+	paths, kind, err := env.resolve("roundtrip-folder", selection.Grants[0].GrantId)
+	if err != nil || kind != "directory" || len(paths) != 1 || paths[0] != dir {
+		t.Fatalf("resolve: paths=%v kind=%s err=%v", paths, kind, err)
+	}
+}
+
+func TestV2DialogCancelledCreatesNoGrant(t *testing.T) {
+	env := newNativeDialogEnv(t)
+	done, _ := env.run("cancel-native", `{"kind":"file","purpose":"import"}`, `{"status":"cancelled"}`)
+	selection := env.selection(done)
+	if selection.Status != "cancelled" || len(selection.Grants) != 0 {
+		t.Fatalf("selection=%+v", selection)
+	}
+}
+
+func TestV2DialogRejectsBadPaths(t *testing.T) {
+	env := newNativeDialogEnv(t)
+	dir := t.TempDir()
+	abs := filepath.Join(dir, "track.flac")
+	cases := []struct {
+		name, body, answer string
+	}{
+		{"relative", `{"kind":"file","purpose":"import"}`, `{"status":"selected","paths":["relative/track.flac"]}`},
+		{"empty", `{"kind":"file","purpose":"import"}`, `{"status":"selected","paths":[""]}`},
+		{"nul", `{"kind":"file","purpose":"import"}`, "{\"status\":\"selected\",\"paths\":[\"" + abs + "\\u0000\"]}"},
+		{"two for file", `{"kind":"file","purpose":"import"}`, `{"status":"selected","paths":["` + abs + `","` + dir + `"]}`},
+		{"two for folder", `{"kind":"folder","purpose":"libraryRoot"}`, `{"status":"selected","paths":["` + dir + `","` + abs + `"]}`},
+		{"empty selected", `{"kind":"file","purpose":"import"}`, `{"status":"selected","paths":[]}`},
+		{"unknown status", `{"kind":"file","purpose":"import"}`, `{"status":"maybe"}`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			done, _ := env.run("bad-"+tc.name, tc.body, tc.answer)
+			if done.status == nativebridge.OK {
+				t.Fatalf("completion accepted bad answer: %s", done.body)
 			}
-			finished <- append([]byte(nil), b...)
+			var failure struct {
+				Error struct {
+					Code string `json:"code"`
+				} `json:"error"`
+			}
+			if err := json.Unmarshal(done.body, &failure); err != nil || failure.Error.Code != "invalid_request" {
+				t.Fatalf("completion=%s error=%v", done.body, err)
+			}
 		})
-		core.SetDialogHandler(func(handle uint64, action uint32, b []byte) {
-			if action == nativebridge.DialogClose {
-				closed <- struct{}{}
-				return
-			}
-			var q api.SelectLocalFilesRequest
-			if err := json.Unmarshal(b, &q); err != nil || q.Body.Kind != "files" || q.Body.Purpose != "import" {
-				t.Errorf("dialog request=%s error=%v", b, err)
-			}
-			if code := core.DialogResult(handle, raw); code != nativebridge.OK {
-				t.Errorf("dialog result=%d", code)
-			}
-		})
-		request := []byte(`{"requestId":"roundtrip-` + string(rune('a'+i)) + `","operationId":"selectLocalFiles","input":{"body":{"kind":"files","purpose":"import"}}}`)
-		if code := core.Invoke(request, uint64(i+1)); code != nativebridge.OK {
-			t.Fatal(code)
-		}
-		select {
-		case b := <-finished:
-			var completion struct {
-				Result struct {
-					Result api.FileSelection `json:"result"`
-				} `json:"result"`
-			}
-			if err := json.Unmarshal(b, &completion); err != nil {
-				t.Fatal(err)
-			}
-			got, err := json.Marshal(completion.Result.Result)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if !bytes.Equal(got, raw) {
-				t.Fatalf("completion=%s answer=%s", b, raw)
-			}
-		case <-time.After(5 * time.Second):
-			t.Fatal("dialog did not complete")
-		}
-		select {
-		case <-closed:
-		case <-time.After(5 * time.Second):
-			t.Fatal("dialog did not close")
-		}
+	}
+}
+
+func TestV2DialogAnswerAfterCancellationCreatesNoGrant(t *testing.T) {
+	env := newNativeDialogEnv(t)
+	dir := t.TempDir()
+	env.handle++
+	handle := env.handle
+	request := []byte(`{"requestId":"late-native","operationId":"selectLocalFiles","input":{"body":{"kind":"file","purpose":"import"}}}`)
+	if code := env.core.Invoke(request, handle); code != nativebridge.OK {
+		t.Fatal(code)
+	}
+	env.waitOpen(handle)
+	if code := env.core.Cancel(handle); code != nativebridge.OK {
+		t.Fatalf("cancel=%d", code)
+	}
+	done := env.waitCompletion(handle)
+	env.waitClosed(handle)
+	if selection := env.selection(done); selection.Status != "cancelled" || len(selection.Grants) != 0 {
+		t.Fatalf("selection=%+v", selection)
+	}
+	late := []byte(`{"status":"selected","paths":["` + filepath.Join(dir, "late.flac") + `"]}`)
+	if code := env.core.DialogResult(handle, late); code == nativebridge.OK {
+		t.Fatal("late answer was accepted")
 	}
 }

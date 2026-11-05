@@ -1,0 +1,8 @@
+--- FAIL: TestNativeSelectionRejectsBadPaths (0.52s)
+    --- FAIL: TestNativeSelectionRejectsBadPaths/relative (0.12s)
+        native_selection_test.go:38: error=<nil>, want invalid_request
+    --- FAIL: TestNativeSelectionRejectsBadPaths/relative_in_files (0.06s)
+        native_selection_test.go:38: error=<nil>, want invalid_request
+FAIL
+FAIL	ux-music-sidecar/internal/platformservice	1.115s
+FAIL
