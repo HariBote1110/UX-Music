@@ -334,10 +334,8 @@ export async function updateAudioDevices() {
             elements.devicePopup.innerHTML = '';
             try {
                 const outputs = (await getPlaybackSession().listOutputs()).filter((output) => output.availability === 'available');
-                const savedId = settings.audioOutputId as string | undefined;
-                const activeId = outputs.some((output) => output.outputId === savedId)
-                    ? savedId
-                    : outputs.find((output) => output.isDefault)?.outputId;
+                // 選択中の出力は session が claim している outputId（未 claim なら印を付けない）。
+                const activeId = getPlaybackSession().getView()?.outputId ?? null;
 
                 outputs.forEach((output) => {
                     const item = document.createElement('div');

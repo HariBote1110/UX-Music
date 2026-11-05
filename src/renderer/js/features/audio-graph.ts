@@ -1,8 +1,9 @@
 // src/renderer/js/audio-graph.js
 
 import { elements } from '../core/state.js';
-import { getWailsApp, musicApi, isWailsMode } from '../core/bridge.js';
+import { musicApi, isWailsMode } from '../core/bridge.js';
 import { applyEqualizerToGraph } from './equalizer-graph.js';
+import { applyEqualiserToHost } from './equaliser-processing.js';
 const electronAPI = window.electronAPI;
 
 // ▼▼▼ 変更: グラフ（Context+Nodes）のキャッシュ管理 ▼▼▼
@@ -18,7 +19,6 @@ let baseGain = 1.0;
 let isDirectLinkEnabled = false;
 let savedSinkId = 'default'; // 保存されたオーディオ出力デバイスID
 const EQ_BAND_COUNT = 10;
-let isEqualizerBackendWarningShown = false;
 let deviceChangeListenerAdded = false;
 let lastEqualizerSettings = null;
 
@@ -398,18 +398,9 @@ export function applyEqualizerSettings(settings) {
         bands: safeBands,
     };
 
-    const wails = getWailsApp();
-    if (wails?.AudioSetEqualizer) {
-        wails.AudioSetEqualizer({
-            active,
-            preamp: safePreamp,
-            bands: safeBands
-        }).catch((error) => {
-            if (!isEqualizerBackendWarningShown) {
-                isEqualizerBackendWarningShown = true;
-                console.warn('[AudioGraph] Failed to send equalizer settings to backend:', error);
-            }
-        });
+    // Wails: the host applies the preamp and band gains (setPlaybackProcessing).
+    if (isWailsMode()) {
+        void applyEqualiserToHost({ active, preamp: safePreamp, bands: safeBands });
     }
 
     // 全キャッシュに適用するのは重いので、現在のグラフにのみ適用し、

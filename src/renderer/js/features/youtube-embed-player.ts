@@ -3,9 +3,10 @@
 // Wails のページは wails:// という独自スキームで動くため、ここから直接
 // IFrame Player API を使うと YouTube へ有効な HTTP Referer / origin が
 // 渡らず、エラー 153（Referer 欠落による埋め込み拒否）になる。そこで
-// Go 側のループバックホスト（http://127.0.0.1:<port>/embed?v=<id>）が
-// 配信するページに公式プレイヤーを置き、本体とは postMessage で
-// 制御・状態を中継する（プロトコルは youtube-embed-bridge.ts）。
+// beginEmbedSession の descriptor.documentUrl（Go 側のループバックホストが
+// session 限定で配信するページ）に公式プレイヤーを置き、本体とは postMessage で
+// 制御・状態を中継する（プロトコルは youtube-embed-bridge.ts）。documentUrl は
+// bearer URL なのでそのまま読み込み、ログや永続設定には残さない。
 //
 // 規約上の理由から映像・コントロールは常に可視（controls=1）とする。
 // 再生はミュートで開始し（生音爆音の防止）、プロセスタップ確立後に
@@ -44,7 +45,6 @@ interface EmbedSession {
 }
 
 let currentSession: EmbedSession | null = null;
-let mountToken = 0;
 let messageListenerAttached = false;
 let positionObserver: ResizeObserver | null = null;
 let positionSyncHandle: { type: 'animation-frame' | 'timeout'; id: number } | null = null;
@@ -166,7 +166,7 @@ function handleHostMessage(event: MessageEvent): void {
 
     switch (message.type) {
         case 'ready':
-            embedLog(`ready iframeSrc=${session.iframe.src}`);
+            embedLog('ready');
             break;
         case 'state':
             embedLog(`state=${message.state}${message.state === EMBED_PLAYER_STATE.PLAYING ? ' PLAYING' : message.state === EMBED_PLAYER_STATE.ENDED ? ' ENDED' : ''}`);
@@ -210,7 +210,7 @@ function sendCommand(command: EmbedCommand): void {
  * アートワーク領域へ埋め込みプレイヤー（ループバックホストの iframe）を
  * 生成して自動再生を開始する。生成に成功したら true を返す。
  */
-export async function mountEmbedPlayer(videoId: string, callbacks: EmbedPlayerCallbacks): Promise<boolean> {
+export async function mountEmbedPlayer(videoId: string, documentUrl: string, callbacks: EmbedPlayerCallbacks): Promise<boolean> {
     const host = document.getElementById(ARTWORK_CONTAINER_ID);
     if (!host) {
         console.warn('[YouTubeEmbed] アートワークコンテナが見つかりません。');
@@ -218,22 +218,13 @@ export async function mountEmbedPlayer(videoId: string, callbacks: EmbedPlayerCa
     }
 
     destroyEmbedPlayer();
-    const token = ++mountToken;
 
-    let embedUrl = '';
-    try {
-        embedUrl = (await getWailsApp()?.GetYouTubeEmbedURL?.(videoId)) ?? '';
-    } catch (error) {
-        console.error('[YouTubeEmbed] 埋め込み URL の取得に失敗しました:', error);
+    if (documentUrl === '') {
+        console.error('[YouTubeEmbed] 埋め込み文書の URL がありません。');
         return false;
     }
-    if (embedUrl === '') {
-        console.error('[YouTubeEmbed] 埋め込み URL が取得できません（Wails バインディング未提供）。');
-        return false;
-    }
-    if (token !== mountToken) return false; // 待機中に別の再生開始/停止が走った
-
-    embedLog(`mount video=${videoId} embedUrl=${embedUrl} location=${window.location.href} referrer=${document.referrer || '(empty)'} origin=${window.location.origin}`);
+    // documentUrl は bearer URL: 記録しない。
+    embedLog(`mount video=${videoId} location=${window.location.href} referrer=${document.referrer || '(empty)'} origin=${window.location.origin}`);
 
     host.innerHTML = '';
     host.classList.add('video-mode');
@@ -247,7 +238,7 @@ export async function mountEmbedPlayer(videoId: string, callbacks: EmbedPlayerCa
     wrapper.style.overflow = 'hidden';
     wrapper.style.pointerEvents = 'auto';
     const iframe = document.createElement('iframe');
-    iframe.src = embedUrl;
+    iframe.src = documentUrl;
     iframe.allow = 'autoplay; encrypted-media; fullscreen';
     iframe.style.width = '100%';
     iframe.style.height = '100%';
@@ -275,7 +266,6 @@ export async function mountEmbedPlayer(videoId: string, callbacks: EmbedPlayerCa
 
 /** 埋め込みプレイヤーを破棄し、アートワーク領域を空に戻す。 */
 export function destroyEmbedPlayer(): void {
-    mountToken += 1;
     stopPositionSync();
     disconnectPositionObserver();
     detachPositionListeners();

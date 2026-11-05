@@ -7,16 +7,9 @@
 // `state` for the existing UI. It makes no playback decisions of its own.
 
 import { state, elements, PLAYBACK_MODES } from '../core/state.js';
-import {
-    playCurrent as playCurrentInPlayer,
-    pauseCurrent as pauseCurrentInPlayer,
-    seek as seekInPlayer,
-    stop as stopSongInPlayer,
-    isPlaying as isPlayingInPlayer,
-    playQueueEmbedItem,
-} from './player.js';
+import { stop as stopSongInPlayer, playQueueEmbedItem } from './player.js';
 import { syncEmbedPlayerForTrack } from './youtube-embed-player.js';
-import { updatePlayingIndicators, renderQueueView } from '../ui/ui-manager.js';
+import { updatePlayingIndicators, renderQueueView, updateAudioDevices as updateAudioDevicesInUi } from '../ui/ui-manager.js';
 import { showNotification, hideNotification } from '../ui/notification.js';
 import { updateNowPlayingView } from '../ui/now-playing.js';
 import { updateVolumeIcon } from '../ui/player-ui.js';
@@ -27,6 +20,7 @@ import { loadRendererSettings } from '../core/settings-helpers.js';
 import { resolveYouTubePlaybackRoute } from './youtube-embed-route.js';
 import { getPlaybackSession, type CollectionTitle, type PlaybackView, type RepeatMode } from './playback-session.js';
 import { fromGoLoopMode, mapViewToQueueState, toGoLoopMode } from './queue-bridge.js';
+import { flushEqualiserToHost } from './equaliser-processing.js';
 
 const REPEAT_LABELS: Record<RepeatMode, string> = { off: 'しない', all: 'すべて', one: '1曲' };
 
@@ -54,11 +48,22 @@ export async function initPlaybackSettings() {
         elements.loopBtn.classList.toggle('loop-one', state.playbackMode === PLAYBACK_MODES.LOOP_ONE);
     }
 
-    initRemoteEmbedCommandListener();
-
     if (isWailsMode()) {
         await initPlaybackSession({ settings });
     }
+}
+
+/**
+ * The output list marks the output the session has claimed, so it is redrawn
+ * when that output changes (and once when the session first reports).
+ */
+export function createOutputRedrawTracker(redraw: () => void | Promise<void>): (view: Pick<PlaybackView, 'outputId'>) => void {
+    let shown: string | null | undefined;
+    return (view) => {
+        if (view.outputId === shown) return;
+        shown = view.outputId;
+        void Promise.resolve(redraw()).catch((err) => console.warn('[Playback] 出力一覧の更新に失敗しました:', err));
+    };
 }
 
 /**
@@ -70,10 +75,16 @@ export async function initPlaybackSettings() {
 export async function initPlaybackSession(deps: {
     settings?: Record<string, unknown>;
     restorePark?: () => Promise<void>;
+    updateAudioDevices?: () => void | Promise<void>;
 } = {}) {
     const session = getPlaybackSession();
     const settings = deps.settings ?? {};
-    session.onView((view) => applyPlaybackView(view));
+    const redrawOutputs = deps.updateAudioDevices ?? updateAudioDevicesInUi;
+    const outputChanged = createOutputRedrawTracker(redrawOutputs);
+    session.onView((view) => {
+        applyPlaybackView(view);
+        outputChanged(view);
+    });
     try {
         const { created } = await session.start();
         if (created) {
@@ -92,6 +103,9 @@ export async function initPlaybackSession(deps: {
         return;
     }
 
+    // session が無い間に保留していたイコライザー設定をホストへ送る（setPlaybackProcessing）。
+    void flushEqualiserToHost().catch((err) => console.warn('[Playback] イコライザーの適用に失敗しました:', err));
+
     // restoreFromPark() は session の復元後に走らせる（park.ts 参照）。
     const restore = deps.restorePark ?? (async () => {
         const { initParkBridge, restoreFromPark } = await import('./park.js');
@@ -99,66 +113,6 @@ export async function initPlaybackSession(deps: {
         await restoreFromPark();
     });
     await restore();
-}
-
-/**
- * Go 側 (server/app_remote.go の remoteCommandHandler) が、YouTube 公式埋め込み
- * セッション中 (remoteRelay がアクティブ) に emit する "remote-embed-command"
- * イベントを購読する。実際に鳴っているのはレンダラー内の IFrame プレイヤー
- * なので、この経路は legacy イベントのまま残している（契約側の directive 実行は未移行）。
- */
-function initRemoteEmbedCommandListener() {
-    if (!window.runtime || typeof window.runtime.EventsOn !== 'function') {
-        return;
-    }
-    window.runtime.EventsOn('remote-embed-command', (payload: unknown) => {
-        handleRemoteEmbedCommandEvent(payload);
-    });
-}
-
-export function handleRemoteEmbedCommandEvent(payload: unknown, deps: {
-    playCurrent?: () => void;
-    pauseCurrent?: () => void;
-    stop?: () => void;
-    seek?: (time: number) => void;
-    isPlaying?: () => boolean;
-} = {}) {
-    const doPlay = deps.playCurrent ?? playCurrentInPlayer;
-    const doPause = deps.pauseCurrent ?? pauseCurrentInPlayer;
-    const doStop = deps.stop ?? stopSongInPlayer;
-    const doSeek = deps.seek ?? seekInPlayer;
-    const checkIsPlaying = deps.isPlaying ?? isPlayingInPlayer;
-
-    if (payload === null || typeof payload !== 'object') {
-        return;
-    }
-    const { action, value } = payload as { action?: unknown; value?: unknown };
-
-    switch (action) {
-        case 'toggle':
-            if (checkIsPlaying()) {
-                doPause();
-            } else {
-                doPlay();
-            }
-            break;
-        case 'play':
-            doPlay();
-            break;
-        case 'pause':
-            doPause();
-            break;
-        case 'stop':
-            doStop();
-            break;
-        case 'seek':
-            if (typeof value === 'number' && Number.isFinite(value)) {
-                doSeek(value);
-            }
-            break;
-        default:
-            break;
-    }
 }
 
 type PlayableList = readonly unknown[];

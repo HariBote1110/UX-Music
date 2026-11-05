@@ -32,6 +32,8 @@ export interface PlaybackView {
     currentIndex: number;
     /** Session volume (0..1) as Go holds it. */
     volume: number;
+    /** The logical output (from listOutputs) the session has claimed, or null when none. */
+    outputId: string | null;
     /** Where Go says playback was at `anchoredAt`; the UI interpolates from it with `rate`. */
     anchor: PositionAnchor;
 }
@@ -120,6 +122,7 @@ export function createPlaybackSessionController(deps: PlaybackSessionDeps) {
             currentEntryId,
             currentIndex: currentEntryId ? entryIds.indexOf(currentEntryId) : -1,
             volume: session.volume,
+            outputId: session.outputId ?? null,
             anchor: session.positionAnchor,
         };
     }

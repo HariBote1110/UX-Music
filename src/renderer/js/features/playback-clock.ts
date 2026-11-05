@@ -12,14 +12,20 @@ export interface PlaybackClock {
     paused: boolean;
 }
 
-/** `duration` is the current track's length in seconds (0 when unknown). */
+/**
+ * The duration is the anchor's `durationMs` (Go's engine duration, or its own track fallback).
+ * `trackDuration` (seconds, 0 when unknown) is used only when the anchor reports null.
+ */
 export function clockFromAnchor(
     view: Pick<PlaybackView, 'phase' | 'anchor'> | null | undefined,
     nowMs: number,
-    duration: number,
+    trackDuration: number,
 ): PlaybackClock {
     if (!view) return { position: 0, duration: 0, playing: false, paused: false };
     const { anchor } = view;
+    const duration = anchor.durationMs !== null && anchor.durationMs !== undefined && Number.isFinite(anchor.durationMs)
+        ? Math.max(0, anchor.durationMs) / 1000
+        : trackDuration;
     const base = Number.isFinite(anchor.positionMs) ? Math.max(0, anchor.positionMs) / 1000 : 0;
     const anchoredAtMs = Date.parse(anchor.anchoredAt);
     const rate = Number.isFinite(anchor.rate) ? anchor.rate : 1;

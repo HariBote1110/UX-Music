@@ -47,7 +47,7 @@ import {
     embedPause,
     embedUnmute
 } from './youtube-embed-player.js';
-import { getActiveEmbed, openEmbedSession, setActiveEmbed, linearFromDb, type EmbedSession } from './embed-session.js';
+import { getActiveEmbed, openEmbedSession, setActiveEmbed, linearFromDb, type DirectiveAction, type EmbedSession } from './embed-session.js';
 import { DEFAULT_ARTWORK_URL } from '../constants/default-artwork.js';
 const electronAPI = window.electronAPI;
 
@@ -224,12 +224,7 @@ function goPollDelayMs() {
     return 1000;
 }
 
-// How often the clock asks the session for a fresh anchor. Pause, seek and
-// output changes made from other clients raise no event, so the anchor is
-// re-read now and then; in between the UI advances it locally.
-const ANCHOR_REFRESH_EVERY_TICKS = 5;
-
-/** Current track length (seconds) from the library entry for the queue slot Go says is current. */
+/** Current track length (seconds) from the library entry for the queue slot Go says is current; used only while the anchor's durationMs is null. */
 function currentTrackDuration(): number {
     const song = state.playbackQueue?.[state.currentSongIndex] as { duration?: unknown } | undefined;
     const duration = Number(song?.duration);
@@ -243,7 +238,6 @@ export function startPlaybackClock() {
         goPollTimeoutId = null;
     }
 
-    let ticks = 0;
     const tick = () => {
         goPollTimeoutId = null;
         try {
@@ -261,12 +255,9 @@ export function startPlaybackClock() {
                 // ~1回/秒で Go へ報告し、他クライアントの表示が embed 再生を反映できるようにする。
                 reportEmbedPlaybackState(pos, dur, playing);
             } else {
-                const session = getPlaybackSession();
-                if (ticks > 0 && ticks % ANCHOR_REFRESH_EVERY_TICKS === 0) {
-                    session.refresh().catch(() => undefined);
-                }
-                ticks += 1;
-                const clock = clockFromAnchor(session.getView(), Date.now(), currentTrackDuration());
+                // Go's anchor is re-read only when playback.transitioned arrives (see playback-session.ts);
+                // in between the display clock advances it locally by the elapsed time times rate.
+                const clock = clockFromAnchor(getPlaybackSession().getView(), Date.now(), currentTrackDuration());
                 pos = clock.position;
                 dur = clock.duration;
                 playing = clock.playing;
@@ -461,6 +452,7 @@ async function updateOSNowPlayingMetadata(song) {
  * LAN 中継（/v1/remote/relay）へ「YouTube 公式再生の開始/終了」を伝える。
  * ヘッドレス時やバインディング未提供時は Go 側が no-op になる設計なので、
  * ここでは失敗をログするだけで再生自体は止めない（中継はあくまで付随機能）。
+ * LEGACY(P4-B3-embed-tap): 契約に対応する操作が無い（REPORT-k2.md の契約ギャップ）。
  */
 function notifyRelayPlaybackState(active: boolean, title: string, thumbnailURL: string): void {
     try {
@@ -508,11 +500,14 @@ async function playEmbed(song, sourceCandidate) {
 
     webViewTapStarted = false;
 
-    // embed session を開く。正規化ゲインは Go が送る directive から読み、TypeScript では算出しない。
-    // 開けなくても再生自体は始められる（報告・ゲインが無いだけ）。
-    const embed = await beginEmbedSession(videoId);
+    // embed session を開く。descriptor の documentUrl をそのまま WebView に読み込む（ログ・永続化しない）。
+    // 正規化ゲインは Go が送る directive から読み、TypeScript では算出しない。
+    // session を開けなければ文書の URL が無いので、埋め込みは始められない。
+    const begun = await beginEmbedSession(videoId);
+    if (!begun) return false;
+    const { embed, documentUrl } = begun;
 
-    const mounted = await mountEmbedPlayer(videoId, {
+    const mounted = await mountEmbedPlayer(videoId, documentUrl, {
         onPlaying: () => {
             // 埋め込みはミュートで開始する（タップ確立前の生音爆音を防ぐ）。
             // タップが確立して初めて unmute する。順序が安全性の要。
@@ -528,12 +523,13 @@ async function playEmbed(song, sourceCandidate) {
             // 成否はローカル再生を妨げないため、await せず fire-and-forget。
             notifyRelayPlaybackState(true, song.title || 'Unknown', resolveRelayThumbnailCandidate(song, videoId));
             void embed?.report('started', { positionSeconds: embedGetCurrentTime() });
+            // LEGACY(P4-B3-embed-tap): 契約に WebView 音声 tap の開始・unmute の操作が無い（REPORT-k2.md の契約ギャップ）。
             void getWailsApp()?.AudioStartWebViewTap?.()
                 .then(() => {
                     // タップ確立後に unmute。この時点で mutedWhenTapped が
                     // ヘルパーのシステム出力を消しているため、生音は漏れず、
                     // 音声はタップ経由の Go パイプラインからのみ鳴る。
-                    embedUnmute();
+                    embedUnmute(); // LEGACY(P4-B3-embed-tap): unmute の操作が契約に無い
                     // playLiveSource が開始時に baseGain を 1.0 に戻すため、
                     // 正規化ゲインは必ずタップ開始の解決後に適用する。
                     return applyDirectiveGain(embed);
@@ -555,7 +551,12 @@ async function playEmbed(song, sourceCandidate) {
             updateLrcEditorControls(false, getDuration(), getDuration());
         }
     });
-    if (!mounted) return false;
+    if (!mounted) {
+        await finishEmbedSession('stopped');
+        return false;
+    }
+    // 他クライアント・LAN リモートからの play / pause / stop / seek は v2 の directive stream で受ける。
+    void embed.followDirectives(executeEmbedDirective).catch((err) => console.warn('[Player] directive stream を開始できませんでした:', err));
 
     const slider = elements.volumeSlider;
     const rawVol = slider && typeof slider.value === 'string' ? parseFloat(slider.value) : 1;
@@ -571,7 +572,8 @@ async function playEmbed(song, sourceCandidate) {
 /**
  * Go が embed session の directive で指示したゲインとライブ補正をタップへ適用する。
  * ゲインは directive の値（dB）をそのまま使い、TypeScript では算出しない。
- * directive が無ければ何も変えない。タップ側の API は旧 Audio* のまま（契約に対応する操作がない）。
+ * directive が無ければ何も変えない。
+ * LEGACY(P4-B3-embed-tap): タップ側の API は旧 Audio* のまま（契約にゲイン適用・実測補正・tap の操作が無い）。
  */
 async function applyDirectiveGain(embed: EmbedSession | null): Promise<void> {
     if (!embed) return;
@@ -580,12 +582,12 @@ async function applyDirectiveGain(embed: EmbedSession | null): Promise<void> {
         if (!isEmbedPlayerActive() || !webViewTapStarted) return;
         const gainDb = await embed.gainDb();
         if (gainDb !== undefined) {
-            await getWailsApp()?.AudioSetNormalisationGain?.(linearFromDb(gainDb));
+            await getWailsApp()?.AudioSetNormalisationGain?.(linearFromDb(gainDb)); // LEGACY(P4-B3-embed-tap)
         }
         // ゲインを掛けた「後」に実測補正を開始する（補正係数は適用済みゲインとの差分で決まる）。
         const processing = await embed.processing();
         if (processing?.liveCorrection) {
-            await getWailsApp()?.AudioStartLiveLoudnessCorrection?.(processing.targetLufs);
+            await getWailsApp()?.AudioStartLiveLoudnessCorrection?.(processing.targetLufs); // LEGACY(P4-B3-embed-tap)
         }
         await embed.acknowledgeApplied();
     } catch (err) {
@@ -593,18 +595,39 @@ async function applyDirectiveGain(embed: EmbedSession | null): Promise<void> {
     }
 }
 
-/** embed session を開いて現在の再生 session の曲に紐づける。失敗しても再生は続ける。 */
-async function beginEmbedSession(videoId: string): Promise<EmbedSession | null> {
+/** embed session を開いて現在の再生 session の曲に紐づけ、WebView が読み込む文書の URL を返す。 */
+async function beginEmbedSession(videoId: string): Promise<{ embed: EmbedSession; documentUrl: string } | null> {
     try {
         const session = getPlaybackSession();
         const embed = openEmbedSession(session.getSessionId(), session.getDeviceId());
-        await embed.begin(videoId);
+        const { documentUrl } = await embed.begin(videoId);
         activeEmbedPlay = { embed, startedAtMs: Date.now() };
         setActiveEmbed(embed);
-        return embed;
+        return { embed, documentUrl };
     } catch (err) {
         console.warn('[Player] embed session を開けませんでした:', err);
         return null;
+    }
+}
+
+/** Go の directive（engine.directive）を埋め込みプレイヤーで実行する。操作が無い kind は embed-session 側で除かれる。 */
+async function executeEmbedDirective(action: DirectiveAction): Promise<void> {
+    switch (action.kind) {
+        case 'play':
+            await playCurrent();
+            break;
+        case 'pause':
+            await pauseCurrent();
+            break;
+        case 'seek':
+            await seek(action.positionSeconds);
+            break;
+        case 'stop':
+            // stop は embed session を閉じるため、ack を先に送れるよう待たない。
+            void stop().catch((err) => console.warn('[Player] stop directive:', err));
+            break;
+        default:
+            break;
     }
 }
 
@@ -648,6 +671,7 @@ async function releaseEmbed() {
         try {
             notifyRelayPlaybackState(false, '', '');
             // 実測補正は曲に紐づく状態なので、次の曲へ持ち越さない。
+            // LEGACY(P4-B3-embed-tap): 以下の tap 停止・ゲイン解除も契約に操作が無い。
             await getWailsApp()?.AudioStopLiveLoudnessCorrection?.();
             // タップ捕捉を停止する（内部で Player.Stop も行われる）
             await getWailsApp()?.AudioStopWebViewTap?.();
