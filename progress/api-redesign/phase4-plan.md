@@ -93,3 +93,15 @@ C1 の詳細は [p4-c1/REPORT.md](p4-c1/REPORT.md)。D019（`play`）は TV 用�
 
 - [phase3-plan.md](phase3-plan.md) の「Phase 4 に送るもの」（push 前の transcoding、playlist entry の転送、upload の再作成、relay の registry・Receipt の保持上限）と、Round G の契約・基盤への依頼。クライアント移行で必要になった順に、Round B 以降で契約追補の単位にまとめる。
 - 旧 App の `TestMetadataLibrarySaveFailureRestoresFiles` は、旧 App と一緒に Phase 5 で消す。
+
+K2（e891f2de）で preamp・embed descriptor・outputId・anchor の duration・pause/seek の通知を埋め、Mac（2d1dd774〜56f63747）・Wails（b465d0d1〜8ca4c854）・iOS の fixture（bd7f0b28）が移った。そのあと見つかった不足（詳細は [p4-b1/REPORT-k2.md](p4-b1/REPORT-k2.md)・[p4-b3/REPORT-k2.md](p4-b3/REPORT-k2.md)）：
+
+| 見つけた単位 | 不足 | いまの扱い |
+|---|---|---|
+| Mac・Wails | embed の音声 tap・unmute の操作がない。tap を始める時期の判断が Swift に残る（D013・D014） | 旧 tap を `LEGACY(P4-D013/D014)`・`LEGACY(P4-B3-embed-tap)` で残す。旧 tap は旧キューのセッション前提なので、契約経路の embed では音が出ない恐れがある |
+| Wails | normalisation gain・live loudness・LAN 中継の操作がない | 旧経路のまま |
+| Mac・Wails | 既定の出力先が変わったことを知らせる event がない | Wails は旧 `audio-default-device-changed` のまま |
+| Mac | ホストが返す file grant の id を Swift が採番しており、Go の grant 表に登録されない | — |
+| Mac | 旧 `equalizer` キーに保存済みの EQ を契約 Settings へ移す処理がない | 旧キーは読まない（既定値から始まる） |
+| Mac・Wails | `playback.transitioned` の reason に列挙がない。stop の directive の ack の期限が契約から読めない | 再生中の遷移で同じ曲を再 begin する |
+| iOS | `fetchQueue` の現在位置が旧 `/v1/remote/state` 由来 | `LEGACY(P4-B2)` のまま |
