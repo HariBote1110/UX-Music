@@ -1,0 +1,5 @@
+--- FAIL: TestRevisionRetiredPlanReplaysDurableReports (0.23s)
+    revisions_test.go:321: durable report replay: precondition_failed: precondition failed
+FAIL
+FAIL	ux-music-sidecar/internal/offline	0.642s
+FAIL

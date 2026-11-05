@@ -1,0 +1,178 @@
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ld: warning: '/private/var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/go-link-2469691905/000037.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+panic: test timed out after 20m0s
+	running tests:
+		TestP4K2ControllerInvalidations (1m5s)
+		TestP4K2ControllerInvalidations/wails (15s)
+
+goroutine 27254 [running]:
+testing.(*M).startAlarm.func1()
+	/usr/local/go/src/testing/testing.go:2682 +0x490
+created by time.goFunc
+	/usr/local/go/src/time/sleep.go:215 +0x44
+
+goroutine 1 [chan receive, 1 minutes]:
+testing.(*T).Run(0xc000102a80, {0x1039c6a5e, 0x1f}, 0x104086650)
+	/usr/local/go/src/testing/testing.go:2005 +0x700
+testing.runTests.func1(0xc000102a80)
+	/usr/local/go/src/testing/testing.go:2477 +0x78
+testing.tRunner(0xc000102a80, 0xc0005a98e8)
+	/usr/local/go/src/testing/testing.go:1934 +0x168
+testing.runTests(0xc00024c4f8, {0x104e9f6a0, 0x32, 0x32}, {0xc000383c08?, 0xc000383c08?, 0x104ebbb60?})
+	/usr/local/go/src/testing/testing.go:2475 +0x738
+testing.(*M).Run(0xc0005e65a0)
+	/usr/local/go/src/testing/testing.go:2337 +0xaf8
+ux-music-sidecar/internal/contracttest.TestMain(0xc0005e65a0)
+	/Users/yuki/GitHub/UX-Music-native-bridge-oe/internal/contracttest/phase3_coverage_test.go:38 +0x34
+main.main()
+	_testmain.go:145 +0x108
+
+goroutine 24895 [select]:
+database/sql.(*DB).connectionOpener(0xc002466340, {0x1040a7e48, 0xc002476050})
+	/usr/local/go/src/database/sql/sql.go:1261 +0xb8
+created by database/sql.OpenDB in goroutine 24894
+	/usr/local/go/src/database/sql/sql.go:841 +0x244
+
+goroutine 24894 [runnable]:
+internal/sync.(*HashTrieMap[...]).Load(0x1040d2fe0, {0x104057ae0, 0x103db6fe0})
+	/usr/local/go/src/internal/sync/hashtriemap.go:66 +0x58
+sync.(*Map).Load(0x104ebad00, {0x104057ae0, 0x103db6fe0})
+	/usr/local/go/src/sync/hashtriemap.go:50 +0x48
+encoding/json.typeEncoder({0x1040c1430, 0x103db6fe0})
+	/usr/local/go/src/encoding/json/encode.go:389 +0x54
+encoding/json.valueEncoder({0x103db6fe0?, 0xc0049f34e8?, 0x94?})
+	/usr/local/go/src/encoding/json/encode.go:385 +0x80
+encoding/json.(*encodeState).reflectValue(0xc004318f80, {0x103db6fe0?, 0xc0049f34e8?, 0x102237908?}, {0x28?, 0x91?})
+	/usr/local/go/src/encoding/json/encode.go:367 +0x50
+encoding/json.interfaceEncoder(0xc004318f80, {0x103e27160?, 0xc0044d1a60?, 0x1ff?}, {0x9c?, 0xc1?})
+	/usr/local/go/src/encoding/json/encode.go:711 +0x170
+encoding/json.mapEncoder.encode({0xc0003493b8?}, 0xc004318f80, {0x103e958c0?, 0xc005d2a390?, 0x1040c1430?}, {0xc0?, 0x58?})
+	/usr/local/go/src/encoding/json/encode.go:815 +0x588
+encoding/json.(*encodeState).reflectValue(0xc004318f80, {0x103e958c0?, 0xc005d2a390?, 0x10403f9a0?}, {0xa8?, 0x94?})
+	/usr/local/go/src/encoding/json/encode.go:367 +0x78
+encoding/json.(*encodeState).marshal(0xc004318f80, {0x103e958c0, 0xc005d2a390}, {0xcc?, 0xad?})
+	/usr/local/go/src/encoding/json/encode.go:343 +0xb0
+encoding/json.Marshal({0x103e958c0, 0xc005d2a390})
+	/usr/local/go/src/encoding/json/encode.go:209 +0xb4
+github.com/getkin/kin-openapi/openapi3.deepCast[...]({0x103e958c0, 0xc005d2a390})
+	/Users/yuki/go/pkg/mod/github.com/getkin/kin-openapi@v0.142.0/openapi3/stringmap.go:54 +0x38
+github.com/getkin/kin-openapi/openapi3.unmarshalStringMapP[...]({0xc004ae434e, 0x138, 0x192})
+	/Users/yuki/go/pkg/mod/github.com/getkin/kin-openapi@v0.142.0/openapi3/stringmap.go:23 +0x1d4
+github.com/getkin/kin-openapi/openapi3.(*Schemas).UnmarshalJSON(0xc004b2c780, {0xc004ae434e, 0x138, 0x192})
+	/Users/yuki/go/pkg/mod/github.com/getkin/kin-openapi@v0.142.0/openapi3/schema.go:3192 +0x48
+encoding/json.(*decodeState).object(0xc004a37cb0, {0x103efbb60?, 0xc004b2c780?, 0xc0044d17d0?})
+	/usr/local/go/src/encoding/json/decode.go:610 +0x8c0
+encoding/json.(*decodeState).value(0xc004a37cb0, {0x103efbb60?, 0xc004b2c780?, 0x21?})
+	/usr/local/go/src/encoding/json/decode.go:380 +0x7c
+encoding/json.(*decodeState).object(0xc004a37cb0, {0x103d92000?, 0xc004b2c608?, 0xc00034a217?})
+	/usr/local/go/src/encoding/json/decode.go:767 +0xf28
+encoding/json.(*decodeState).value(0xc004a37cb0, {0x103d92000?, 0xc004b2c608?, 0x1022bac9c?})
+	/usr/local/go/src/encoding/json/decode.go:380 +0x7c
+encoding/json.(*decodeState).unmarshal(0xc004a37cb0, {0x103d92000, 0xc004b2c608})
+	/usr/local/go/src/encoding/json/decode.go:183 +0x23c
+encoding/json.Unmarshal({0xc004ae4340, 0x190, 0x1a0}, {0x103d92000, 0xc004b2c608})
+	/usr/local/go/src/encoding/json/decode.go:113 +0x1cc
+github.com/getkin/kin-openapi/openapi3.(*Schema).UnmarshalJSON(0xc004b2c308, {0xc004ae4340, 0x190, 0x1a0})
+	/Users/yuki/go/pkg/mod/github.com/getkin/kin-openapi@v0.142.0/openapi3/schema.go:691 +0x9c
+encoding/json.(*decodeState).object(0xc004a37c20, {0x103db98e0?, 0xc004b03e70?, 0xc00034a897?})
+	/usr/local/go/src/encoding/json/decode.go:610 +0x8c0
+encoding/json.(*decodeState).value(0xc004a37c20, {0x103db98e0?, 0xc004b03e70?, 0x1022bac9c?})
+	/usr/local/go/src/encoding/json/decode.go:380 +0x7c
+encoding/json.(*decodeState).unmarshal(0xc004a37c20, {0x103db98e0, 0xc004b03e70})
+	/usr/local/go/src/encoding/json/decode.go:183 +0x23c
+encoding/json.Unmarshal({0xc004ae4340, 0x190, 0x1a0}, {0x103db98e0, 0xc004b03e70})
+	/usr/local/go/src/encoding/json/decode.go:113 +0x1cc
+github.com/getkin/kin-openapi/openapi3.(*SchemaRef).UnmarshalJSON(0xc004b03e50, {0xc004ae4340, 0x190, 0x1a0})
+	/Users/yuki/go/pkg/mod/github.com/getkin/kin-openapi@v0.142.0/openapi3/refs.go:1103 +0x2f8
+encoding/json.(*decodeState).object(0xc004a37b00, {0x103fb99e0?, 0xc004b03e50?, 0xc00034afc7?})
+	/usr/local/go/src/encoding/json/decode.go:610 +0x8c0
+encoding/json.(*decodeState).value(0xc004a37b00, {0x103fb99e0?, 0xc004b03e50?, 0x1022bac9c?})
+	/usr/local/go/src/encoding/json/decode.go:380 +0x7c
+encoding/json.(*decodeState).unmarshal(0xc004a37b00, {0x103fb99e0, 0xc004b03e50})
+	/usr/local/go/src/encoding/json/decode.go:183 +0x23c
+encoding/json.Unmarshal({0xc004ae4340, 0x190, 0x1a0}, {0x103fb99e0, 0xc004b03e50})
+	/usr/local/go/src/encoding/json/decode.go:113 +0x1cc
+github.com/getkin/kin-openapi/openapi3.deepCast[...]({0x103e958c0, 0xc00757adb0})
+	/Users/yuki/go/pkg/mod/github.com/getkin/kin-openapi@v0.142.0/openapi3/stringmap.go:60 +0xc0
+github.com/getkin/kin-openapi/openapi3.unmarshalStringMapP[...]({0xc0081bebdf, 0x48dd8, 0xff221})
+	/Users/yuki/go/pkg/mod/github.com/getkin/kin-openapi@v0.142.0/openapi3/stringmap.go:23 +0x1d4
+github.com/getkin/kin-openapi/openapi3.(*Schemas).UnmarshalJSON(0xc0090860d0, {0xc0081bebdf, 0x48dd8, 0xff221})
+	/Users/yuki/go/pkg/mod/github.com/getkin/kin-openapi@v0.142.0/openapi3/schema.go:3192 +0x48
+encoding/json.(*decodeState).object(0xc00475a090, {0x103efbb60?, 0xc0090860d0?, 0x1022bea48?})
+	/usr/local/go/src/encoding/json/decode.go:610 +0x8c0
+encoding/json.(*decodeState).value(0xc00475a090, {0x103efbb60?, 0xc0090860d0?, 0x2?})
+	/usr/local/go/src/encoding/json/decode.go:380 +0x7c
+encoding/json.(*decodeState).object(0xc00475a090, {0x103d91b00?, 0xc0090860c0?, 0xc00034bc97?})
+	/usr/local/go/src/encoding/json/decode.go:767 +0xf28
+encoding/json.(*decodeState).value(0xc00475a090, {0x103d91b00?, 0xc0090860c0?, 0x1022bac9c?})
+	/usr/local/go/src/encoding/json/decode.go:380 +0x7c
+encoding/json.(*decodeState).unmarshal(0xc00475a090, {0x103d91b00, 0xc0090860c0})
+	/usr/local/go/src/encoding/json/decode.go:183 +0x23c
+encoding/json.Unmarshal({0xc0081be00e, 0x49afa, 0xffdf2}, {0x103d91b00, 0xc0090860c0})
+	/usr/local/go/src/encoding/json/decode.go:113 +0x1cc
+github.com/getkin/kin-openapi/openapi3.(*Components).UnmarshalJSON(0xc009086060, {0xc0081be00e, 0x49afa, 0xffdf2})
+	/Users/yuki/go/pkg/mod/github.com/getkin/kin-openapi@v0.142.0/openapi3/components.go:90 +0x9c
+encoding/json.(*decodeState).object(0xc00475a000, {0x103eec840?, 0xc000db6360?, 0xc000c76020?})
+	/usr/local/go/src/encoding/json/decode.go:610 +0x8c0
+encoding/json.(*decodeState).value(0xc00475a000, {0x103eec840?, 0xc000db6360?, 0x3?})
+	/usr/local/go/src/encoding/json/decode.go:380 +0x7c
+encoding/json.(*decodeState).object(0xc00475a000, {0x103d92100?, 0xc000db6340?, 0xc00034c847?})
+	/usr/local/go/src/encoding/json/decode.go:767 +0xf28
+encoding/json.(*decodeState).value(0xc00475a000, {0x103d92100?, 0xc000db6340?, 0x1022bac9c?})
+	/usr/local/go/src/encoding/json/decode.go:380 +0x7c
+encoding/json.(*decodeState).unmarshal(0xc00475a000, {0x103d92100, 0xc000db6340})
+	/usr/local/go/src/encoding/json/decode.go:183 +0x23c
+encoding/json.Unmarshal({0xc0081be000, 0x837eb, 0xffe00}, {0x103d92100, 0xc000db6340})
+	/usr/local/go/src/encoding/json/decode.go:113 +0x1cc
+github.com/getkin/kin-openapi/openapi3.(*T).UnmarshalJSON(0xc005fbd110, {0xc0081be000, 0x837eb, 0xffe00})
+	/Users/yuki/go/pkg/mod/github.com/getkin/kin-openapi@v0.142.0/openapi3/openapi3.go:163 +0x98
+encoding/json.(*decodeState).object(0xc004b55928, {0x103d8eb80?, 0xc00251e520?, 0xc00034cec7?})
+	/usr/local/go/src/encoding/json/decode.go:610 +0x8c0
+encoding/json.(*decodeState).value(0xc004b55928, {0x103d8eb80?, 0xc00251e520?, 0x0?})
+	/usr/local/go/src/encoding/json/decode.go:380 +0x7c
+encoding/json.(*decodeState).unmarshal(0xc004b55928, {0x103d8eb80, 0xc00251e520})
+	/usr/local/go/src/encoding/json/decode.go:183 +0x23c
+encoding/json.(*Decoder).Decode(0xc004b55900, {0x103d8eb80, 0xc00251e520})
+	/usr/local/go/src/encoding/json/stream.go:75 +0x274
+github.com/oasdiff/yaml.jsonUnmarshal({0x104096ec0, 0xc001cf7380}, {0x10405a840, 0xc005fbd110}, {0x0, 0x0, 0xc00034d118?})
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml@v0.1.1/yaml.go:218 +0x168
+github.com/oasdiff/yaml.Unmarshal({0x104cc0560, 0xaab46, 0xaab46}, {0x10405a840, 0xc005fbd110}, {{0x10?, {0x0?, 0x1020cf00c?}}, 0x98?}, {0x0, ...})
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml@v0.1.1/yaml.go:118 +0x588
+github.com/getkin/kin-openapi/openapi3.unmarshal({0x104cc0560, 0xaab46, 0xaab46}, {0x10405a840, 0xc005fbd110}, 0x0, 0x0)
+	/Users/yuki/go/pkg/mod/github.com/getkin/kin-openapi@v0.142.0/openapi3/marsh.go:33 +0xbc
+github.com/getkin/kin-openapi/openapi3.(*Loader).LoadFromData(0xc001843580, {0x104cc0560, 0xaab46, 0xaab46})
+	/Users/yuki/go/pkg/mod/github.com/getkin/kin-openapi@v0.142.0/openapi3/loader.go:172 +0x1b0
+ux-music-sidecar/internal/apihttp.newRouter({0xc0016438c0, 0x104087470, {0x1040a7e48, 0xc002476370}, {0x104096ca0, 0x105e2bfc0}, {0x1040992e0, 0xc005be30c0}, {0x1040992c0, 0xc003d3e200}, ...}, ...)
+	/Users/yuki/GitHub/UX-Music-native-bridge-oe/internal/apihttp/router.go:70 +0x16c
+ux-music-sidecar/internal/apihttp.NewRouter(...)
+	/Users/yuki/GitHub/UX-Music-native-bridge-oe/internal/apihttp/router.go:53
+ux-music-sidecar/server.NewAPIRuntime({_, _}, {{0x0, 0x0}, 0x0, 0x0, {0xc0024262a0, 0x63}, 0x104086938, {{0x0, ...}, ...}, ...})
+	/Users/yuki/GitHub/UX-Music-native-bridge-oe/server/apiruntime.go:243 +0x16d0
+ux-music-sidecar/internal/contracttest.newFixture(_, {{0x0, 0x0}, 0x0, 0x0, {0xc0024262a0, 0x63}, 0x104086938, {{0x0, 0x0}, ...}, ...})
+	/Users/yuki/GitHub/UX-Music-native-bridge-oe/internal/contracttest/helpers_test.go:120 +0x4e0
+ux-music-sidecar/internal/contracttest.phase2Fixture(_, {{0x0, 0x0}, 0x0, 0x0, {0x0, 0x0}, 0x0, {{0x0, 0x0}, ...}, ...})
+	/Users/yuki/GitHub/UX-Music-native-bridge-oe/internal/contracttest/phase2_helpers_test.go:184 +0xc0
+ux-music-sidecar/internal/contracttest.TestP4K2ControllerInvalidations.func1(0xc00395b6c0, {0x10399acf2, 0x5})
+	/Users/yuki/GitHub/UX-Music-native-bridge-oe/internal/contracttest/p4_k2_test.go:139 +0x54
+ux-music-sidecar/internal/contracttest.eachPhase2Transport.func1(0xc00395b6c0)
+	/Users/yuki/GitHub/UX-Music-native-bridge-oe/internal/contracttest/phase2_test.go:26 +0x54
+testing.tRunner(0xc00395b6c0, 0xc0005380c0)
+	/usr/local/go/src/testing/testing.go:1934 +0x168
+created by testing.(*T).Run in goroutine 24901
+	/usr/local/go/src/testing/testing.go:1997 +0x6e4
+
+goroutine 24901 [chan receive]:
+testing.(*T).Run(0xc001732380, {0x10399acf2, 0x5}, 0xc0005380c0)
+	/usr/local/go/src/testing/testing.go:2005 +0x700
+ux-music-sidecar/internal/contracttest.eachPhase2Transport(0xc001732380, 0x1040868e8)
+	/Users/yuki/GitHub/UX-Music-native-bridge-oe/internal/contracttest/phase2_test.go:26 +0x154
+ux-music-sidecar/internal/contracttest.TestP4K2ControllerInvalidations(0xc001732380)
+	/Users/yuki/GitHub/UX-Music-native-bridge-oe/internal/contracttest/p4_k2_test.go:138 +0x34
+testing.tRunner(0xc001732380, 0x104086650)
+	/usr/local/go/src/testing/testing.go:1934 +0x168
+created by testing.(*T).Run in goroutine 1
+	/usr/local/go/src/testing/testing.go:1997 +0x6e4
+FAIL	ux-music-sidecar/internal/contracttest	1200.879s
+ok  	ux-music-sidecar/internal/offline	16.539s
+FAIL

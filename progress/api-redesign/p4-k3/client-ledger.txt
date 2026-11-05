@@ -1,0 +1,6 @@
+$ go test ./internal/contracttest -run TestClientDecisionLedger
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ok  	ux-music-sidecar/internal/contracttest	0.701s
+
+exit=0

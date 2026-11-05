@@ -1,0 +1,5 @@
+--- FAIL: TestPlanExecutionUsesOpaqueStateIDs (0.84s)
+    revisions_test.go:257: opaque state execution select:  invalid_request: invalid request
+FAIL
+FAIL	ux-music-sidecar/internal/offline	1.233s
+FAIL

@@ -1,0 +1,6 @@
+--- FAIL: TestRevisionActivationRacesOldFinalReport (0.42s)
+    --- FAIL: TestRevisionActivationRacesOldFinalReport/after_durable_report (0.15s)
+        revision_race_test.go:74: old final reply={AuthorityEpoch: DirectiveWatermark: DurableThroughSequence: Kind: MissingRanges:[] ObservationReceipts:[] Phase: PositionDisposition: ReconcileId: ReportReceipts:[] SessionRevision: SnapshotRef:{Cursor: Resource: SnapshotRevision:}} error=precondition_failed: precondition failed
+FAIL
+FAIL	ux-music-sidecar/internal/offline	0.887s
+FAIL

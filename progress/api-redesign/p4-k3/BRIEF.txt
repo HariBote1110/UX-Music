@@ -1,0 +1,73 @@
+<environment>
+YOUR SANDBOX IS workspace-write. You CANNOT: run git commit or any git write (.git is read-only); write outside /Users/yuki/GitHub/UX-Music-native-bridge-oe; use the network (GOPROXY=off); run xcodebuild, Swift builds, simulators or real devices.
+Every Go command needs: GOCACHE=$PWD/.gocache GOPROXY=off GOFLAGS=-mod=mod
+What you CAN run: go test / go vet / go build -o /dev/null (never overwrite the tracked ux-music-sidecar binary), the tools/apigen regenerate command (see tools/apigen tests/README), node/npx --no-install inside the repo.
+I (the orchestrator) will re-verify on a clean worktree, build the iOS client and commit. Do NOT report "blocked by environment". Any AGENTS.md instruction to commit is waived for you.
+This is a separate git worktree (branch p4/offline-edit at 2652b28b) — you are the only writer in it. Tests must never touch the real user data dir: set UXM_USER_DATA_PATH to t.TempDir() wherever a runtime is built.
+</environment>
+
+<task>
+P4-K3: let a device edit the queue of its offline playback plan through the host, and close two C1 gaps in the plan format. After P4-C1 the iPhone only executes Go's offline playback plan (createOfflinePlaybackPlan → list entries/transitions → ack → activate; internal/offline). The plan is immutable, so the iPhone lost queue editing (play next, add to end, reorder, remove). The user decided (2026-11-05): restore it by adding a contract operation; editing is possible only while the host is reachable; offline the queue stays read-only.
+Three deliverables in one contract addition:
+1. Plan revision operation (edits).
+2. entryId on offline states and transitions (C1-G1: the iPhone currently parses the state id `<o|s>/<off|all|one>/%04d` to find the entry).
+3. The "previous within 3 s goes to the previous entry, after 3 s restarts the current entry" rule, which C1 lost, declared by Go in the plan.
+</task>
+
+<context>
+Repo worktree /Users/yuki/GitHub/UX-Music-native-bridge-oe, branch p4/offline-edit (from feature/native-mac-bridge 2652b28b). API redesign without backward compatibility (user decision): change shapes freely, no compatibility shims. SSoT progress/api-redesign/README.md; plan progress/api-redesign/phase4-plan.md (gap tables, C1 rows); C1 report progress/api-redesign/p4-c1/REPORT.md (C1-G1 and the queue-editing loss). Contract api/openapi.yaml: OfflinePlaybackPlan (~line 13004; its description currently says "No queue creation, reorder, seek or volume action" — the reorder part changes with this unit: reorder happens only via the new host operation, never on-device), OfflineTransition (~13107), OfflineState, OfflineAction, the seven offline operations (createOfflinePlaybackPlan … activateOfflinePlaybackPlan). Implementation internal/offline/{plans,transitions,reads,reconcile,service}.go; wiring server/apiruntime*.go. Generated output api/generated/** comes only from tools/apigen — edit openapi.yaml and regenerate.
+Another Codex job runs in a different worktree (p4/transcoding) and also edits api/openapi.yaml (media profiles). Keep your openapi.yaml edits confined to offline-plan schemas/operations so the later merge is mechanical; I will merge and regenerate.
+Known pre-existing red test: server TestMetadataLibrarySaveFailureRestoresFiles — ignore; everything else must stay green.
+If a file does not contain what I describe, report the mismatch instead of skipping.
+</context>
+
+<decisions>
+- New operation `reviseOfflinePlaybackPlan`: POST /v1/offline-playback-plans/{planId}/revisions (follow the path style of the existing offline operations), same transports and scopes as createOfflinePlaybackPlan, call class command, idempotent by the contract's existing request-id/idempotency convention.
+  Request: expected planRevision (precondition; mismatch → precondition_failed), the device's current position (currentEntryId + positionMs, so Go keeps them), and an ordered list of edits, each one of:
+  `insertNext` (tracks or a CollectionRef, inserted right after the current entry in play order),
+  `append` (tracks or CollectionRef, at the end of play order),
+  `move` (entryId, beforeEntryId|null = to end),
+  `remove` (entryId; removing the current entry → invalid_argument).
+  Response: a new OfflinePlaybackPlan (new planId and planRevision, same sessionId) whose initialState is the given current entry and position. Unchanged entries keep their entryId; new entries get new ids. The device then runs the existing list-entries / ack / activate flow on the new plan; activating it retires the old plan; reconcile accepts playback records reported against either plan id until the old one is retired. All edits apply to play order (shuffle on: to the shuffled order; Go decides how a later toggleShuffle treats edited entries — keep edited order as the new base order, note your rule).
+  Assets: new entries must be on-device before activation; the response must say which entries need download (reuse the plan's existing transfer state mechanism).
+- Offline states and transitions carry `entryId` (required, the entry the state points at). Clients must no longer parse state ids.
+- Previous-restart rule: the plan carries `previousRestartThresholdMs` (Go sets 3000) and the transition table distinguishes `previous` (position ≤ threshold → previous entry per repeat/shuffle rules) from restart (position > threshold → same entry, position 0). Name the action/outcome to fit the existing OfflineAction enum style. The device only compares its position with the declared threshold.
+- Remove the client-side need for: state-id parsing, index arithmetic, on-device reordering. Do not add any on-device editing rule to the contract.
+- Add fixtures (api/fixtures, like p4-k2-*.json, prefix p4-k3-) for every new/changed schema so Go/TS/Swift fixture tests decode them; record the operation in the coverage/registry the way K1/K2 did, and update the legacy coverage ledger only if it requires it.
+</decisions>
+
+<files>
+May edit: api/openapi.yaml (offline-plan parts only), api/fixtures/**, api/generated/** (regenerated only), tools/apigen/** only if generation needs it, internal/offline/**, internal/playback/** only where the plan is built from playback state, server/apiruntime*.go (wiring), internal/contracttest/** (new tests), progress/api-redesign/p4-k3/**.
+Must not touch: UX-Music-Mac/, UX-Music-Mobile/, src/renderer/, cmd/uxcore/**, legacy server/app*.go, go.mod/go.sum, the ux-music-sidecar binary, progress/api-redesign/p4-00/decisions.tsv.
+</files>
+
+<constraints>
+Concurrency/ordering: two revisions racing on the same planRevision → exactly one succeeds, the other precondition_failed. A revision request while the old plan is not yet activated on the device is allowed (it is based on planRevision). Expired or retired base plan → precondition_failed. Edits are applied in list order atomically (all or nothing).
+No network; expected values in tests computed by running code, never by hand.
+</constraints>
+
+<tdd>
+Red→Green→Refactor: write the failing tests first and run them to show the failure, then the minimal implementation, then refactor. Do not run git commit.
+</tdd>
+
+<acceptance>
+All exit 0 in the worktree (with the env vars above):
+- regenerate with tools/apigen, then a second regenerate leaves `git diff --stat api/generated` unchanged (idempotent)
+- go test -count=1 ./tools/apigen/... ./internal/...
+- go test -race -count=1 ./internal/contracttest ./internal/offline/...
+- go test -count=1 -race ./server (only TestMetadataLibrarySaveFailureRestoresFiles may fail)
+- go vet ./internal/... ./server ./cmd/... ; go build -o /dev/null .
+- UXM_LEDGER_STRICT=1 go test ./internal/contracttest -run TestLegacyCoverageLedger ; go test ./internal/contracttest -run TestClientDecisionLedger
+- go.mod/go.sum unchanged.
+Tests must cover each edit kind incl. shuffle on; entryId stability across revisions; current entry + position preserved; remove-current rejected; racing revisions; retired/expired base; entries needing download listed; activation retires old plan; reconcile accepts records against both plans; entryId present on every state/transition; restart vs previous around the threshold (exactly 3000 ms is previous) for repeat off/all/one and shuffle.
+</acceptance>
+
+<report>
+Write progress/api-redesign/p4-k3/REPORT.md in Japanese: per TDD phase files touched, command + pasted output tail, proposed Japanese commit messages (tests, then implementation, then docs). Then: generated type changes for the iOS client owner (table), what I must verify on the host, choices not covered by <decisions>, remaining risks. Raw logs as .txt in that directory. Reply with a short Japanese summary.
+</report>
+
+<autonomy>Do not stop to ask me to choose. If ambiguous, pick what fits <decisions> and the surrounding code, note it, continue. Never end your turn to wait for a process — poll in a foreground loop.</autonomy>
+
+<output_language>Commit-message proposals and docs: Japanese. Code identifiers/comments/logs: British English (except official API names).</output_language>
+
+<action_safety>Stay narrow: no unrelated refactors, dependency bumps or reformatting. You are the worker; do not spawn sub-agents.</action_safety>

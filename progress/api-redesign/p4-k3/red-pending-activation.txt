@@ -1,0 +1,7 @@
+--- FAIL: TestRevisionSupersededPendingPlanCannotActivate (0.22s)
+    revision_race_test.go:174: error=<nil>, want precondition_failed
+--- FAIL: TestRevisionBaseActivatesBeforeRevisionCommit (0.14s)
+    revision_race_test.go:230: revision retained the queue revision from before activation
+FAIL
+FAIL	ux-music-sidecar/internal/offline	0.765s
+FAIL

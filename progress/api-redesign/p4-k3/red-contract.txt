@@ -1,0 +1,10 @@
+--- FAIL: TestP4K3Contract (0.28s)
+    p4_k3_test.go:11: missing reviseOfflinePlaybackPlan
+    p4_k3_test.go:23: missing required OfflineState.entryId
+    p4_k3_test.go:23: missing required OfflineTransition.entryId
+    p4_k3_test.go:23: missing required OfflinePlaybackPlan.previousRestartThresholdMs
+    p4_k3_test.go:23: missing required OfflinePlaybackPlan.transferState
+    p4_k3_test.go:22: missing schema OfflinePlaybackPlanRevision
+FAIL
+exit status 1
+FAIL	ux-music/tools/apigen	0.777s

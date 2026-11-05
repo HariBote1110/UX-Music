@@ -1,0 +1,9 @@
+--- FAIL: TestOfflinePlanOnly (0.80s)
+    --- FAIL: TestOfflinePlanOnly/all_transitions (0.33s)
+        offline_test.go:188: hash=334a06f7b018d8d7cd36f6ea055f89df14f6dfa481e01cde5aefb1d0996fa275 orders=[[entry_0 entry_1 entry_2 entry_3 entry_4] [entry_0 entry_1 entry_4 entry_2 entry_3]] transitions=360
+        offline_test.go:193: [play pause stop next previous restart ended toggleShuffle setRepeatOff setRepeatAll setRepeatOne select]
+FAIL
+FAIL	ux-music-sidecar/internal/offline	9.167s
+ok  	ux-music-sidecar/internal/playback	10.744s
+ok  	ux-music-sidecar/internal/application	5.980s
+FAIL
