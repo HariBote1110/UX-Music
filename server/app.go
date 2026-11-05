@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"sync"
 	"sync/atomic"
-	"ux-music-sidecar/internal/application"
 	"ux-music-sidecar/internal/config"
+	"ux-music-sidecar/internal/platformservice"
 	"ux-music-sidecar/internal/playlist"
 	"ux-music-sidecar/internal/store"
 	"ux-music-sidecar/pkg/audio"
@@ -26,7 +26,7 @@ var eventsEmitFunc = func(context.Context, string, interface{}) {}
 // App struct
 type App struct {
 	apiRuntime         *APIRuntime
-	apiPlatform        application.PlatformService
+	apiDialogs         platformservice.DialogPresenter
 	guiAudioOnce       sync.Once
 	apiServingFallback sync.Once
 	ctx                context.Context

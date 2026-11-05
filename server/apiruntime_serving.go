@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"ux-music-sidecar/internal/application"
 	"ux-music-sidecar/internal/config"
 	"ux-music-sidecar/internal/localipc"
+	"ux-music-sidecar/internal/platformservice"
 	"ux-music-sidecar/internal/wailsapi"
 )
 
@@ -71,13 +71,14 @@ func wailsBindings(ctx context.Context, app *App) []interface{} {
 }
 
 // NativeAPIRuntime prepares the App runtime before native clients can invoke it.
-// A platform adapter must be supplied before the first construction.
-func NativeAPIRuntime(app *App, ctx context.Context, platform application.PlatformService) *APIRuntime {
+// A dialog presenter must be supplied before the first construction; it is
+// injected into the runtime's own platform service rather than replacing it.
+func NativeAPIRuntime(app *App, ctx context.Context, dialogs platformservice.DialogPresenter) *APIRuntime {
 	if app.apiRuntime == nil {
 		if ctx.Err() == nil {
 			app.initialiseGUIAudio()
 		}
-		app.apiPlatform = platform
+		app.apiDialogs = dialogs
 		app.startAPIRuntime(ctx)
 	}
 	return app.apiRuntime

@@ -11,10 +11,10 @@ import (
 	"context"
 	"sync"
 
-	"ux-music-sidecar/internal/application"
 	"ux-music-sidecar/internal/config"
 	"ux-music-sidecar/internal/instancelock"
 	"ux-music-sidecar/internal/nativebridge"
+	"ux-music-sidecar/internal/platformservice"
 	"ux-music-sidecar/pkg/audio"
 	"ux-music-sidecar/server"
 )
@@ -67,12 +67,12 @@ func (*ctestPlayer) GetFrequencyData() []uint8 { return append([]uint8(nil), cte
 func (*ctestPlayer) OutputRMS() float64        { return 0.42 }
 
 func init() {
-	startNativeGUI = func(platform application.PlatformService) (*server.APIRuntime, int32) {
+	startNativeGUI = func(dialogs platformservice.DialogPresenter) (*server.APIRuntime, int32) {
 		initialise()
 		if code := acquireInstanceLock("gui"); code != 0 {
 			return nil, code
 		}
-		options := server.APIRuntimeOptions{DataDir: config.GetUserDataPath(), Ports: application.Deps{Platform: platform}}
+		options := server.APIRuntimeOptions{DataDir: config.GetUserDataPath(), FileDialog: dialogs}
 		if !ctestWithoutHost {
 			_ = ctestAudio.Play("fixture.flac", 1)
 			options.HostPlayer = &ctestAudio

@@ -29,7 +29,6 @@ import (
 	apitypes "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/api/generated/registry"
 	"ux-music-sidecar/internal/apicore"
-	"ux-music-sidecar/internal/application"
 	"ux-music-sidecar/internal/config"
 	"ux-music-sidecar/internal/nativebridge"
 	"ux-music-sidecar/internal/platformservice"
@@ -51,14 +50,14 @@ var v2HostFFT atomic.Pointer[nativebridge.FFT]
 
 var startNativeGUI = startV2GUI
 
-func startV2GUI(platform application.PlatformService) (*server.APIRuntime, int32) {
-	if code := startGUIWithPlatform(platform); code != 0 {
+func startV2GUI(dialogs platformservice.DialogPresenter) (*server.APIRuntime, int32) {
+	if code := startGUIWithPlatform(dialogs); code != 0 {
 		return nil, code
 	}
 	state.RLock()
 	app, ctx := state.app, state.ctx
 	state.RUnlock()
-	runtime := server.NativeAPIRuntime(app, ctx, platform)
+	runtime := server.NativeAPIRuntime(app, ctx, dialogs)
 	if runtime == nil {
 		uxm_shutdown()
 		return nil, nativebridge.Failed
@@ -104,10 +103,10 @@ func v2Start(p *C.uxm_input_byte, n C.uint64_t, headless bool) C.int32_t {
 		}
 	}
 	var runtime *server.APIRuntime
-	dialogs := newV2Dialogs(func() *nativebridge.Core { return runtime.NativeBridge() })
+	dialogs := &v2Dialogs{core: func() *nativebridge.Core { return runtime.NativeBridge() }}
 	if headless {
 		var err error
-		runtime, err = server.NewAPIRuntime(context.Background(), server.APIRuntimeOptions{Headless: true, DataDir: dataDir, Ports: application.Deps{Platform: dialogs}})
+		runtime, err = server.NewAPIRuntime(context.Background(), server.APIRuntimeOptions{Headless: true, DataDir: dataDir, FileDialog: dialogs})
 		if err != nil {
 			return C.UXM_FAILED
 		}
@@ -325,34 +324,21 @@ func uxm_read_fft(out *C.uxm_fft_t) C.int32_t {
 //export uxm_v2_free
 func uxm_v2_free(p unsafe.Pointer) { /* Current ABI calls transfer no buffers. */ }
 
-// The ABI retains its existing host-supplied dialog callback. The host answers
-// with host paths only, as {"status":"selected","paths":[absolute paths]} or
-// {"status":"cancelled"}. Grants are minted and registered by platformservice,
-// so native selections get the same grants, receipts and validation as other
-// presenters. Other platform operations remain unavailable, matching the
-// default composition root.
+// v2Dialogs is the host dialog bridge. It is the platformservice presenter:
+// the host answers with host paths only, as {"status":"selected","paths":[...]}
+// or {"status":"cancelled"}. platformservice validates the paths and mints and
+// registers every grant in the runtime's single platform service.
 type v2Dialogs struct {
-	application.PlatformService
-	service *platformservice.Service
-	core    func() *nativebridge.Core
-}
-
-type v2DialogPresenter struct{ dialogs *v2Dialogs }
-
-func newV2Dialogs(core func() *nativebridge.Core) *v2Dialogs {
-	d := &v2Dialogs{core: core}
-	d.service = platformservice.New(platformservice.Options{Dialogs: v2DialogPresenter{d}})
-	return d
+	core func() *nativebridge.Core
 }
 
 // Select forwards the request to the host dialog and returns the host's paths.
-// Path validation and grant minting happen in platformservice.
-func (p v2DialogPresenter) Select(ctx context.Context, q apitypes.FileSelectionRequest) ([]string, error) {
+func (p *v2Dialogs) Select(ctx context.Context, q apitypes.FileSelectionRequest) ([]string, error) {
 	raw, err := json.Marshal(apitypes.SelectLocalFilesRequest{Body: q})
 	if err != nil {
 		return nil, err
 	}
-	result, err := p.dialogs.core().RequestDialog(ctx, platformservice.DialogRequestID(ctx), raw)
+	result, err := p.core().RequestDialog(ctx, platformservice.DialogRequestID(ctx), raw)
 	if err != nil {
 		return nil, err
 	}
@@ -374,14 +360,4 @@ func (p v2DialogPresenter) Select(ctx context.Context, q apitypes.FileSelectionR
 	default:
 		return nil, apicore.InvalidRequest()
 	}
-}
-
-func (p *v2Dialogs) OperationAvailability(id string) (bool, string) {
-	if id == "selectLocalFiles" {
-		return true, ""
-	}
-	return false, "missingService"
-}
-func (p *v2Dialogs) SelectLocalFiles(ctx context.Context, c application.Caller, q apitypes.SelectLocalFilesRequest) (apitypes.FileSelection, error) {
-	return p.service.SelectLocalFiles(ctx, c, q)
 }

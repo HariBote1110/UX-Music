@@ -25,6 +25,7 @@ import (
 	"ux-music-sidecar/internal/offline"
 	"ux-music-sidecar/internal/pairingservice"
 	"ux-music-sidecar/internal/phase3adapters"
+	"ux-music-sidecar/internal/platformservice"
 	"ux-music-sidecar/internal/playback"
 	"ux-music-sidecar/internal/repository"
 	"ux-music-sidecar/internal/store"
@@ -44,6 +45,9 @@ type APIRuntimeOptions struct {
 	Clock               func() time.Time
 	Ports               application.Deps
 	Phase3              phase3adapters.Options
+	// FileDialog answers selectLocalFiles for the runtime's single platform service,
+	// so its grants resolve in every operation that consumes grants.
+	FileDialog          platformservice.DialogPresenter
 	Verifier            apihttp.CredentialVerifier
 	RepositoryDecorator func(repository.Repository) repository.Repository
 }
@@ -189,6 +193,9 @@ func NewAPIRuntime(ctx context.Context, o APIRuntimeOptions) (_ *APIRuntime, err
 	sharedRepository := r.wireTranscode(root, o, notifier)
 	phase3 := o.Phase3
 	phase3.Repository, phase3.Jobs, phase3.Clock, phase3.DataDir, phase3.Headless = sharedRepository, r.Jobs, o.Clock, root, o.Headless
+	if o.FileDialog != nil {
+		phase3.FileDialog = o.FileDialog
+	}
 	r.composition, err = phase3adapters.New(lifetime, phase3)
 	if err != nil {
 		return nil, err
@@ -360,7 +367,7 @@ func (a *App) startAPIRuntime(ctx context.Context) {
 	if a.apiRuntime != nil {
 		return
 	}
-	o := APIRuntimeOptions{Headless: CurrentServerMode() == ModeHeadless, Ports: application.Deps{Platform: a.apiPlatform}}
+	o := APIRuntimeOptions{Headless: CurrentServerMode() == ModeHeadless, FileDialog: a.apiDialogs}
 	// Read the opt-in once, after GUI preparation has created the App's player and
 	// installed the legacy callback. Headless mode never owns host audio.
 	if hostExecutorOptedIn() && !o.Headless && a.audioPlayer != nil {

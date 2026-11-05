@@ -201,7 +201,7 @@ func New(ctx context.Context, o Options) (*Composition, error) {
 	if err != nil {
 		return nil, err
 	}
-	c.platform = platformservice.New(platformservice.Options{Repository: o.Repository, Clock: o.Clock, AppDataDirs: []string{o.DataDir}, LibraryRoots: o.LibraryRoots, RootsProvider: func(ctx context.Context) ([]string, error) { return libraryRoots(ctx, o.Repository) }, Headless: o.Headless, Dialogs: o.FileDialog, Dependencies: o.Dependencies, Runtime: o.RuntimeStats, Playback: lateDiagnostics{c}, Visualisation: o.Visualisation, Instance: o.Instance, Shutdown: o.Shutdown})
+	c.platform = platformservice.New(platformservice.Options{Repository: o.Repository, Clock: o.Clock, AppDataDirs: []string{o.DataDir}, LibraryRoots: o.LibraryRoots, RootsProvider: func(ctx context.Context) ([]string, error) { return libraryRoots(ctx, o.Repository) }, Headless: o.Headless && o.FileDialog == nil, Dialogs: o.FileDialog, Dependencies: o.Dependencies, Runtime: o.RuntimeStats, Playback: lateDiagnostics{c}, Visualisation: o.Visualisation, Instance: o.Instance, Shutdown: o.Shutdown})
 	c.playlist = playlistservice.New(playlistservice.Options{Repository: o.Repository, Clock: o.Clock, Tracks: snapshotTracks{}})
 	c.catalog = librarycatalog.New(librarycatalog.Options{Blobs: c.blobs, Repository: o.Repository, Clock: o.Clock, Playlists: playlistTracks{c.playlist}, Recommendations: c.playlist, ResolveGrant: directoryGrant{c.platform}.resolve})
 	c.libraryJobs = libraryjobs.New(libraryjobs.Options{Repository: o.Repository, Clock: o.Clock, Jobs: o.Jobs, Grants: grantResolver{c.platform}, Scanner: o.Scanner})
