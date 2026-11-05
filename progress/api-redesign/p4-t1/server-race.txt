@@ -1,0 +1,116 @@
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ld: warning: '/private/var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/go-link-4178200039/000037.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+[API] runtime construction failed: context canceled
+[API] host playback ownership failed: stop failed
+panic: test timed out after 3m0s
+	running tests:
+		TestRuntimeReceiptSurvivesReopen (21s)
+
+goroutine 4623 [running]:
+testing.(*M).startAlarm.func1()
+	/usr/local/go/src/testing/testing.go:2682 +0x490
+created by time.goFunc
+	/usr/local/go/src/time/sleep.go:215 +0x44
+
+goroutine 1 [chan receive]:
+testing.(*T).Run(0xc000502e00, {0x1024fca77, 0x20}, 0x102be7ee8)
+	/usr/local/go/src/testing/testing.go:2005 +0x700
+testing.runTests.func1(0xc000502e00)
+	/usr/local/go/src/testing/testing.go:2477 +0x78
+testing.tRunner(0xc000502e00, 0xc0005bdad8)
+	/usr/local/go/src/testing/testing.go:1934 +0x168
+testing.runTests(0xc00013cea0, {0x103a59ca0, 0x211, 0x211}, {0xdae2d23aa2f9e11a?, 0x0?, 0x103a6e1a0?})
+	/usr/local/go/src/testing/testing.go:2475 +0x738
+testing.(*M).Run(0xc0005e8be0)
+	/usr/local/go/src/testing/testing.go:2337 +0xaf8
+main.main()
+	_testmain.go:1101 +0x104
+
+goroutine 4498 [runnable]:
+github.com/oasdiff/yaml3.yaml_parser_fetch_plain_scalar(0xc0039ae408)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/scannerc.go:1516 +0xc8
+github.com/oasdiff/yaml3.yaml_parser_fetch_next_token(0xc0039ae408)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/scannerc.go:874 +0x1634
+github.com/oasdiff/yaml3.yaml_parser_fetch_more_tokens(0xc0039ae408)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/scannerc.go:677 +0x304
+github.com/oasdiff/yaml3.peek_token(0xc0039ae408)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/parserc.go:69 +0x44
+github.com/oasdiff/yaml3.yaml_parser_parse_block_mapping_key(0xc0039ae408, 0xc0039ae6b8, 0x0)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/parserc.go:847 +0x4b8
+github.com/oasdiff/yaml3.yaml_parser_state_machine(0xc0039ae408, 0xc0039ae6b8)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/parserc.go:191 +0x210
+github.com/oasdiff/yaml3.yaml_parser_parse(0xc0039ae408, 0xc0039ae6b8)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/parserc.go:129 +0xcc
+github.com/oasdiff/yaml3.(*parser).peek(0xc0039ae408)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:107 +0x50
+github.com/oasdiff/yaml3.(*parser).mapping(0xc0039ae408)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:321 +0x580
+github.com/oasdiff/yaml3.(*parser).parse(0xc0039ae408)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:156 +0x190
+github.com/oasdiff/yaml3.(*parser).parseChild(...)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:205
+github.com/oasdiff/yaml3.(*parser).sequence(0xc0039ae408)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:270 +0x1e4
+github.com/oasdiff/yaml3.(*parser).parse(0xc0039ae408)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:158 +0x164
+github.com/oasdiff/yaml3.(*parser).parseChild(...)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:205
+github.com/oasdiff/yaml3.(*parser).mapping(0xc0039ae408)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:316 +0x3e8
+github.com/oasdiff/yaml3.(*parser).parse(0xc0039ae408)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:156 +0x190
+github.com/oasdiff/yaml3.(*parser).parseChild(...)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:205
+github.com/oasdiff/yaml3.(*parser).mapping(0xc0039ae408)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:316 +0x3e8
+github.com/oasdiff/yaml3.(*parser).parse(0xc0039ae408)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:156 +0x190
+github.com/oasdiff/yaml3.(*parser).parseChild(...)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:205
+github.com/oasdiff/yaml3.(*parser).mapping(0xc0039ae408)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:316 +0x3e8
+github.com/oasdiff/yaml3.(*parser).parse(0xc0039ae408)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:156 +0x190
+github.com/oasdiff/yaml3.(*parser).parseChild(...)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:205
+github.com/oasdiff/yaml3.(*parser).mapping(0xc0039ae408)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:316 +0x3e8
+github.com/oasdiff/yaml3.(*parser).parse(0xc0039ae408)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:156 +0x190
+github.com/oasdiff/yaml3.(*parser).parseChild(...)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:205
+github.com/oasdiff/yaml3.(*parser).document(0xc0039ae408)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:214 +0xa4
+github.com/oasdiff/yaml3.(*parser).parse(0xc0039ae408)
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/decode.go:160 +0xfc
+github.com/oasdiff/yaml3.(*Decoder).Decode(0xc005b01a68, {0x1028e5be0, 0xc006ab5f10})
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml3@v0.0.14/yaml.go:151 +0x32c
+github.com/oasdiff/yaml.Unmarshal({0x103870500, 0xa94ef, 0xa94ef}, {0x102bbb9a0, 0xc0048ad930}, {{0x30?, {0x0?, 0x100b2b00c?}}, 0x88?}, {0x0, ...})
+	/Users/yuki/go/pkg/mod/github.com/oasdiff/yaml@v0.1.1/yaml.go:96 +0x32c
+github.com/getkin/kin-openapi/openapi3.unmarshal({0x103870500, 0xa94ef, 0xa94ef}, {0x102bbb9a0, 0xc0048ad930}, 0x0, 0x0)
+	/Users/yuki/go/pkg/mod/github.com/getkin/kin-openapi@v0.142.0/openapi3/marsh.go:33 +0xbc
+github.com/getkin/kin-openapi/openapi3.(*Loader).LoadFromData(0xc008ba9b00, {0x103870500, 0xa94ef, 0xa94ef})
+	/Users/yuki/go/pkg/mod/github.com/getkin/kin-openapi@v0.142.0/openapi3/loader.go:172 +0x1b0
+ux-music-sidecar/internal/officialyoutube.New({{0x102c0b440, 0xc003372300}, 0x102be8248, {0x102bfcdc0, 0xc000132190}, {0x102c04ff8, 0xc0005906c0}, {0x102c04fd0, 0xc006ab5f00}, {0x102c05020, ...}, ...})
+	/Users/yuki/GitHub/UX-Music-native-bridge-tc/internal/officialyoutube/service.go:85 +0x1f0
+ux-music-sidecar/internal/phase3adapters.New({_, _}, {{0x0, 0x0, 0x0}, 0x0, {0x102c0b440, 0xc003372300}, 0xc0005906c0, 0x102be8248, ...})
+	/Users/yuki/GitHub/UX-Music-native-bridge-tc/internal/phase3adapters/composition.go:221 +0x20a8
+ux-music-sidecar/server.NewAPIRuntime({_, _}, {0x0, {0x0, 0x0}, {0x0, 0x0}, 0x0, 0x0, {0xc000054a20, ...}, ...})
+	/Users/yuki/GitHub/UX-Music-native-bridge-tc/server/apiruntime.go:189 +0x880
+ux-music-sidecar/server.runtimeFor(_, {0x0, {0x0, 0x0}, {0x0, 0x0}, 0x0, 0x0, {0xc000054a20, 0x5f}, ...})
+	/Users/yuki/GitHub/UX-Music-native-bridge-tc/server/apiruntime_test.go:44 +0x70
+ux-music-sidecar/server.TestRuntimeReceiptSurvivesReopen(0xc0032ee000)
+	/Users/yuki/GitHub/UX-Music-native-bridge-tc/server/apiruntime_integration_test.go:184 +0x584
+testing.tRunner(0xc0032ee000, 0x102be7ee8)
+	/usr/local/go/src/testing/testing.go:1934 +0x168
+created by testing.(*T).Run in goroutine 1
+	/usr/local/go/src/testing/testing.go:1997 +0x6e4
+
+goroutine 4667 [select]:
+database/sql.(*DB).connectionOpener(0xc006570410, {0x102c0b788, 0xc005f745a0})
+	/usr/local/go/src/database/sql/sql.go:1261 +0xb8
+created by database/sql.OpenDB in goroutine 4498
+	/usr/local/go/src/database/sql/sql.go:841 +0x244
+FAIL	ux-music-sidecar/server	180.643s
+FAIL

@@ -1,0 +1,43 @@
+# 最終受け入れ再実行コマンド（2026-11-05）
+
+全 Go コマンドの環境変数:
+GOCACHE=$PWD/.gocache GOPROXY=off GOFLAGS=-mod=mod
+UXM_USER_DATA_PATH=$PWD/.gocache/p4-t1-acceptance-<コマンド別番号>
+（短時間の検査は p4-t1-short-<番号>。CLI 対象テストは p4-t1-cli-recheck、
+race の列挙は p4-t1-race-list、サーバーの単独再実行は p4-t1-server-serial。
+いずれも .gocache 内であり、実ユーザーデータを使わない。）
+
+生成・生成器テスト:
+npm_config_cache=$PWD/.gocache/npm npm_config_offline=true go run -C tools/apigen . generate
+生成全ファイルの相対パスと SHA-256 を保存
+npm_config_cache=$PWD/.gocache/npm npm_config_offline=true go run -C tools/apigen . generate
+保存した全ファイルのパス・SHA-256 と比較
+npm_config_cache=$PWD/.gocache/npm npm_config_offline=true go run -C tools/apigen . check
+npm_config_cache=$PWD/.gocache/npm npm_config_offline=true go test -C tools/apigen -count=1 ./...
+
+通常の internal 全件:
+go test -p 2 -count=1 -timeout 45m ./internal/...
+
+race 検査:
+go test -race -count=1 -timeout 45m ./internal/transcode/... ./internal/media/... ./internal/mediadownloads/... ./internal/syncrunner/... ./internal/uploadservice/...
+分割ごとに contract_pattern=$(cat .gocache/contract-race-<1|2|3>.regex)
+go test -race -count=1 -timeout 60m ./internal/contracttest -run "$contract_pattern"
+正規表現は contract-race-shards.json の各配列を ^(名前|名前|...)$ にしたもの。
+go test -race -count=1 -timeout 60m ./server
+go test -race -count=1 -timeout 10m -v ./server -run '^TestRunSyncCLIStandaloneHoldsInstanceLock$'
+サーバー全体は契約の全分割が終わってから同じコマンドで再実行する。
+
+go vet ./internal/... ./server ./cmd/...
+go build -o /dev/null .
+go build -overlay "$PWD/.gocache/embed-check/overlay.json" -o /dev/null .
+UXM_LEDGER_STRICT=1 go test -count=1 ./internal/contracttest -run TestLegacyCoverageLedger
+go test -count=1 ./internal/contracttest -run TestClientDecisionLedger
+go test ./internal/contracttest -run '^$' -list '^Test'
+go test -race ./internal/contracttest -run '^$' -list '^Test'
+
+git diff --check
+git diff --exit-code -- go.mod go.sum tools/apigen/go.mod tools/apigen/go.sum ux-music-sidecar
+
+各 acceptance-*.txt に生出力と exit code を保存。
+生成済みファイルは未コミットのため HEAD との git diff は差分を持つ。
+再生成の冪等性は 2 回目の前後の全 45 ファイルを直接比較して確認。

@@ -1,0 +1,6 @@
+npx: exit status 1
+npm error code ENOTCACHED
+npm error request to https://registry.npmjs.org/tsx failed: cache mode is 'only-if-cached' but no cached response is available.
+npm error A complete log of this run can be found in: /Users/yuki/GitHub/UX-Music-native-bridge-tc/.gocache/npm/_logs/2026-11-05T04_19_45_520Z-debug-0.log
+
+exit status 1

@@ -1,0 +1,10 @@
+{
+  "source": {
+    "assetId": "ast_feccc439aca5debd0208adb22aa1df1a",
+    "sha256": "feccc439aca5debd0208adb22aa1df1ab3c43de25dac31033b9f3625f815a68e",
+    "byteSize": "14",
+    "contentType": "audio/flac"
+  },
+  "profile": "aac_192",
+  "trackId": "trk_fixture"
+}

@@ -1,0 +1,1 @@
+PASS: second generation has identical paths and SHA-256 for all 45 files

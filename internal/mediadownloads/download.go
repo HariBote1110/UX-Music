@@ -20,6 +20,7 @@ import (
 	"ux-music-sidecar/internal/jobs"
 	"ux-music-sidecar/internal/repository"
 	"ux-music-sidecar/internal/storage"
+	"ux-music-sidecar/internal/uploadservice"
 )
 
 type jobInput struct {
@@ -119,17 +120,42 @@ type downloadRunner struct {
 	q  api.DownloadTracksRequest
 }
 type prepared struct {
-	asset api.Asset
-	entry *api.CacheEntryRecord
-	track string
-	err   error
+	asset   api.Asset
+	entry   *api.CacheEntryRecord
+	track   string
+	profile string
+	err     error
 }
 
 func (r *downloadRunner) Run(ctx context.Context, h jobs.JobHandle) error {
 	failed := false
 	for i, id := range r.q.Body.TrackIds {
 		r.s.mu.Lock()
-		p := r.s.prepare(ctx, id, r.q.Body.Pin)
+		var p prepared
+		profile := "original"
+		if r.q.Body.Profile != nil {
+			profile = *r.q.Body.Profile
+		} else {
+			snap, e := r.s.o.Repository.Snapshot(ctx)
+			if e != nil {
+				r.s.mu.Unlock()
+				return e
+			}
+			v, e := settings(snap)
+			snap.Close()
+			if e != nil {
+				r.s.mu.Unlock()
+				return e
+			}
+			profile = v.Cache.PreferredProfile
+		}
+		if profile != "original" {
+			r.s.mu.Unlock()
+			p = r.s.prepareAAC(ctx, id, r.q.Body.Pin, profile)
+			r.s.mu.Lock()
+		} else {
+			p = r.s.prepareProfile(ctx, id, r.q.Body.Pin, &profile)
+		}
 		e := r.s.commitItem(ctx, r.id, i, p, "")
 		r.s.mu.Unlock()
 		if e != nil {
@@ -149,6 +175,27 @@ func (r *downloadRunner) Run(ctx context.Context, h jobs.JobHandle) error {
 	return failure(h.Finish(ctx, status, nil))
 }
 func (s *Service) prepare(ctx context.Context, id string, pin bool) prepared {
+	return s.prepareProfile(ctx, id, pin, nil)
+}
+func (s *Service) prepareProfile(ctx context.Context, id string, pin bool, requested *api.MediaProfile) prepared {
+	profile := "original"
+	if requested != nil {
+		profile = *requested
+	} else {
+		snap, e := s.o.Repository.Snapshot(ctx)
+		if e != nil {
+			return prepared{err: failure(e)}
+		}
+		v, e := settings(snap)
+		snap.Close()
+		if e != nil {
+			return prepared{err: e}
+		}
+		profile = v.Cache.PreferredProfile
+	}
+	if profile != "original" {
+		return s.prepareAAC(ctx, id, pin, profile)
+	}
 	p := prepared{track: id}
 	snap, e := s.o.Repository.Snapshot(ctx)
 	if e != nil {
@@ -248,14 +295,18 @@ func (s *Service) prepare(ctx context.Context, id string, pin bool) prepared {
 		p.err = apicore.DependencyUnavailable()
 		return p
 	}
-	media, e := s.o.Peers.Resolve(ctx, provenance.OriginDeviceId, provenance.OriginTrackId)
+	return s.downloadRemote(ctx, p, pin, provenance, policy, u, "original")
+}
+func (s *Service) downloadRemote(ctx context.Context, p prepared, pin bool, provenance api.ReplicaProvenance, policy api.Settings, u uint64, profile string) prepared {
+	var e error
+	media, e := s.resolvePeer(ctx, provenance.OriginDeviceId, provenance.OriginTrackId, profile)
 	if e != nil {
 		p.err = failure(e)
 		return p
 	}
 	size, e := number(media.ByteSize)
 	decoded, de := hex.DecodeString(media.Sha256)
-	if e != nil || de != nil || len(decoded) != sha256.Size || strings.ToLower(media.Sha256) != media.Sha256 || media.Etag != `"`+media.Sha256+`"` || media.AssetId != assetID(media.Sha256) || size > uint64(^uint64(0)>>1) {
+	if e != nil || de != nil || len(decoded) != sha256.Size || strings.ToLower(media.Sha256) != media.Sha256 || media.Etag != `"`+media.Sha256+`"` || media.AssetId == "" || size > uint64(^uint64(0)>>1) {
 		p.err = apicore.PreconditionFailed()
 		return p
 	}
@@ -343,8 +394,9 @@ func (s *Service) prepare(ctx context.Context, id string, pin bool) prepared {
 		p.err = failure(e)
 		return p
 	}
-	p.asset = api.Asset{AssetId: media.AssetId, Sha256: media.Sha256, ByteSize: media.ByteSize, ContentType: media.ContentType}
-	p.entry = &api.CacheEntryRecord{AssetId: media.AssetId, ByteSize: media.ByteSize, Pinned: pin, LastAccessedAt: s.o.Clock(), SourceDeviceId: &provenance.OriginDeviceId, State: "ready"}
+	p.profile = profile
+	p.asset = api.Asset{AssetId: assetID(media.Sha256), Sha256: media.Sha256, ByteSize: media.ByteSize, ContentType: media.ContentType}
+	p.entry = &api.CacheEntryRecord{AssetId: p.asset.AssetId, ByteSize: media.ByteSize, Pinned: pin, LastAccessedAt: s.o.Clock(), SourceDeviceId: &provenance.OriginDeviceId, State: "ready"}
 	return p
 }
 
@@ -382,6 +434,19 @@ func (s *Service) commitItem(ctx context.Context, id string, index int, p prepar
 			snap.Close()
 			return apicore.Cancelled()
 		}
+		if p.err == nil && p.entry != nil && p.entry.State == "ready" {
+			existing, has, e := read[api.CacheEntryRecord](snap, storage.CacheEntries, p.asset.AssetId)
+			if e != nil {
+				snap.Close()
+				return e
+			}
+			if has && existing.State == "ready" {
+				p.entry.Pinned = p.entry.Pinned || existing.Pinned
+			} else if e := uploadservice.CheckCacheCapacity(ctx, snap, p.asset, s.o.FreeSpace); e != nil {
+				snap.Close()
+				return e
+			}
+		}
 		commit := repository.CommitRequest{ExpectedRevision: snap.Revision()}
 		item := api.JobItem{ItemId: fmt.Sprintf("transfer_%020d", index), Status: "succeeded"}
 		if status != "" {
@@ -405,6 +470,9 @@ func (s *Service) commitItem(ctx context.Context, id string, index int, p prepar
 				if p.entry.State == "evicting" {
 					add(&commit, repository.EntityChange{Collection: storage.CacheEntries, ID: p.asset.AssetId, Delete: true})
 					referenced, err := assetReferenced(snap, p.asset)
+					if err == nil && !referenced {
+						referenced, err = renditionSourceReferenced(snap, p.asset.AssetId)
+					}
 					if err != nil {
 						snap.Close()
 						return err
@@ -414,6 +482,9 @@ func (s *Service) commitItem(ctx context.Context, id string, index int, p prepar
 					}
 				} else {
 					add(&commit, entity(storage.Assets, p.asset.AssetId, p.asset), entity(storage.CacheEntries, p.asset.AssetId, p.entry))
+					if p.profile != "" && p.profile != "original" {
+						add(&commit, entity(uploadservice.RenditionCollection, p.asset.Sha256+"/"+p.profile, p.asset))
+					}
 					if p.track != "" {
 						track, ok, err := read[api.Track](snap, storage.Tracks, p.track)
 						if err != nil || !ok {

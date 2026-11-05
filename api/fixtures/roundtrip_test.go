@@ -17,6 +17,45 @@ type row struct {
 func model(t *testing.T, name string) any {
 	t.Helper()
 	switch name {
+	case "MediaProfile":
+		return new(apitypes.MediaProfile)
+
+	case "SetMediaProfile":
+		return &apitypes.SetMediaProfile{}
+
+	case "MediaProfilePatch":
+		return &apitypes.MediaProfilePatch{}
+
+	case "CachePolicy":
+		return &apitypes.CachePolicy{}
+
+	case "CachePolicyPatch":
+		return &apitypes.CachePolicyPatch{}
+
+	case "EngineProfile":
+		return &apitypes.EngineProfile{}
+
+	case "MediaResolve":
+		return &apitypes.MediaResolve{}
+
+	case "MediaPreparing":
+		return &apitypes.MediaPreparing{}
+
+	case "MediaUnavailable":
+		return &apitypes.MediaUnavailable{}
+
+	case "MediaReady":
+		return &apitypes.MediaReady{}
+
+	case "DownloadCreate":
+		return &apitypes.DownloadCreate{}
+
+	case "UploadRendition":
+		return &apitypes.UploadRendition{}
+
+	case "UploadCreate":
+		return &apitypes.UploadCreate{}
+
 	case "Equaliser":
 		return &apitypes.Equaliser{}
 	case "PlaybackPositionAnchor":

@@ -1,0 +1,12 @@
+{
+  "kind": "tv",
+  "acceptedProfiles": [
+    "aac_192",
+    "aac_128"
+  ],
+  "supportedActions": [
+    "play",
+    "pause",
+    "seek"
+  ]
+}

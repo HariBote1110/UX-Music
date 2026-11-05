@@ -1,0 +1,3 @@
+ok  	ux-music-sidecar/internal/transcode	13.395s
+ok  	ux-music-sidecar/internal/media	11.246s
+exit=0

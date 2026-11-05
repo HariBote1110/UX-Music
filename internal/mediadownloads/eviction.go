@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"sort"
@@ -17,6 +18,8 @@ import (
 	"ux-music-sidecar/internal/jobs"
 	"ux-music-sidecar/internal/repository"
 	"ux-music-sidecar/internal/storage"
+	"ux-music-sidecar/internal/transcode"
+	"ux-music-sidecar/internal/uploadservice"
 )
 
 func liveFile(path string) bool {
@@ -97,7 +100,14 @@ func (r *evictionRunner) victims(ctx context.Context) ([]victim, error) {
 			id = *source.AssetId
 		}
 		if id == "" && !hasLocator {
-			continue
+			source, ok, e := read[api.Asset](snap, uploadservice.TrackSourceCollection, t.Id)
+			if e != nil {
+				return nil, e
+			}
+			if !ok {
+				continue
+			}
+			id = source.AssetId
 		}
 		if id == "" {
 			basename := filepath.Base(loc.Path)
@@ -138,6 +148,25 @@ func (r *evictionRunner) victims(ctx context.Context) ([]victim, error) {
 				if track == t.Id {
 					named[id] = true
 				}
+			}
+		}
+	}
+	aliases, e := transcode.RenditionSources(snap)
+	if e != nil {
+		return nil, e
+	}
+	sourceCounts := maps.Clone(counts)
+	for rendition, sources := range aliases {
+		for _, source := range sources {
+			if named[source] {
+				named[rendition] = true
+			}
+			if rendition != source {
+				n := sourceCounts[source]
+				if counts[rendition] > ^uint64(0)-n {
+					return nil, apicore.InternalError()
+				}
+				counts[rendition] += n
 			}
 		}
 	}

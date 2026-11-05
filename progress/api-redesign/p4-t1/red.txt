@@ -1,0 +1,12 @@
+# ./tools/apigen
+main module (ux-music-sidecar) does not contain package ux-music-sidecar/tools/apigen
+FAIL	./tools/apigen [setup failed]
+# ux-music-sidecar/internal/transcode [ux-music-sidecar/internal/transcode.test]
+internal/transcode/service_test.go:20:35: undefined: EncodeFunc
+internal/transcode/service_test.go:20:49: undefined: Service
+internal/transcode/service_test.go:20:81: undefined: OpenSource
+internal/transcode/service_test.go:23:5: undefined: New
+internal/transcode/service_test.go:23:9: undefined: Options
+internal/transcode/service_test.go:56:13: undefined: EncodeFunc
+FAIL	ux-music-sidecar/internal/transcode [build failed]
+FAIL

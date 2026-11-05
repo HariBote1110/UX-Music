@@ -1,0 +1,6 @@
+=== RUN   TestPushAppliesAACEncoding
+    transcode_test.go:20: job={CancelOutcome:<nil> Error:<nil> ItemsPageRef:0x14002ef5530 JobId:1d28256a-2378-4118-b7cc-4d0f9c0c2c08 OperationId:runSync OwnerDeviceId:dev_a Progress:{BytesDone:<nil> BytesTotal:<nil> ItemsDone:0 ItemsTotal:<nil> Stage:committing} Result:0x140032188b8 ResultKind:0x1400393cad0 ResumeCapability:none Revision:8 Status:partiallySucceeded} result={"kind":"syncRunResult","resumable":false,"transfersRef":{"cursor":"1d28256a-2378-4118-b7cc-4d0f9c0c2c08","resource":"/jobs/1d28256a-2378-4118-b7cc-4d0f9c0c2c08/items","snapshotRevision":"8"}} archive=[{PeerID:dev_b Direction:push Applied:0 Duplicates:0 Deferred:0 Rejected:[{ChangeId:chg_8 Error:0x140022caf50 OriginSequence:8 Status:rejected}] PauseReason: RejectedEntities:map[chg_8:encoded]}]
+--- FAIL: TestPushAppliesAACEncoding (0.93s)
+FAIL
+FAIL	ux-music-sidecar/internal/syncrunner	1.319s
+FAIL

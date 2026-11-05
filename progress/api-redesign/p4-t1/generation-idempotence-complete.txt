@@ -1,0 +1,1 @@
+PASS: regeneration left all 45 generated files byte-for-byte unchanged

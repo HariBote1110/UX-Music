@@ -1,0 +1,5 @@
+--- FAIL: TestPushLocalFileWithoutAsset (0.82s)
+    transcode_test.go:111: {[123 34 107 105 110 100 34 58 34 117 110 97 118 97 105 108 97 98 108 101 34 44 34 114 101 97 115 111 110 34 58 34 102 105 108 101 95 109 105 115 115 105 110 103 34 125]}
+FAIL
+FAIL	ux-music-sidecar/internal/syncrunner	1.207s
+FAIL

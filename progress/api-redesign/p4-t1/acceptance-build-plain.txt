@@ -1,0 +1,2 @@
+main.go:25:12: pattern all:src/renderer/dist: no matching files found
+exit=1

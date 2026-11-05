@@ -1,0 +1,47 @@
+?   	ux-music-sidecar/internal/analyzer	[no test files]
+ok  	ux-music-sidecar/internal/apicore	1.082s
+ok  	ux-music-sidecar/internal/apihttp	3.244s
+ok  	ux-music-sidecar/internal/application	2.414s
+?   	ux-music-sidecar/internal/config	[no test files]
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ok  	ux-music-sidecar/internal/contracttest	353.948s
+ok  	ux-music-sidecar/internal/deviceservice	6.060s
+ok  	ux-music-sidecar/internal/diagnostics	0.315s
+ok  	ux-music-sidecar/internal/discservice	9.138s
+ok  	ux-music-sidecar/internal/events	1.200s
+ok  	ux-music-sidecar/internal/instancelock	0.353s
+ok  	ux-music-sidecar/internal/jobs	7.955s
+ok  	ux-music-sidecar/internal/librarycatalog	5.522s
+ok  	ux-music-sidecar/internal/libraryjobs	7.518s
+ok  	ux-music-sidecar/internal/librarymetadata	11.012s
+ok  	ux-music-sidecar/internal/localipc	0.597s
+ok  	ux-music-sidecar/internal/loudnessjobs	8.343s
+ok  	ux-music-sidecar/internal/lyrics	0.326s
+ok  	ux-music-sidecar/internal/lyricsservice	3.579s
+ok  	ux-music-sidecar/internal/media	3.148s
+ok  	ux-music-sidecar/internal/mediadownloads	14.832s
+ok  	ux-music-sidecar/internal/migration	4.826s
+ok  	ux-music-sidecar/internal/mtpservice	11.972s
+ok  	ux-music-sidecar/internal/nativebridge	0.640s
+ok  	ux-music-sidecar/internal/officialyoutube	8.973s
+ok  	ux-music-sidecar/internal/offline	4.394s
+ok  	ux-music-sidecar/internal/pairingservice	2.781s
+ok  	ux-music-sidecar/internal/pathutil	0.300s
+ok  	ux-music-sidecar/internal/phase3adapters	21.330s
+ok  	ux-music-sidecar/internal/platformservice	1.487s
+ok  	ux-music-sidecar/internal/playback	6.022s
+ok  	ux-music-sidecar/internal/playlist	0.299s
+ok  	ux-music-sidecar/internal/playlistservice	1.052s
+ok  	ux-music-sidecar/internal/relayservice	1.731s
+ok  	ux-music-sidecar/internal/repository	1.792s
+ok  	ux-music-sidecar/internal/scanner	0.303s
+?   	ux-music-sidecar/internal/storage	[no test files]
+ok  	ux-music-sidecar/internal/store	1.203s
+ok  	ux-music-sidecar/internal/syncprotocol	9.978s
+ok  	ux-music-sidecar/internal/syncrunner	34.576s
+ok  	ux-music-sidecar/internal/transcode	2.078s
+ok  	ux-music-sidecar/internal/uploadservice	8.675s
+ok  	ux-music-sidecar/internal/uxsync	0.447s
+ok  	ux-music-sidecar/internal/wailsapi	0.513s
+ok  	ux-music-sidecar/internal/youtube	0.365s

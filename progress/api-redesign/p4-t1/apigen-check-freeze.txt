@@ -1,0 +1,2 @@
+Generated files match the contract.
+exit=0

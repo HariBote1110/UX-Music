@@ -168,6 +168,7 @@ type staging struct {
 	Ref         string                  `json:"ref"`
 	Purpose     api.UploadCreatePurpose `json:"purpose"`
 	ContentType string                  `json:"contentType"`
+	Rendition   *api.UploadRendition    `json:"rendition,omitempty"`
 }
 
 func metadata(u api.UploadRecord) (staging, error) {
@@ -373,6 +374,29 @@ func (s *Service) CreateUpload(ctx context.Context, c application.Caller, r api.
 	if _, _, e = mime.ParseMediaType(r.Body.ContentType); e != nil {
 		return api.Upload{}, apicore.InvalidRequest()
 	}
+	if r.Body.Rendition != nil {
+		if r.Body.Purpose != "sync" || (r.Body.Rendition.Profile == "mp3_320" && r.Body.ContentType != "audio/mpeg") || (r.Body.Rendition.Profile != "mp3_320" && r.Body.Rendition.Profile != "original" && r.Body.ContentType != "audio/mp4") {
+			return api.Upload{}, apicore.InvalidRequest()
+		}
+		r := r.Body.Rendition
+		if r.Profile != "aac_128" && r.Profile != "aac_192" && r.Profile != "aac_256" && r.Profile != "aac_320" && r.Profile != "mp3_320" && r.Profile != "original" {
+			return api.Upload{}, apicore.InvalidRequest()
+		}
+		if !validHash(r.Source.Sha256) || r.Source.AssetId != "ast_"+r.Source.Sha256[:32] {
+			return api.Upload{}, apicore.InvalidRequest()
+		}
+
+		if _, e := number(r.Source.ByteSize); e != nil {
+			return api.Upload{}, apicore.InvalidRequest()
+		}
+
+	}
+	if r.Body.Rendition != nil && r.Body.Rendition.Profile == "original" {
+		source := r.Body.Rendition.Source
+		if source.Sha256 != r.Body.Sha256 || source.ByteSize != r.Body.ByteSize || source.ContentType != r.Body.ContentType {
+			return api.Upload{}, apicore.InvalidRequest()
+		}
+	}
 	var id, ref string
 	return mutate(ctx, s, c, "createUpload", r, func(snap repository.Snapshot, _ string, q *repository.CommitRequest) (outcome[api.Upload], error) {
 		var out outcome[api.Upload]
@@ -426,7 +450,7 @@ func (s *Service) CreateUpload(ctx context.Context, c application.Caller, r api.
 				return out, failure(e)
 			}
 		}
-		u := api.UploadRecord{UploadId: id, OwnerDeviceId: owner, ExpectedByteSize: r.Body.ByteSize, ExpectedSha256: r.Body.Sha256, ReceivedBytes: "0", State: "open", ExpiresAt: s.o.Clock().Add(s.o.TTL), StagingRef: string(raw(staging{ref, r.Body.Purpose, r.Body.ContentType}))}
+		u := api.UploadRecord{UploadId: id, OwnerDeviceId: owner, ExpectedByteSize: r.Body.ByteSize, ExpectedSha256: r.Body.Sha256, ReceivedBytes: "0", State: "open", ExpiresAt: s.o.Clock().Add(s.o.TTL), StagingRef: string(raw(staging{Ref: ref, Purpose: r.Body.Purpose, ContentType: r.Body.ContentType, Rendition: r.Body.Rendition}))}
 		put(q, storage.Uploads, id, u)
 		out.value = api.Upload{UploadId: id, Offset: "0", ExpiresAt: u.ExpiresAt}
 		return out, nil
@@ -585,6 +609,51 @@ func (s *Service) CommitUpload(ctx context.Context, c application.Caller, r api.
 			a = existing
 		} else {
 			put(q, storage.Assets, id, a)
+		}
+		if m.Rendition != nil {
+			if e := CheckCacheCapacity(ctx, snap, a, s.o.FreeSpace); e != nil {
+				return out, e
+			}
+			source := m.Rendition.Source
+			if existing, ok, e := read[api.Asset](snap, storage.Assets, source.AssetId); e != nil {
+				return out, e
+			} else if ok && (existing.Sha256 != source.Sha256 || existing.ByteSize != source.ByteSize) {
+				return out, apicore.PreconditionFailed()
+			}
+			put(q, storage.Assets, source.AssetId, source)
+			if m.Rendition.Profile != "original" {
+				put(q, RenditionCollection, source.Sha256+"/"+m.Rendition.Profile, a)
+			}
+			if m.Rendition.TrackId != nil {
+				track, ok, e := read[api.Track](snap, storage.Tracks, *m.Rendition.TrackId)
+				if e != nil {
+					return out, e
+				}
+				if !ok {
+					return out, apicore.NotFound()
+				}
+				src, e := track.Source.AsFileTrackSource()
+				if e != nil {
+					return out, apicore.InvalidRequest()
+				}
+				if src.AssetId != nil && *src.AssetId != source.AssetId {
+					return out, apicore.PreconditionFailed()
+				}
+				if _, local := snap.Get(storage.FileLocators, track.Id); local {
+					return out, apicore.PreconditionFailed()
+				}
+				put(q, TrackSourceCollection, *m.Rendition.TrackId, source)
+			}
+			entry, ok, e := read[api.CacheEntryRecord](snap, storage.CacheEntries, a.AssetId)
+			if e != nil {
+				return out, e
+			}
+			if !ok {
+				entry = api.CacheEntryRecord{AssetId: a.AssetId, ByteSize: a.ByteSize, State: "ready"}
+			}
+			entry.State = "ready"
+			entry.LastAccessedAt = s.o.Clock()
+			put(q, storage.CacheEntries, a.AssetId, entry)
 		}
 		u.State = "committed"
 		put(q, storage.Uploads, u.UploadId, u)

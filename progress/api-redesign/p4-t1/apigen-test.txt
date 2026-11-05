@@ -1,0 +1,27 @@
+--- FAIL: TestContractCompleteness (0.18s)
+    contract_test.go:243: union-DirectiveAction-0.json: doesn't match schema due to: Error at "/media": doesn't match schema due to: Error at "/profile": value is not one of the allowed values ["original","aac_128","aac_192","aac_256","aac_320","mp3_320"]
+        Schema:
+          {
+            "description": "Original bytes or AAC-LC in a seekable faststart M4A container, 44.1 kHz stereo. Retains the existing cache policy value mp3_320.",
+            "enum": [
+              "original",
+              "aac_128",
+              "aac_192",
+              "aac_256",
+              "aac_320",
+              "mp3_320"
+            ],
+            "type": "string",
+            "x-go-type": "string"
+          }
+        
+        Value:
+          "x"
+--- FAIL: TestFixtureRoundTrip (1.18s)
+    contract_test.go:407: npx [--no-install tsc --noEmit]: exit status 2
+        test/fixtures.ts(73,533): error TS2322: Type '"x"' is not assignable to type '"original" | "aac_128" | "aac_192" | "aac_256" | "aac_320" | "mp3_320"'.
+        test/fixtures.ts(94,488): error TS2322: Type '"x"' is not assignable to type '"original" | "aac_128" | "aac_192" | "aac_256" | "aac_320" | "mp3_320"'.
+        test/fixtures.ts(140,780): error TS2322: Type '"x"' is not assignable to type '"original" | "aac_128" | "aac_192" | "aac_256" | "aac_320" | "mp3_320"'.
+FAIL
+FAIL	ux-music/tools/apigen	16.894s
+FAIL

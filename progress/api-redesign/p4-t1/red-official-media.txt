@@ -1,0 +1,15 @@
+--- FAIL: TestPushDoesNotEncodeOfficialYouTube (0.72s)
+    transcode_test.go:121: Track: Error at "/source": doesn't match schema due to: Error at "/playback": value is not one of the allowed values ["officialEmbed"]
+        Schema:
+          {
+            "enum": [
+              "officialEmbed"
+            ],
+            "type": "string"
+          }
+        
+        Value:
+          ""
+FAIL
+FAIL	ux-music-sidecar/internal/syncrunner	1.135s
+FAIL

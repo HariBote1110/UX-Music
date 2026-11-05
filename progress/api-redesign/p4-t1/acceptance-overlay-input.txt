@@ -1,0 +1,7 @@
+# overlay の検証入力（frontend ビルドの代替ではなく Go リンク確認用）
+{"Replace": {"/Users/yuki/GitHub/UX-Music-native-bridge-tc/src/renderer/dist/index.html": "/Users/yuki/GitHub/UX-Music-native-bridge-tc/.gocache/embed-check/index.html"}}
+差し替え先: /Users/yuki/GitHub/UX-Music-native-bridge-tc/src/renderer/dist/index.html
+入力: /Users/yuki/GitHub/UX-Music-native-bridge-tc/.gocache/embed-check/index.html
+SHA-256: dcc4ddc7257a14157c80c15cf39fe4feea5e23bf5b5f429beb4a4898ab6f5c7c
+<!doctype html><title>Go リンク検証専用</title>
+ホストでは renderer を実際に生成して通常の go build を実行する。

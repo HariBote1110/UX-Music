@@ -1,0 +1,5 @@
+--- FAIL: TestPushDoesNotEncodeOfficialYouTube (0.96s)
+    transcode_test.go:135: official media was uploaded 1
+FAIL
+FAIL	ux-music-sidecar/internal/syncrunner	1.375s
+FAIL

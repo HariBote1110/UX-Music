@@ -1,0 +1,5 @@
+--- FAIL: TestP4T1Profiles (0.40s)
+    p4_t1_test.go:5: MediaProfile is missing
+FAIL
+FAIL	ux-music/tools/apigen	0.855s
+FAIL

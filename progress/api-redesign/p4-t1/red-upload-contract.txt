@@ -1,0 +1,5 @@
+--- FAIL: TestP4T1Profiles (0.12s)
+    p4_t1_test.go:5: UploadRendition is missing
+FAIL
+FAIL	ux-music/tools/apigen	0.533s
+FAIL

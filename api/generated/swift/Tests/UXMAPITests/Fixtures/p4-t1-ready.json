@@ -1,0 +1,23 @@
+{
+  "kind": "ready",
+  "assetId": "ast_feccc439aca5debd0208adb22aa1df1a",
+  "renditionId": "aac_192",
+  "profile": "aac_192",
+  "contentType": "audio/mp4",
+  "byteSize": "11",
+  "sha256": "aabd4885e3a842a7e6a531b6d1c5e47904d76fd53b5de6c2449249d9b321015e",
+  "etag": "\"aabd4885e3a842a7e6a531b6d1c5e47904d76fd53b5de6c2449249d9b321015e\"",
+  "seekable": true,
+  "lease": {
+    "leaseId": "lse_fixture",
+    "url": "/v1/assets/ast_feccc439aca5debd0208adb22aa1df1a/renditions/aac_192?lease=fixture",
+    "expiresAt": "2026-11-05T00:05:00Z",
+    "ttlSeconds": 300,
+    "renewable": true,
+    "assetId": "ast_feccc439aca5debd0208adb22aa1df1a",
+    "renditionId": "aac_192",
+    "subjectDeviceId": "dev_fixture",
+    "credentialGeneration": "1",
+    "etag": "\"aabd4885e3a842a7e6a531b6d1c5e47904d76fd53b5de6c2449249d9b321015e\""
+  }
+}

@@ -209,9 +209,6 @@ func (s *Service) Open(ctx context.Context, req *apicore.Request) (apihttp.Rendi
 	if e != nil {
 		return apihttp.Rendition{}, e
 	}
-	if in.Path.RenditionId != "original" {
-		return apihttp.Rendition{}, apicore.NotFound()
-	}
 	var done <-chan struct{}
 	if in.Query != nil && in.Query.Lease != nil {
 		grant, e := s.VerifyLease(ctx, *in.Query.Lease, req)
@@ -219,6 +216,24 @@ func (s *Service) Open(ctx context.Context, req *apicore.Request) (apihttp.Rendi
 			return apihttp.Rendition{}, e
 		}
 		done = grant.Done
+	}
+	if in.Path.RenditionId != "original" {
+		if s.options.Transcoder == nil {
+			return apihttp.Rendition{}, apicore.NotFound()
+		}
+		var source api.Asset
+		if e := s.get(ctx, storage.Assets, in.Path.Id, &source); e != nil {
+			return apihttp.Rendition{}, e
+		}
+		a, e := s.options.Transcoder.Cached(ctx, source, in.Path.RenditionId)
+		if e != nil {
+			return apihttp.Rendition{}, e
+		}
+		f, e := s.options.Transcoder.Open(ctx, source, in.Path.RenditionId)
+		if e != nil {
+			return apihttp.Rendition{}, e
+		}
+		return s.rendition(ctx, a, f, time.Time{}, done), nil
 	}
 	if a, f, mtime, err := s.openBlobAsset(ctx, in.Path.Id); err == nil {
 		return s.rendition(ctx, a, f, mtime, done), nil
@@ -313,3 +328,6 @@ func (s *Service) rendition(ctx context.Context, a api.Asset, f io.ReadSeekClose
 	}
 	return apihttp.Rendition{Content: content, ETag: `"` + a.Sha256 + `"`, ModTime: mtime, ContentType: a.ContentType, Close: close}
 }
+
+// ContentType uses the same stable MIME mapping for local media and sync push.
+func ContentType(path string) string { return contentType(path) }

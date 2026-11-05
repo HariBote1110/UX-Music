@@ -1,0 +1,5 @@
+--- FAIL: TestRenditionEvictionCountsTrackOnce (0.47s)
+    transcode_test.go:122: victims=[{entry:{AssetId:ast_2541a796966d064791afb1c7c032e24b ByteSize:100000 LastAccessedAt:{wall:0 ext:63929452386 loc:<nil>} Pinned:false SourceDeviceId:0x14001807060 State:ready} asset:{AssetId:ast_2541a796966d064791afb1c7c032e24b ByteSize:100000 ContentType:audio/mp4 Sha256:2541a796966d064791afb1c7c032e24b3dad2780ef1b18a91593eee02abeda6f} plays:6}]
+FAIL
+FAIL	ux-music-sidecar/internal/mediadownloads	1.605s
+FAIL
