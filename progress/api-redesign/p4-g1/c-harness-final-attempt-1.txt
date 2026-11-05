@@ -1,0 +1,2 @@
+# ux-music-sidecar/internal/playback
+internal/playback/queue.go:155:58: track.ArtistIds undefined (type apitypes.Track has no field or method ArtistIds)

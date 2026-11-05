@@ -1,0 +1,210 @@
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ld: warning: '/private/var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/go-link-3641528482/000037.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+=== RUN   TestClientDecisionLedger
+    client_decisions_test.go:123: open D003 [mac/gain] UX-Music-Mac/Sources/Core/Normalize/NormalizeLogic.swift:gain -> delegate:normaliseAudio
+    client_decisions_test.go:123: open D004 [mac/gain] UX-Music-Mac/Sources/Core/Normalize/NormalizeLogic.swift:clips -> delegate:normaliseAudio
+    client_decisions_test.go:123: open D005 [mac/gain] UX-Music-Mac/Sources/Core/Normalize/NormalizeLogic.swift:clippingSafeGain -> delegate:normaliseAudio
+    client_decisions_test.go:123: open D006 [mac/gain] UX-Music-Mac/Sources/Core/Normalize/NormalizeLogic.swift:jobFiles -> delegate:normaliseAudio
+    client_decisions_test.go:123: open D007 [mac/gain] UX-Music-Mac/Sources/Core/Normalize/NormalizeModels.swift:record -> delegate:normaliseAudio
+    client_decisions_test.go:123: open D013 [mac/embedPolicy] UX-Music-Mac/Sources/UI/Stores/YouTubeEmbedSession.swift:receive -> delegate:reportEmbedEngine
+    client_decisions_test.go:123: open D014 [mac/embedPolicy] UX-Music-Mac/Sources/Core/YouTube/EmbedSessionMachine.swift:observe -> delegate:reportEmbedEngine
+    client_decisions_test.go:123: open D015 [ios/gain] UX-Music-Mobile/UX-Music-Mobile/Services/MusicPlayerService.swift:linearGain -> delegate:listPlaybackDirectives
+    client_decisions_test.go:123: open D016 [ios/gain] UX-Music-Mobile/UX-Music-Mobile/Services/MusicPlayerService.swift:applyLoudnessGain -> delegate:listPlaybackDirectives
+    client_decisions_test.go:123: open D017 [ios/repeat] UX-Music-Mobile/UX-Music-Mobile/Services/MusicPlayerService.swift:cycleRepeatMode -> delegate:setQueuePolicy
+    client_decisions_test.go:123: open D018 [ios/shuffle] UX-Music-Mobile/UX-Music-Mobile/Services/MusicPlayerService.swift:setShuffleEnabled -> delegate:setQueuePolicy
+    client_decisions_test.go:123: open D019 [ios/selection] UX-Music-Mobile/UX-Music-Mobile/Services/MusicPlayerService.swift:play -> delegate:replaceQueue
+    client_decisions_test.go:123: open D020 [ios/next] UX-Music-Mobile/UX-Music-Mobile/Services/MusicPlayerService.swift:next -> delegate:commandPlayback
+    client_decisions_test.go:123: open D021 [ios/previous] UX-Music-Mobile/UX-Music-Mobile/Services/MusicPlayerService.swift:previous -> delegate:commandPlayback
+    client_decisions_test.go:123: open D022 [ios/next] UX-Music-Mobile/UX-Music-Mobile/Services/MusicPlayerService.swift:advanceAfterEnd -> delegate:reportPlaybackEngine
+    client_decisions_test.go:123: open D023 [ios/next] UX-Music-Mobile/UX-Music-Mobile/Core/WatchPlaybackLogic.swift:nextIndex -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D024 [ios/previous] UX-Music-Mobile/UX-Music-Mobile/Core/WatchPlaybackLogic.swift:previousIndex -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D025 [ios/previous] UX-Music-Mobile/UX-Music-Mobile/Core/WatchPlaybackLogic.swift:shouldRestartOnPrevious -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D026 [ios/repeat] UX-Music-Mobile/UX-Music-Mobile/Core/WatchPlaybackLogic.swift:autoAdvance -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D027 [ios/repeat] UX-Music-Mobile/UX-Music-Mobile/Core/WatchPlaybackLogic.swift:PlaybackRepeatMode -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D028 [ios/shuffle] UX-Music-Mobile/UX-Music-Mobile/Core/WatchPlaybackLogic.swift:applyShuffle -> delegate:listOfflinePlanEntries
+    client_decisions_test.go:123: open D029 [ios/shuffle] UX-Music-Mobile/UX-Music-Mobile/Core/PlaybackQueueEditing.swift:applyShuffle -> delegate:replaceQueue
+    client_decisions_test.go:123: open D030 [ios/order] UX-Music-Mobile/UX-Music-Mobile/Core/PlaybackQueueEditing.swift:moveElement -> delegate:editQueue
+    client_decisions_test.go:123: open D031 [ios/order] UX-Music-Mobile/UX-Music-Mobile/Core/PlaybackQueueEditing.swift:currentIndexAfterMoving -> delegate:editQueue
+    client_decisions_test.go:123: open D032 [ios/selection] UX-Music-Mobile/UX-Music-Mobile/Core/PlaybackQueueEditing.swift:currentIndexAfterRemoving -> delegate:editQueue
+    client_decisions_test.go:123: open D033 [ios/shuffle] UX-Music-Mobile/UX-Music-Mobile/Core/PlaybackCollectionShuffleLogic.swift:effectiveShuffleEnabled -> delegate:replaceQueue
+    client_decisions_test.go:123: open D034 [ios/downloadFirst] UX-Music-Mobile/UX-Music-Mobile/App/AppModel.swift:downloadSong -> delegate:downloadTracks
+    client_decisions_test.go:123: open D035 [ios/downloadFirst] UX-Music-Mobile/UX-Music-Mobile/App/AppModel.swift:downloadAlbum -> delegate:downloadTracks
+    client_decisions_test.go:123: open D036 [ios/downloadFirst] UX-Music-Mobile/UX-Music-Mobile/Core/DownloadAudioQuality.swift:AACVariantFinalisePlan -> delegate:resolveMedia
+    client_decisions_test.go:123: open D037 [ios/selection] UX-Music-Mobile/UX-Music-Mobile/Models/Song.swift:rowTapAction -> delegate:replaceQueue
+    client_decisions_test.go:123: open D038 [ios/selection] UX-Music-Mobile/UX-Music-Mobile/Views/RemoteLibraryScreen.swift:playDownloaded -> delegate:createOfflinePlaybackPlan
+    client_decisions_test.go:123: open D039 [ios/downloadFirst] UX-Music-Mobile/UX-Music-Mobile/Services/WatchTransferBridge.swift:WatchTransferRestoreReconciliation -> delegate:createOfflinePlaybackPlan
+    client_decisions_test.go:123: open D040 [ios/downloadFirst] UX-Music-Mobile/UX-Music-Mobile/Services/WatchTransferBridge.swift:send -> delegate:createOfflinePlaybackPlan
+    client_decisions_test.go:123: open D041 [ios/downloadFirst] UX-Music-Mobile/UX-Music-Mobile/Services/WatchTransferBridge.swift:downloadThenQueue -> delegate:downloadTracks
+    client_decisions_test.go:123: open D042 [ios/selection] UX-Music-Mobile/UX-Music-Mobile/Core/SituationPlaylistResolver.swift:resolve -> delegate:createOfflinePlaybackPlan
+    client_decisions_test.go:123: open D043 [watch/selection] UX-Music-Mobile/UX-Music-Watch/WatchAudioPlayerService.swift:play -> delegate:createOfflinePlaybackPlan
+    client_decisions_test.go:123: open D044 [watch/next] UX-Music-Mobile/UX-Music-Watch/WatchAudioPlayerService.swift:next -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D045 [watch/previous] UX-Music-Mobile/UX-Music-Watch/WatchAudioPlayerService.swift:previous -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D046 [watch/repeat] UX-Music-Mobile/UX-Music-Watch/WatchAudioPlayerService.swift:cycleRepeatMode -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D047 [watch/shuffle] UX-Music-Mobile/UX-Music-Watch/WatchAudioPlayerService.swift:toggleShuffle -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D048 [watch/selection] UX-Music-Mobile/UX-Music-Watch/WatchPlaylistModel.swift:queue -> delegate:createOfflinePlaybackPlan
+    client_decisions_test.go:123: open D049 [tv/next] UX-Music-Mobile/UX-Music-TV/TVPlaybackController.swift:advanceStreamingQueue -> delegate:commandPlayback
+    client_decisions_test.go:123: open D050 [tv/next] UX-Music-Mobile/UX-Music-TV/TVPlaybackController.swift:advanceAfterStreamEnd -> delegate:reportPlaybackEngine
+    client_decisions_test.go:123: open D051 [tv/gain] UX-Music-Mobile/UX-Music-TV/TVPlaybackController.swift:linearLoudnessGain -> delegate:listPlaybackDirectives
+    client_decisions_test.go:123: open D052 [tv/prefetch] UX-Music-Mobile/UX-Music-TV/TVPrefetchPlanner.swift:songIdsToPrefetch -> delegate:planPrefetch
+    client_decisions_test.go:123: open D053 [tv/cacheEviction] UX-Music-Mobile/UX-Music-TV/TVPlaybackCache.swift:entriesToEvict -> delegate:evictCache
+    client_decisions_test.go:123: open D054 [tv/downloadFirst] UX-Music-Mobile/UX-Music-TV/TVSongStreamPlaybackReducer.swift:shouldStream -> delegate:resolveMedia
+    client_decisions_test.go:123: open D055 [tv/selection] UX-Music-Mobile/UX-Music-TV/TVPlaylistQueueBuilder.swift:TVPlaylistQueueBuilder -> delegate:replaceQueue
+    client_decisions_test.go:130: client mac: 14 rows
+    client_decisions_test.go:130: client ios: 28 rows
+    client_decisions_test.go:130: client watch: 6 rows
+    client_decisions_test.go:130: client tv: 7 rows
+    client_decisions_test.go:130: client wails: 16 rows
+    client_decisions_test.go:133: kind selection: 10 rows
+    client_decisions_test.go:133: kind order: 4 rows
+    client_decisions_test.go:133: kind next: 7 rows
+    client_decisions_test.go:133: kind previous: 5 rows
+    client_decisions_test.go:133: kind shuffle: 9 rows
+    client_decisions_test.go:133: kind repeat: 9 rows
+    client_decisions_test.go:133: kind gain: 14 rows
+    client_decisions_test.go:133: kind prefetch: 2 rows
+    client_decisions_test.go:133: kind cacheEviction: 1 rows
+    client_decisions_test.go:133: kind downloadFirst: 8 rows
+    client_decisions_test.go:133: kind embedPolicy: 2 rows
+    client_decisions_test.go:135: decision rows: 71; resolved: 23; open: 48
+--- PASS: TestClientDecisionLedger (3.93s)
+=== RUN   TestClientDecisionIdentifier
+=== RUN   TestClientDecisionIdentifier/identifier
+=== RUN   TestClientDecisionIdentifier/longer_identifier
+=== RUN   TestClientDecisionIdentifier/line_comment
+=== RUN   TestClientDecisionIdentifier/trailing_comment
+=== RUN   TestClientDecisionIdentifier/URL_before_identifier
+--- PASS: TestClientDecisionIdentifier (0.00s)
+    --- PASS: TestClientDecisionIdentifier/identifier (0.00s)
+    --- PASS: TestClientDecisionIdentifier/longer_identifier (0.00s)
+    --- PASS: TestClientDecisionIdentifier/line_comment (0.00s)
+    --- PASS: TestClientDecisionIdentifier/trailing_comment (0.00s)
+    --- PASS: TestClientDecisionIdentifier/URL_before_identifier (0.00s)
+=== RUN   TestClientDecisionDelegation
+=== RUN   TestClientDecisionDelegation/thin_call
+=== RUN   TestClientDecisionDelegation/block_comment
+=== RUN   TestClientDecisionDelegation/different_id
+=== RUN   TestClientDecisionDelegation/quoted_marker
+=== RUN   TestClientDecisionDelegation/deleted_resolution
+=== RUN   TestClientDecisionDelegation/unmarked
+--- PASS: TestClientDecisionDelegation (0.00s)
+    --- PASS: TestClientDecisionDelegation/thin_call (0.00s)
+    --- PASS: TestClientDecisionDelegation/block_comment (0.00s)
+    --- PASS: TestClientDecisionDelegation/different_id (0.00s)
+    --- PASS: TestClientDecisionDelegation/quoted_marker (0.00s)
+    --- PASS: TestClientDecisionDelegation/deleted_resolution (0.00s)
+    --- PASS: TestClientDecisionDelegation/unmarked (0.00s)
+=== RUN   TestExposureParity
+=== RUN   TestExposureParity/lan
+=== RUN   TestExposureParity/ipc
+=== RUN   TestExposureParity/bridge
+=== RUN   TestExposureParity/wails
+--- PASS: TestExposureParity (61.38s)
+    --- PASS: TestExposureParity/lan (18.41s)
+    --- PASS: TestExposureParity/ipc (14.30s)
+    --- PASS: TestExposureParity/bridge (14.31s)
+    --- PASS: TestExposureParity/wails (14.36s)
+=== RUN   TestCrashCommitParity
+=== RUN   TestCrashCommitParity/ipc/beforeCommit
+=== RUN   TestCrashCommitParity/ipc/afterCommit
+=== RUN   TestCrashCommitParity/bridge/beforeCommit
+=== RUN   TestCrashCommitParity/bridge/afterCommit
+=== RUN   TestCrashCommitParity/wails/beforeCommit
+=== RUN   TestCrashCommitParity/wails/afterCommit
+--- PASS: TestCrashCommitParity (176.14s)
+    --- PASS: TestCrashCommitParity/ipc/beforeCommit (28.62s)
+    --- PASS: TestCrashCommitParity/ipc/afterCommit (31.55s)
+    --- PASS: TestCrashCommitParity/bridge/beforeCommit (28.83s)
+    --- PASS: TestCrashCommitParity/bridge/afterCommit (28.78s)
+    --- PASS: TestCrashCommitParity/wails/beforeCommit (29.69s)
+    --- PASS: TestCrashCommitParity/wails/afterCommit (28.68s)
+=== RUN   TestCancellationParity
+=== RUN   TestCancellationParity/lan
+    fault_test.go:202: LAN GET /v1/identity: {"apiMajor":1,"error":{"code":"cancelled","message":"cancelled","retryable":false},"requestId":"cancel-in-flight"}
+=== RUN   TestCancellationParity/ipc
+=== RUN   TestCancellationParity/bridge
+=== RUN   TestCancellationParity/wails
+--- PASS: TestCancellationParity (55.12s)
+    --- PASS: TestCancellationParity/lan (13.87s)
+    --- PASS: TestCancellationParity/ipc (13.75s)
+    --- PASS: TestCancellationParity/bridge (13.74s)
+    --- PASS: TestCancellationParity/wails (13.75s)
+=== RUN   TestLegacyCoverageLedger
+    ledger_test.go:184: legacy rows: map[appMethod:155 cAbi:14 dto:82 event:44 lanRoute:26 musicApi:39 rendererListener:6 tvosRoute:3]; operations: 147; new operations: 52; GAP targets: 0
+--- PASS: TestLegacyCoverageLedger (0.97s)
+=== RUN   TestP4K1ControllerSnapshot
+=== RUN   TestP4K1ControllerSnapshot/lan
+    p4_k1_test.go:18: LAN GET /v1/identity: {"apiMajor":1,"requestId":"p2_5","operation":"getIdentity","result":{"apiMajor":1,"contractFingerprint":"4bc86b95bb30c724305deddebd7ee39808d96985d7cdc3929addbc4620c05868","contractVersion":"1.0.0","deviceId":"dev_ad37965f-2945-4c71-9735-43fd4b48f9ed","displayName":"YukinoMac-mini.local","roles":["host"]},"snapshotCursor":"cjE6Mg","eventWatermark":"1"}
+=== RUN   TestP4K1ControllerSnapshot/ipc
+=== RUN   TestP4K1ControllerSnapshot/bridge
+=== RUN   TestP4K1ControllerSnapshot/wails
+--- PASS: TestP4K1ControllerSnapshot (55.00s)
+    --- PASS: TestP4K1ControllerSnapshot/lan (13.97s)
+    --- PASS: TestP4K1ControllerSnapshot/ipc (13.76s)
+    --- PASS: TestP4K1ControllerSnapshot/bridge (13.65s)
+    --- PASS: TestP4K1ControllerSnapshot/wails (13.62s)
+=== RUN   TestP4K1RecommendationTracks
+=== RUN   TestP4K1RecommendationTracks/lan
+=== RUN   TestP4K1RecommendationTracks/ipc
+=== RUN   TestP4K1RecommendationTracks/bridge
+=== RUN   TestP4K1RecommendationTracks/wails
+--- PASS: TestP4K1RecommendationTracks (55.47s)
+    --- PASS: TestP4K1RecommendationTracks/lan (13.69s)
+    --- PASS: TestP4K1RecommendationTracks/ipc (13.90s)
+    --- PASS: TestP4K1RecommendationTracks/bridge (13.96s)
+    --- PASS: TestP4K1RecommendationTracks/wails (13.93s)
+=== RUN   TestP4K1QueueOrder
+=== RUN   TestP4K1QueueOrder/lan
+=== RUN   TestP4K1QueueOrder/ipc
+=== RUN   TestP4K1QueueOrder/bridge
+=== RUN   TestP4K1QueueOrder/wails
+--- PASS: TestP4K1QueueOrder (55.13s)
+    --- PASS: TestP4K1QueueOrder/lan (13.87s)
+    --- PASS: TestP4K1QueueOrder/ipc (13.75s)
+    --- PASS: TestP4K1QueueOrder/bridge (13.73s)
+    --- PASS: TestP4K1QueueOrder/wails (13.77s)
+=== RUN   TestP4K1LocalPairingApproval
+=== RUN   TestP4K1LocalPairingApproval/ipc
+=== RUN   TestP4K1LocalPairingApproval/bridge
+=== RUN   TestP4K1LocalPairingApproval/wails
+--- PASS: TestP4K1LocalPairingApproval (41.09s)
+    --- PASS: TestP4K1LocalPairingApproval/ipc (13.76s)
+    --- PASS: TestP4K1LocalPairingApproval/bridge (13.69s)
+    --- PASS: TestP4K1LocalPairingApproval/wails (13.65s)
+=== RUN   TestP4K1AnchorReport
+=== RUN   TestP4K1AnchorReport/lan
+=== RUN   TestP4K1AnchorReport/ipc
+=== RUN   TestP4K1AnchorReport/bridge
+=== RUN   TestP4K1AnchorReport/wails
+--- PASS: TestP4K1AnchorReport (54.73s)
+    --- PASS: TestP4K1AnchorReport/lan (13.70s)
+    --- PASS: TestP4K1AnchorReport/ipc (13.67s)
+    --- PASS: TestP4K1AnchorReport/bridge (13.69s)
+    --- PASS: TestP4K1AnchorReport/wails (13.67s)
+=== RUN   TestP4K2CLIProcess
+--- PASS: TestP4K2CLIProcess (0.00s)
+=== RUN   TestP4K2CLIApprovalEndToEnd
+    p4_k2_cli_test.go:102: CLI did not submit confirmation
+--- FAIL: TestP4K2CLIApprovalEndToEnd (28.53s)
+=== RUN   TestP4K2ReadModel
+=== RUN   TestP4K2ReadModel/lan
+    p4_k2_test.go:28: LAN GET /v1/identity: {"apiMajor":1,"requestId":"p2_401","operation":"getIdentity","result":{"apiMajor":1,"contractFingerprint":"4bc86b95bb30c724305deddebd7ee39808d96985d7cdc3929addbc4620c05868","contractVersion":"1.0.0","deviceId":"dev_7b50066d-3a3d-4bab-85b9-16f706aa9dc5","displayName":"YukinoMac-mini.local","roles":["host"]},"snapshotCursor":"cjE6Mg","eventWatermark":"1"}
+=== RUN   TestP4K2ReadModel/ipc
+=== RUN   TestP4K2ReadModel/bridge
+=== RUN   TestP4K2ReadModel/wails
+--- PASS: TestP4K2ReadModel (54.86s)
+    --- PASS: TestP4K2ReadModel/lan (13.67s)
+    --- PASS: TestP4K2ReadModel/ipc (13.82s)
+    --- PASS: TestP4K2ReadModel/bridge (13.60s)
+    --- PASS: TestP4K2ReadModel/wails (13.78s)
+=== RUN   TestP4K2EmbedDocument
+=== RUN   TestP4K2EmbedDocument/ipc
+=== RUN   TestP4K2EmbedDocument/bridge
+=== RUN   TestP4K2EmbedDocument/wails
+--- PASS: TestP4K2EmbedDocument (44.56s)
+    --- PASS: TestP4K2EmbedDocument/ipc (16.61s)
+    --- PASS: TestP4K2EmbedDocument/bridge (14.31s)
+    --- PASS: TestP4K2EmbedDocument/wails (13.63s)
+=== RUN   TestP4K2CodePairPeerAfterHostApproval
+signal: interrupt
+FAIL	ux-music-sidecar/internal/contracttest	692.959s

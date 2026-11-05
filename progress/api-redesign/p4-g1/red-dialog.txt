@@ -1,0 +1,7 @@
+# ux-music-sidecar/cmd/uxcore.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestV2DialogRoundTrip (1.65s)
+    dialog_v2_test.go:77: completion={"requestId":"roundtrip-a","ok":true,"status":200,"result":{"apiMajor":1,"requestId":"roundtrip-a","operation":"selectLocalFiles","result":{"grants":[{"displayName":"track.flac","expiresAt":"2026-11-05T00:25:24.954776+09:00","grantId":"grant_native","kind":"file"}],"status":"selected"},"snapshotCursor":"cjE6MQ","eventWatermark":"1"}} answer={"grants":[{"displayName":"track.flac","expiresAt":"2026-11-05T00:25:24.954776+09:00","grantId":"grant_native","kind":"file"}],"status":"selected"}
+FAIL
+FAIL	ux-music-sidecar/cmd/uxcore	2.235s
+FAIL

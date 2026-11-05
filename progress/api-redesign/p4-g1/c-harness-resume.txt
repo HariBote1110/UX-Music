@@ -1,0 +1,3 @@
+ABI symbols: legacy=14 v2=15 union=29 OK
+C layout: all sizeof/alignof/offsetof match layout.golden.json
+cmd/uxcore/ctest_v2/run.sh: line 15: 11723 Killed: 9               "$out/ctest"

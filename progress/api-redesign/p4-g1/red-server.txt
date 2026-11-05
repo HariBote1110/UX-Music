@@ -1,0 +1,9 @@
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestHostEnginePublishesNativeBuffers (1.65s)
+    hostengine_buffers_test.go:36: host runtime does not expose native playback buffers
+--- FAIL: TestNativeBuffersWithoutHost (1.31s)
+    hostengine_buffers_test.go:82: host runtime does not expose native playback buffers
+FAIL
+FAIL	ux-music-sidecar/server	3.503s
+FAIL

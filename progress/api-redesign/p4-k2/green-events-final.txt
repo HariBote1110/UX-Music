@@ -1,0 +1,18 @@
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ld: warning: '/private/var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/go-link-88960308/000037.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+=== RUN   TestP4K2ControllerInvalidations
+=== RUN   TestP4K2ControllerInvalidations/lan
+    p4_k2_test.go:141: LAN GET /v1/identity: {"apiMajor":1,"requestId":"p2_1","operation":"getIdentity","result":{"apiMajor":1,"contractFingerprint":"4bc86b95bb30c724305deddebd7ee39808d96985d7cdc3929addbc4620c05868","contractVersion":"1.0.0","deviceId":"dev_cbc5c0f7-7137-4e81-b5b5-43918123b206","displayName":"YukinoMac-mini.local","roles":["host"]},"snapshotCursor":"cjE6Mg","eventWatermark":"1"}
+=== RUN   TestP4K2ControllerInvalidations/ipc
+=== RUN   TestP4K2ControllerInvalidations/bridge
+    phase2_helpers_test.go:52: completion timed out
+=== RUN   TestP4K2ControllerInvalidations/wails
+--- FAIL: TestP4K2ControllerInvalidations (74.78s)
+    --- PASS: TestP4K2ControllerInvalidations/lan (19.83s)
+    --- PASS: TestP4K2ControllerInvalidations/ipc (16.88s)
+    --- FAIL: TestP4K2ControllerInvalidations/bridge (22.59s)
+    --- PASS: TestP4K2ControllerInvalidations/wails (15.49s)
+FAIL
+FAIL	ux-music-sidecar/internal/contracttest	75.432s
+FAIL

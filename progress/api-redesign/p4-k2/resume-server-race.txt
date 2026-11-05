@@ -1,0 +1,1896 @@
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ld: warning: '/private/var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/go-link-1235481000/000037.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+=== RUN   TestAppHelpersUseTemporaryData
+=== RUN   TestAppHelpersUseTemporaryData/queue
+=== RUN   TestAppHelpersUseTemporaryData/remoteCommand
+=== RUN   TestAppHelpersUseTemporaryData/park
+=== RUN   TestAppHelpersUseTemporaryData/remotePlayEvent
+--- PASS: TestAppHelpersUseTemporaryData (0.01s)
+    --- PASS: TestAppHelpersUseTemporaryData/queue (0.00s)
+    --- PASS: TestAppHelpersUseTemporaryData/remoteCommand (0.00s)
+    --- PASS: TestAppHelpersUseTemporaryData/park (0.00s)
+    --- PASS: TestAppHelpersUseTemporaryData/remotePlayEvent (0.00s)
+=== RUN   TestP4K2EmbedDocumentLifetime
+--- PASS: TestP4K2EmbedDocumentLifetime (30.82s)
+=== RUN   TestP4K2DurationAndOutput
+--- PASS: TestP4K2DurationAndOutput (18.09s)
+=== RUN   TestP4K2DocumentCannotRestartAfterClose
+--- PASS: TestP4K2DocumentCannotRestartAfterClose (0.00s)
+=== RUN   TestAppHostExecutorMode
+=== RUN   TestAppHostExecutorMode/default
+=== RUN   TestAppHostExecutorMode/off
+=== RUN   TestAppHostExecutorMode/explicit_only
+=== RUN   TestAppHostExecutorMode/on
+=== RUN   TestAppHostExecutorMode/no_player
+=== RUN   TestAppHostExecutorMode/headless
+--- PASS: TestAppHostExecutorMode (85.64s)
+    --- PASS: TestAppHostExecutorMode/default (15.66s)
+    --- PASS: TestAppHostExecutorMode/off (14.27s)
+    --- PASS: TestAppHostExecutorMode/explicit_only (13.94s)
+    --- PASS: TestAppHostExecutorMode/on (13.90s)
+    --- PASS: TestAppHostExecutorMode/no_player (13.93s)
+    --- PASS: TestAppHostExecutorMode/headless (13.95s)
+=== RUN   TestAppHostExecutorWaitsForLegacyPlayerCall
+--- PASS: TestAppHostExecutorWaitsForLegacyPlayerCall (0.03s)
+=== RUN   TestAppHostExecutorPlaybackOwnership
+=== RUN   TestAppHostExecutorPlaybackOwnership/play
+=== RUN   TestAppHostExecutorPlaybackOwnership/seek
+=== RUN   TestAppHostExecutorPlaybackOwnership/shuffle_set
+=== RUN   TestAppHostExecutorPlaybackOwnership/resume
+=== RUN   TestAppHostExecutorPlaybackOwnership/stop
+=== RUN   TestAppHostExecutorPlaybackOwnership/tap_start
+=== RUN   TestAppHostExecutorPlaybackOwnership/previous
+=== RUN   TestAppHostExecutorPlaybackOwnership/collection
+=== RUN   TestAppHostExecutorPlaybackOwnership/resolved
+=== RUN   TestAppHostExecutorPlaybackOwnership/current
+=== RUN   TestAppHostExecutorPlaybackOwnership/pause
+=== RUN   TestAppHostExecutorPlaybackOwnership/jump
+=== RUN   TestAppHostExecutorPlaybackOwnership/set
+=== RUN   TestAppHostExecutorPlaybackOwnership/tap_stop
+=== RUN   TestAppHostExecutorPlaybackOwnership/device
+=== RUN   TestAppHostExecutorPlaybackOwnership/next
+--- PASS: TestAppHostExecutorPlaybackOwnership (14.31s)
+    --- PASS: TestAppHostExecutorPlaybackOwnership/play (0.00s)
+    --- PASS: TestAppHostExecutorPlaybackOwnership/seek (0.00s)
+    --- PASS: TestAppHostExecutorPlaybackOwnership/shuffle_set (0.00s)
+    --- PASS: TestAppHostExecutorPlaybackOwnership/resume (0.00s)
+    --- PASS: TestAppHostExecutorPlaybackOwnership/stop (0.00s)
+    --- PASS: TestAppHostExecutorPlaybackOwnership/tap_start (0.00s)
+    --- PASS: TestAppHostExecutorPlaybackOwnership/previous (0.00s)
+    --- PASS: TestAppHostExecutorPlaybackOwnership/collection (0.00s)
+    --- PASS: TestAppHostExecutorPlaybackOwnership/resolved (0.00s)
+    --- PASS: TestAppHostExecutorPlaybackOwnership/current (0.00s)
+    --- PASS: TestAppHostExecutorPlaybackOwnership/pause (0.00s)
+    --- PASS: TestAppHostExecutorPlaybackOwnership/jump (0.00s)
+    --- PASS: TestAppHostExecutorPlaybackOwnership/set (0.00s)
+    --- PASS: TestAppHostExecutorPlaybackOwnership/tap_stop (0.00s)
+    --- PASS: TestAppHostExecutorPlaybackOwnership/device (0.00s)
+    --- PASS: TestAppHostExecutorPlaybackOwnership/next (0.00s)
+=== RUN   TestAppHostExecutorConstructionFailureReleasesOwnership
+=== RUN   TestAppHostExecutorConstructionFailureReleasesOwnership/cancelled_runtime
+[API] runtime construction failed: context canceled
+=== RUN   TestAppHostExecutorConstructionFailureReleasesOwnership/stop_failure
+[API] host playback ownership failed: stop failed
+--- PASS: TestAppHostExecutorConstructionFailureReleasesOwnership (0.13s)
+    --- PASS: TestAppHostExecutorConstructionFailureReleasesOwnership/cancelled_runtime (0.07s)
+    --- PASS: TestAppHostExecutorConstructionFailureReleasesOwnership/stop_failure (0.06s)
+=== RUN   TestRuntimeEventsAndLifecycle
+--- PASS: TestRuntimeEventsAndLifecycle (13.96s)
+=== RUN   TestRuntimeConcurrentPorts
+--- PASS: TestRuntimeConcurrentPorts (13.99s)
+=== RUN   TestRuntimeReceiptSurvivesReopen
+--- PASS: TestRuntimeReceiptSurvivesReopen (27.83s)
+=== RUN   TestRuntimeJobCancellation
+--- PASS: TestRuntimeJobCancellation (13.91s)
+=== RUN   TestRuntimeLocalIPC
+--- PASS: TestRuntimeLocalIPC (13.91s)
+=== RUN   TestRuntimeLANCredentials
+--- PASS: TestRuntimeLANCredentials (13.95s)
+=== RUN   TestRuntimeSubscriptions
+=== RUN   TestRuntimeSubscriptions/bridge
+=== RUN   TestRuntimeSubscriptions/wails
+=== RUN   TestRuntimeSubscriptions/lan
+--- PASS: TestRuntimeSubscriptions (14.13s)
+    --- PASS: TestRuntimeSubscriptions/bridge (0.02s)
+    --- PASS: TestRuntimeSubscriptions/wails (0.04s)
+    --- PASS: TestRuntimeSubscriptions/lan (0.02s)
+=== RUN   TestRuntimeResponseValidation
+2026/11/05 11:00:47 ERROR Response contract validation failed operation=updateSettings requestId=invalid-settings detail="Error at \"/cache/evictionPolicy\": value is not one of the allowed values [\"lru\",\"leastPlayed\",\"manual\"]\nSchema:\n  {\n    \"enum\": [\n      \"lru\",\n      \"leastPlayed\",\n      \"manual\"\n    ],\n    \"type\": \"string\"\n  }\n\nValue:\n  \"\"\n"
+--- PASS: TestRuntimeResponseValidation (13.95s)
+=== RUN   TestRuntimeIPCSubscriptions
+--- PASS: TestRuntimeIPCSubscriptions (13.98s)
+=== RUN   TestRuntimeEnvelopeMetadata
+--- PASS: TestRuntimeEnvelopeMetadata (14.01s)
+=== RUN   TestLastRuntimeClosesRepository
+--- PASS: TestLastRuntimeClosesRepository (27.89s)
+=== RUN   TestRuntimeOfflineAssetWiring
+--- PASS: TestRuntimeOfflineAssetWiring (13.99s)
+=== RUN   TestRuntimePlaybackWiring
+--- PASS: TestRuntimePlaybackWiring (13.84s)
+=== RUN   TestDeviceRevocation
+--- PASS: TestDeviceRevocation (13.65s)
+=== RUN   TestRuntimePlaybackWiringTargetLease
+--- PASS: TestRuntimePlaybackWiringTargetLease (13.58s)
+=== RUN   TestRecoverOnBootFailure
+--- PASS: TestRecoverOnBootFailure (24.08s)
+=== RUN   TestP4K2StoredPreampMigration
+--- PASS: TestP4K2StoredPreampMigration (13.55s)
+=== RUN   TestProductionLocalIPCLifetime
+=== RUN   TestProductionLocalIPCLifetime/app_context
+=== RUN   TestProductionLocalIPCLifetime/runtime_shutdown
+--- PASS: TestProductionLocalIPCLifetime (27.05s)
+    --- PASS: TestProductionLocalIPCLifetime/app_context (13.54s)
+    --- PASS: TestProductionLocalIPCLifetime/runtime_shutdown (13.51s)
+=== RUN   TestProductionContractIdentityHandoff
+[Handoff] resident headless instance detected at http://127.0.0.1:54962; taking over
+[Handoff] launchctl bootout failed (simulated launchctl bootout failure); falling back to POST /v1/local/shutdown
+--- PASS: TestProductionContractIdentityHandoff (13.52s)
+=== RUN   TestProductionWailsBindings
+--- PASS: TestProductionWailsBindings (13.52s)
+=== RUN   TestProductionWailsAndIPCNilRuntime
+[API] runtime construction failed: context canceled
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestProductionWailsAndIPCNilRuntime (0.00s)
+=== RUN   TestRepositoryBoundary
+--- PASS: TestRepositoryBoundary (27.04s)
+=== RUN   TestFacadeWiring
+--- PASS: TestFacadeWiring (27.05s)
+=== RUN   TestNoLegacyWritesOutsideCommit
+--- PASS: TestNoLegacyWritesOutsideCommit (13.55s)
+=== RUN   TestInstallLaunchAgent_WritesPlistAndBootstraps
+--- PASS: TestInstallLaunchAgent_WritesPlistAndBootstraps (0.00s)
+=== RUN   TestUninstallLaunchAgent_RemovesPlistAndBootsOut
+--- PASS: TestUninstallLaunchAgent_RemovesPlistAndBootsOut (0.00s)
+=== RUN   TestGenerateLaunchAgentPlist_ContainsExpectedFields
+--- PASS: TestGenerateLaunchAgentPlist_ContainsExpectedFields (0.00s)
+=== RUN   TestUninstallLaunchAgent_MissingPlistIsNotAnError
+--- PASS: TestUninstallLaunchAgent_MissingPlistIsNotAnError (0.00s)
+=== RUN   TestHandleDefaultOutputChangeFollowsBeforeEmitting
+=== RUN   TestHandleDefaultOutputChangeFollowsBeforeEmitting/switched
+[Audio] Default device changed to: Headphones (stream switched: true)
+=== RUN   TestHandleDefaultOutputChangeFollowsBeforeEmitting/unchanged
+[Audio] Default device changed to: Headphones (stream switched: false)
+=== RUN   TestHandleDefaultOutputChangeFollowsBeforeEmitting/error
+[Audio] Failed to follow default device "Headphones": rescan failed
+=== RUN   TestHandleDefaultOutputChangeFollowsBeforeEmitting/no_player
+--- PASS: TestHandleDefaultOutputChangeFollowsBeforeEmitting (0.00s)
+    --- PASS: TestHandleDefaultOutputChangeFollowsBeforeEmitting/switched (0.00s)
+    --- PASS: TestHandleDefaultOutputChangeFollowsBeforeEmitting/unchanged (0.00s)
+    --- PASS: TestHandleDefaultOutputChangeFollowsBeforeEmitting/error (0.00s)
+    --- PASS: TestHandleDefaultOutputChangeFollowsBeforeEmitting/no_player (0.00s)
+=== RUN   TestConsumeRemoteInitiatedNext_DefaultsFalse
+--- PASS: TestConsumeRemoteInitiatedNext_DefaultsFalse (0.00s)
+=== RUN   TestMarkNextPlaybackRemoteInitiated_ConsumedOnce
+--- PASS: TestMarkNextPlaybackRemoteInitiated_ConsumedOnce (0.00s)
+=== RUN   TestAudioIsLocalMuted_NilPlayerReturnsFalse
+--- PASS: TestAudioIsLocalMuted_NilPlayerReturnsFalse (0.00s)
+=== RUN   TestDeviceFingerprint
+=== RUN   TestDeviceFingerprint/empty_list
+=== RUN   TestDeviceFingerprint/single_device
+=== RUN   TestDeviceFingerprint/multiple_devices
+=== RUN   TestDeviceFingerprint/multiple_devices_requires_sorting
+=== RUN   TestDeviceFingerprint/multiple_devices_with_duplicates
+--- PASS: TestDeviceFingerprint (0.00s)
+    --- PASS: TestDeviceFingerprint/empty_list (0.00s)
+    --- PASS: TestDeviceFingerprint/single_device (0.00s)
+    --- PASS: TestDeviceFingerprint/multiple_devices (0.00s)
+    --- PASS: TestDeviceFingerprint/multiple_devices_requires_sorting (0.00s)
+    --- PASS: TestDeviceFingerprint/multiple_devices_with_duplicates (0.00s)
+=== RUN   TestResolveInitialVolume
+=== RUN   TestResolveInitialVolume/valid_volume_within_range
+=== RUN   TestResolveInitialVolume/missing_volume_key
+=== RUN   TestResolveInitialVolume/nil_settings_map
+=== RUN   TestResolveInitialVolume/non-numeric_volume_value
+=== RUN   TestResolveInitialVolume/volume_above_range_is_clamped
+=== RUN   TestResolveInitialVolume/negative_volume_is_clamped
+--- PASS: TestResolveInitialVolume (0.00s)
+    --- PASS: TestResolveInitialVolume/valid_volume_within_range (0.00s)
+    --- PASS: TestResolveInitialVolume/missing_volume_key (0.00s)
+    --- PASS: TestResolveInitialVolume/nil_settings_map (0.00s)
+    --- PASS: TestResolveInitialVolume/non-numeric_volume_value (0.00s)
+    --- PASS: TestResolveInitialVolume/volume_above_range_is_clamped (0.00s)
+    --- PASS: TestResolveInitialVolume/negative_volume_is_clamped (0.00s)
+=== RUN   TestCDRipRejectsInvalidPayload
+--- PASS: TestCDRipRejectsInvalidPayload (0.00s)
+=== RUN   TestCDMetadataRejectsInvalidPayload
+--- PASS: TestCDMetadataRejectsInvalidPayload (0.00s)
+=== RUN   TestCDRipImportsPartialAndCancelledResults
+=== RUN   TestCDRipImportsPartialAndCancelledResults/false
+[Wails] Starting rip of 3 tracks to /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipImportsPartialAndCancelledResultsfalse1586015002/002
+[Ripper] Running cdparanoia for track 1 (mode: paranoia)
+[Ripper] Encoding track 1 to /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipImportsPartialAndCancelledResultsfalse1586015002/002/CD Rips/Artist/Album/01 - One.wav
+[Ripper] Running cdparanoia for track 2 (mode: paranoia)
+[Ripper] Running cdparanoia for track 3 (mode: paranoia)
+[Ripper] Encoding track 3 to /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipImportsPartialAndCancelledResultsfalse1586015002/002/CD Rips/Unknown Artist/Unknown Album/03 - Three.wav
+[Wails] Rip completed — 2 files created
+[Wails] Starting rip of 1 tracks to /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipImportsPartialAndCancelledResultsfalse1586015002/002
+[Ripper] Running cdparanoia for track 1 (mode: paranoia)
+[Ripper] Encoding track 1 to /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipImportsPartialAndCancelledResultsfalse1586015002/002/CD Rips/Artist/Album/01 - One.wav
+[Wails] Rip completed — 1 files created
+=== RUN   TestCDRipImportsPartialAndCancelledResults/true
+[Wails] Starting rip of 3 tracks to /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipImportsPartialAndCancelledResultstrue1938138006/002
+[Ripper] Running cdparanoia for track 1 (mode: paranoia)
+[Ripper] Encoding track 1 to /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipImportsPartialAndCancelledResultstrue1938138006/002/CD Rips/Artist/Album/01 - One.wav
+[Ripper] Running cdparanoia for track 2 (mode: paranoia)
+[Wails] Rip completed — 1 files created
+[Wails] Starting rip of 1 tracks to /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipImportsPartialAndCancelledResultstrue1938138006/002
+[Ripper] Running cdparanoia for track 1 (mode: paranoia)
+[Ripper] Encoding track 1 to /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipImportsPartialAndCancelledResultstrue1938138006/002/CD Rips/Artist/Album/01 - One.wav
+[Wails] Rip completed — 1 files created
+--- PASS: TestCDRipImportsPartialAndCancelledResults (1.16s)
+    --- PASS: TestCDRipImportsPartialAndCancelledResults/false (0.74s)
+    --- PASS: TestCDRipImportsPartialAndCancelledResults/true (0.43s)
+=== RUN   TestCDRipSaveFailureNotification
+[Wails] Starting rip of 1 tracks to /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipSaveFailureNotification3249097616/002
+[Ripper] Running cdparanoia for track 1 (mode: paranoia)
+[Ripper] Encoding track 1 to /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipSaveFailureNotification3249097616/002/CD Rips/Unknown Artist/Unknown Album/01 - _.m4a
+[Wails] Rip completed — 1 files created
+[CDRip] Failed to save library: repository committed at revision 2; legacy mirror: rename /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipSaveFailureNotification3249097616/001/.legacy-1585206386 /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipSaveFailureNotification3249097616/001/library.json: file exists
+--- PASS: TestCDRipSaveFailureNotification (0.31s)
+=== RUN   TestCDRipAnalysesOnlySuccessfulTracks
+[Wails] Starting rip of 3 tracks to /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipAnalysesOnlySuccessfulTracks3135620136/002
+[Ripper] Running cdparanoia for track 1 (mode: paranoia)
+[Ripper] Encoding track 1 to /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipAnalysesOnlySuccessfulTracks3135620136/002/CD Rips/Unknown Artist/Unknown Album/01 - One.m4a
+[Ripper] Running cdparanoia for track 2 (mode: paranoia)
+[Ripper] Running cdparanoia for track 3 (mode: paranoia)
+[Ripper] Encoding track 3 to /var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestCDRipAnalysesOnlySuccessfulTracks3135620136/002/CD Rips/Unknown Artist/Unknown Album/03 - Three.m4a
+[Wails] Rip completed — 2 files created
+--- PASS: TestCDRipAnalysesOnlySuccessfulTracks (0.59s)
+=== RUN   TestCollectionShufflePreferencesPersistAndValidate
+--- PASS: TestCollectionShufflePreferencesPersistAndValidate (0.11s)
+=== RUN   TestPlaylistShufflePreferenceMovesOnRenameAndIsRemovedOnDelete
+--- PASS: TestPlaylistShufflePreferenceMovesOnRenameAndIsRemovedOnDelete (0.11s)
+=== RUN   TestEmbedPlaybackGainParity
+--- PASS: TestEmbedPlaybackGainParity (0.00s)
+=== RUN   TestEmbedBeginValidationAndInfo
+--- PASS: TestEmbedBeginValidationAndInfo (0.08s)
+=== RUN   TestEmbedTapFailureSuccessAndStale
+--- PASS: TestEmbedTapFailureSuccessAndStale (0.06s)
+=== RUN   TestEmbedSnapshotTransportAndGeneration
+--- PASS: TestEmbedSnapshotTransportAndGeneration (0.07s)
+=== RUN   TestEmbedRemoteRoutingAndLegacy
+--- PASS: TestEmbedRemoteRoutingAndLegacy (0.06s)
+=== RUN   TestEmbedTransitionsAndError
+--- PASS: TestEmbedTransitionsAndError (0.07s)
+=== RUN   TestEmbedConcurrentReports
+--- PASS: TestEmbedConcurrentReports (0.07s)
+=== RUN   TestEmbedVideoID
+--- PASS: TestEmbedVideoID (0.00s)
+=== RUN   TestEmbedEndedRetainsIdentityUntilNextBegin
+--- PASS: TestEmbedEndedRetainsIdentityUntilNextBegin (0.07s)
+=== RUN   TestEmbedReportRetainsLegacyBehaviourAfterEnd
+--- PASS: TestEmbedReportRetainsLegacyBehaviourAfterEnd (0.07s)
+=== RUN   TestEmbedSnapshotDoesNotWaitForLoudness
+--- PASS: TestEmbedSnapshotDoesNotWaitForLoudness (0.07s)
+=== RUN   TestEmbedSessionJSON
+--- PASS: TestEmbedSessionJSON (0.00s)
+=== RUN   TestEmbedPlayerGenerationAfterTeardown
+--- PASS: TestEmbedPlayerGenerationAfterTeardown (0.07s)
+=== RUN   TestEmbedTransportDoesNotTouchPlayerAndLegacyDoes
+--- PASS: TestEmbedTransportDoesNotTouchPlayerAndLegacyDoes (0.07s)
+=== RUN   TestEmbedTapPlayerSeamRetainsRemoteMute
+[Audio] WebView tap: targeting own WebKit helper PIDs [42]
+--- PASS: TestEmbedTapPlayerSeamRetainsRemoteMute (0.07s)
+=== RUN   TestEmbedConcurrentLifecycle
+--- PASS: TestEmbedConcurrentLifecycle (0.08s)
+=== RUN   TestEmbedErrorUsesBoundedFailedStartSkip
+[Queue] auto-advance play failed for "", skipping: failed start
+--- PASS: TestEmbedErrorUsesBoundedFailedStartSkip (0.07s)
+=== RUN   TestEmbedQueueClearTearsDown
+--- PASS: TestEmbedQueueClearTearsDown (0.07s)
+=== RUN   TestEmbedEndPreservesMuteNotSetBySession
+--- PASS: TestEmbedEndPreservesMuteNotSetBySession (0.07s)
+=== RUN   TestEmbedToEmbedBeginsNextSession
+--- PASS: TestEmbedToEmbedBeginsNextSession (0.07s)
+=== RUN   TestEmbedSilentTapWatchdog
+=== RUN   TestEmbedSilentTapWatchdog/silent
+[Embed] No live input signal after 3 seconds of playing; muting song yt; check system audio recording permission
+=== RUN   TestEmbedSilentTapWatchdog/signal
+=== RUN   TestEmbedSilentTapWatchdog/paused
+[Embed] No live input signal after 3 seconds of playing; muting song yt; check system audio recording permission
+=== RUN   TestEmbedSilentTapWatchdog/teardown
+=== RUN   TestEmbedSilentTapWatchdog/new-session
+[Embed] No live input signal after 3 seconds of playing; muting song yt; check system audio recording permission
+[Embed] No live input signal after 3 seconds of playing; muting song yt; check system audio recording permission
+=== RUN   TestEmbedSilentTapWatchdog/before-tap
+[Embed] No live input signal after 3 seconds of playing; muting song yt; check system audio recording permission
+=== RUN   TestEmbedSilentTapWatchdog/seek
+[Embed] No live input signal after 3 seconds of playing; muting song yt; check system audio recording permission
+=== RUN   TestEmbedSilentTapWatchdog/reports
+[Embed] No live input signal after 3 seconds of playing; muting song yt; check system audio recording permission
+--- PASS: TestEmbedSilentTapWatchdog (0.57s)
+    --- PASS: TestEmbedSilentTapWatchdog/silent (0.07s)
+    --- PASS: TestEmbedSilentTapWatchdog/signal (0.07s)
+    --- PASS: TestEmbedSilentTapWatchdog/paused (0.07s)
+    --- PASS: TestEmbedSilentTapWatchdog/teardown (0.06s)
+    --- PASS: TestEmbedSilentTapWatchdog/new-session (0.07s)
+    --- PASS: TestEmbedSilentTapWatchdog/before-tap (0.07s)
+    --- PASS: TestEmbedSilentTapWatchdog/seek (0.07s)
+    --- PASS: TestEmbedSilentTapWatchdog/reports (0.07s)
+=== RUN   TestEmbedWatchdogConcurrentLifecycle
+--- PASS: TestEmbedWatchdogConcurrentLifecycle (0.10s)
+=== RUN   TestEmit_UsesEventsEmitFuncReassignedAfterConstruction
+--- PASS: TestEmit_UsesEventsEmitFuncReassignedAfterConstruction (0.00s)
+=== RUN   TestGUIStartupAudioOrder
+=== RUN   TestGUIStartupAudioOrder/wails/mode=1
+=== RUN   TestGUIStartupAudioOrder/wails/mode=0
+=== RUN   TestGUIStartupAudioOrder/wails/mode=
+=== RUN   TestGUIStartupAudioOrder/native/mode=1
+=== RUN   TestGUIStartupAudioOrder/native/mode=0
+=== RUN   TestGUIStartupAudioOrder/native/mode=
+=== RUN   TestGUIStartupAudioOrder/native-v2/mode=1
+=== RUN   TestGUIStartupAudioOrder/native-v2/mode=0
+=== RUN   TestGUIStartupAudioOrder/native-v2/mode=
+--- PASS: TestGUIStartupAudioOrder (121.84s)
+    --- PASS: TestGUIStartupAudioOrder/wails/mode=1 (13.60s)
+    --- PASS: TestGUIStartupAudioOrder/wails/mode=0 (13.56s)
+    --- PASS: TestGUIStartupAudioOrder/wails/mode= (13.52s)
+    --- PASS: TestGUIStartupAudioOrder/native/mode=1 (13.53s)
+    --- PASS: TestGUIStartupAudioOrder/native/mode=0 (13.54s)
+    --- PASS: TestGUIStartupAudioOrder/native/mode= (13.53s)
+    --- PASS: TestGUIStartupAudioOrder/native-v2/mode=1 (13.53s)
+    --- PASS: TestGUIStartupAudioOrder/native-v2/mode=0 (13.52s)
+    --- PASS: TestGUIStartupAudioOrder/native-v2/mode= (13.52s)
+=== RUN   TestGUIStartupHeadlessHasNoPlayer
+--- PASS: TestGUIStartupHeadlessHasNoPlayer (13.47s)
+=== RUN   TestGUIAudioInitialisationDoesNotOverwriteExecutorCallback
+--- PASS: TestGUIAudioInitialisationDoesNotOverwriteExecutorCallback (13.51s)
+=== RUN   TestPerformGUIHandoff_NoResidentInstance_ReturnsFalse
+--- PASS: TestPerformGUIHandoff_NoResidentInstance_ReturnsFalse (0.00s)
+=== RUN   TestPerformGUIHandoff_ResidentHeadless_BootsOutViaLaunchctl
+[Handoff] resident headless instance detected at http://127.0.0.1:55442; taking over
+--- PASS: TestPerformGUIHandoff_ResidentHeadless_BootsOutViaLaunchctl (0.00s)
+=== RUN   TestPerformGUIHandoff_LaunchctlFails_FallsBackToLocalShutdown
+[Handoff] resident headless instance detected at http://127.0.0.1:55444; taking over
+[Handoff] launchctl bootout failed (simulated launchctl bootout failure); falling back to POST /v1/local/shutdown
+--- PASS: TestPerformGUIHandoff_LaunchctlFails_FallsBackToLocalShutdown (0.00s)
+=== RUN   TestPerformGUIHandoff_AnotherGUIRunning_DoesNotTakeOver
+[Handoff] another GUI instance already holds a LAN server port; not attempting takeover, starting without it
+--- PASS: TestPerformGUIHandoff_AnotherGUIRunning_DoesNotTakeOver (0.00s)
+=== RUN   TestPerformGUIHandoff_FindsHeadlessOnNonPreferredCandidateAlongsideSlowListener
+[Handoff] resident headless instance detected at http://127.0.0.1:55449; taking over
+--- PASS: TestPerformGUIHandoff_FindsHeadlessOnNonPreferredCandidateAlongsideSlowListener (0.00s)
+=== RUN   TestAppShutdown_RestoresResidentAgentIfBootedOut
+--- PASS: TestAppShutdown_RestoresResidentAgentIfBootedOut (0.00s)
+=== RUN   TestAppShutdown_DoesNotRestoreAgentWhenNotBootedOut
+--- PASS: TestAppShutdown_DoesNotRestoreAgentWhenNotBootedOut (0.00s)
+=== RUN   TestAcquireGUIInstanceLock_ResidentHandoff
+=== RUN   TestAcquireGUIInstanceLock_ResidentHandoff/serve
+[Handoff] resident headless instance detected at http://127.0.0.1:55452; taking over
+[Handoff] launchctl bootout failed (simulated launchctl bootout failure); falling back to POST /v1/local/shutdown
+=== RUN   TestAcquireGUIInstanceLock_ResidentHandoff/headless
+[Handoff] resident headless instance detected at http://127.0.0.1:55455; taking over
+[Handoff] launchctl bootout failed (simulated launchctl bootout failure); falling back to POST /v1/local/shutdown
+--- PASS: TestAcquireGUIInstanceLock_ResidentHandoff (0.21s)
+    --- PASS: TestAcquireGUIInstanceLock_ResidentHandoff/serve (0.10s)
+    --- PASS: TestAcquireGUIInstanceLock_ResidentHandoff/headless (0.10s)
+=== RUN   TestAcquireGUIInstanceLock_TimeoutAndGUIConflict
+=== RUN   TestAcquireGUIInstanceLock_TimeoutAndGUIConflict/serve
+[Handoff] resident headless instance detected at http://127.0.0.1:55458; taking over
+=== RUN   TestAcquireGUIInstanceLock_TimeoutAndGUIConflict/gui
+--- PASS: TestAcquireGUIInstanceLock_TimeoutAndGUIConflict (0.03s)
+    --- PASS: TestAcquireGUIInstanceLock_TimeoutAndGUIConflict/serve (0.03s)
+    --- PASS: TestAcquireGUIInstanceLock_TimeoutAndGUIConflict/gui (0.00s)
+=== RUN   TestHeadlessEmitDoesNotPanic
+--- PASS: TestHeadlessEmitDoesNotPanic (0.00s)
+=== RUN   TestHeadlessDialogsRequireGUI
+--- PASS: TestHeadlessDialogsRequireGUI (0.00s)
+=== RUN   TestIdentityHandlerReportsHeadlessRole
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestIdentityHandlerReportsHeadlessRole (0.08s)
+=== RUN   TestIdentityHandlerReportsGUIRole
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestIdentityHandlerReportsGUIRole (0.08s)
+=== RUN   TestNewLANHTTPHandlerIncludesSyncIdentity
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestNewLANHTTPHandlerIncludesSyncIdentity (0.08s)
+=== RUN   TestStartLANServerHopsWhenPreferredPortIsOccupied
+[API] runtime unavailable; serving legacy API only
+[LAN] HTTP server listening on :55462
+[Sync] mDNS advertising YukinoMac-mini on _uxmusic-sync._tcp.local.:55462
+--- PASS: TestStartLANServerHopsWhenPreferredPortIsOccupied (0.08s)
+=== RUN   TestStartLANServerAllCandidatesFailDoesNotAdvertiseMDNS
+[API] runtime unavailable; serving legacy API only
+[LAN] HTTP server unavailable: failed to bind LAN server; tried ports [55464, 55465, 55466]; last error: listen tcp 0.0.0.0:55466: bind: address already in use
+--- PASS: TestStartLANServerAllCandidatesFailDoesNotAdvertiseMDNS (0.00s)
+=== RUN   TestGetLANServerStatusJSONShape
+--- PASS: TestGetLANServerStatusJSONShape (0.00s)
+=== RUN   TestSanitiseTargetLoudness
+=== PAUSE TestSanitiseTargetLoudness
+=== RUN   TestLocalShutdownLoopbackOnlyInHeadlessMode
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestLocalShutdownLoopbackOnlyInHeadlessMode (0.00s)
+=== RUN   TestLocalShutdownNotReachableInGUIMode
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestLocalShutdownNotReachableInGUIMode (0.00s)
+=== RUN   TestHandleAppVisibilityChanged_HiddenTrue_EmitsButDoesNotReload
+--- PASS: TestHandleAppVisibilityChanged_HiddenTrue_EmitsButDoesNotReload (0.00s)
+=== RUN   TestDispatchOSMediaCommand_QueueInactive_EmitsLegacyEvent
+--- PASS: TestDispatchOSMediaCommand_QueueInactive_EmitsLegacyEvent (0.06s)
+=== RUN   TestDispatchOSMediaCommand_QueueActive_NextPrevHandledInGo
+--- PASS: TestDispatchOSMediaCommand_QueueActive_NextPrevHandledInGo (0.06s)
+=== RUN   TestDispatchOSMediaCommand_QueueActive_OtherCommandsStillEmit
+--- PASS: TestDispatchOSMediaCommand_QueueActive_OtherCommandsStillEmit (0.07s)
+=== RUN   TestNormalizeNowPlayingMetadata
+=== RUN   TestNormalizeNowPlayingMetadata/all_empty
+=== RUN   TestNormalizeNowPlayingMetadata/whitespace_only
+=== RUN   TestNormalizeNowPlayingMetadata/normal_strings
+=== RUN   TestNormalizeNowPlayingMetadata/strings_with_surrounding_whitespace
+=== RUN   TestNormalizeNowPlayingMetadata/missing_title_but_present_artist/album
+=== RUN   TestNormalizeNowPlayingMetadata/title_present_but_missing_artist/album
+--- PASS: TestNormalizeNowPlayingMetadata (0.00s)
+    --- PASS: TestNormalizeNowPlayingMetadata/all_empty (0.00s)
+    --- PASS: TestNormalizeNowPlayingMetadata/whitespace_only (0.00s)
+    --- PASS: TestNormalizeNowPlayingMetadata/normal_strings (0.00s)
+    --- PASS: TestNormalizeNowPlayingMetadata/strings_with_surrounding_whitespace (0.00s)
+    --- PASS: TestNormalizeNowPlayingMetadata/missing_title_but_present_artist/album (0.00s)
+    --- PASS: TestNormalizeNowPlayingMetadata/title_present_but_missing_artist/album (0.00s)
+=== RUN   TestResolveNowPlayingArtworkPath
+=== RUN   TestResolveNowPlayingArtworkPath/empty_string
+=== RUN   TestResolveNowPlayingArtworkPath/whitespace_string
+=== RUN   TestResolveNowPlayingArtworkPath/http_url
+=== RUN   TestResolveNowPlayingArtworkPath/https_url
+=== RUN   TestResolveNowPlayingArtworkPath/data_uri
+=== RUN   TestResolveNowPlayingArtworkPath/blob_uri
+=== RUN   TestResolveNowPlayingArtworkPath/safe-artwork_with_valid_relative_image
+=== RUN   TestResolveNowPlayingArtworkPath/safe-artwork_with_single_slash
+=== RUN   TestResolveNowPlayingArtworkPath/safe-artwork_with_leading_slash
+=== RUN   TestResolveNowPlayingArtworkPath/url_encoded_safe-artwork
+=== RUN   TestResolveNowPlayingArtworkPath/absolute_path_existing
+=== RUN   TestResolveNowPlayingArtworkPath/absolute_path_non-existing
+=== RUN   TestResolveNowPlayingArtworkPath/relative_traversal_out_of_directory
+=== RUN   TestResolveNowPlayingArtworkPath/relative_traversal_root
+=== RUN   TestResolveNowPlayingArtworkPath/relative_traversal_current_dir
+=== RUN   TestResolveNowPlayingArtworkPath/non-existent_relative_image
+--- PASS: TestResolveNowPlayingArtworkPath (0.00s)
+    --- PASS: TestResolveNowPlayingArtworkPath/empty_string (0.00s)
+    --- PASS: TestResolveNowPlayingArtworkPath/whitespace_string (0.00s)
+    --- PASS: TestResolveNowPlayingArtworkPath/http_url (0.00s)
+    --- PASS: TestResolveNowPlayingArtworkPath/https_url (0.00s)
+    --- PASS: TestResolveNowPlayingArtworkPath/data_uri (0.00s)
+    --- PASS: TestResolveNowPlayingArtworkPath/blob_uri (0.00s)
+    --- PASS: TestResolveNowPlayingArtworkPath/safe-artwork_with_valid_relative_image (0.00s)
+    --- PASS: TestResolveNowPlayingArtworkPath/safe-artwork_with_single_slash (0.00s)
+    --- PASS: TestResolveNowPlayingArtworkPath/safe-artwork_with_leading_slash (0.00s)
+    --- PASS: TestResolveNowPlayingArtworkPath/url_encoded_safe-artwork (0.00s)
+    --- PASS: TestResolveNowPlayingArtworkPath/absolute_path_existing (0.00s)
+    --- PASS: TestResolveNowPlayingArtworkPath/absolute_path_non-existing (0.00s)
+    --- PASS: TestResolveNowPlayingArtworkPath/relative_traversal_out_of_directory (0.00s)
+    --- PASS: TestResolveNowPlayingArtworkPath/relative_traversal_root (0.00s)
+    --- PASS: TestResolveNowPlayingArtworkPath/relative_traversal_current_dir (0.00s)
+    --- PASS: TestResolveNowPlayingArtworkPath/non-existent_relative_image (0.00s)
+=== RUN   TestAttemptPark_SchedulesMemoryReleaseAfterDelay
+--- PASS: TestAttemptPark_SchedulesMemoryReleaseAfterDelay (0.01s)
+=== RUN   TestAttemptPark_DoesNotScheduleMemoryReleaseWhenParkDoesNotHappen
+--- PASS: TestAttemptPark_DoesNotScheduleMemoryReleaseWhenParkDoesNotHappen (0.10s)
+=== RUN   TestReleaseMemoryAfterPark_CallsNativeMallocRelease
+--- PASS: TestReleaseMemoryAfterPark_CallsNativeMallocRelease (0.02s)
+=== RUN   TestMTPStructuredUploadMalformedPayload
+=== RUN   TestMTPStructuredUploadMalformedPayload/invalid
+=== RUN   TestMTPStructuredUploadMalformedPayload/invalid#01
+=== RUN   TestMTPStructuredUploadMalformedPayload/invalid#02
+=== RUN   TestMTPStructuredUploadMalformedPayload/invalid#03
+=== RUN   TestMTPStructuredUploadMalformedPayload/invalid#04
+=== RUN   TestMTPStructuredUploadMalformedPayload/invalid#05
+=== RUN   TestMTPStructuredUploadMalformedPayload/invalid#06
+=== RUN   TestMTPStructuredUploadMalformedPayload/invalid#07
+=== RUN   TestMTPStructuredUploadMalformedPayload/invalid#08
+=== RUN   TestMTPStructuredUploadMalformedPayload/invalid#09
+=== RUN   TestMTPStructuredUploadMalformedPayload/invalid#10
+=== RUN   TestMTPStructuredUploadMalformedPayload/invalid#11
+=== RUN   TestMTPStructuredUploadMalformedPayload/invalid#12
+=== RUN   TestMTPStructuredUploadMalformedPayload/invalid#13
+=== RUN   TestMTPStructuredUploadMalformedPayload/invalid#14
+=== RUN   TestMTPStructuredUploadMalformedPayload/invalid#15
+=== RUN   TestMTPStructuredUploadMalformedPayload/invalid#16
+--- PASS: TestMTPStructuredUploadMalformedPayload (0.00s)
+    --- PASS: TestMTPStructuredUploadMalformedPayload/invalid (0.00s)
+    --- PASS: TestMTPStructuredUploadMalformedPayload/invalid#01 (0.00s)
+    --- PASS: TestMTPStructuredUploadMalformedPayload/invalid#02 (0.00s)
+    --- PASS: TestMTPStructuredUploadMalformedPayload/invalid#03 (0.00s)
+    --- PASS: TestMTPStructuredUploadMalformedPayload/invalid#04 (0.00s)
+    --- PASS: TestMTPStructuredUploadMalformedPayload/invalid#05 (0.00s)
+    --- PASS: TestMTPStructuredUploadMalformedPayload/invalid#06 (0.00s)
+    --- PASS: TestMTPStructuredUploadMalformedPayload/invalid#07 (0.00s)
+    --- PASS: TestMTPStructuredUploadMalformedPayload/invalid#08 (0.00s)
+    --- PASS: TestMTPStructuredUploadMalformedPayload/invalid#09 (0.00s)
+    --- PASS: TestMTPStructuredUploadMalformedPayload/invalid#10 (0.00s)
+    --- PASS: TestMTPStructuredUploadMalformedPayload/invalid#11 (0.00s)
+    --- PASS: TestMTPStructuredUploadMalformedPayload/invalid#12 (0.00s)
+    --- PASS: TestMTPStructuredUploadMalformedPayload/invalid#13 (0.00s)
+    --- PASS: TestMTPStructuredUploadMalformedPayload/invalid#14 (0.00s)
+    --- PASS: TestMTPStructuredUploadMalformedPayload/invalid#15 (0.00s)
+    --- PASS: TestMTPStructuredUploadMalformedPayload/invalid#16 (0.00s)
+=== RUN   TestMTPStructuredUploadNumbersAndItems
+[Wails] MTPUploadFilesWithStructure: storage=7, items=6
+[Wails] MTPUploadFilesWithStructure: storage=7, items=6
+[Wails] MTPUploadFilesWithStructure: storage=7, items=6
+[Wails] MTPUploadFilesWithStructure: storage=7, items=6
+[Wails] MTPUploadFilesWithStructure: storage=7, items=6
+[Wails] MTPUploadFilesWithStructure: storage=7, items=6
+[Wails] MTPUploadFilesWithStructure: storage=7, items=6
+--- PASS: TestMTPStructuredUploadNumbersAndItems (0.00s)
+=== RUN   TestMTPStructuredUploadErrorsLimited
+[Wails] MTPUploadFilesWithStructure: storage=7, items=26
+[Wails] Upload error to /Music: 転送失敗
+[Wails] MTPUploadFilesWithStructure: storage=7, items=1
+[Wails] Upload error to /Music: 転送失敗
+--- PASS: TestMTPStructuredUploadErrorsLimited (0.00s)
+=== RUN   TestMTPEjectDisconnectedAndEvent
+--- PASS: TestMTPEjectDisconnectedAndEvent (0.00s)
+=== RUN   TestMTPEjectDuringTransfers
+--- PASS: TestMTPEjectDuringTransfers (0.00s)
+=== RUN   TestMTPPollingEjectLifecycle
+[MTP Monitor] Device connected, fetching info...
+[MTP Monitor] Fetched 1 storages: [{ID:7 Info:{StorageDescription: MaxCapability:0 FreeSpaceInBytes:0}}]
+[MTP Monitor] Device connected: Test phone
+--- PASS: TestMTPPollingEjectLifecycle (0.00s)
+=== RUN   TestMTPHotplugEjectLifecycle
+[MTP Monitor] Hotplug initial connection attempt
+[MTP Monitor] Device connected, fetching info...
+[MTP Monitor] Fetched 1 storages: [{ID:7 Info:{StorageDescription: MaxCapability:0 FreeSpaceInBytes:0}}]
+[MTP Monitor] Device connected: Test phone
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device left
+[MTP Monitor] USB device arrived
+[MTP Monitor] Hotplug connection attempt 1
+[MTP Monitor] Device connected, fetching info...
+[MTP Monitor] Fetched 1 storages: [{ID:7 Info:{StorageDescription: MaxCapability:0 FreeSpaceInBytes:0}}]
+[MTP Monitor] Device connected: Test phone
+--- PASS: TestMTPHotplugEjectLifecycle (0.03s)
+=== RUN   TestMTPUntransferredSkipsRemoteSongs
+[Wails] Scan complete: 1 files found on device
+[Wails] Found 1 untransferred songs
+--- PASS: TestMTPUntransferredSkipsRemoteSongs (0.00s)
+=== RUN   TestMTPEjectRefusesWhileMonitorWaitsForTransfer
+--- PASS: TestMTPEjectRefusesWhileMonitorWaitsForTransfer (0.00s)
+=== RUN   TestMTPTransferEntryPointsRespectEjection
+--- PASS: TestMTPTransferEntryPointsRespectEjection (0.00s)
+=== RUN   TestMTPStructuredUploadEmptyAndInvalidItems
+[Wails] MTPUploadFilesWithStructure: storage=7, items=0
+[Wails] MTPUploadFilesWithStructure: storage=7, items=3
+--- PASS: TestMTPStructuredUploadEmptyAndInvalidItems (0.00s)
+=== RUN   TestMTPStructuredUploadGuardsEveryGroup
+[Wails] MTPUploadFilesWithStructure: storage=7, items=2
+--- PASS: TestMTPStructuredUploadGuardsEveryGroup (0.00s)
+=== RUN   TestMTPEjectConcurrentCallsEmitOnce
+--- PASS: TestMTPEjectConcurrentCallsEmitOnce (0.00s)
+=== RUN   TestMTPHotplugInitialAttemptAndPayload
+[MTP Monitor] Hotplug initial connection attempt
+[MTP Monitor] Device connected, fetching info...
+[MTP Monitor] Fetched 1 storages: [{ID:7 Info:{StorageDescription: MaxCapability:0 FreeSpaceInBytes:0}}]
+[MTP Monitor] Device connected: Test phone
+[MTP Monitor] Device connected, fetching info...
+[MTP Monitor] Fetched 1 storages: [{ID:7 Info:{StorageDescription: MaxCapability:0 FreeSpaceInBytes:0}}]
+[MTP Monitor] Device connected: Test phone
+--- PASS: TestMTPHotplugInitialAttemptAndPayload (0.06s)
+=== RUN   TestMTPHotplugArrivalBurstAndRetries
+=== RUN   TestMTPHotplugArrivalBurstAndRetries/burst
+[MTP Monitor] Hotplug initial connection attempt
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] Hotplug connection attempt 1
+[MTP Monitor] Device connected, fetching info...
+[MTP Monitor] Fetched 1 storages: [{ID:7 Info:{StorageDescription: MaxCapability:0 FreeSpaceInBytes:0}}]
+[MTP Monitor] Device connected: Test phone
+=== RUN   TestMTPHotplugArrivalBurstAndRetries/retry_success
+[MTP Monitor] Hotplug initial connection attempt
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] Hotplug connection attempt 1
+[MTP Monitor] Hotplug connection attempt 2
+[MTP Monitor] Device connected, fetching info...
+[MTP Monitor] Fetched 1 storages: [{ID:7 Info:{StorageDescription: MaxCapability:0 FreeSpaceInBytes:0}}]
+[MTP Monitor] Device connected: Test phone
+=== RUN   TestMTPHotplugArrivalBurstAndRetries/give_up
+[MTP Monitor] Hotplug initial connection attempt
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device arrived
+[MTP Monitor] Hotplug connection attempt 1
+[MTP Monitor] Hotplug connection attempt 2
+[MTP Monitor] Hotplug connection attempt 3
+[MTP Monitor] USB device arrived
+[MTP Monitor] Hotplug connection attempt 1
+--- PASS: TestMTPHotplugArrivalBurstAndRetries (0.34s)
+    --- PASS: TestMTPHotplugArrivalBurstAndRetries/burst (0.09s)
+    --- PASS: TestMTPHotplugArrivalBurstAndRetries/retry_success (0.11s)
+    --- PASS: TestMTPHotplugArrivalBurstAndRetries/give_up (0.14s)
+=== RUN   TestMTPHotplugLeftChecksDevice
+=== RUN   TestMTPHotplugLeftChecksDevice/other_device
+[MTP Monitor] Hotplug initial connection attempt
+[MTP Monitor] Device connected, fetching info...
+[MTP Monitor] Fetched 1 storages: [{ID:7 Info:{StorageDescription: MaxCapability:0 FreeSpaceInBytes:0}}]
+[MTP Monitor] Device connected: Test phone
+[MTP Monitor] USB device left
+=== RUN   TestMTPHotplugLeftChecksDevice/MTP_device
+[MTP Monitor] Hotplug initial connection attempt
+[MTP Monitor] Device connected, fetching info...
+[MTP Monitor] Fetched 1 storages: [{ID:7 Info:{StorageDescription: MaxCapability:0 FreeSpaceInBytes:0}}]
+[MTP Monitor] Device connected: Test phone
+[MTP Monitor] USB device left
+[MTP Monitor] Device disconnected
+--- PASS: TestMTPHotplugLeftChecksDevice (0.01s)
+    --- PASS: TestMTPHotplugLeftChecksDevice/other_device (0.00s)
+    --- PASS: TestMTPHotplugLeftChecksDevice/MTP_device (0.00s)
+=== RUN   TestMTPHotplugLeftCancelsAndStop
+[MTP Monitor] Hotplug initial connection attempt
+[MTP Monitor] USB device arrived
+[MTP Monitor] USB device left
+--- PASS: TestMTPHotplugLeftCancelsAndStop (0.08s)
+=== RUN   TestNativeWiringAndTray
+--- PASS: TestNativeWiringAndTray (0.00s)
+=== RUN   TestNativeAudioNilPlayer
+--- PASS: TestNativeAudioNilPlayer (0.00s)
+=== RUN   TestLifecycleCatalogue
+--- PASS: TestLifecycleCatalogue (0.00s)
+=== RUN   TestNativeLANPairingUsesAllInterfacesAndSharedRoutes
+[API] runtime unavailable; serving legacy API only
+[LAN] HTTP server listening on :55466
+[Sync] mDNS advertising YukinoMac-mini on _uxmusic-sync._tcp.local.:55466
+--- PASS: TestNativeLANPairingUsesAllInterfacesAndSharedRoutes (0.10s)
+=== RUN   TestNormalizeStoredLoudnessAfterApply
+=== RUN   TestNormalizeStoredLoudnessAfterApply/false/overwrite/peak
+=== RUN   TestNormalizeStoredLoudnessAfterApply/false/overwrite/legacy
+=== RUN   TestNormalizeStoredLoudnessAfterApply/false/overwrite/noPeak
+=== RUN   TestNormalizeStoredLoudnessAfterApply/false/overwrite/absent
+=== RUN   TestNormalizeStoredLoudnessAfterApply/false/separate/peak
+=== RUN   TestNormalizeStoredLoudnessAfterApply/false/separate/legacy
+=== RUN   TestNormalizeStoredLoudnessAfterApply/false/separate/noPeak
+=== RUN   TestNormalizeStoredLoudnessAfterApply/false/separate/absent
+=== RUN   TestNormalizeStoredLoudnessAfterApply/true/overwrite/peak
+=== RUN   TestNormalizeStoredLoudnessAfterApply/true/overwrite/legacy
+=== RUN   TestNormalizeStoredLoudnessAfterApply/true/overwrite/noPeak
+=== RUN   TestNormalizeStoredLoudnessAfterApply/true/overwrite/absent
+=== RUN   TestNormalizeStoredLoudnessAfterApply/true/separate/peak
+=== RUN   TestNormalizeStoredLoudnessAfterApply/true/separate/legacy
+=== RUN   TestNormalizeStoredLoudnessAfterApply/true/separate/noPeak
+=== RUN   TestNormalizeStoredLoudnessAfterApply/true/separate/absent
+--- PASS: TestNormalizeStoredLoudnessAfterApply (3.19s)
+    --- PASS: TestNormalizeStoredLoudnessAfterApply/false/overwrite/peak (0.41s)
+    --- PASS: TestNormalizeStoredLoudnessAfterApply/false/overwrite/legacy (0.20s)
+    --- PASS: TestNormalizeStoredLoudnessAfterApply/false/overwrite/noPeak (0.20s)
+    --- PASS: TestNormalizeStoredLoudnessAfterApply/false/overwrite/absent (0.17s)
+    --- PASS: TestNormalizeStoredLoudnessAfterApply/false/separate/peak (0.19s)
+    --- PASS: TestNormalizeStoredLoudnessAfterApply/false/separate/legacy (0.19s)
+    --- PASS: TestNormalizeStoredLoudnessAfterApply/false/separate/noPeak (0.20s)
+    --- PASS: TestNormalizeStoredLoudnessAfterApply/false/separate/absent (0.16s)
+    --- PASS: TestNormalizeStoredLoudnessAfterApply/true/overwrite/peak (0.19s)
+    --- PASS: TestNormalizeStoredLoudnessAfterApply/true/overwrite/legacy (0.19s)
+    --- PASS: TestNormalizeStoredLoudnessAfterApply/true/overwrite/noPeak (0.19s)
+    --- PASS: TestNormalizeStoredLoudnessAfterApply/true/overwrite/absent (0.16s)
+    --- PASS: TestNormalizeStoredLoudnessAfterApply/true/separate/peak (0.20s)
+    --- PASS: TestNormalizeStoredLoudnessAfterApply/true/separate/legacy (0.19s)
+    --- PASS: TestNormalizeStoredLoudnessAfterApply/true/separate/noPeak (0.19s)
+    --- PASS: TestNormalizeStoredLoudnessAfterApply/true/separate/absent (0.16s)
+=== RUN   TestNormalizeFFmpegStatus
+--- PASS: TestNormalizeFFmpegStatus (0.00s)
+=== RUN   TestNormalizeParallelism
+--- PASS: TestNormalizeParallelism (0.00s)
+=== RUN   TestNormalizeCancelAndRejectConcurrentStart
+=== RUN   TestNormalizeCancelAndRejectConcurrentStart/normalize/2
+=== RUN   TestNormalizeCancelAndRejectConcurrentStart/analyze/2
+=== RUN   TestNormalizeCancelAndRejectConcurrentStart/normalize/16
+=== RUN   TestNormalizeCancelAndRejectConcurrentStart/analyze/16
+--- PASS: TestNormalizeCancelAndRejectConcurrentStart (1.08s)
+    --- PASS: TestNormalizeCancelAndRejectConcurrentStart/normalize/2 (0.41s)
+    --- PASS: TestNormalizeCancelAndRejectConcurrentStart/analyze/2 (0.22s)
+    --- PASS: TestNormalizeCancelAndRejectConcurrentStart/normalize/16 (0.23s)
+    --- PASS: TestNormalizeCancelAndRejectConcurrentStart/analyze/16 (0.22s)
+=== RUN   TestNormalizeFailedApplyKeepsLoudness
+--- PASS: TestNormalizeFailedApplyKeepsLoudness (0.20s)
+=== RUN   TestRehydrateNormalizeFilesPreservesPaths
+--- PASS: TestRehydrateNormalizeFilesPreservesPaths (0.00s)
+=== RUN   TestHasNumericLoudnessValue
+=== RUN   TestHasNumericLoudnessValue/float64
+=== RUN   TestHasNumericLoudnessValue/int
+=== RUN   TestHasNumericLoudnessValue/string
+=== RUN   TestHasNumericLoudnessValue/nil
+=== RUN   TestHasNumericLoudnessValue/map_with_loudness
+=== RUN   TestHasNumericLoudnessValue/map_without_loudness
+=== RUN   TestHasNumericLoudnessValue/empty_map
+--- PASS: TestHasNumericLoudnessValue (0.00s)
+    --- PASS: TestHasNumericLoudnessValue/float64 (0.00s)
+    --- PASS: TestHasNumericLoudnessValue/int (0.00s)
+    --- PASS: TestHasNumericLoudnessValue/string (0.00s)
+    --- PASS: TestHasNumericLoudnessValue/nil (0.00s)
+    --- PASS: TestHasNumericLoudnessValue/map_with_loudness (0.00s)
+    --- PASS: TestHasNumericLoudnessValue/map_without_loudness (0.00s)
+    --- PASS: TestHasNumericLoudnessValue/empty_map (0.00s)
+=== RUN   TestFilterPendingLoudnessPaths
+--- PASS: TestFilterPendingLoudnessPaths (0.00s)
+=== RUN   TestLoudnessPathCandidates
+--- PASS: TestLoudnessPathCandidates (0.00s)
+=== RUN   TestHasStoredNumericLoudness
+=== RUN   TestHasStoredNumericLoudness/legacy_float64_format
+=== RUN   TestHasStoredNumericLoudness/current_map_format
+--- PASS: TestHasStoredNumericLoudness (0.00s)
+    --- PASS: TestHasStoredNumericLoudness/legacy_float64_format (0.00s)
+    --- PASS: TestHasStoredNumericLoudness/current_map_format (0.00s)
+=== RUN   TestExtractLoudnessEntry
+=== RUN   TestExtractLoudnessEntry/legacy_float64
+=== RUN   TestExtractLoudnessEntry/map_with_truePeak
+=== RUN   TestExtractLoudnessEntry/map_without_loudness_key
+=== RUN   TestExtractLoudnessEntry/nil
+--- PASS: TestExtractLoudnessEntry (0.00s)
+    --- PASS: TestExtractLoudnessEntry/legacy_float64 (0.00s)
+    --- PASS: TestExtractLoudnessEntry/map_with_truePeak (0.00s)
+    --- PASS: TestExtractLoudnessEntry/map_without_loudness_key (0.00s)
+    --- PASS: TestExtractLoudnessEntry/nil (0.00s)
+=== RUN   TestConsumePendingIntent_EmptyByDefault
+--- PASS: TestConsumePendingIntent_EmptyByDefault (0.00s)
+=== RUN   TestSetPendingIntent_ConsumeReturnsItAndClears
+--- PASS: TestSetPendingIntent_ConsumeReturnsItAndClears (0.00s)
+=== RUN   TestSetPendingIntent_NewerIntentSupersedesOlder
+--- PASS: TestSetPendingIntent_NewerIntentSupersedesOlder (0.00s)
+=== RUN   TestWindowSetParked_TrueRoutesFutureIntentsToPendingSlotAndTriggersReload
+--- PASS: TestWindowSetParked_TrueRoutesFutureIntentsToPendingSlotAndTriggersReload (0.00s)
+=== RUN   TestWindowSetParked_FalseRoutesIntentsToDirectEmitAndDoesNotReload
+--- PASS: TestWindowSetParked_FalseRoutesIntentsToDirectEmitAndDoesNotReload (0.00s)
+=== RUN   TestRecordParkUIState_StoresAndConsumeClears
+--- PASS: TestRecordParkUIState_StoresAndConsumeClears (0.00s)
+=== RUN   TestRecordParkUIState_LaterCallOverwritesEarlierOne
+--- PASS: TestRecordParkUIState_LaterCallOverwritesEarlierOne (0.00s)
+=== RUN   TestConsumeParkedUIState_EmptyByDefault
+--- PASS: TestConsumeParkedUIState_EmptyByDefault (0.00s)
+=== RUN   TestWindowSetParked_FalseClearsStaleUIState
+--- PASS: TestWindowSetParked_FalseClearsStaleUIState (0.00s)
+=== RUN   TestReloadWebViewIfParked_NoOpWhenNotParked
+--- PASS: TestReloadWebViewIfParked_NoOpWhenNotParked (0.00s)
+=== RUN   TestReloadWebViewIfParked_ReloadsWhenParked
+--- PASS: TestReloadWebViewIfParked_ReloadsWhenParked (0.00s)
+=== RUN   TestAttemptPark_ParksWhenHiddenAndNoEmbedActive
+--- PASS: TestAttemptPark_ParksWhenHiddenAndNoEmbedActive (0.00s)
+=== RUN   TestAttemptPark_NoOpWhenNoLongerHidden
+--- PASS: TestAttemptPark_NoOpWhenNoLongerHidden (0.00s)
+=== RUN   TestAttemptPark_NoOpWhenAlreadyParked
+--- PASS: TestAttemptPark_NoOpWhenAlreadyParked (0.00s)
+=== RUN   TestAttemptPark_NoOpWhenEmbedSessionActive
+--- PASS: TestAttemptPark_NoOpWhenEmbedSessionActive (0.00s)
+=== RUN   TestStartParkTimer_FiresAttemptParkAfterDelay
+--- PASS: TestStartParkTimer_FiresAttemptParkAfterDelay (0.01s)
+=== RUN   TestCancelParkTimer_PreventsAttemptParkFromFiring
+--- PASS: TestCancelParkTimer_PreventsAttemptParkFromFiring (0.20s)
+=== RUN   TestHandleAppVisibilityChanged_HiddenTrue_StartsParkTimerThatFires
+--- PASS: TestHandleAppVisibilityChanged_HiddenTrue_StartsParkTimerThatFires (0.01s)
+=== RUN   TestHandleAppVisibilityChanged_HiddenFalseBeforeDelay_CancelsTimer
+--- PASS: TestHandleAppVisibilityChanged_HiddenFalseBeforeDelay_CancelsTimer (0.20s)
+=== RUN   TestHandleAppVisibilityChanged_HiddenFalseWhileParked_ReloadsWebView
+--- PASS: TestHandleAppVisibilityChanged_HiddenFalseWhileParked_ReloadsWebView (0.00s)
+=== RUN   TestHandleAppVisibilityChanged_HiddenFalseWhileNotParked_DoesNotReload
+--- PASS: TestHandleAppVisibilityChanged_HiddenFalseWhileNotParked_DoesNotReload (0.00s)
+=== RUN   TestAppParkState_ConcurrentAccess
+--- PASS: TestAppParkState_ConcurrentAccess (0.00s)
+=== RUN   TestBytesToMB
+=== RUN   TestBytesToMB/zero
+=== RUN   TestBytesToMB/exact_megabyte
+=== RUN   TestBytesToMB/fractional_megabyte
+=== RUN   TestBytesToMB/large_value_1GB
+=== RUN   TestBytesToMB/small_value
+--- PASS: TestBytesToMB (0.00s)
+    --- PASS: TestBytesToMB/zero (0.00s)
+    --- PASS: TestBytesToMB/exact_megabyte (0.00s)
+    --- PASS: TestBytesToMB/fractional_megabyte (0.00s)
+    --- PASS: TestBytesToMB/large_value_1GB (0.00s)
+    --- PASS: TestBytesToMB/small_value (0.00s)
+=== RUN   TestRequestPlaylistsWithArtwork_MapShapedArtworkPopulatesCollage
+--- PASS: TestRequestPlaylistsWithArtwork_MapShapedArtworkPopulatesCollage (0.08s)
+=== RUN   TestQueueSettingsSaveAndRestore
+--- PASS: TestQueueSettingsSaveAndRestore (0.13s)
+=== RUN   TestQueueRestoreDefaultsForMissingAndInvalidSettings
+--- PASS: TestQueueRestoreDefaultsForMissingAndInvalidSettings (0.09s)
+=== RUN   TestResolveEffectiveShuffle
+--- PASS: TestResolveEffectiveShuffle (0.00s)
+=== RUN   TestQueueStartCollectionUsesPreferenceWithoutSavingBaseline
+--- PASS: TestQueueStartCollectionUsesPreferenceWithoutSavingBaseline (0.15s)
+=== RUN   TestEnsureQueueConcurrentRestore
+--- PASS: TestEnsureQueueConcurrentRestore (0.08s)
+=== RUN   TestQueueSyncRefsOnlyForRemoteSongs
+--- PASS: TestQueueSyncRefsOnlyForRemoteSongs (0.00s)
+=== RUN   TestQueueSyncDownloadReplacesCurrentBeforeLocalPlayback
+[Wails] LoadLibrary current
+--- PASS: TestQueueSyncDownloadReplacesCurrentBeforeLocalPlayback (0.08s)
+=== RUN   TestQueueSyncFailureAdvancesAndAllFailuresStop
+=== RUN   TestQueueSyncFailureAdvancesAndAllFailuresStop/off
+=== RUN   TestQueueSyncFailureAdvancesAndAllFailuresStop/all
+=== RUN   TestQueueSyncFailureAdvancesAndAllFailuresStop/one
+--- PASS: TestQueueSyncFailureAdvancesAndAllFailuresStop (0.20s)
+    --- PASS: TestQueueSyncFailureAdvancesAndAllFailuresStop/off (0.06s)
+    --- PASS: TestQueueSyncFailureAdvancesAndAllFailuresStop/all (0.06s)
+    --- PASS: TestQueueSyncFailureAdvancesAndAllFailuresStop/one (0.07s)
+=== RUN   TestQueueSyncPrefetchUsesUpcomingShuffleOrderAndCoalesces
+--- PASS: TestQueueSyncPrefetchUsesUpcomingShuffleOrderAndCoalesces (0.02s)
+=== RUN   TestQueueSyncCachedTrackStartsByNativeSongIDOffline
+[Wails] LoadLibrary current
+--- PASS: TestQueueSyncCachedTrackStartsByNativeSongIDOffline (0.10s)
+=== RUN   TestQueueSyncResolvePrefersImportedPathOverMetadataMatch
+--- PASS: TestQueueSyncResolvePrefersImportedPathOverMetadataMatch (0.09s)
+=== RUN   TestQueueSyncDownloadDoesNotReplaceNewSelection
+[Wails] LoadLibrary current
+--- PASS: TestQueueSyncDownloadDoesNotReplaceNewSelection (0.08s)
+=== RUN   TestQueueSyncPlaybackWaitsForInFlightPrefetch
+--- PASS: TestQueueSyncPlaybackWaitsForInFlightPrefetch (0.10s)
+=== RUN   TestQueueSyncPrefetchWindowCountsDuplicateRemoteItems
+--- PASS: TestQueueSyncPrefetchWindowCountsDuplicateRemoteItems (0.07s)
+=== RUN   TestSongMapToQueueItem
+--- PASS: TestSongMapToQueueItem (0.00s)
+=== RUN   TestResolveQueueItemRoute
+--- PASS: TestResolveQueueItemRoute (0.00s)
+=== RUN   TestQueueSetActivatesQueueAndUpdatesState
+--- PASS: TestQueueSetActivatesQueueAndUpdatesState (0.07s)
+=== RUN   TestQueueSetWithShuffleEmitsOnlyTheRequestedShuffleState
+--- PASS: TestQueueSetWithShuffleEmitsOnlyTheRequestedShuffleState (0.00s)
+=== RUN   TestQueueNextAdvancesAndEmitsState
+--- PASS: TestQueueNextAdvancesAndEmitsState (0.06s)
+=== RUN   TestQueuePrevWrapsAtStart
+--- PASS: TestQueuePrevWrapsAtStart (0.07s)
+=== RUN   TestHandlePlaybackFinishedLegacyWhenQueueInactive
+--- PASS: TestHandlePlaybackFinishedLegacyWhenQueueInactive (0.07s)
+=== RUN   TestHandlePlaybackFinishedAdvancesQueueWhenActive
+--- PASS: TestHandlePlaybackFinishedAdvancesQueueWhenActive (0.07s)
+=== RUN   TestStartQueueItemEmbedRouteDelegatesWithoutTouchingAudioPlayer
+--- PASS: TestStartQueueItemEmbedRouteDelegatesWithoutTouchingAudioPlayer (0.08s)
+=== RUN   TestHandlePlaybackFinishedSkipsFailingItemsUntilOneSucceeds
+[Queue] auto-advance play failed for "/music/b.mp3", skipping: fake start failure for b
+[Queue] auto-advance play failed for "/music/c.mp3", skipping: fake start failure for c
+--- PASS: TestHandlePlaybackFinishedSkipsFailingItemsUntilOneSucceeds (0.07s)
+=== RUN   TestHandlePlaybackFinishedGivesUpAfterFullPassAllFail
+[Queue] auto-advance play failed for "/music/b.mp3", skipping: fake start failure for b
+[Queue] auto-advance play failed for "/music/c.mp3", skipping: fake start failure for c
+[Queue] auto-advance play failed for "/music/a.mp3", skipping: fake start failure for a
+[Queue] auto-advance exhausted 3 attempt(s) with no successful start; stopping
+--- PASS: TestHandlePlaybackFinishedGivesUpAfterFullPassAllFail (0.07s)
+=== RUN   TestQueueNextSurfacesErrorWithoutSkippingToNextItem
+--- PASS: TestQueueNextSurfacesErrorWithoutSkippingToNextItem (0.06s)
+=== RUN   TestQueueNextEmitsQueueAdvancedUserReason
+--- PASS: TestQueueNextEmitsQueueAdvancedUserReason (0.06s)
+=== RUN   TestQueueNextEmitsQueueAdvancedEvenInLoopOne
+--- PASS: TestQueueNextEmitsQueueAdvancedEvenInLoopOne (0.07s)
+=== RUN   TestQueueNextDoesNotEmitQueueAdvancedWhenQueueWasEmpty
+--- PASS: TestQueueNextDoesNotEmitQueueAdvancedWhenQueueWasEmpty (0.07s)
+=== RUN   TestQueuePrevEmitsQueueAdvancedUserReason
+--- PASS: TestQueuePrevEmitsQueueAdvancedUserReason (0.07s)
+=== RUN   TestQueueJumpEmitsQueueAdvancedUserReason
+--- PASS: TestQueueJumpEmitsQueueAdvancedUserReason (0.07s)
+=== RUN   TestQueueSetEmitsQueueAdvancedWhenReplacingAnActiveQueue
+--- PASS: TestQueueSetEmitsQueueAdvancedWhenReplacingAnActiveQueue (0.07s)
+=== RUN   TestQueueSetDoesNotEmitQueueAdvancedOnFirstActivation
+--- PASS: TestQueueSetDoesNotEmitQueueAdvancedOnFirstActivation (0.07s)
+=== RUN   TestAutoAdvanceQueueEmitsQueueAdvancedFinishedReasonOnce
+[Queue] auto-advance play failed for "/music/b.mp3", skipping: fake start failure for b
+[Queue] auto-advance play failed for "/music/c.mp3", skipping: fake start failure for c
+--- PASS: TestAutoAdvanceQueueEmitsQueueAdvancedFinishedReasonOnce (0.07s)
+=== RUN   TestAutoAdvanceQueueDoesNotEmitQueueAdvancedWhenQueueWasEmpty
+--- PASS: TestAutoAdvanceQueueDoesNotEmitQueueAdvancedWhenQueueWasEmpty (0.07s)
+=== RUN   TestQueueAdvanceFinishedBindingAdvancesAndEmitsFinishedReason
+--- PASS: TestQueueAdvanceFinishedBindingAdvancesAndEmitsFinishedReason (0.07s)
+=== RUN   TestHashStemFromArtworkFilename
+=== RUN   TestHashStemFromArtworkFilename/webp_basename
+=== RUN   TestHashStemFromArtworkFilename/path_with_subdir
+=== RUN   TestHashStemFromArtworkFilename/accepts_thumbnail-suffix-shaped_stem_(safe_charset,_not_path-shaped)
+=== RUN   TestHashStemFromArtworkFilename/accepts_non-hex_letters_within_safe_charset
+=== RUN   TestHashStemFromArtworkFilename/reject_stem_starting_with_dot
+--- PASS: TestHashStemFromArtworkFilename (0.00s)
+    --- PASS: TestHashStemFromArtworkFilename/webp_basename (0.00s)
+    --- PASS: TestHashStemFromArtworkFilename/path_with_subdir (0.00s)
+    --- PASS: TestHashStemFromArtworkFilename/accepts_thumbnail-suffix-shaped_stem_(safe_charset,_not_path-shaped) (0.00s)
+    --- PASS: TestHashStemFromArtworkFilename/accepts_non-hex_letters_within_safe_charset (0.00s)
+    --- PASS: TestHashStemFromArtworkFilename/reject_stem_starting_with_dot (0.00s)
+=== RUN   TestIsServableArtworkStem
+--- PASS: TestIsServableArtworkStem (0.00s)
+=== RUN   TestArtworkIDForRemoteSong_prefersArtworkFull
+--- PASS: TestArtworkIDForRemoteSong_prefersArtworkFull (0.00s)
+=== RUN   TestArtworkIDForRemoteSong_fallbackUsesArtistWhenAlbumArtistEmpty
+--- PASS: TestArtworkIDForRemoteSong_fallbackUsesArtistWhenAlbumArtistEmpty (0.00s)
+=== RUN   TestArtworkIDForRemoteSong_devStemFromSyncImport
+--- PASS: TestArtworkIDForRemoteSong_devStemFromSyncImport (0.00s)
+=== RUN   TestBuildPairingURL_containsHostPortAndSecret
+--- PASS: TestBuildPairingURL_containsHostPortAndSecret (0.00s)
+=== RUN   TestBuildPairingURL_hostsParamListsAllLANAddresses
+--- PASS: TestBuildPairingURL_hostsParamListsAllLANAddresses (0.00s)
+=== RUN   TestBuildPairingURL_secretsAreOneTimeUse
+--- PASS: TestBuildPairingURL_secretsAreOneTimeUse (0.00s)
+=== RUN   TestDeviceAuthMiddlewareRejectsSensitiveEndpointWithoutToken
+--- PASS: TestDeviceAuthMiddlewareRejectsSensitiveEndpointWithoutToken (0.08s)
+=== RUN   TestDeviceAuthMiddlewareAllowsQueryTokenForMediaEndpointsOnly
+--- PASS: TestDeviceAuthMiddlewareAllowsQueryTokenForMediaEndpointsOnly (0.08s)
+=== RUN   TestDeviceAuthMiddlewareRejectsWrongToken
+--- PASS: TestDeviceAuthMiddlewareRejectsWrongToken (0.08s)
+=== RUN   TestDeviceAuthMiddlewareAttachesDeviceIDToContext
+--- PASS: TestDeviceAuthMiddlewareAttachesDeviceIDToContext (0.08s)
+=== RUN   TestDeviceAuthMiddlewareRejectsTokenOfUnpairedDevice
+--- PASS: TestDeviceAuthMiddlewareRejectsTokenOfUnpairedDevice (0.08s)
+=== RUN   TestDeviceAuthMiddlewareSelfReportsDeviceNameFromHeader
+--- PASS: TestDeviceAuthMiddlewareSelfReportsDeviceNameFromHeader (0.10s)
+=== RUN   TestDeviceAuthMiddlewareSkipsWriteWhenDeviceNameUnchanged
+--- PASS: TestDeviceAuthMiddlewareSkipsWriteWhenDeviceNameUnchanged (0.10s)
+=== RUN   TestDeviceAuthMiddlewareTruncatesOverlongDeviceName
+--- PASS: TestDeviceAuthMiddlewareTruncatesOverlongDeviceName (0.09s)
+=== RUN   TestCORSMiddlewareAllowsDeviceNameHeader
+--- PASS: TestCORSMiddlewareAllowsDeviceNameHeader (0.00s)
+=== RUN   TestNormaliseAACBitrateKbps_ValidValuesPassThrough
+--- PASS: TestNormaliseAACBitrateKbps_ValidValuesPassThrough (0.00s)
+=== RUN   TestNormaliseAACBitrateKbps_InvalidValuesClampToDefault
+--- PASS: TestNormaliseAACBitrateKbps_InvalidValuesClampToDefault (0.00s)
+=== RUN   TestParseAACBitrateQueryParam_MissingOrInvalidDefaults
+--- PASS: TestParseAACBitrateQueryParam_MissingOrInvalidDefaults (0.00s)
+=== RUN   TestParseAACBitrateQueryParam_ValidValues
+--- PASS: TestParseAACBitrateQueryParam_ValidValues (0.00s)
+=== RUN   TestRemoteTranscodeCacheStem_IncludesBitrateSuffixExceptLegacy128
+--- PASS: TestRemoteTranscodeCacheStem_IncludesBitrateSuffixExceptLegacy128 (0.00s)
+=== RUN   TestRemoteArtworkHandler_notFoundWhenFileMissing
+--- PASS: TestRemoteArtworkHandler_notFoundWhenFileMissing (0.00s)
+=== RUN   TestRemoteArtworkHandler_servesDevNamedFile
+--- PASS: TestRemoteArtworkHandler_servesDevNamedFile (0.01s)
+=== RUN   TestRemoteArtworkHandler_rejectsPathTraversal
+--- PASS: TestRemoteArtworkHandler_rejectsPathTraversal (0.00s)
+=== RUN   TestRemoteCommandHandler_EmbedActive_RoutesTransportCommandsToEmbed
+=== RUN   TestRemoteCommandHandler_EmbedActive_RoutesTransportCommandsToEmbed/toggle
+[API] runtime unavailable; serving legacy API only
+=== RUN   TestRemoteCommandHandler_EmbedActive_RoutesTransportCommandsToEmbed/play
+[API] runtime unavailable; serving legacy API only
+=== RUN   TestRemoteCommandHandler_EmbedActive_RoutesTransportCommandsToEmbed/pause
+[API] runtime unavailable; serving legacy API only
+=== RUN   TestRemoteCommandHandler_EmbedActive_RoutesTransportCommandsToEmbed/stop
+[API] runtime unavailable; serving legacy API only
+=== RUN   TestRemoteCommandHandler_EmbedActive_RoutesTransportCommandsToEmbed/seek
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestRemoteCommandHandler_EmbedActive_RoutesTransportCommandsToEmbed (0.09s)
+    --- PASS: TestRemoteCommandHandler_EmbedActive_RoutesTransportCommandsToEmbed/toggle (0.00s)
+    --- PASS: TestRemoteCommandHandler_EmbedActive_RoutesTransportCommandsToEmbed/play (0.00s)
+    --- PASS: TestRemoteCommandHandler_EmbedActive_RoutesTransportCommandsToEmbed/pause (0.00s)
+    --- PASS: TestRemoteCommandHandler_EmbedActive_RoutesTransportCommandsToEmbed/stop (0.00s)
+    --- PASS: TestRemoteCommandHandler_EmbedActive_RoutesTransportCommandsToEmbed/seek (0.00s)
+=== RUN   TestRemoteCommandHandler_EmbedActive_SeekValuePropagated
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestRemoteCommandHandler_EmbedActive_SeekValuePropagated (0.09s)
+=== RUN   TestRemoteCommandHandler_EmbedInactive_UsesGoPlayerUnchanged
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestRemoteCommandHandler_EmbedInactive_UsesGoPlayerUnchanged (0.08s)
+=== RUN   TestRemoteCommandHandler_NextPrev_AlwaysRouteToRendererQueueRegardlessOfEmbed
+=== RUN   TestRemoteCommandHandler_NextPrev_AlwaysRouteToRendererQueueRegardlessOfEmbed/next
+[API] runtime unavailable; serving legacy API only
+=== RUN   TestRemoteCommandHandler_NextPrev_AlwaysRouteToRendererQueueRegardlessOfEmbed/prev
+[API] runtime unavailable; serving legacy API only
+=== RUN   TestRemoteCommandHandler_NextPrev_AlwaysRouteToRendererQueueRegardlessOfEmbed/next#01
+[API] runtime unavailable; serving legacy API only
+=== RUN   TestRemoteCommandHandler_NextPrev_AlwaysRouteToRendererQueueRegardlessOfEmbed/prev#01
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestRemoteCommandHandler_NextPrev_AlwaysRouteToRendererQueueRegardlessOfEmbed (0.34s)
+    --- PASS: TestRemoteCommandHandler_NextPrev_AlwaysRouteToRendererQueueRegardlessOfEmbed/next (0.08s)
+    --- PASS: TestRemoteCommandHandler_NextPrev_AlwaysRouteToRendererQueueRegardlessOfEmbed/prev (0.08s)
+    --- PASS: TestRemoteCommandHandler_NextPrev_AlwaysRouteToRendererQueueRegardlessOfEmbed/next#01 (0.09s)
+    --- PASS: TestRemoteCommandHandler_NextPrev_AlwaysRouteToRendererQueueRegardlessOfEmbed/prev#01 (0.08s)
+=== RUN   TestRemoteCommandHandler_NextPrev_RouteToGoQueueWhenActive
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestRemoteCommandHandler_NextPrev_RouteToGoQueueWhenActive (0.09s)
+=== RUN   TestReportEmbedPlaybackState_HeadlessModeIsNoOp
+--- PASS: TestReportEmbedPlaybackState_HeadlessModeIsNoOp (0.00s)
+=== RUN   TestRemoteStateHandler_PrefersEmbedReportWhileEmbedSessionActive
+--- PASS: TestRemoteStateHandler_PrefersEmbedReportWhileEmbedSessionActive (0.08s)
+=== RUN   TestRemoteStateHandler_IgnoresEmbedReportWhenNoEmbedSessionActive
+--- PASS: TestRemoteStateHandler_IgnoresEmbedReportWhenNoEmbedSessionActive (0.08s)
+=== RUN   TestNotifyYouTubePlaybackState_SessionEndClearsEmbedReport
+--- PASS: TestNotifyYouTubePlaybackState_SessionEndClearsEmbedReport (0.00s)
+=== RUN   TestRemoteLyricsHandler_ForwardsJaTranslation
+--- PASS: TestRemoteLyricsHandler_ForwardsJaTranslation (0.08s)
+=== RUN   TestRemoteLyricsHandler_OmitsTranslationKeysWhenAbsent
+--- PASS: TestRemoteLyricsHandler_OmitsTranslationKeysWhenAbsent (0.08s)
+=== RUN   TestRemotePlaylistPathToSongID
+--- PASS: TestRemotePlaylistPathToSongID (0.00s)
+=== RUN   TestRemotePlayEventRequiresDeviceAuth
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestRemotePlayEventRequiresDeviceAuth (0.08s)
+=== RUN   TestRemotePlayEventHappyPathAppendsEventAndUpdatesCount
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestRemotePlayEventHappyPathAppendsEventAndUpdatesCount (0.17s)
+=== RUN   TestRemotePlayEventUnknownTrackReturnsNotFound
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestRemotePlayEventUnknownTrackReturnsNotFound (0.08s)
+=== RUN   TestRemotePlayEventMalformedBodyReturnsBadRequest
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestRemotePlayEventMalformedBodyReturnsBadRequest (0.09s)
+=== RUN   TestRemotePlayEventMissingTrackIDReturnsBadRequest
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestRemotePlayEventMissingTrackIDReturnsBadRequest (0.08s)
+=== RUN   TestRemotePlayEventRejectsWrongMethod
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestRemotePlayEventRejectsWrongMethod (0.08s)
+=== RUN   TestRemotePlayEventDuplicateDeliveryIsIdempotent
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestRemotePlayEventDuplicateDeliveryIsIdempotent (0.20s)
+=== RUN   TestRemoteCommandPlaySongHeadlessModeReturnsGUIRequiredError
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestRemoteCommandPlaySongHeadlessModeReturnsGUIRequiredError (0.10s)
+=== RUN   TestRemoteCommandPlaySongUnknownSongReturnsNotFound
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestRemoteCommandPlaySongUnknownSongReturnsNotFound (0.08s)
+=== RUN   TestRemoteCommandPlaySongMissingSongIDReturnsBadRequest
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestRemoteCommandPlaySongMissingSongIDReturnsBadRequest (0.08s)
+=== RUN   TestRemoteCommandPlaySongHappyPathEmitsEvent
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestRemoteCommandPlaySongHappyPathEmitsEvent (0.10s)
+=== RUN   TestRemoteQueueSnapshots
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestRemoteQueueSnapshots (0.08s)
+=== RUN   TestRemoteQueueUnavailable
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestRemoteQueueUnavailable (0.08s)
+=== RUN   TestRemoteQueueModes
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestRemoteQueueModes (0.17s)
+=== RUN   TestRemoteQueueJump
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestRemoteQueueJump (0.09s)
+=== RUN   TestNotifyYouTubePlaybackState_HeadlessModeIsNoOp
+--- PASS: TestNotifyYouTubePlaybackState_HeadlessModeIsNoOp (0.00s)
+=== RUN   TestNotifyYouTubePlaybackState_ActiveStartsTapAndRelayWithMetadata
+--- PASS: TestNotifyYouTubePlaybackState_ActiveStartsTapAndRelayWithMetadata (0.00s)
+=== RUN   TestNotifyYouTubePlaybackState_InactiveStopsRelayAndTap
+--- PASS: TestNotifyYouTubePlaybackState_InactiveStopsRelayAndTap (0.00s)
+=== RUN   TestNotifyYouTubePlaybackState_NoOwnedWebKitHelperReturnsError
+--- PASS: TestNotifyYouTubePlaybackState_NoOwnedWebKitHelperReturnsError (0.00s)
+=== RUN   TestNotifyYouTubePlaybackState_TapStartFailurePropagatesAndLeavesRelayInactive
+--- PASS: TestNotifyYouTubePlaybackState_TapStartFailurePropagatesAndLeavesRelayInactive (0.00s)
+=== RUN   TestNotifyYouTubePlaybackState_RestartWhileActiveStopsPreviousTapFirst
+--- PASS: TestNotifyYouTubePlaybackState_RestartWhileActiveStopsPreviousTapFirst (0.00s)
+=== RUN   TestProcessTapRelaySource_ReadPCMDeliversQueuedSamplesAndFormat
+--- PASS: TestProcessTapRelaySource_ReadPCMDeliversQueuedSamplesAndFormat (0.00s)
+=== RUN   TestProcessTapRelaySource_ReadPCMReturnsOKWithZeroWhenTapEmpty
+--- PASS: TestProcessTapRelaySource_ReadPCMReturnsOKWithZeroWhenTapEmpty (0.01s)
+=== RUN   TestProcessTapRelaySource_CloseStopsFurtherReadsAndReturnsNotOK
+--- PASS: TestProcessTapRelaySource_CloseStopsFurtherReadsAndReturnsNotOK (0.00s)
+=== RUN   TestProcessTapRelaySource_PollIntervalSleepsBrieflyOnEmptyRead
+--- PASS: TestProcessTapRelaySource_PollIntervalSleepsBrieflyOnEmptyRead (0.01s)
+=== RUN   TestRemoteRelayHandler_RequiresDeviceAuth
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestRemoteRelayHandler_RequiresDeviceAuth (0.00s)
+=== RUN   TestRemoteRelayHandler_HeadlessModeReturns404
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestRemoteRelayHandler_HeadlessModeReturns404 (0.08s)
+=== RUN   TestRemoteRelayHandler_NoActiveSourceReturns409
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestRemoteRelayHandler_NoActiveSourceReturns409 (0.09s)
+=== RUN   TestRelayEngine_StaleGenerationStopIsNoOp
+--- PASS: TestRelayEngine_StaleGenerationStopIsNoOp (0.00s)
+=== RUN   TestRemoteRelayEngine_SingleClientReceivesADTSBytes
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestRemoteRelayEngine_SingleClientReceivesADTSBytes (0.13s)
+=== RUN   TestRemoteRelayEngine_MultipleConcurrentClientsBothReceiveBytes
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestRemoteRelayEngine_MultipleConcurrentClientsBothReceiveBytes (0.12s)
+=== RUN   TestSyncCapabilities_IncludesRelayOnlyInGUIMode
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestSyncCapabilities_IncludesRelayOnlyInGUIMode (0.09s)
+=== RUN   TestRemoteStateHandler_IncludesRelayBlockAdditively
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestRemoteStateHandler_IncludesRelayBlockAdditively (0.09s)
+=== RUN   TestResolveBestYouTubeThumbnail_PicksMaxresWhenAvailable
+--- PASS: TestResolveBestYouTubeThumbnail_PicksMaxresWhenAvailable (0.00s)
+=== RUN   TestResolveBestYouTubeThumbnail_FallsBackToSDWhenMaxresMissing
+--- PASS: TestResolveBestYouTubeThumbnail_FallsBackToSDWhenMaxresMissing (0.00s)
+=== RUN   TestResolveBestYouTubeThumbnail_FallsBackToHQWhenNothingElseAvailable
+--- PASS: TestResolveBestYouTubeThumbnail_FallsBackToHQWhenNothingElseAvailable (0.00s)
+=== RUN   TestResolveBestYouTubeThumbnail_ProbesInHighToLowOrder
+--- PASS: TestResolveBestYouTubeThumbnail_ProbesInHighToLowOrder (0.00s)
+=== RUN   TestResolveRelayThumbnailURL_NonYouTubeURLPassesThrough
+--- PASS: TestResolveRelayThumbnailURL_NonYouTubeURLPassesThrough (0.00s)
+=== RUN   TestResolveRelayThumbnailURL_EmptyURLPassesThrough
+--- PASS: TestResolveRelayThumbnailURL_EmptyURLPassesThrough (0.00s)
+=== RUN   TestResolveRelayThumbnailURL_UpgradesRecognisedYouTubeThumbnail
+--- PASS: TestResolveRelayThumbnailURL_UpgradesRecognisedYouTubeThumbnail (0.00s)
+=== RUN   TestResolveRelayThumbnailURL_CachesPerVideoID
+--- PASS: TestResolveRelayThumbnailURL_CachesPerVideoID (0.00s)
+=== RUN   TestRemoteSituationPlaylistsHandler_ReturnsFixedOrderWithSongIDs
+--- PASS: TestRemoteSituationPlaylistsHandler_ReturnsFixedOrderWithSongIDs (0.10s)
+=== RUN   TestRemoteSituationPlaylistsHandler_EmptyLibraryReturnsEmptyArray
+--- PASS: TestRemoteSituationPlaylistsHandler_EmptyLibraryReturnsEmptyArray (0.06s)
+=== RUN   TestRemoteSituationPlaylistsHandler_RejectsNonGET
+--- PASS: TestRemoteSituationPlaylistsHandler_RejectsNonGET (0.00s)
+=== RUN   TestDedupRemoteSongs_UUIDBeatsPathLikeID
+--- PASS: TestDedupRemoteSongs_UUIDBeatsPathLikeID (0.00s)
+=== RUN   TestDedupRemoteSongs_Disc0TreatedAsDisc1
+--- PASS: TestDedupRemoteSongs_Disc0TreatedAsDisc1 (0.00s)
+=== RUN   TestDedupRemoteSongs_GenuineMultiDiscKeepsBoth
+--- PASS: TestDedupRemoteSongs_GenuineMultiDiscKeepsBoth (0.00s)
+=== RUN   TestDedupRemoteSongs_DifferentTrackNumberKeepsBoth
+--- PASS: TestDedupRemoteSongs_DifferentTrackNumberKeepsBoth (0.00s)
+=== RUN   TestDedupRemoteSongs_TitleCaseAndWhitespaceIgnored
+--- PASS: TestDedupRemoteSongs_TitleCaseAndWhitespaceIgnored (0.00s)
+=== RUN   TestDedupRemoteSongs_YouTubeEntriesUntouched
+--- PASS: TestDedupRemoteSongs_YouTubeEntriesUntouched (0.00s)
+=== RUN   TestDedupRemoteSongs_BothUUIDKeepsLargerFileSize
+--- PASS: TestDedupRemoteSongs_BothUUIDKeepsLargerFileSize (0.00s)
+=== RUN   TestDedupRemoteSongs_BothUUIDEqualFileSizeKeepsFirst
+--- PASS: TestDedupRemoteSongs_BothUUIDEqualFileSizeKeepsFirst (0.00s)
+=== RUN   TestDedupRemoteSongs_PreservesOriginalOrder
+--- PASS: TestDedupRemoteSongs_PreservesOriginalOrder (0.00s)
+=== RUN   TestRemoteSongsHandler_HasLocalAudioField
+--- PASS: TestRemoteSongsHandler_HasLocalAudioField (0.10s)
+=== RUN   TestRemoteFileHandler_EmbedOnlySongReturnsClean404
+[Remote] GET /v1/remote/file id="yt-1" from 192.0.2.1:1234
+--- PASS: TestRemoteFileHandler_EmbedOnlySongReturnsClean404 (0.12s)
+=== RUN   TestEnsureRemoteTrackOrder_AssignsSequentialByPathWhenAllTrackZero
+--- PASS: TestEnsureRemoteTrackOrder_AssignsSequentialByPathWhenAllTrackZero (0.00s)
+=== RUN   TestEnsureRemoteTrackOrder_RespectsExistingTags
+--- PASS: TestEnsureRemoteTrackOrder_RespectsExistingTags (0.00s)
+=== RUN   TestEnsureRemoteTrackOrder_JSONFloatTrackNumbers
+--- PASS: TestEnsureRemoteTrackOrder_JSONFloatTrackNumbers (0.00s)
+=== RUN   TestRemoteFileHandler_StreamAAC_HeaderFormatMatchesRelay
+[Remote] GET /v1/remote/file id="stream-1" from 192.0.2.1:1234
+--- PASS: TestRemoteFileHandler_StreamAAC_HeaderFormatMatchesRelay (0.39s)
+=== RUN   TestRemoteFileHandler_StreamAAC_FirstByteArrivesEarly
+[API] runtime unavailable; serving legacy API only
+[Remote] GET /v1/remote/file id="stream-2" from 127.0.0.1:55508
+--- PASS: TestRemoteFileHandler_StreamAAC_FirstByteArrivesEarly (0.21s)
+=== RUN   TestRemoteFileHandler_StreamAAC_ClientDisconnectKillsFfmpeg
+[API] runtime unavailable; serving legacy API only
+[Remote] GET /v1/remote/file id="stream-3" from 127.0.0.1:55511
+--- PASS: TestRemoteFileHandler_StreamAAC_ClientDisconnectKillsFfmpeg (0.26s)
+=== RUN   TestRemoteFileHandler_StreamAAC_NoLocalAudioReturns404
+[Remote] GET /v1/remote/file id="yt-stream-1" from 192.0.2.1:1234
+--- PASS: TestRemoteFileHandler_StreamAAC_NoLocalAudioReturns404 (0.09s)
+=== RUN   TestRemoteFileHandler_StreamAAC_FfmpegMissingReturns500
+[Remote] GET /v1/remote/file id="stream-4" from 192.0.2.1:1234
+--- PASS: TestRemoteFileHandler_StreamAAC_FfmpegMissingReturns500 (0.10s)
+=== RUN   TestBuildYouTubeResolveResponse
+--- PASS: TestBuildYouTubeResolveResponse (0.00s)
+=== RUN   TestRemoteYouTubeResolveHandlerRejectsMissingURL
+--- PASS: TestRemoteYouTubeResolveHandlerRejectsMissingURL (0.00s)
+=== RUN   TestRemoteYouTubeResolveHandlerRejectsWrongMethod
+--- PASS: TestRemoteYouTubeResolveHandlerRejectsWrongMethod (0.00s)
+=== RUN   TestRemoteYouTubeResolveHandlerRejectsInvalidURL
+--- PASS: TestRemoteYouTubeResolveHandlerRejectsInvalidURL (0.55s)
+=== RUN   TestRemoteYouTubeAddHandlerRejectsWrongMethod
+--- PASS: TestRemoteYouTubeAddHandlerRejectsWrongMethod (0.00s)
+=== RUN   TestRemoteYouTubeAddHandlerRejectsMissingURL
+--- PASS: TestRemoteYouTubeAddHandlerRejectsMissingURL (0.00s)
+=== RUN   TestRemoteYouTubeAddHandlerRejectsInvalidBody
+--- PASS: TestRemoteYouTubeAddHandlerRejectsInvalidBody (0.00s)
+=== RUN   TestSortSongsForLibraryOrdersByAlbumDiscTrack
+--- PASS: TestSortSongsForLibraryOrdersByAlbumDiscTrack (0.00s)
+=== RUN   TestSortSongsForLibraryUnknownTrackFallsBackToTitleAndPath
+--- PASS: TestSortSongsForLibraryUnknownTrackFallsBackToTitleAndPath (0.00s)
+=== RUN   TestSanitiseFileName
+=== RUN   TestSanitiseFileName/empty
+=== RUN   TestSanitiseFileName/whitespace_only
+=== RUN   TestSanitiseFileName/parent_dir
+=== RUN   TestSanitiseFileName/dots_only
+=== RUN   TestSanitiseFileName/single_dot
+=== RUN   TestSanitiseFileName/relative_traversal
+=== RUN   TestSanitiseFileName/traversal_without_tail
+=== RUN   TestSanitiseFileName/forward_slash
+=== RUN   TestSanitiseFileName/back_slash
+=== RUN   TestSanitiseFileName/absolute_path
+=== RUN   TestSanitiseFileName/windows_reserved_chars
+=== RUN   TestSanitiseFileName/trailing_dot_and_space
+=== RUN   TestSanitiseFileName/leading_dot_kept
+=== RUN   TestSanitiseFileName/very_long_name
+=== RUN   TestSanitiseFileName/normal_name
+=== RUN   TestSanitiseFileName/japanese_name
+--- PASS: TestSanitiseFileName (0.00s)
+    --- PASS: TestSanitiseFileName/empty (0.00s)
+    --- PASS: TestSanitiseFileName/whitespace_only (0.00s)
+    --- PASS: TestSanitiseFileName/parent_dir (0.00s)
+    --- PASS: TestSanitiseFileName/dots_only (0.00s)
+    --- PASS: TestSanitiseFileName/single_dot (0.00s)
+    --- PASS: TestSanitiseFileName/relative_traversal (0.00s)
+    --- PASS: TestSanitiseFileName/traversal_without_tail (0.00s)
+    --- PASS: TestSanitiseFileName/forward_slash (0.00s)
+    --- PASS: TestSanitiseFileName/back_slash (0.00s)
+    --- PASS: TestSanitiseFileName/absolute_path (0.00s)
+    --- PASS: TestSanitiseFileName/windows_reserved_chars (0.00s)
+    --- PASS: TestSanitiseFileName/trailing_dot_and_space (0.00s)
+    --- PASS: TestSanitiseFileName/leading_dot_kept (0.00s)
+    --- PASS: TestSanitiseFileName/very_long_name (0.00s)
+    --- PASS: TestSanitiseFileName/normal_name (0.00s)
+    --- PASS: TestSanitiseFileName/japanese_name (0.00s)
+=== RUN   TestGetArtworkAsDataURLRejectsTraversal
+--- PASS: TestGetArtworkAsDataURLRejectsTraversal (0.00s)
+=== RUN   TestPairingRedeem_PersistsDisplayNameForRemoteDeviceList
+--- PASS: TestPairingRedeem_PersistsDisplayNameForRemoteDeviceList (0.10s)
+=== RUN   TestRemoteStateHandler_ExposesSongIDAndArtworkID
+--- PASS: TestRemoteStateHandler_ExposesSongIDAndArtworkID (0.08s)
+=== RUN   TestRemoteStateHandler_SongIDEmptyWhenUnknown
+--- PASS: TestRemoteStateHandler_SongIDEmptyWhenUnknown (0.08s)
+=== RUN   TestRemoteStateHandler_SidecarActiveOnlyForTargetDevice
+--- PASS: TestRemoteStateHandler_SidecarActiveOnlyForTargetDevice (0.10s)
+=== RUN   TestSetSidecarTargetDevice_RejectsUnpairedDevice
+--- PASS: TestSetSidecarTargetDevice_RejectsUnpairedDevice (0.06s)
+=== RUN   TestSetSidecarTargetDevice_EmptyStringClears
+--- PASS: TestSetSidecarTargetDevice_EmptyStringClears (0.08s)
+=== RUN   TestListPairedRemoteDevices_ReportsOnlineWithinWindow
+--- PASS: TestListPairedRemoteDevices_ReportsOnlineWithinWindow (0.10s)
+=== RUN   TestSidecarTarget_ClearedWhenTargetDeviceUnpaired
+--- PASS: TestSidecarTarget_ClearedWhenTargetDeviceUnpaired (0.10s)
+=== RUN   TestMetadataRoundTrip
+=== RUN   TestMetadataRoundTrip/mp3libmp3lame
+=== RUN   TestMetadataRoundTrip/flacflac
+=== RUN   TestMetadataRoundTrip/m4aaac
+=== RUN   TestMetadataRoundTrip/m4aalac
+=== RUN   TestMetadataRoundTrip/ogglibvorbis
+=== RUN   TestMetadataRoundTrip/opuslibopus
+--- PASS: TestMetadataRoundTrip (2.80s)
+    --- PASS: TestMetadataRoundTrip/mp3libmp3lame (1.59s)
+    --- PASS: TestMetadataRoundTrip/flacflac (0.22s)
+    --- PASS: TestMetadataRoundTrip/m4aaac (0.27s)
+    --- PASS: TestMetadataRoundTrip/m4aalac (0.27s)
+    --- PASS: TestMetadataRoundTrip/ogglibvorbis (0.23s)
+    --- PASS: TestMetadataRoundTrip/opuslibopus (0.22s)
+=== RUN   TestMetadataLibraryOnlyRemoteAndEvents
+--- PASS: TestMetadataLibraryOnlyRemoteAndEvents (0.14s)
+=== RUN   TestMetadataLibraryOnlySnapshotAfterEdit
+--- PASS: TestMetadataLibraryOnlySnapshotAfterEdit (0.15s)
+=== RUN   TestMetadataReloadRefusesLibraryOnly
+--- PASS: TestMetadataReloadRefusesLibraryOnly (0.13s)
+=== RUN   TestMetadataArtworkMismatch
+=== RUN   TestMetadataArtworkMismatch/album-shared
+=== RUN   TestMetadataArtworkMismatch/file-only
+=== RUN   TestMetadataArtworkMismatch/both
+=== RUN   TestMetadataArtworkMismatch/neither
+--- PASS: TestMetadataArtworkMismatch (0.52s)
+    --- PASS: TestMetadataArtworkMismatch/album-shared (0.13s)
+    --- PASS: TestMetadataArtworkMismatch/file-only (0.13s)
+    --- PASS: TestMetadataArtworkMismatch/both (0.13s)
+    --- PASS: TestMetadataArtworkMismatch/neither (0.13s)
+=== RUN   TestMetadataSnapshotReloadBusyAndRefusal
+--- PASS: TestMetadataSnapshotReloadBusyAndRefusal (0.18s)
+=== RUN   TestMetadataVerificationFailurePreservesOriginal
+--- PASS: TestMetadataVerificationFailurePreservesOriginal (0.14s)
+=== RUN   TestMetadataImportInPlaceRegression
+--- PASS: TestMetadataImportInPlaceRegression (0.00s)
+=== RUN   TestMetadataArtworkRoundTrip
+=== RUN   TestMetadataArtworkRoundTrip/mp3
+=== RUN   TestMetadataArtworkRoundTrip/flac
+=== RUN   TestMetadataArtworkRoundTrip/m4a
+=== RUN   TestMetadataArtworkRoundTrip/ogg
+=== RUN   TestMetadataArtworkRoundTrip/opus
+--- PASS: TestMetadataArtworkRoundTrip (2.04s)
+    --- PASS: TestMetadataArtworkRoundTrip/mp3 (0.42s)
+    --- PASS: TestMetadataArtworkRoundTrip/flac (0.41s)
+    --- PASS: TestMetadataArtworkRoundTrip/m4a (0.37s)
+    --- PASS: TestMetadataArtworkRoundTrip/ogg (0.42s)
+    --- PASS: TestMetadataArtworkRoundTrip/opus (0.42s)
+=== RUN   TestMetadataPartialTagsAndExternalImport
+=== RUN   TestMetadataPartialTagsAndExternalImport/mp3
+=== RUN   TestMetadataPartialTagsAndExternalImport/flac
+=== RUN   TestMetadataPartialTagsAndExternalImport/m4a
+=== RUN   TestMetadataPartialTagsAndExternalImport/ogg
+=== RUN   TestMetadataPartialTagsAndExternalImport/opus
+--- PASS: TestMetadataPartialTagsAndExternalImport (2.34s)
+    --- PASS: TestMetadataPartialTagsAndExternalImport/mp3 (0.46s)
+    --- PASS: TestMetadataPartialTagsAndExternalImport/flac (0.46s)
+    --- PASS: TestMetadataPartialTagsAndExternalImport/m4a (0.49s)
+    --- PASS: TestMetadataPartialTagsAndExternalImport/ogg (0.47s)
+    --- PASS: TestMetadataPartialTagsAndExternalImport/opus (0.46s)
+=== RUN   TestMetadataEmptySnapshot
+--- PASS: TestMetadataEmptySnapshot (0.09s)
+=== RUN   TestMetadataLazyScan
+--- PASS: TestMetadataLazyScan (1.12s)
+=== RUN   TestMetadataManagedRescanKeepsSingleSong
+[Wails] Scanning library: [/var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestMetadataManagedRescanKeepsSingleSong1558950921/001]
+--- PASS: TestMetadataManagedRescanKeepsSingleSong (0.36s)
+=== RUN   TestMetadataSymlinkPreservesLocationAndMode
+--- PASS: TestMetadataSymlinkPreservesLocationAndMode (0.17s)
+=== RUN   TestMetadataBusyRegistryAliasesAndDirectories
+--- PASS: TestMetadataBusyRegistryAliasesAndDirectories (0.00s)
+=== RUN   TestMetadataArtworkReattachesOnAlbumChange
+--- PASS: TestMetadataArtworkReattachesOnAlbumChange (0.37s)
+=== RUN   TestMetadataInvalidInputAndCorruptAudio
+--- PASS: TestMetadataInvalidInputAndCorruptAudio (0.12s)
+=== RUN   TestMetadataReaderVerificationFailurePreservesOriginal
+--- PASS: TestMetadataReaderVerificationFailurePreservesOriginal (0.17s)
+=== RUN   TestMetadataNilFieldsAndNumberCounterpart
+--- PASS: TestMetadataNilFieldsAndNumberCounterpart (0.19s)
+=== RUN   TestMetadataLibrarySaveFailureRestoresFiles
+    app_song_metadata_test.go:621: cache changed [map[fileSize:7818 id:one metadataRevision:1 path:/var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/TestMetadataLibrarySaveFailureRestoresFiles3781871306/001/sample.flac title:changed]]
+--- FAIL: TestMetadataLibrarySaveFailureRestoresFiles (0.22s)
+=== RUN   TestMetadataScannerIgnoresTransactionCopies
+--- PASS: TestMetadataScannerIgnoresTransactionCopies (0.00s)
+=== RUN   TestSyncLibrarySnapshotRequiresTokenAndReturnsLibraryTracks
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestSyncLibrarySnapshotRequiresTokenAndReturnsLibraryTracks (0.14s)
+=== RUN   TestSyncLibrarySnapshotDeduplicatesRepeatedLibraryPaths
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestSyncLibrarySnapshotDeduplicatesRepeatedLibraryPaths (0.12s)
+=== RUN   TestSyncAssetFileServesOriginalFileByTrackID
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestSyncAssetFileServesOriginalFileByTrackID (0.10s)
+=== RUN   TestSyncAssetFileServesMP3320EncodingWhenRequested
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestSyncAssetFileServesMP3320EncodingWhenRequested (0.10s)
+=== RUN   TestSyncAssetFileKeepsOriginalMP3WhenMP3320Requested
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestSyncAssetFileKeepsOriginalMP3WhenMP3320Requested (0.10s)
+=== RUN   TestSyncAssetFileFailsMP3320EncodingWithoutOriginalFallback
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestSyncAssetFileFailsMP3320EncodingWithoutOriginalFallback (0.10s)
+=== RUN   TestSyncAssetArtworkServesArtworkByTrackID
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestSyncAssetArtworkServesArtworkByTrackID (0.10s)
+=== RUN   TestSyncLibraryImportRequiresTokenAndImportsUploadedTrack
+[API] runtime unavailable; serving legacy API only
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestSyncLibraryImportRequiresTokenAndImportsUploadedTrack (0.24s)
+=== RUN   TestSyncLibraryImportUpdatesPlayCountWhenTrackAlreadyExists
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestSyncLibraryImportUpdatesPlayCountWhenTrackAlreadyExists (0.11s)
+=== RUN   TestPushSyncLibraryAssetsUploadsLocalTrackToRemotePeer
+--- PASS: TestPushSyncLibraryAssetsUploadsLocalTrackToRemotePeer (0.10s)
+=== RUN   TestPushSyncLibraryAssetsIncludesMetadataArtworkAndPlayCount
+--- PASS: TestPushSyncLibraryAssetsIncludesMetadataArtworkAndPlayCount (0.11s)
+=== RUN   TestSyncLibraryImportAppliesUploadedArtworkAndPlayCount
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestSyncLibraryImportAppliesUploadedArtworkAndPlayCount (0.26s)
+=== RUN   TestPushSyncLibraryAssetsWithOptionsTranscodesLosslessToMP3320
+--- PASS: TestPushSyncLibraryAssetsWithOptionsTranscodesLosslessToMP3320 (0.10s)
+=== RUN   TestPushSyncLibraryAssetsWithOptionsStreamsMP3EncodingIntoUpload
+--- PASS: TestPushSyncLibraryAssetsWithOptionsStreamsMP3EncodingIntoUpload (0.10s)
+=== RUN   TestPushSyncLibraryAssetsEmitsTransferProgressWithFileAndSpeed
+--- PASS: TestPushSyncLibraryAssetsEmitsTransferProgressWithFileAndSpeed (0.10s)
+=== RUN   TestPullSyncLibraryAssetsDownloadsRemoteTrackIntoManagedLibrary
+--- PASS: TestPullSyncLibraryAssetsDownloadsRemoteTrackIntoManagedLibrary (0.12s)
+=== RUN   TestPullSyncLibraryAssetsUpdatesPlayCountWhenImportedTrackAlreadyExists
+--- PASS: TestPullSyncLibraryAssetsUpdatesPlayCountWhenImportedTrackAlreadyExists (0.11s)
+=== RUN   TestPullSyncLibraryAssetsSkipsRemoteTrackWhenLocalMatchExists
+--- PASS: TestPullSyncLibraryAssetsSkipsRemoteTrackWhenLocalMatchExists (0.10s)
+=== RUN   TestSyncMissingArtworkFromPeerContinuesAfterTrackError
+--- PASS: TestSyncMissingArtworkFromPeerContinuesAfterTrackError (0.10s)
+=== RUN   TestPullSyncLibraryAssetsRequestsPreferredMP3320WhenPeerSupportsIt
+--- PASS: TestPullSyncLibraryAssetsRequestsPreferredMP3320WhenPeerSupportsIt (0.11s)
+=== RUN   TestPullSyncLibraryAssetsFallsBackToOriginalWhenPeerLacksMP3320Capability
+--- PASS: TestPullSyncLibraryAssetsFallsBackToOriginalWhenPeerLacksMP3320Capability (0.10s)
+=== RUN   TestPullSyncLibraryAssetsKeepsOriginalWhenPreferredFormatIsOriginal
+--- PASS: TestPullSyncLibraryAssetsKeepsOriginalWhenPreferredFormatIsOriginal (0.10s)
+=== RUN   TestResetSyncTestDataKeepsPairingSettingsAndClearsManagedMusicState
+--- PASS: TestResetSyncTestDataKeepsPairingSettingsAndClearsManagedMusicState (0.17s)
+=== RUN   TestSyncLibraryImportKeepsTraversalFilenamesUnderManagedRoot
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestSyncLibraryImportKeepsTraversalFilenamesUnderManagedRoot (0.24s)
+=== RUN   TestSyncSongMatchKeyNormalisesMetadataAndDuration
+--- PASS: TestSyncSongMatchKeyNormalisesMetadataAndDuration (0.00s)
+=== RUN   TestSyncSongMatchKeyGoldenValue
+--- PASS: TestSyncSongMatchKeyGoldenValue (0.00s)
+=== RUN   TestSyncSongMatchKeyDistinguishesDifferentSongs
+--- PASS: TestSyncSongMatchKeyDistinguishesDifferentSongs (0.00s)
+=== RUN   TestSyncSongMatchKeyIgnoresTransferredFormat
+--- PASS: TestSyncSongMatchKeyIgnoresTransferredFormat (0.00s)
+=== RUN   TestIncrementPlayCountRecordsLocalSyncPlayEvent
+[Wails] IncrementPlayCount called for: Song
+--- PASS: TestIncrementPlayCountRecordsLocalSyncPlayEvent (0.16s)
+=== RUN   TestIncrementPlayCountTriggersImmediateSyncWhenPeerReachable
+[Wails] IncrementPlayCount called for: Portable Song
+--- PASS: TestIncrementPlayCountTriggersImmediateSyncWhenPeerReachable (0.17s)
+=== RUN   TestIncrementPlayCountImmediateSyncSkipsHeavyLibraryWork
+[Wails] IncrementPlayCount called for: Portable Song
+--- PASS: TestIncrementPlayCountImmediateSyncSkipsHeavyLibraryWork (0.37s)
+=== RUN   TestSyncLibraryEventsAppliesIncomingPlayCountsIdempotently
+--- PASS: TestSyncLibraryEventsAppliesIncomingPlayCountsIdempotently (0.16s)
+=== RUN   TestSyncLibraryEventsAppliesIncomingPlayCountsByMetadataWithoutPulledTrack
+--- PASS: TestSyncLibraryEventsAppliesIncomingPlayCountsByMetadataWithoutPulledTrack (0.15s)
+=== RUN   TestSyncLibraryEventsSkipsUnmatchedPlayCountsWithoutGhostEntry
+--- PASS: TestSyncLibraryEventsSkipsUnmatchedPlayCountsWithoutGhostEntry (0.13s)
+=== RUN   TestIncrementPlayCountMigratesExistingCountsToBaseBeforeProjection
+[Wails] IncrementPlayCount called for: Legacy Song
+--- PASS: TestIncrementPlayCountMigratesExistingCountsToBaseBeforeProjection (0.19s)
+=== RUN   TestIncrementPlayCountKeepsImportedSyncPlayCountBase
+[Wails] IncrementPlayCount called for: Synced Song
+--- PASS: TestIncrementPlayCountKeepsImportedSyncPlayCountBase (0.20s)
+=== RUN   TestSyncPlayCountsConvergeAcrossBidirectionalMetadataMatchedEvents
+[Wails] IncrementPlayCount called for: Converge
+[Wails] IncrementPlayCount called for: converge
+--- PASS: TestSyncPlayCountsConvergeAcrossBidirectionalMetadataMatchedEvents (0.38s)
+=== RUN   TestSyncLibraryEventsFallsBackToTrackIDForLegacyEventsWithoutMatchKey
+--- PASS: TestSyncLibraryEventsFallsBackToTrackIDForLegacyEventsWithoutMatchKey (0.14s)
+=== RUN   TestAutoSyncPairedDevicesPushesLocalPlayEventsToReachablePeer
+--- PASS: TestAutoSyncPairedDevicesPushesLocalPlayEventsToReachablePeer (0.11s)
+=== RUN   TestAutoSyncPairedDevicesAppliesRemotePlayCountSnapshotWithoutAssetPull
+[Wails] LoadLibrary current
+--- PASS: TestAutoSyncPairedDevicesAppliesRemotePlayCountSnapshotWithoutAssetPull (0.21s)
+=== RUN   TestApplySyncPlayCountSnapshotSubtractsLocalEventProjectionFromBase
+--- PASS: TestApplySyncPlayCountSnapshotSubtractsLocalEventProjectionFromBase (0.17s)
+=== RUN   TestAutoSyncPairedDevicesDownloadsMissingArtworkForImportedTrack
+--- PASS: TestAutoSyncPairedDevicesDownloadsMissingArtworkForImportedTrack (0.13s)
+=== RUN   TestAutoSyncPairedDevicesPullsOnlyMissingTracksFromLibraryHost
+[Wails] LoadLibrary current
+--- PASS: TestAutoSyncPairedDevicesPullsOnlyMissingTracksFromLibraryHost (0.17s)
+=== RUN   TestAutoSyncPairedDevicesDoesNotPullTracksFromNonLibraryHost
+--- PASS: TestAutoSyncPairedDevicesDoesNotPullTracksFromNonLibraryHost (0.10s)
+=== RUN   TestAutoSyncPairedDevicesStopsWhenFreeSpaceIsBelowSafetyLimit
+--- PASS: TestAutoSyncPairedDevicesStopsWhenFreeSpaceIsBelowSafetyLimit (0.08s)
+=== RUN   TestSyncAutoResultIsNotable
+=== RUN   TestSyncAutoResultIsNotable/接続確認のみは通知しない
+=== RUN   TestSyncAutoResultIsNotable/既存曲のスキップのみは通知しない
+=== RUN   TestSyncAutoResultIsNotable/新規取得は通知する
+=== RUN   TestSyncAutoResultIsNotable/再生回数の送信は通知する
+=== RUN   TestSyncAutoResultIsNotable/ジャケット同期は通知する
+=== RUN   TestSyncAutoResultIsNotable/一時停止は通知する
+=== RUN   TestSyncAutoResultIsNotable/失敗は通知する
+--- PASS: TestSyncAutoResultIsNotable (0.00s)
+    --- PASS: TestSyncAutoResultIsNotable/接続確認のみは通知しない (0.00s)
+    --- PASS: TestSyncAutoResultIsNotable/既存曲のスキップのみは通知しない (0.00s)
+    --- PASS: TestSyncAutoResultIsNotable/新規取得は通知する (0.00s)
+    --- PASS: TestSyncAutoResultIsNotable/再生回数の送信は通知する (0.00s)
+    --- PASS: TestSyncAutoResultIsNotable/ジャケット同期は通知する (0.00s)
+    --- PASS: TestSyncAutoResultIsNotable/一時停止は通知する (0.00s)
+    --- PASS: TestSyncAutoResultIsNotable/失敗は通知する (0.00s)
+=== RUN   TestSyncAutoLibraryRefreshOnlyOnContentChangeOrPull
+[Wails] LoadLibrary current
+[Wails] LoadLibrary current
+--- PASS: TestSyncAutoLibraryRefreshOnlyOnContentChangeOrPull (0.13s)
+=== RUN   TestSyncAutoCatalogueCycleEmitsLibraryOnce
+[Wails] LoadLibrary current
+[Wails] LoadLibrary current
+--- PASS: TestSyncAutoCatalogueCycleEmitsLibraryOnce (0.15s)
+=== RUN   TestAutoSyncPairedDevicesSelectivePullsOnlyRecentRemoteTracks
+[Wails] LoadLibrary current
+--- PASS: TestAutoSyncPairedDevicesSelectivePullsOnlyRecentRemoteTracks (0.15s)
+=== RUN   TestAutoSyncPairedDevicesMirrorPolicyPullsAllTracksByDefault
+[Wails] LoadLibrary current
+--- PASS: TestAutoSyncPairedDevicesMirrorPolicyPullsAllTracksByDefault (0.14s)
+=== RUN   TestRecentRemoteSyncTrackRefsUsesPlayHistoryOrder
+--- PASS: TestRecentRemoteSyncTrackRefsUsesPlayHistoryOrder (0.10s)
+=== RUN   TestPrefetchSyncTracksDownloadsSpecifiedRemoteTracks
+--- PASS: TestPrefetchSyncTracksDownloadsSpecifiedRemoteTracks (0.11s)
+=== RUN   TestSelectiveCachePrunesLeastRecentlyUsedImportedTrack
+--- PASS: TestSelectiveCachePrunesLeastRecentlyUsedImportedTrack (0.15s)
+=== RUN   TestMirrorCachePolicyDoesNotPruneWhenFreeSpaceIsLow
+--- PASS: TestMirrorCachePolicyDoesNotPruneWhenFreeSpaceIsLow (0.10s)
+=== RUN   TestSyncManagedTrackDestinationUsesLiteralSyncLibraryLayout
+--- PASS: TestSyncManagedTrackDestinationUsesLiteralSyncLibraryLayout (0.00s)
+=== RUN   TestRunSyncCLIResidentUsesIPCWithoutRecoveringHostJobs
+=== RUN   TestRunSyncCLIResidentUsesIPCWithoutRecoveringHostJobs/gui
+=== RUN   TestRunSyncCLIResidentUsesIPCWithoutRecoveringHostJobs/serve
+=== RUN   TestRunSyncCLIResidentUsesIPCWithoutRecoveringHostJobs/headless
+--- PASS: TestRunSyncCLIResidentUsesIPCWithoutRecoveringHostJobs (41.13s)
+    --- PASS: TestRunSyncCLIResidentUsesIPCWithoutRecoveringHostJobs/gui (13.74s)
+    --- PASS: TestRunSyncCLIResidentUsesIPCWithoutRecoveringHostJobs/serve (13.70s)
+    --- PASS: TestRunSyncCLIResidentUsesIPCWithoutRecoveringHostJobs/headless (13.69s)
+=== RUN   TestRunSyncCLIStandaloneHoldsInstanceLock
+--- PASS: TestRunSyncCLIStandaloneHoldsInstanceLock (40.49s)
+=== RUN   TestSyncDiscoveryTimeout_clampsUserInput
+--- PASS: TestSyncDiscoveryTimeout_clampsUserInput (0.00s)
+=== RUN   TestMergeSyncKnownPeers_addsStoredPeersToDiscoveryResults
+--- PASS: TestMergeSyncKnownPeers_addsStoredPeersToDiscoveryResults (0.00s)
+=== RUN   TestSyncMDNSAdvertiseInfo_usesHostIdentity
+--- PASS: TestSyncMDNSAdvertiseInfo_usesHostIdentity (0.00s)
+=== RUN   TestSyncMDNSAdvertiseInfo_stripsLocalDomainFromDisplayName
+--- PASS: TestSyncMDNSAdvertiseInfo_stripsLocalDomainFromDisplayName (0.00s)
+=== RUN   TestNormaliseSyncDisplayName
+=== RUN   TestNormaliseSyncDisplayName/local_suffix
+=== RUN   TestNormaliseSyncDisplayName/plain_name
+=== RUN   TestNormaliseSyncDisplayName/empty_fallback
+--- PASS: TestNormaliseSyncDisplayName (0.00s)
+    --- PASS: TestNormaliseSyncDisplayName/local_suffix (0.00s)
+    --- PASS: TestNormaliseSyncDisplayName/plain_name (0.00s)
+    --- PASS: TestNormaliseSyncDisplayName/empty_fallback (0.00s)
+=== RUN   TestStartSyncPairingCallsRemotePeerWithLocalDeviceID
+--- PASS: TestStartSyncPairingCallsRemotePeerWithLocalDeviceID (0.08s)
+=== RUN   TestConfirmSyncPairingStoresRemoteIssuedTokenForRemoteDevice
+--- PASS: TestConfirmSyncPairingStoresRemoteIssuedTokenForRemoteDevice (0.10s)
+=== RUN   TestListSyncDevicesReturnsPairedKnownPeerWithoutToken
+--- PASS: TestListSyncDevicesReturnsPairedKnownPeerWithoutToken (0.08s)
+=== RUN   TestListSyncDevicesKeepsTokenOnlyDeviceAsPaired
+--- PASS: TestListSyncDevicesKeepsTokenOnlyDeviceAsPaired (0.08s)
+=== RUN   TestConfirmSyncPairingRejectsChangedRemoteDevice
+--- PASS: TestConfirmSyncPairingRejectsChangedRemoteDevice (0.06s)
+=== RUN   TestSyncPairingStartAndConfirmIssuesToken
+--- PASS: TestSyncPairingStartAndConfirmIssuesToken (0.09s)
+=== RUN   TestSyncPairingConfirmStoresKnownPeerFromInboundRequest
+--- PASS: TestSyncPairingConfirmStoresKnownPeerFromInboundRequest (0.10s)
+=== RUN   TestSyncPairingConfirmStoresInitiatorKnownPeerFromPayload
+--- PASS: TestSyncPairingConfirmStoresInitiatorKnownPeerFromPayload (0.09s)
+=== RUN   TestDeviceAuthMiddlewareRequiresTokenForLibraryEvents
+--- PASS: TestDeviceAuthMiddlewareRequiresTokenForLibraryEvents (0.08s)
+=== RUN   TestDeviceAuthMiddlewareSharesOneTokenAcrossSyncAndRemoteRoutes
+--- PASS: TestDeviceAuthMiddlewareSharesOneTokenAcrossSyncAndRemoteRoutes (0.08s)
+=== RUN   TestDeviceAuthMiddlewareRejectsWrongSyncToken
+=== RUN   TestDeviceAuthMiddlewareRejectsWrongSyncToken/bearer
+--- PASS: TestDeviceAuthMiddlewareRejectsWrongSyncToken (0.09s)
+    --- PASS: TestDeviceAuthMiddlewareRejectsWrongSyncToken/bearer (0.00s)
+=== RUN   TestDeviceAuthMiddlewareRejectsTokenOfUnpairedSyncDevice
+--- PASS: TestDeviceAuthMiddlewareRejectsTokenOfUnpairedSyncDevice (0.09s)
+=== RUN   TestSyncPairingConfirmRejectsInvalidRequests
+=== RUN   TestSyncPairingConfirmRejectsInvalidRequests/expired_session
+=== RUN   TestSyncPairingConfirmRejectsInvalidRequests/wrong_code
+=== RUN   TestSyncPairingConfirmRejectsInvalidRequests/unknown_session_id
+=== RUN   TestSyncPairingConfirmRejectsInvalidRequests/consumed_session_id
+--- PASS: TestSyncPairingConfirmRejectsInvalidRequests (0.28s)
+    --- PASS: TestSyncPairingConfirmRejectsInvalidRequests/expired_session (0.06s)
+    --- PASS: TestSyncPairingConfirmRejectsInvalidRequests/wrong_code (0.06s)
+    --- PASS: TestSyncPairingConfirmRejectsInvalidRequests/unknown_session_id (0.07s)
+    --- PASS: TestSyncPairingConfirmRejectsInvalidRequests/consumed_session_id (0.09s)
+=== RUN   TestIdentityIncludesSchemaCapabilitiesAndNegotiation
+--- PASS: TestIdentityIncludesSchemaCapabilitiesAndNegotiation (0.08s)
+=== RUN   TestFetchSyncIdentitySendsProtocolNegotiationHeaders
+--- PASS: TestFetchSyncIdentitySendsProtocolNegotiationHeaders (0.00s)
+=== RUN   TestFetchSyncIdentityRejectsIncompatibleProtocolMajor
+--- PASS: TestFetchSyncIdentityRejectsIncompatibleProtocolMajor (0.00s)
+=== RUN   TestListSyncDevicesDoesNotProbeKnownPeers
+--- PASS: TestListSyncDevicesDoesNotProbeKnownPeers (0.08s)
+=== RUN   TestSyncContactRecoversAndPersistsStalePeerPort
+--- PASS: TestSyncContactRecoversAndPersistsStalePeerPort (0.09s)
+=== RUN   TestSyncLibraryEventsPushStoresChildPlayEventsAndReturnsAcks
+--- PASS: TestSyncLibraryEventsPushStoresChildPlayEventsAndReturnsAcks (0.13s)
+=== RUN   TestSyncLibraryEventsRejectsInvalidMethod
+--- PASS: TestSyncLibraryEventsRejectsInvalidMethod (0.00s)
+=== RUN   TestSyncLibraryEventsEmitsUpdatedPlayCountsAfterApplyingEvents
+--- PASS: TestSyncLibraryEventsEmitsUpdatedPlayCountsAfterApplyingEvents (0.14s)
+=== RUN   TestGetUnifiedLibraryMarksLocalSongs
+--- PASS: TestGetUnifiedLibraryMarksLocalSongs (0.08s)
+=== RUN   TestGetUnifiedLibraryAddsRemoteOnlySongs
+--- PASS: TestGetUnifiedLibraryAddsRemoteOnlySongs (0.07s)
+=== RUN   TestGetUnifiedLibraryDeduplicatesRemoteWhenLocalMatches
+--- PASS: TestGetUnifiedLibraryDeduplicatesRemoteWhenLocalMatches (0.09s)
+=== RUN   TestGetUnifiedLibraryDeduplicatesSameRemoteAcrossPeers
+--- PASS: TestGetUnifiedLibraryDeduplicatesSameRemoteAcrossPeers (0.07s)
+=== RUN   TestRefreshSyncRemoteCatalogStoresSnapshotAndPreservesExistingOnFailure
+--- PASS: TestRefreshSyncRemoteCatalogStoresSnapshotAndPreservesExistingOnFailure (0.11s)
+=== RUN   TestDownloadSyncTrackImportsRemoteCatalogTrack
+--- PASS: TestDownloadSyncTrackImportsRemoteCatalogTrack (0.11s)
+=== RUN   TestDownloadSyncTrackFailsWithoutReachablePeerOrToken
+--- PASS: TestDownloadSyncTrackFailsWithoutReachablePeerOrToken (0.08s)
+=== RUN   TestTrayPlayPauseLabel
+=== RUN   TestTrayPlayPauseLabel/playing_shows_pause_action
+=== RUN   TestTrayPlayPauseLabel/paused_shows_play_action
+--- PASS: TestTrayPlayPauseLabel (0.00s)
+    --- PASS: TestTrayPlayPauseLabel/playing_shows_pause_action (0.00s)
+    --- PASS: TestTrayPlayPauseLabel/paused_shows_play_action (0.00s)
+=== RUN   TestApp_BeforeClose_AllowsRealQuit
+--- PASS: TestApp_BeforeClose_AllowsRealQuit (0.00s)
+=== RUN   TestYouTubePlaylistURLs
+--- PASS: TestYouTubePlaylistURLs (0.12s)
+=== RUN   TestYouTubePlaylistImport
+--- PASS: TestYouTubePlaylistImport (0.09s)
+=== RUN   TestYouTubePlaylistFailureAndConcurrentImport
+--- PASS: TestYouTubePlaylistFailureAndConcurrentImport (0.08s)
+=== RUN   TestYouTubePlaylistMissingMetadata
+--- PASS: TestYouTubePlaylistMissingMetadata (0.08s)
+=== RUN   TestExtractStringFromMap
+=== RUN   TestExtractStringFromMap/empty_map
+=== RUN   TestExtractStringFromMap/single_key_found
+=== RUN   TestExtractStringFromMap/single_key_found_with_surrounding_spaces
+=== RUN   TestExtractStringFromMap/multiple_keys,_first_found
+=== RUN   TestExtractStringFromMap/multiple_keys,_second_found
+=== RUN   TestExtractStringFromMap/key_found_but_not_a_string
+=== RUN   TestExtractStringFromMap/key_found_but_empty_string
+=== RUN   TestExtractStringFromMap/key_found_but_only_spaces
+=== RUN   TestExtractStringFromMap/no_keys_match
+--- PASS: TestExtractStringFromMap (0.00s)
+    --- PASS: TestExtractStringFromMap/empty_map (0.00s)
+    --- PASS: TestExtractStringFromMap/single_key_found (0.00s)
+    --- PASS: TestExtractStringFromMap/single_key_found_with_surrounding_spaces (0.00s)
+    --- PASS: TestExtractStringFromMap/multiple_keys,_first_found (0.00s)
+    --- PASS: TestExtractStringFromMap/multiple_keys,_second_found (0.00s)
+    --- PASS: TestExtractStringFromMap/key_found_but_not_a_string (0.00s)
+    --- PASS: TestExtractStringFromMap/key_found_but_empty_string (0.00s)
+    --- PASS: TestExtractStringFromMap/key_found_but_only_spaces (0.00s)
+    --- PASS: TestExtractStringFromMap/no_keys_match (0.00s)
+=== RUN   TestNormaliseSettingValue
+=== RUN   TestNormaliseSettingValue/valid_string
+=== RUN   TestNormaliseSettingValue/valid_string_already_normalized
+=== RUN   TestNormaliseSettingValue/empty_string
+=== RUN   TestNormaliseSettingValue/whitespace_string
+=== RUN   TestNormaliseSettingValue/nil_value
+=== RUN   TestNormaliseSettingValue/integer_value
+=== RUN   TestNormaliseSettingValue/boolean_value
+--- PASS: TestNormaliseSettingValue (0.00s)
+    --- PASS: TestNormaliseSettingValue/valid_string (0.00s)
+    --- PASS: TestNormaliseSettingValue/valid_string_already_normalized (0.00s)
+    --- PASS: TestNormaliseSettingValue/empty_string (0.00s)
+    --- PASS: TestNormaliseSettingValue/whitespace_string (0.00s)
+    --- PASS: TestNormaliseSettingValue/nil_value (0.00s)
+    --- PASS: TestNormaliseSettingValue/integer_value (0.00s)
+    --- PASS: TestNormaliseSettingValue/boolean_value (0.00s)
+=== RUN   TestBuildStreamingSong
+--- PASS: TestBuildStreamingSong (0.00s)
+=== RUN   TestBuildStreamingSongFallbacks
+--- PASS: TestBuildStreamingSongFallbacks (0.00s)
+=== RUN   TestYoutubeLyricsFileName
+=== RUN   TestYoutubeLyricsFileName/download_song_uses_title
+=== RUN   TestYoutubeLyricsFileName/streaming_song_uses_title_even_when_path_is_a_URL
+=== RUN   TestYoutubeLyricsFileName/empty_title_falls_back_to_path_basename_without_extension
+=== RUN   TestYoutubeLyricsFileName/empty_title_with_URL_path_falls_back_to_raw_last_segment
+--- PASS: TestYoutubeLyricsFileName (0.00s)
+    --- PASS: TestYoutubeLyricsFileName/download_song_uses_title (0.00s)
+    --- PASS: TestYoutubeLyricsFileName/streaming_song_uses_title_even_when_path_is_a_URL (0.00s)
+    --- PASS: TestYoutubeLyricsFileName/empty_title_falls_back_to_path_basename_without_extension (0.00s)
+    --- PASS: TestYoutubeLyricsFileName/empty_title_with_URL_path_falls_back_to_raw_last_segment (0.00s)
+=== RUN   TestResolveYoutubePlaybackMode
+=== RUN   TestResolveYoutubePlaybackMode/未設定なら公式再生(embed)を既定にする
+=== RUN   TestResolveYoutubePlaybackMode/明示的にdownloadが指定されていればそれを使う
+=== RUN   TestResolveYoutubePlaybackMode/明示的にstreamが指定されていればそれを使う
+--- PASS: TestResolveYoutubePlaybackMode (0.00s)
+    --- PASS: TestResolveYoutubePlaybackMode/未設定なら公式再生(embed)を既定にする (0.00s)
+    --- PASS: TestResolveYoutubePlaybackMode/明示的にdownloadが指定されていればそれを使う (0.00s)
+    --- PASS: TestResolveYoutubePlaybackMode/明示的にstreamが指定されていればそれを使う (0.00s)
+=== RUN   TestUsesStreamingRegistration
+--- PASS: TestUsesStreamingRegistration (0.00s)
+=== RUN   TestStreamingLinkAddedNotification
+=== RUN   TestStreamingLinkAddedNotification/embed_added
+=== RUN   TestStreamingLinkAddedNotification/stream_added
+=== RUN   TestStreamingLinkAddedNotification/updated_ignores_mode
+--- PASS: TestStreamingLinkAddedNotification (0.00s)
+    --- PASS: TestStreamingLinkAddedNotification/embed_added (0.00s)
+    --- PASS: TestStreamingLinkAddedNotification/stream_added (0.00s)
+    --- PASS: TestStreamingLinkAddedNotification/updated_ignores_mode (0.00s)
+=== RUN   TestAddYouTubeLinkRegistrationMode
+[YouTube][App] AddYouTubeLink url="https://youtu.be/abcdefghijk" captionMode=auto captionLanguage="" captionVssId=""
+[YouTube][App] lyrics not generated
+[YouTube][App] AddYouTubeLink url="https://youtu.be/abcdefghijk" captionMode=auto captionLanguage="" captionVssId=""
+[YouTube][App] AddYouTubeLink url="https://youtu.be/abcdefghijk" captionMode=auto captionLanguage="" captionVssId=""
+[YouTube][App] AddYouTubeLink url="https://youtu.be/abcdefghijk" captionMode=auto captionLanguage="" captionVssId=""
+[YouTube][App] AddYouTubeLink url="https://youtu.be/abcdefghijk" captionMode=auto captionLanguage="" captionVssId=""
+[YouTube][App] download failed: download sentinel
+[YouTube][App] AddYouTubeLink url="https://youtu.be/abcdefghijk" captionMode=auto captionLanguage="" captionVssId=""
+[YouTube][App] download failed: download sentinel
+--- PASS: TestAddYouTubeLinkRegistrationMode (0.09s)
+=== RUN   TestArtworkPathFromSong_MapShapePreservesFullAndThumbnail
+--- PASS: TestArtworkPathFromSong_MapShapePreservesFullAndThumbnail (0.00s)
+=== RUN   TestArtworkPathFromSong_MapStringShape
+--- PASS: TestArtworkPathFromSong_MapStringShape (0.00s)
+=== RUN   TestArtworkPathFromSong_MapShapeWithNoThumbnailStillPreservesFull
+--- PASS: TestArtworkPathFromSong_MapShapeWithNoThumbnailStillPreservesFull (0.00s)
+=== RUN   TestArtworkPathFromSong_StringShapeForYouTube
+--- PASS: TestArtworkPathFromSong_StringShapeForYouTube (0.00s)
+=== RUN   TestArtworkPathFromSong_MissingReturnsNil
+--- PASS: TestArtworkPathFromSong_MissingReturnsNil (0.00s)
+=== RUN   TestArtworkPathFromSong_EmptyStringReturnsNil
+--- PASS: TestArtworkPathFromSong_EmptyStringReturnsNil (0.00s)
+=== RUN   TestArtworkPathFromSong_NilSongReturnsNil
+--- PASS: TestArtworkPathFromSong_NilSongReturnsNil (0.00s)
+=== RUN   TestCollageArtworks_FourPlusSongsYieldFourDistinctByAlbum
+--- PASS: TestCollageArtworks_FourPlusSongsYieldFourDistinctByAlbum (0.00s)
+=== RUN   TestCollageArtworks_SingleAlbumPlaylistReturnsOnlyOneUniqueCover
+--- PASS: TestCollageArtworks_SingleAlbumPlaylistReturnsOnlyOneUniqueCover (0.00s)
+=== RUN   TestCollageArtworks_FewerThanFourUniqueReturnsOnlyUnique
+--- PASS: TestCollageArtworks_FewerThanFourUniqueReturnsOnlyUnique (0.00s)
+=== RUN   TestCollageArtworks_SkipsSongsWithoutArtwork
+--- PASS: TestCollageArtworks_SkipsSongsWithoutArtwork (0.00s)
+=== RUN   TestCollageArtworks_DedupesByThumbnailNameAcrossAlbums
+--- PASS: TestCollageArtworks_DedupesByThumbnailNameAcrossAlbums (0.00s)
+=== RUN   TestServiceCLIIPCJobAndPagination
+--- PASS: TestServiceCLIIPCJobAndPagination (27.66s)
+=== RUN   TestServiceCLICodePairRequiresLocalApproval
+    cli_services_test.go:123: unapproved confirm: HTTP 409, API resource_busy; pairPeer exposes deadline_exceeded: deadline exceeded
+--- PASS: TestServiceCLICodePairRequiresLocalApproval (32.31s)
+=== RUN   TestServiceCLIPairAndAutoSyncPinnedTLS
+--- PASS: TestServiceCLIPairAndAutoSyncPinnedTLS (28.36s)
+=== RUN   TestServiceCLIPinMismatchDoesNotAuthorise
+--- PASS: TestServiceCLIPinMismatchDoesNotAuthorise (27.17s)
+=== RUN   TestServiceCLIEmptyAndUnpaired
+--- PASS: TestServiceCLIEmptyAndUnpaired (13.75s)
+=== RUN   TestServiceCLIPairingDecisions
+=== RUN   TestServiceCLIPairingDecisions/--pairing-approve
+=== RUN   TestServiceCLIPairingDecisions/--pairing-reject
+--- PASS: TestServiceCLIPairingDecisions (27.49s)
+    --- PASS: TestServiceCLIPairingDecisions/--pairing-approve (13.82s)
+    --- PASS: TestServiceCLIPairingDecisions/--pairing-reject (13.67s)
+=== RUN   TestServiceCLIPairingSessions
+--- PASS: TestServiceCLIPairingSessions (13.68s)
+=== RUN   TestServiceCLIStartupHasNoLegacyLoop
+--- PASS: TestServiceCLIStartupHasNoLegacyLoop (13.51s)
+=== RUN   TestBuildEmbedPageHTMLValidID
+--- PASS: TestBuildEmbedPageHTMLValidID (0.00s)
+=== RUN   TestBuildEmbedPageHTMLRejectsInvalidIDs
+--- PASS: TestBuildEmbedPageHTMLRejectsInvalidIDs (0.00s)
+=== RUN   TestEmbedHostHandler
+--- PASS: TestEmbedHostHandler (0.00s)
+=== RUN   TestEmbedHostPageURL
+--- PASS: TestEmbedHostPageURL (0.00s)
+=== RUN   TestHostEnginePublishesNativeBuffers
+--- PASS: TestHostEnginePublishesNativeBuffers (13.85s)
+=== RUN   TestNativeBuffersWithoutHost
+--- PASS: TestNativeBuffersWithoutHost (13.51s)
+=== RUN   TestHostEngineObserverWriterPath
+--- PASS: TestHostEngineObserverWriterPath (14.06s)
+=== RUN   TestHostEngineObserverErrorsAreIgnored
+--- PASS: TestHostEngineObserverErrorsAreIgnored (13.92s)
+=== RUN   TestHostEngineObservesActualState
+=== RUN   TestHostEngineObservesActualState/play
+=== RUN   TestHostEngineObservesActualState/pause
+=== RUN   TestHostEngineObservesActualState/play#01
+=== RUN   TestHostEngineObservesActualState/seek
+=== RUN   TestHostEngineObservesActualState/next
+--- PASS: TestHostEngineObservesActualState (14.36s)
+    --- PASS: TestHostEngineObservesActualState/play (0.15s)
+    --- PASS: TestHostEngineObservesActualState/pause (0.06s)
+    --- PASS: TestHostEngineObservesActualState/play#01 (0.12s)
+    --- PASS: TestHostEngineObservesActualState/seek (0.07s)
+    --- PASS: TestHostEngineObservesActualState/next (0.14s)
+=== RUN   TestHostEngineObservesEngineSwapWithoutPlayback
+--- PASS: TestHostEngineObservesEngineSwapWithoutPlayback (27.34s)
+=== RUN   TestP4K2HostPreamp
+--- PASS: TestP4K2HostPreamp (0.00s)
+=== RUN   TestHostEngineDirectives
+--- PASS: TestHostEngineDirectives (14.29s)
+=== RUN   TestRecoverOnBoot
+--- PASS: TestRecoverOnBoot (40.68s)
+=== RUN   TestHostEngineDirectivesOrderAndFencing
+--- PASS: TestHostEngineDirectivesOrderAndFencing (13.74s)
+=== RUN   TestHostEngineDirectivesAcrossInstances
+--- PASS: TestHostEngineDirectivesAcrossInstances (27.66s)
+=== RUN   TestHostEngineDirectivesProcessingGainAuthority
+--- PASS: TestHostEngineDirectivesProcessingGainAuthority (0.00s)
+=== RUN   TestHostEngineDirectivesHandoverKeepsAttachment
+--- PASS: TestHostEngineDirectivesHandoverKeepsAttachment (13.60s)
+=== RUN   TestProductionLANContractAndLegacy
+[API] runtime unavailable; serving legacy API only
+=== RUN   TestProductionLANContractAndLegacy//v1/identity
+=== RUN   TestProductionLANContractAndLegacy//v1/tracks
+--- PASS: TestProductionLANContractAndLegacy (13.54s)
+    --- PASS: TestProductionLANContractAndLegacy//v1/identity (0.00s)
+    --- PASS: TestProductionLANContractAndLegacy//v1/tracks (0.00s)
+=== RUN   TestProductionLANExactMethodAndPath
+=== RUN   TestProductionLANExactMethodAndPath/GET_/v1/identity
+=== RUN   TestProductionLANExactMethodAndPath/POST_/v1/pairing/redeem
+=== RUN   TestProductionLANExactMethodAndPath/GET_/v1/tracks/track%20id
+=== RUN   TestProductionLANExactMethodAndPath/PUT_/v1/tracks/track-id/lyrics
+=== RUN   TestProductionLANExactMethodAndPath/GET_/v1/local/settings
+=== RUN   TestProductionLANExactMethodAndPath/HEAD_/v1/identity
+=== RUN   TestProductionLANExactMethodAndPath/POST_/v1/identity
+=== RUN   TestProductionLANExactMethodAndPath/GET_/v1/pairing/start
+=== RUN   TestProductionLANExactMethodAndPath/POST_/v1/pairing/confirm
+=== RUN   TestProductionLANExactMethodAndPath/GET_/v1/sync/library/snapshot
+=== RUN   TestProductionLANExactMethodAndPath/GET_/v1/sync/assets/track-id
+=== RUN   TestProductionLANExactMethodAndPath/GET_/v1/sync/discover
+=== RUN   TestProductionLANExactMethodAndPath/POST_/v1/local/shutdown
+=== RUN   TestProductionLANExactMethodAndPath/GET_/unknown
+--- PASS: TestProductionLANExactMethodAndPath (0.00s)
+    --- PASS: TestProductionLANExactMethodAndPath/GET_/v1/identity (0.00s)
+    --- PASS: TestProductionLANExactMethodAndPath/POST_/v1/pairing/redeem (0.00s)
+    --- PASS: TestProductionLANExactMethodAndPath/GET_/v1/tracks/track%20id (0.00s)
+    --- PASS: TestProductionLANExactMethodAndPath/PUT_/v1/tracks/track-id/lyrics (0.00s)
+    --- PASS: TestProductionLANExactMethodAndPath/GET_/v1/local/settings (0.00s)
+    --- PASS: TestProductionLANExactMethodAndPath/HEAD_/v1/identity (0.00s)
+    --- PASS: TestProductionLANExactMethodAndPath/POST_/v1/identity (0.00s)
+    --- PASS: TestProductionLANExactMethodAndPath/GET_/v1/pairing/start (0.00s)
+    --- PASS: TestProductionLANExactMethodAndPath/POST_/v1/pairing/confirm (0.00s)
+    --- PASS: TestProductionLANExactMethodAndPath/GET_/v1/sync/library/snapshot (0.00s)
+    --- PASS: TestProductionLANExactMethodAndPath/GET_/v1/sync/assets/track-id (0.00s)
+    --- PASS: TestProductionLANExactMethodAndPath/GET_/v1/sync/discover (0.00s)
+    --- PASS: TestProductionLANExactMethodAndPath/POST_/v1/local/shutdown (0.00s)
+    --- PASS: TestProductionLANExactMethodAndPath/GET_/unknown (0.00s)
+=== RUN   TestProductionLANNilRuntime
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestProductionLANNilRuntime (0.10s)
+=== RUN   TestProductionLANUnknownPathWithoutCredentials
+[API] runtime unavailable; serving legacy API only
+--- PASS: TestProductionLANUnknownPathWithoutCredentials (13.54s)
+=== RUN   TestLibraryCollectionsParity
+--- PASS: TestLibraryCollectionsParity (0.00s)
+=== RUN   TestLibraryCollectionsFocused
+--- PASS: TestLibraryCollectionsFocused (0.00s)
+=== RUN   TestNativeDialogProvider
+--- PASS: TestNativeDialogProvider (0.00s)
+=== RUN   TestNativeUILibraryLocalSongsPreserveLANShape
+--- PASS: TestNativeUILibraryLocalSongsPreserveLANShape (0.08s)
+=== RUN   TestNativeUIPlaylistSummariesMatchLAN
+--- PASS: TestNativeUIPlaylistSummariesMatchLAN (0.08s)
+=== RUN   TestNativeUIArtworkFilePath
+--- PASS: TestNativeUIArtworkFilePath (0.00s)
+=== RUN   TestNativeUIQueuePlaySongIDs
+--- PASS: TestNativeUIQueuePlaySongIDs (0.10s)
+=== RUN   TestNativeUICatalogue
+--- PASS: TestNativeUICatalogue (0.00s)
+=== RUN   TestNativeUIFixtures
+--- PASS: TestNativeUIFixtures (0.00s)
+=== RUN   TestNativeUILibraryIncludesSyncRemoteSongs
+--- PASS: TestNativeUILibraryIncludesSyncRemoteSongs (0.09s)
+=== RUN   TestNativeUILibrarySyncExcludesHiddenLocalDuplicates
+--- PASS: TestNativeUILibrarySyncExcludesHiddenLocalDuplicates (0.09s)
+=== RUN   TestCoerceJSONMapFromStruct
+--- PASS: TestCoerceJSONMapFromStruct (0.00s)
+=== RUN   TestNormaliseJobFromPayloadUsesFilePathAlias
+--- PASS: TestNormaliseJobFromPayloadUsesFilePathAlias (0.00s)
+=== RUN   TestNormaliseJobFromPayloadGainAsJSONNumber
+--- PASS: TestNormaliseJobFromPayloadGainAsJSONNumber (0.00s)
+=== RUN   TestNormaliseJobFromPayloadRejectsEmptyPath
+--- PASS: TestNormaliseJobFromPayloadRejectsEmptyPath (0.00s)
+=== RUN   TestPickRecentlyAdded_ReturnsLastNInReverseOrder
+--- PASS: TestPickRecentlyAdded_ReturnsLastNInReverseOrder (0.00s)
+=== RUN   TestPickRecentlyAdded_LibrarySmallerThanLimit
+--- PASS: TestPickRecentlyAdded_LibrarySmallerThanLimit (0.00s)
+=== RUN   TestPickRecentlyAdded_EmptyLibrary
+--- PASS: TestPickRecentlyAdded_EmptyLibrary (0.00s)
+=== RUN   TestPickMostPlayed_SortsDescendingByCount
+--- PASS: TestPickMostPlayed_SortsDescendingByCount (0.00s)
+=== RUN   TestPickMostPlayed_ExcludesZeroAndMissing
+--- PASS: TestPickMostPlayed_ExcludesZeroAndMissing (0.00s)
+=== RUN   TestPickMostPlayed_LimitCaps
+--- PASS: TestPickMostPlayed_LimitCaps (0.00s)
+=== RUN   TestPickRandomPick_StridesAcrossLibrary
+--- PASS: TestPickRandomPick_StridesAcrossLibrary (0.00s)
+=== RUN   TestPickRandomPick_ReturnsEmptyForSingleSongLibrary
+--- PASS: TestPickRandomPick_ReturnsEmptyForSingleSongLibrary (0.00s)
+=== RUN   TestPickRandomPick_WorksWithTwoSongs
+--- PASS: TestPickRandomPick_WorksWithTwoSongs (0.00s)
+=== RUN   TestLastPlayedByPath_ParsesLatestHistoryEntry
+--- PASS: TestLastPlayedByPath_ParsesLatestHistoryEntry (0.00s)
+=== RUN   TestPickRediscover_IncludesStaleHighCountSongs
+--- PASS: TestPickRediscover_IncludesStaleHighCountSongs (0.00s)
+=== RUN   TestPickRediscover_EmptyWithoutPlayCounts
+--- PASS: TestPickRediscover_EmptyWithoutPlayCounts (0.00s)
+=== RUN   TestPickArtistSpotlight_PicksWeightedArtistDeterministically
+--- PASS: TestPickArtistSpotlight_PicksWeightedArtistDeterministically (0.00s)
+=== RUN   TestPickArtistSpotlight_EmptyWithoutPlayCounts
+--- PASS: TestPickArtistSpotlight_EmptyWithoutPlayCounts (0.00s)
+=== RUN   TestPickArtistSpotlight_SameSeedIsStable
+--- PASS: TestPickArtistSpotlight_SameSeedIsStable (0.00s)
+=== RUN   TestPickAlbumDeepCut_PrefersLeastPlayedInMostPlayedAlbum
+--- PASS: TestPickAlbumDeepCut_PrefersLeastPlayedInMostPlayedAlbum (0.00s)
+=== RUN   TestPickAlbumDeepCut_EmptyWithoutPlayCounts
+--- PASS: TestPickAlbumDeepCut_EmptyWithoutPlayCounts (0.00s)
+=== RUN   TestPickGenreOrDecadeMix_PrefersGenreWhenAvailable
+--- PASS: TestPickGenreOrDecadeMix_PrefersGenreWhenAvailable (0.00s)
+=== RUN   TestPickGenreOrDecadeMix_FallsBackToDecadeWithoutGenre
+--- PASS: TestPickGenreOrDecadeMix_FallsBackToDecadeWithoutGenre (0.00s)
+=== RUN   TestPickGenreOrDecadeMix_EmptyWithoutGenreOrYear
+--- PASS: TestPickGenreOrDecadeMix_EmptyWithoutGenreOrYear (0.00s)
+=== RUN   TestDailySeed_StableWithinDayDiffersAcrossDays
+--- PASS: TestDailySeed_StableWithinDayDiffersAcrossDays (0.00s)
+=== RUN   TestGenerateSituationPlaylists_OrderAndOmitsEmpty
+--- PASS: TestGenerateSituationPlaylists_OrderAndOmitsEmpty (0.00s)
+=== RUN   TestGenerateSituationPlaylists_EmptyLibraryYieldsNoBuckets
+--- PASS: TestGenerateSituationPlaylists_EmptyLibraryYieldsNoBuckets (0.00s)
+=== RUN   TestGenerateSituationPlaylists_MostPlayedFallsBackToRecentlyPlayed
+--- PASS: TestGenerateSituationPlaylists_MostPlayedFallsBackToRecentlyPlayed (0.00s)
+=== RUN   TestGenerateSituationPlaylists_ArtworksPopulatedFromSongs
+--- PASS: TestGenerateSituationPlaylists_ArtworksPopulatedFromSongs (0.00s)
+=== RUN   TestLyricsCandidatesForSong
+=== RUN   TestLyricsCandidatesForSong/different_stem_and_title
+=== RUN   TestLyricsCandidatesForSong/same_stem_and_title
+=== RUN   TestLyricsCandidatesForSong/backslashes
+=== RUN   TestLyricsCandidatesForSong/dot_file
+=== RUN   TestLyricsCandidatesForSong/no_extension
+=== RUN   TestLyricsCandidatesForSong/empty_path
+=== RUN   TestLyricsCandidatesForSong/YouTube_URL
+=== RUN   TestLyricsCandidatesForSong/whitespace_title
+--- PASS: TestLyricsCandidatesForSong (0.00s)
+    --- PASS: TestLyricsCandidatesForSong/different_stem_and_title (0.00s)
+    --- PASS: TestLyricsCandidatesForSong/same_stem_and_title (0.00s)
+    --- PASS: TestLyricsCandidatesForSong/backslashes (0.00s)
+    --- PASS: TestLyricsCandidatesForSong/dot_file (0.00s)
+    --- PASS: TestLyricsCandidatesForSong/no_extension (0.00s)
+    --- PASS: TestLyricsCandidatesForSong/empty_path (0.00s)
+    --- PASS: TestLyricsCandidatesForSong/YouTube_URL (0.00s)
+    --- PASS: TestLyricsCandidatesForSong/whitespace_title (0.00s)
+=== RUN   TestFindSongLyricsPrecedence
+--- PASS: TestFindSongLyricsPrecedence (0.00s)
+=== RUN   TestFindSongLyricsTxtFallback
+--- PASS: TestFindSongLyricsTxtFallback (0.00s)
+=== RUN   TestFindSongLyricsSkipsEmptyContent
+--- PASS: TestFindSongLyricsSkipsEmptyContent (0.00s)
+=== RUN   TestRemoteLyricsHandlerPrefersStem
+--- PASS: TestRemoteLyricsHandlerPrefersStem (0.08s)
+=== RUN   TestGetSongLyrics
+--- PASS: TestGetSongLyrics (0.08s)
+=== RUN   TestTrayDarwinCgoUsesARC
+--- PASS: TestTrayDarwinCgoUsesARC (0.00s)
+=== CONT  TestSanitiseTargetLoudness
+=== RUN   TestSanitiseTargetLoudness/通常の設定値
+=== RUN   TestSanitiseTargetLoudness/NaN_は既定値
+=== RUN   TestSanitiseTargetLoudness/Inf_は既定値
+=== RUN   TestSanitiseTargetLoudness/ゼロは既定値（未設定とみなす）
+=== RUN   TestSanitiseTargetLoudness/正の値は既定値
+=== RUN   TestSanitiseTargetLoudness/下限より小さい値は既定値
+--- PASS: TestSanitiseTargetLoudness (0.00s)
+    --- PASS: TestSanitiseTargetLoudness/通常の設定値 (0.00s)
+    --- PASS: TestSanitiseTargetLoudness/NaN_は既定値 (0.00s)
+    --- PASS: TestSanitiseTargetLoudness/Inf_は既定値 (0.00s)
+    --- PASS: TestSanitiseTargetLoudness/ゼロは既定値（未設定とみなす） (0.00s)
+    --- PASS: TestSanitiseTargetLoudness/正の値は既定値 (0.00s)
+    --- PASS: TestSanitiseTargetLoudness/下限より小さい値は既定値 (0.00s)
+FAIL
+FAIL	ux-music-sidecar/server	1237.571s
+FAIL

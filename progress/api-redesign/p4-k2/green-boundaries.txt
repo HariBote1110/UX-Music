@@ -1,0 +1,8 @@
+ok  	ux-music-sidecar/internal/deviceservice	0.984s
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestP4K2DurationAndOutput (1.35s)
+    apiruntime_embed_document_test.go:71: detachPlaybackEngine: invalid_request: invalid request
+FAIL
+FAIL	ux-music-sidecar/server	4.884s
+FAIL

@@ -1,0 +1,7 @@
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestHostEngineObservesEngineSwapWithoutPlayback (8.53s)
+    hostengine_observer_test.go:242: swapped engine session={AckedDirectiveWatermark:3 AuthorityDeviceId:dev_efe66d57-9538-4bcb-9231-a97c2bf7bc2e AuthorityEpoch:4 BootEpoch:boot_0e891ffb-6f3a-4f3e-b16f-623201ead145 CurrentEntryId:0x140065b9a00 DirectiveWatermark:3 EngineInstanceId:0x140065b9a10 ExecutionMode:online OfflineExecution:<nil> PendingClaim:<nil> PendingDirectiveCount:0 PendingDirectives:0x1400958b338 PendingDirectivesPageRef:<nil> Phase:interrupted PositionAnchor:{AnchoredAt:2026-11-04 21:00:17.78032 +0000 UTC Playing:false PositionMs:26750 Rate:1} QueueRevision:1 ResolvedPolicy:{Analysed:true Repeat:off Shuffle:false} Revision:11 SessionId:ps_ef02666294bf9ccd00f1dc1925b40572 State:open TargetDeviceId:dev_efe66d57-9538-4bcb-9231-a97c2bf7bc2e Volume:1} snapshot={Position:0 Duration:0 Playing:false Paused:false Live:false Generation:0}
+FAIL
+FAIL	ux-music-sidecar/server	9.060s
+FAIL

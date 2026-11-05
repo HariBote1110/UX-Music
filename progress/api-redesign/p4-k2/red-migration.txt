@@ -1,0 +1,7 @@
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestP4K2StoredPreampMigration (4.12s)
+    apiruntime_preamp_test.go:23: stored settings not migrated: {"cache":{"evictionPolicy":"manual","minimumFreeBytes":"0","preferredProfile":"original","quotaBytes":"0"},"import":{"cdRipMode":"secure","discEncoding":{"format":"flac"}},"library":{"importPolicy":"copy","scanPolicy":"manual"},"platform":{"hiddenOutputIds":[]},"playback":{"defaultRepeat":"off","defaultShuffle":false,"defaultVolume":1,"equaliser":{"bands":[],"enabled":false},"liveCorrection":false,"normalisation":false,"selectionPolicy":"normal","targetLufs":-18},"revision":"0"}
+FAIL
+FAIL	ux-music-sidecar/server	4.650s
+FAIL

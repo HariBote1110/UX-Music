@@ -1,0 +1,18 @@
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestP4K2ControllerInvalidations (5.37s)
+    --- FAIL: TestP4K2ControllerInvalidations/lan (1.33s)
+        p4_k2_test.go:141: LAN GET /v1/identity: {"apiMajor":1,"requestId":"p2_1739","operation":"getIdentity","result":{"apiMajor":1,"contractFingerprint":"4bc86b95bb30c724305deddebd7ee39808d96985d7cdc3929addbc4620c05868","contractVersion":"1.0.0","deviceId":"dev_2cad559f-1f90-42e9-b570-1e1934baa242","displayName":"YukinoMac-mini.local","roles":["host"]},"snapshotCursor":"cjE6Mg","eventWatermark":"1"}
+        p4_k2_test.go:150: parsing time "\\u003cvolatile\\u003e" as "2006-01-02T15:04:05Z07:00": cannot parse "\\u003cvolatile\\u003e" as "2006"
+    --- FAIL: TestP4K2ControllerInvalidations/ipc (1.34s)
+        p4_k2_test.go:150: parsing time "\\u003cvolatile\\u003e" as "2006-01-02T15:04:05Z07:00": cannot parse "\\u003cvolatile\\u003e" as "2006"
+    --- FAIL: TestP4K2ControllerInvalidations/bridge (1.35s)
+        p4_k2_test.go:150: parsing time "\\u003cvolatile\\u003e" as "2006-01-02T15:04:05Z07:00": cannot parse "\\u003cvolatile\\u003e" as "2006"
+    --- FAIL: TestP4K2ControllerInvalidations/wails (1.35s)
+        p4_k2_test.go:150: parsing time "\\u003cvolatile\\u003e" as "2006-01-02T15:04:05Z07:00": cannot parse "\\u003cvolatile\\u003e" as "2006"
+FAIL
+FAIL	ux-music-sidecar/internal/contracttest	24.069s
+ok  	ux-music-sidecar/server	5.174s
+FAIL

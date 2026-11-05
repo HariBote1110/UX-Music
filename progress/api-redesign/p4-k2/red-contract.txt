@@ -1,0 +1,12 @@
+--- FAIL: TestP4K2Contract (0.13s)
+    p4_k2_test.go:18: missing required Equaliser.preampDb
+    p4_k2_test.go:18: missing required EmbedSessionDescriptor.engineInstanceId
+    p4_k2_test.go:18: missing required EmbedSessionDescriptor.authorityEpoch
+    p4_k2_test.go:18: missing required EmbedSessionDescriptor.deviceSequence
+    p4_k2_test.go:18: missing required EmbedSessionDescriptor.documentUrl
+    p4_k2_test.go:18: missing required PlaybackSession.outputId
+    p4_k2_test.go:18: missing required PlaybackPositionAnchor.durationMs
+    p4_k2_test.go:23: obsolete document handle
+FAIL
+FAIL	ux-music/tools/apigen	0.511s
+FAIL

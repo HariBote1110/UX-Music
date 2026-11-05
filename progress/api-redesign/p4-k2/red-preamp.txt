@@ -1,0 +1,7 @@
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestP4K2HostPreamp (0.00s)
+    hostengine_preamp_test.go:27: equaliser={Active:false Preamp:0 Bands:[]} contract={"bands":[{"frequencyHz":1000,"gainDb":2,"q":1}],"enabled":true}
+FAIL
+FAIL	ux-music-sidecar/server	0.534s
+FAIL

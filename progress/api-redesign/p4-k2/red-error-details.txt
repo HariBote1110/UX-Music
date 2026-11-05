@@ -1,0 +1,50 @@
+--- FAIL: TestP4K2PairingErrors (0.07s)
+    --- FAIL: TestP4K2PairingErrors/method_not_allowed (0.00s)
+        client_k2_test.go:53: absent error details became present
+    --- FAIL: TestP4K2PairingErrors/precondition_failed (0.00s)
+        client_k2_test.go:53: absent error details became present
+    --- FAIL: TestP4K2PairingErrors/range_not_supported (0.00s)
+        client_k2_test.go:53: absent error details became present
+    --- FAIL: TestP4K2PairingErrors/range_unsatisfiable (0.00s)
+        client_k2_test.go:53: absent error details became present
+    --- FAIL: TestP4K2PairingErrors/revision_conflict (0.00s)
+        client_k2_test.go:53: absent error details became present
+    --- FAIL: TestP4K2PairingErrors/unauthenticated (0.00s)
+        client_k2_test.go:53: absent error details became present
+    --- FAIL: TestP4K2PairingErrors/cancelled (0.00s)
+        client_k2_test.go:53: absent error details became present
+    --- FAIL: TestP4K2PairingErrors/credential_expired (0.00s)
+        client_k2_test.go:53: absent error details became present
+    --- FAIL: TestP4K2PairingErrors/insufficient_storage (0.00s)
+        client_k2_test.go:53: absent error details became present
+    --- FAIL: TestP4K2PairingErrors/not_started (0.00s)
+        client_k2_test.go:53: absent error details became present
+    --- FAIL: TestP4K2PairingErrors/payload_too_large (0.00s)
+        client_k2_test.go:53: absent error details became present
+    --- FAIL: TestP4K2PairingErrors/resource_busy (0.01s)
+        client_k2_test.go:53: absent error details became present
+    --- FAIL: TestP4K2PairingErrors/resync_required (0.00s)
+        client_k2_test.go:53: absent error details became present
+    --- FAIL: TestP4K2PairingErrors/deadline_exceeded (0.00s)
+        client_k2_test.go:53: absent error details became present
+    --- FAIL: TestP4K2PairingErrors/dependency_unavailable (0.00s)
+        client_k2_test.go:53: absent error details became present
+    --- FAIL: TestP4K2PairingErrors/permission_denied (0.00s)
+        client_k2_test.go:53: absent error details became present
+    --- FAIL: TestP4K2PairingErrors/rate_limited (0.00s)
+        client_k2_test.go:53: absent error details became present
+    --- FAIL: TestP4K2PairingErrors/cursor_expired (0.00s)
+        client_k2_test.go:53: absent error details became present
+    --- FAIL: TestP4K2PairingErrors/internal_error (0.00s)
+        client_k2_test.go:53: absent error details became present
+    --- FAIL: TestP4K2PairingErrors/invalid_request (0.00s)
+        client_k2_test.go:53: absent error details became present
+    --- FAIL: TestP4K2PairingErrors/media_format_unavailable (0.00s)
+        client_k2_test.go:53: absent error details became present
+    --- FAIL: TestP4K2PairingErrors/not_found (0.00s)
+        client_k2_test.go:53: absent error details became present
+    --- FAIL: TestP4K2PairingErrors/capability_unavailable (0.00s)
+        client_k2_test.go:53: absent error details became present
+FAIL
+FAIL	ux-music-sidecar/internal/deviceservice	0.471s
+FAIL

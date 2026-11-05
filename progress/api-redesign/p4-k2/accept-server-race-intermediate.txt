@@ -1,0 +1,26 @@
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ld: warning: '/private/var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/go-link-2418231624/000037.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+=== RUN   TestAppHelpersUseTemporaryData
+=== RUN   TestAppHelpersUseTemporaryData/queue
+=== RUN   TestAppHelpersUseTemporaryData/remoteCommand
+=== RUN   TestAppHelpersUseTemporaryData/park
+=== RUN   TestAppHelpersUseTemporaryData/remotePlayEvent
+--- PASS: TestAppHelpersUseTemporaryData (0.00s)
+    --- PASS: TestAppHelpersUseTemporaryData/queue (0.00s)
+    --- PASS: TestAppHelpersUseTemporaryData/remoteCommand (0.00s)
+    --- PASS: TestAppHelpersUseTemporaryData/park (0.00s)
+    --- PASS: TestAppHelpersUseTemporaryData/remotePlayEvent (0.00s)
+=== RUN   TestP4K2EmbedDocumentLifetime
+    apiruntime_embed_document_test.go:20: beginEmbedSession: cancelled: cancelled
+--- FAIL: TestP4K2EmbedDocumentLifetime (17.48s)
+=== RUN   TestP4K2DurationAndOutput
+--- PASS: TestP4K2DurationAndOutput (14.31s)
+=== RUN   TestP4K2DocumentCannotRestartAfterClose
+--- PASS: TestP4K2DocumentCannotRestartAfterClose (0.00s)
+=== RUN   TestAppHostExecutorMode
+=== RUN   TestAppHostExecutorMode/default
+=== RUN   TestAppHostExecutorMode/off
+=== RUN   TestAppHostExecutorMode/explicit_only
+signal: interrupt
+FAIL	ux-music-sidecar/server	67.516s

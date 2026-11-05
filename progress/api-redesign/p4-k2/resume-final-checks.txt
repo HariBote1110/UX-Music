@@ -1,0 +1,11 @@
+$ git diff --check -- api internal tools/apigen server/apiruntime*.go server/hostengine*.go progress/api-redesign/p4-k2
+出力なし
+終了値: 0
+$ git diff --exit-code -- go.mod go.sum ux-music-sidecar
+出力なし
+終了値: 0
+$ gofmt -l api/fixtures/roundtrip_test.go api/generated/go/types.gen.go api/generated/registry/registry.go internal/contracttest/p4_k2_cli_test.go internal/contracttest/p4_k2_test.go internal/deviceservice/client.go internal/deviceservice/client_k2_test.go internal/officialyoutube/embed.go internal/officialyoutube/flows_test.go internal/officialyoutube/service.go internal/offline/contract_additions_test.go internal/offline/offline_test.go internal/playback/core.go internal/playback/facade_test.go internal/playback/p4_k2_test.go internal/playback/position_anchor.go internal/playback/transactions.go server/apiruntime.go server/apiruntime_embed_document.go server/apiruntime_embed_document_test.go server/apiruntime_phase3_playback.go server/apiruntime_preamp_test.go server/apiruntime_settings_migration.go server/hostengine.go server/hostengine_buffers.go server/hostengine_buffers_test.go server/hostengine_observer.go server/hostengine_observer_test.go server/hostengine_player.go server/hostengine_preamp_test.go server/hostengine_test.go tools/apigen/main.go tools/apigen/p4_k2_test.go
+出力なし
+終了値: 0
+server/repository.sqlite* の残留: []
+依存ファイルと tracked binary: HEAD 差分なし

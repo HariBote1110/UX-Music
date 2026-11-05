@@ -1,0 +1,6 @@
+$ git diff --check -- server/hostengine.go server/hostengine_buffers.go server/hostengine_observer.go server/hostengine_observer_test.go progress/api-redesign/p4-g1/REPORT.md
+出力なし
+終了値: 0
+$ gofmt -l server/hostengine.go server/hostengine_buffers.go server/hostengine_observer.go server/hostengine_observer_test.go
+出力なし
+終了値: 0

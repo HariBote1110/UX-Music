@@ -1,0 +1,5 @@
+ABI symbols: legacy=14 v2=15 union=29 OK
+C layout: all sizeof/alignof/offsetof match layout.golden.json
+uxcore instance lock: user data directory is already in use by ctest (gui, pid 64644)
+Assertion failed: (strcmp((char *)holder.data,legacy_holder)==0), function main, file main.c, line 78.
+cmd/uxcore/ctest_v2/run.sh: line 15: 64644 Abort trap: 6           "$out/ctest"

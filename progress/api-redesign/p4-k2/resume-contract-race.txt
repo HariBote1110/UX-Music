@@ -1,0 +1,778 @@
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ld: warning: '/private/var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/go-link-3742274283/000037.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+=== RUN   TestClientDecisionLedger
+    client_decisions_test.go:123: open D003 [mac/gain] UX-Music-Mac/Sources/Core/Normalize/NormalizeLogic.swift:gain -> delegate:normaliseAudio
+    client_decisions_test.go:123: open D004 [mac/gain] UX-Music-Mac/Sources/Core/Normalize/NormalizeLogic.swift:clips -> delegate:normaliseAudio
+    client_decisions_test.go:123: open D005 [mac/gain] UX-Music-Mac/Sources/Core/Normalize/NormalizeLogic.swift:clippingSafeGain -> delegate:normaliseAudio
+    client_decisions_test.go:123: open D006 [mac/gain] UX-Music-Mac/Sources/Core/Normalize/NormalizeLogic.swift:jobFiles -> delegate:normaliseAudio
+    client_decisions_test.go:123: open D007 [mac/gain] UX-Music-Mac/Sources/Core/Normalize/NormalizeModels.swift:record -> delegate:normaliseAudio
+    client_decisions_test.go:123: open D013 [mac/embedPolicy] UX-Music-Mac/Sources/UI/Stores/YouTubeEmbedSession.swift:receive -> delegate:reportEmbedEngine
+    client_decisions_test.go:123: open D014 [mac/embedPolicy] UX-Music-Mac/Sources/Core/YouTube/EmbedSessionMachine.swift:observe -> delegate:reportEmbedEngine
+    client_decisions_test.go:123: open D019 [ios/selection] UX-Music-Mobile/UX-Music-Mobile/Services/MusicPlayerService.swift:play -> delegate:replaceQueue
+    client_decisions_test.go:123: open D023 [ios/next] UX-Music-Mobile/UX-Music-Mobile/Core/WatchPlaybackLogic.swift:nextIndex -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D024 [ios/previous] UX-Music-Mobile/UX-Music-Mobile/Core/WatchPlaybackLogic.swift:previousIndex -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D025 [ios/previous] UX-Music-Mobile/UX-Music-Mobile/Core/WatchPlaybackLogic.swift:shouldRestartOnPrevious -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D026 [ios/repeat] UX-Music-Mobile/UX-Music-Mobile/Core/WatchPlaybackLogic.swift:autoAdvance -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D027 [ios/repeat] UX-Music-Mobile/UX-Music-Mobile/Core/WatchPlaybackLogic.swift:PlaybackRepeatMode -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D028 [ios/shuffle] UX-Music-Mobile/UX-Music-Mobile/Core/WatchPlaybackLogic.swift:applyShuffle -> delegate:listOfflinePlanEntries
+    client_decisions_test.go:123: open D039 [ios/downloadFirst] UX-Music-Mobile/UX-Music-Mobile/Services/WatchTransferBridge.swift:WatchTransferRestoreReconciliation -> delegate:createOfflinePlaybackPlan
+    client_decisions_test.go:123: open D040 [ios/downloadFirst] UX-Music-Mobile/UX-Music-Mobile/Services/WatchTransferBridge.swift:send -> delegate:createOfflinePlaybackPlan
+    client_decisions_test.go:123: open D041 [ios/downloadFirst] UX-Music-Mobile/UX-Music-Mobile/Services/WatchTransferBridge.swift:downloadThenQueue -> delegate:downloadTracks
+    client_decisions_test.go:123: open D042 [ios/selection] UX-Music-Mobile/UX-Music-Mobile/Core/SituationPlaylistResolver.swift:resolve -> delegate:createOfflinePlaybackPlan
+    client_decisions_test.go:123: open D043 [watch/selection] UX-Music-Mobile/UX-Music-Watch/WatchAudioPlayerService.swift:play -> delegate:createOfflinePlaybackPlan
+    client_decisions_test.go:123: open D044 [watch/next] UX-Music-Mobile/UX-Music-Watch/WatchAudioPlayerService.swift:next -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D045 [watch/previous] UX-Music-Mobile/UX-Music-Watch/WatchAudioPlayerService.swift:previous -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D046 [watch/repeat] UX-Music-Mobile/UX-Music-Watch/WatchAudioPlayerService.swift:cycleRepeatMode -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D047 [watch/shuffle] UX-Music-Mobile/UX-Music-Watch/WatchAudioPlayerService.swift:toggleShuffle -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D048 [watch/selection] UX-Music-Mobile/UX-Music-Watch/WatchPlaylistModel.swift:queue -> delegate:createOfflinePlaybackPlan
+    client_decisions_test.go:123: open D049 [tv/next] UX-Music-Mobile/UX-Music-TV/TVPlaybackController.swift:advanceStreamingQueue -> delegate:commandPlayback
+    client_decisions_test.go:123: open D050 [tv/next] UX-Music-Mobile/UX-Music-TV/TVPlaybackController.swift:advanceAfterStreamEnd -> delegate:reportPlaybackEngine
+    client_decisions_test.go:123: open D051 [tv/gain] UX-Music-Mobile/UX-Music-TV/TVPlaybackController.swift:linearLoudnessGain -> delegate:listPlaybackDirectives
+    client_decisions_test.go:123: open D052 [tv/prefetch] UX-Music-Mobile/UX-Music-TV/TVPrefetchPlanner.swift:songIdsToPrefetch -> delegate:planPrefetch
+    client_decisions_test.go:123: open D053 [tv/cacheEviction] UX-Music-Mobile/UX-Music-TV/TVPlaybackCache.swift:entriesToEvict -> delegate:evictCache
+    client_decisions_test.go:123: open D054 [tv/downloadFirst] UX-Music-Mobile/UX-Music-TV/TVSongStreamPlaybackReducer.swift:shouldStream -> delegate:resolveMedia
+    client_decisions_test.go:123: open D055 [tv/selection] UX-Music-Mobile/UX-Music-TV/TVPlaylistQueueBuilder.swift:TVPlaylistQueueBuilder -> delegate:replaceQueue
+    client_decisions_test.go:130: client mac: 14 rows
+    client_decisions_test.go:130: client ios: 28 rows
+    client_decisions_test.go:130: client watch: 6 rows
+    client_decisions_test.go:130: client tv: 7 rows
+    client_decisions_test.go:130: client wails: 16 rows
+    client_decisions_test.go:133: kind selection: 10 rows
+    client_decisions_test.go:133: kind order: 4 rows
+    client_decisions_test.go:133: kind next: 7 rows
+    client_decisions_test.go:133: kind previous: 5 rows
+    client_decisions_test.go:133: kind shuffle: 9 rows
+    client_decisions_test.go:133: kind repeat: 9 rows
+    client_decisions_test.go:133: kind gain: 14 rows
+    client_decisions_test.go:133: kind prefetch: 2 rows
+    client_decisions_test.go:133: kind cacheEviction: 1 rows
+    client_decisions_test.go:133: kind downloadFirst: 8 rows
+    client_decisions_test.go:133: kind embedPolicy: 2 rows
+    client_decisions_test.go:135: decision rows: 71; resolved: 40; open: 31
+--- PASS: TestClientDecisionLedger (6.89s)
+=== RUN   TestClientDecisionIdentifier
+=== RUN   TestClientDecisionIdentifier/identifier
+=== RUN   TestClientDecisionIdentifier/longer_identifier
+=== RUN   TestClientDecisionIdentifier/line_comment
+=== RUN   TestClientDecisionIdentifier/trailing_comment
+=== RUN   TestClientDecisionIdentifier/URL_before_identifier
+--- PASS: TestClientDecisionIdentifier (0.00s)
+    --- PASS: TestClientDecisionIdentifier/identifier (0.00s)
+    --- PASS: TestClientDecisionIdentifier/longer_identifier (0.00s)
+    --- PASS: TestClientDecisionIdentifier/line_comment (0.00s)
+    --- PASS: TestClientDecisionIdentifier/trailing_comment (0.00s)
+    --- PASS: TestClientDecisionIdentifier/URL_before_identifier (0.00s)
+=== RUN   TestClientDecisionDelegation
+=== RUN   TestClientDecisionDelegation/thin_call
+=== RUN   TestClientDecisionDelegation/block_comment
+=== RUN   TestClientDecisionDelegation/different_id
+=== RUN   TestClientDecisionDelegation/quoted_marker
+=== RUN   TestClientDecisionDelegation/deleted_resolution
+=== RUN   TestClientDecisionDelegation/unmarked
+--- PASS: TestClientDecisionDelegation (0.00s)
+    --- PASS: TestClientDecisionDelegation/thin_call (0.00s)
+    --- PASS: TestClientDecisionDelegation/block_comment (0.00s)
+    --- PASS: TestClientDecisionDelegation/different_id (0.00s)
+    --- PASS: TestClientDecisionDelegation/quoted_marker (0.00s)
+    --- PASS: TestClientDecisionDelegation/deleted_resolution (0.00s)
+    --- PASS: TestClientDecisionDelegation/unmarked (0.00s)
+=== RUN   TestExposureParity
+=== RUN   TestExposureParity/lan
+=== RUN   TestExposureParity/ipc
+=== RUN   TestExposureParity/bridge
+=== RUN   TestExposureParity/wails
+--- PASS: TestExposureParity (75.49s)
+    --- PASS: TestExposureParity/lan (29.67s)
+    --- PASS: TestExposureParity/ipc (17.08s)
+    --- PASS: TestExposureParity/bridge (14.69s)
+    --- PASS: TestExposureParity/wails (14.06s)
+=== RUN   TestCrashCommitParity
+=== RUN   TestCrashCommitParity/ipc/beforeCommit
+=== RUN   TestCrashCommitParity/ipc/afterCommit
+=== RUN   TestCrashCommitParity/bridge/beforeCommit
+=== RUN   TestCrashCommitParity/bridge/afterCommit
+=== RUN   TestCrashCommitParity/wails/beforeCommit
+=== RUN   TestCrashCommitParity/wails/afterCommit
+--- PASS: TestCrashCommitParity (164.85s)
+    --- PASS: TestCrashCommitParity/ipc/beforeCommit (27.45s)
+    --- PASS: TestCrashCommitParity/ipc/afterCommit (27.42s)
+    --- PASS: TestCrashCommitParity/bridge/beforeCommit (27.44s)
+    --- PASS: TestCrashCommitParity/bridge/afterCommit (27.51s)
+    --- PASS: TestCrashCommitParity/wails/beforeCommit (27.51s)
+    --- PASS: TestCrashCommitParity/wails/afterCommit (27.52s)
+=== RUN   TestCancellationParity
+=== RUN   TestCancellationParity/lan
+    fault_test.go:202: LAN GET /v1/identity: {"apiMajor":1,"error":{"code":"cancelled","message":"cancelled","retryable":false},"requestId":"cancel-in-flight"}
+=== RUN   TestCancellationParity/ipc
+=== RUN   TestCancellationParity/bridge
+=== RUN   TestCancellationParity/wails
+--- PASS: TestCancellationParity (55.13s)
+    --- PASS: TestCancellationParity/lan (13.86s)
+    --- PASS: TestCancellationParity/ipc (13.74s)
+    --- PASS: TestCancellationParity/bridge (13.77s)
+    --- PASS: TestCancellationParity/wails (13.76s)
+=== RUN   TestLegacyCoverageLedger
+    ledger_test.go:184: legacy rows: map[appMethod:155 cAbi:14 dto:82 event:44 lanRoute:26 musicApi:39 rendererListener:6 tvosRoute:3]; operations: 147; new operations: 52; GAP targets: 0
+--- PASS: TestLegacyCoverageLedger (0.98s)
+=== RUN   TestP4K1ControllerSnapshot
+=== RUN   TestP4K1ControllerSnapshot/lan
+    p4_k1_test.go:18: LAN GET /v1/identity: {"apiMajor":1,"requestId":"p2_5","operation":"getIdentity","result":{"apiMajor":1,"contractFingerprint":"4bc86b95bb30c724305deddebd7ee39808d96985d7cdc3929addbc4620c05868","contractVersion":"1.0.0","deviceId":"dev_813062c4-ae11-4de0-b3ab-2623bde45019","displayName":"YukinoMac-mini.local","roles":["host"]},"snapshotCursor":"cjE6Mg","eventWatermark":"1"}
+=== RUN   TestP4K1ControllerSnapshot/ipc
+=== RUN   TestP4K1ControllerSnapshot/bridge
+=== RUN   TestP4K1ControllerSnapshot/wails
+--- PASS: TestP4K1ControllerSnapshot (55.21s)
+    --- PASS: TestP4K1ControllerSnapshot/lan (13.86s)
+    --- PASS: TestP4K1ControllerSnapshot/ipc (13.85s)
+    --- PASS: TestP4K1ControllerSnapshot/bridge (13.90s)
+    --- PASS: TestP4K1ControllerSnapshot/wails (13.61s)
+=== RUN   TestP4K1RecommendationTracks
+=== RUN   TestP4K1RecommendationTracks/lan
+=== RUN   TestP4K1RecommendationTracks/ipc
+=== RUN   TestP4K1RecommendationTracks/bridge
+=== RUN   TestP4K1RecommendationTracks/wails
+--- PASS: TestP4K1RecommendationTracks (53.63s)
+    --- PASS: TestP4K1RecommendationTracks/lan (13.42s)
+    --- PASS: TestP4K1RecommendationTracks/ipc (13.38s)
+    --- PASS: TestP4K1RecommendationTracks/bridge (13.42s)
+    --- PASS: TestP4K1RecommendationTracks/wails (13.41s)
+=== RUN   TestP4K1QueueOrder
+=== RUN   TestP4K1QueueOrder/lan
+=== RUN   TestP4K1QueueOrder/ipc
+=== RUN   TestP4K1QueueOrder/bridge
+=== RUN   TestP4K1QueueOrder/wails
+--- PASS: TestP4K1QueueOrder (53.94s)
+    --- PASS: TestP4K1QueueOrder/lan (13.48s)
+    --- PASS: TestP4K1QueueOrder/ipc (13.50s)
+    --- PASS: TestP4K1QueueOrder/bridge (13.48s)
+    --- PASS: TestP4K1QueueOrder/wails (13.48s)
+=== RUN   TestP4K1LocalPairingApproval
+=== RUN   TestP4K1LocalPairingApproval/ipc
+=== RUN   TestP4K1LocalPairingApproval/bridge
+=== RUN   TestP4K1LocalPairingApproval/wails
+--- PASS: TestP4K1LocalPairingApproval (40.30s)
+    --- PASS: TestP4K1LocalPairingApproval/ipc (13.42s)
+    --- PASS: TestP4K1LocalPairingApproval/bridge (13.45s)
+    --- PASS: TestP4K1LocalPairingApproval/wails (13.43s)
+=== RUN   TestP4K1AnchorReport
+=== RUN   TestP4K1AnchorReport/lan
+=== RUN   TestP4K1AnchorReport/ipc
+=== RUN   TestP4K1AnchorReport/bridge
+=== RUN   TestP4K1AnchorReport/wails
+--- PASS: TestP4K1AnchorReport (53.93s)
+    --- PASS: TestP4K1AnchorReport/lan (13.44s)
+    --- PASS: TestP4K1AnchorReport/ipc (13.49s)
+    --- PASS: TestP4K1AnchorReport/bridge (13.46s)
+    --- PASS: TestP4K1AnchorReport/wails (13.53s)
+=== RUN   TestP4K2CLIProcess
+--- PASS: TestP4K2CLIProcess (0.00s)
+=== RUN   TestP4K2CLIApprovalEndToEnd
+--- PASS: TestP4K2CLIApprovalEndToEnd (30.84s)
+=== RUN   TestP4K2ReadModel
+=== RUN   TestP4K2ReadModel/lan
+    p4_k2_test.go:28: LAN GET /v1/identity: {"apiMajor":1,"requestId":"p2_383","operation":"getIdentity","result":{"apiMajor":1,"contractFingerprint":"4bc86b95bb30c724305deddebd7ee39808d96985d7cdc3929addbc4620c05868","contractVersion":"1.0.0","deviceId":"dev_361b2f18-a8c1-4e12-a854-27843ba6635a","displayName":"YukinoMac-mini.local","roles":["host"]},"snapshotCursor":"cjE6Mg","eventWatermark":"1"}
+=== RUN   TestP4K2ReadModel/ipc
+=== RUN   TestP4K2ReadModel/bridge
+=== RUN   TestP4K2ReadModel/wails
+--- PASS: TestP4K2ReadModel (53.48s)
+    --- PASS: TestP4K2ReadModel/lan (13.39s)
+    --- PASS: TestP4K2ReadModel/ipc (13.37s)
+    --- PASS: TestP4K2ReadModel/bridge (13.36s)
+    --- PASS: TestP4K2ReadModel/wails (13.36s)
+=== RUN   TestP4K2EmbedDocument
+=== RUN   TestP4K2EmbedDocument/ipc
+=== RUN   TestP4K2EmbedDocument/bridge
+=== RUN   TestP4K2EmbedDocument/wails
+--- PASS: TestP4K2EmbedDocument (40.10s)
+    --- PASS: TestP4K2EmbedDocument/ipc (13.37s)
+    --- PASS: TestP4K2EmbedDocument/bridge (13.39s)
+    --- PASS: TestP4K2EmbedDocument/wails (13.34s)
+=== RUN   TestP4K2CodePairPeerAfterHostApproval
+--- PASS: TestP4K2CodePairPeerAfterHostApproval (27.00s)
+=== RUN   TestP4K2ControllerInvalidations
+=== RUN   TestP4K2ControllerInvalidations/lan
+    p4_k2_test.go:141: LAN GET /v1/identity: {"apiMajor":1,"requestId":"p2_570","operation":"getIdentity","result":{"apiMajor":1,"contractFingerprint":"4bc86b95bb30c724305deddebd7ee39808d96985d7cdc3929addbc4620c05868","contractVersion":"1.0.0","deviceId":"dev_3c3c9400-eda0-422a-92eb-da5bbb1548b7","displayName":"YukinoMac-mini.local","roles":["host"]},"snapshotCursor":"cjE6Mg","eventWatermark":"1"}
+=== RUN   TestP4K2ControllerInvalidations/ipc
+=== RUN   TestP4K2ControllerInvalidations/bridge
+=== RUN   TestP4K2ControllerInvalidations/wails
+--- PASS: TestP4K2ControllerInvalidations (54.03s)
+    --- PASS: TestP4K2ControllerInvalidations/lan (13.54s)
+    --- PASS: TestP4K2ControllerInvalidations/ipc (13.48s)
+    --- PASS: TestP4K2ControllerInvalidations/bridge (13.52s)
+    --- PASS: TestP4K2ControllerInvalidations/wails (13.50s)
+=== RUN   TestP4K2PreampContract
+=== RUN   TestP4K2PreampContract/lan
+    p4_k2_test.go:175: LAN GET /v1/identity: {"apiMajor":1,"requestId":"p2_626","operation":"getIdentity","result":{"apiMajor":1,"contractFingerprint":"4bc86b95bb30c724305deddebd7ee39808d96985d7cdc3929addbc4620c05868","contractVersion":"1.0.0","deviceId":"dev_2d17beb4-6ce3-4d12-8a9d-1fcd9ad34c66","displayName":"YukinoMac-mini.local","roles":["host"]},"snapshotCursor":"cjE6Mg","eventWatermark":"1"}
+=== RUN   TestP4K2PreampContract/ipc
+=== RUN   TestP4K2PreampContract/bridge
+=== RUN   TestP4K2PreampContract/wails
+--- PASS: TestP4K2PreampContract (53.60s)
+    --- PASS: TestP4K2PreampContract/lan (13.38s)
+    --- PASS: TestP4K2PreampContract/ipc (13.39s)
+    --- PASS: TestP4K2PreampContract/bridge (13.42s)
+    --- PASS: TestP4K2PreampContract/wails (13.42s)
+=== RUN   TestTransportParity
+=== RUN   TestTransportParity/getSettings
+=== RUN   TestTransportParity/getSettings/ipc
+=== RUN   TestTransportParity/getSettings/bridge
+=== RUN   TestTransportParity/getSettings/wails
+=== RUN   TestTransportParity/updateSettings
+=== RUN   TestTransportParity/updateSettings/ipc
+=== RUN   TestTransportParity/updateSettings/bridge
+=== RUN   TestTransportParity/updateSettings/wails
+=== RUN   TestTransportParity/staleSettings
+=== RUN   TestTransportParity/staleSettings/ipc
+=== RUN   TestTransportParity/staleSettings/bridge
+=== RUN   TestTransportParity/staleSettings/wails
+=== RUN   TestTransportParity/getIdentity
+=== RUN   TestTransportParity/getIdentity/lan
+    parity_test.go:59: LAN GET /v1/identity: {"apiMajor":1,"requestId":"parity-getIdentity-lan","operation":"getIdentity","result":{"apiMajor":1,"contractFingerprint":"4bc86b95bb30c724305deddebd7ee39808d96985d7cdc3929addbc4620c05868","contractVersion":"1.0.0","deviceId":"dev_a3d5e73a-3981-49f4-9d6e-6dbaf5bdced1","displayName":"YukinoMac-mini.local","roles":["host"]},"snapshotCursor":"cjE6MQ","eventWatermark":"1"}
+=== RUN   TestTransportParity/getIdentity/ipc
+=== RUN   TestTransportParity/getIdentity/bridge
+=== RUN   TestTransportParity/getIdentity/wails
+=== RUN   TestTransportParity/listJobs
+=== RUN   TestTransportParity/listJobs/lan
+=== RUN   TestTransportParity/listJobs/ipc
+=== RUN   TestTransportParity/listJobs/bridge
+=== RUN   TestTransportParity/listJobs/wails
+=== RUN   TestTransportParity/emptySessions
+=== RUN   TestTransportParity/emptySessions/lan
+=== RUN   TestTransportParity/emptySessions/ipc
+=== RUN   TestTransportParity/emptySessions/bridge
+=== RUN   TestTransportParity/emptySessions/wails
+=== RUN   TestTransportParity/emptyHistory
+=== RUN   TestTransportParity/emptyHistory/lan
+=== RUN   TestTransportParity/emptyHistory/ipc
+=== RUN   TestTransportParity/emptyHistory/bridge
+=== RUN   TestTransportParity/emptyHistory/wails
+=== RUN   TestTransportParity/unknownSession
+=== RUN   TestTransportParity/unknownSession/lan
+=== RUN   TestTransportParity/unknownSession/ipc
+=== RUN   TestTransportParity/unknownSession/bridge
+=== RUN   TestTransportParity/unknownSession/wails
+=== RUN   TestTransportParity/unknownPlan
+=== RUN   TestTransportParity/unknownPlan/lan
+=== RUN   TestTransportParity/unknownPlan/ipc
+=== RUN   TestTransportParity/unknownPlan/bridge
+=== RUN   TestTransportParity/unknownPlan/wails
+=== RUN   TestTransportParity/unknownJob
+=== RUN   TestTransportParity/unknownJob/lan
+=== RUN   TestTransportParity/unknownJob/ipc
+=== RUN   TestTransportParity/unknownJob/bridge
+=== RUN   TestTransportParity/unknownJob/wails
+=== RUN   TestTransportParity/emptyTracks
+=== RUN   TestTransportParity/emptyTracks/lan
+=== RUN   TestTransportParity/emptyTracks/ipc
+=== RUN   TestTransportParity/emptyTracks/bridge
+=== RUN   TestTransportParity/emptyTracks/wails
+=== RUN   TestTransportParity/invalidBody
+=== RUN   TestTransportParity/invalidBody/ipc
+=== RUN   TestTransportParity/invalidBody/bridge
+=== RUN   TestTransportParity/invalidBody/wails
+=== RUN   TestTransportParity/headlessGUI
+=== RUN   TestTransportParity/headlessGUI/ipc
+=== RUN   TestTransportParity/headlessGUI/bridge
+=== RUN   TestTransportParity/headlessGUI/wails
+=== RUN   TestTransportParity/localEventScope
+=== RUN   TestTransportParity/principalScopes
+--- PASS: TestTransportParity (639.86s)
+    --- PASS: TestTransportParity/getSettings (40.15s)
+        --- PASS: TestTransportParity/getSettings/ipc (13.39s)
+        --- PASS: TestTransportParity/getSettings/bridge (13.39s)
+        --- PASS: TestTransportParity/getSettings/wails (13.37s)
+    --- PASS: TestTransportParity/updateSettings (40.10s)
+        --- PASS: TestTransportParity/updateSettings/ipc (13.38s)
+        --- PASS: TestTransportParity/updateSettings/bridge (13.32s)
+        --- PASS: TestTransportParity/updateSettings/wails (13.40s)
+    --- PASS: TestTransportParity/staleSettings (40.25s)
+        --- PASS: TestTransportParity/staleSettings/ipc (13.38s)
+        --- PASS: TestTransportParity/staleSettings/bridge (13.38s)
+        --- PASS: TestTransportParity/staleSettings/wails (13.48s)
+    --- PASS: TestTransportParity/getIdentity (53.84s)
+        --- PASS: TestTransportParity/getIdentity/lan (13.62s)
+        --- PASS: TestTransportParity/getIdentity/ipc (13.50s)
+        --- PASS: TestTransportParity/getIdentity/bridge (13.37s)
+        --- PASS: TestTransportParity/getIdentity/wails (13.36s)
+    --- PASS: TestTransportParity/listJobs (53.49s)
+        --- PASS: TestTransportParity/listJobs/lan (13.38s)
+        --- PASS: TestTransportParity/listJobs/ipc (13.38s)
+        --- PASS: TestTransportParity/listJobs/bridge (13.37s)
+        --- PASS: TestTransportParity/listJobs/wails (13.36s)
+    --- PASS: TestTransportParity/emptySessions (53.54s)
+        --- PASS: TestTransportParity/emptySessions/lan (13.36s)
+        --- PASS: TestTransportParity/emptySessions/ipc (13.40s)
+        --- PASS: TestTransportParity/emptySessions/bridge (13.39s)
+        --- PASS: TestTransportParity/emptySessions/wails (13.40s)
+    --- PASS: TestTransportParity/emptyHistory (53.51s)
+        --- PASS: TestTransportParity/emptyHistory/lan (13.38s)
+        --- PASS: TestTransportParity/emptyHistory/ipc (13.35s)
+        --- PASS: TestTransportParity/emptyHistory/bridge (13.39s)
+        --- PASS: TestTransportParity/emptyHistory/wails (13.39s)
+    --- PASS: TestTransportParity/unknownSession (53.51s)
+        --- PASS: TestTransportParity/unknownSession/lan (13.39s)
+        --- PASS: TestTransportParity/unknownSession/ipc (13.39s)
+        --- PASS: TestTransportParity/unknownSession/bridge (13.36s)
+        --- PASS: TestTransportParity/unknownSession/wails (13.37s)
+    --- PASS: TestTransportParity/unknownPlan (53.23s)
+        --- PASS: TestTransportParity/unknownPlan/lan (13.38s)
+        --- PASS: TestTransportParity/unknownPlan/ipc (13.42s)
+        --- PASS: TestTransportParity/unknownPlan/bridge (13.21s)
+        --- PASS: TestTransportParity/unknownPlan/wails (13.22s)
+    --- PASS: TestTransportParity/unknownJob (52.95s)
+        --- PASS: TestTransportParity/unknownJob/lan (13.21s)
+        --- PASS: TestTransportParity/unknownJob/ipc (13.34s)
+        --- PASS: TestTransportParity/unknownJob/bridge (13.21s)
+        --- PASS: TestTransportParity/unknownJob/wails (13.20s)
+    --- PASS: TestTransportParity/emptyTracks (52.88s)
+        --- PASS: TestTransportParity/emptyTracks/lan (13.19s)
+        --- PASS: TestTransportParity/emptyTracks/ipc (13.24s)
+        --- PASS: TestTransportParity/emptyTracks/bridge (13.23s)
+        --- PASS: TestTransportParity/emptyTracks/wails (13.22s)
+    --- PASS: TestTransportParity/invalidBody (39.60s)
+        --- PASS: TestTransportParity/invalidBody/ipc (13.22s)
+        --- PASS: TestTransportParity/invalidBody/bridge (13.19s)
+        --- PASS: TestTransportParity/invalidBody/wails (13.19s)
+    --- PASS: TestTransportParity/headlessGUI (39.67s)
+        --- PASS: TestTransportParity/headlessGUI/ipc (13.19s)
+        --- PASS: TestTransportParity/headlessGUI/bridge (13.26s)
+        --- PASS: TestTransportParity/headlessGUI/wails (13.23s)
+    --- PASS: TestTransportParity/localEventScope (13.13s)
+    --- PASS: TestTransportParity/principalScopes (0.00s)
+=== RUN   TestPhase2EndToEnd
+=== RUN   TestPhase2EndToEnd/lan
+=== RUN   TestPhase2EndToEnd/ipc
+=== RUN   TestPhase2EndToEnd/bridge
+=== RUN   TestPhase2EndToEnd/wails
+--- PASS: TestPhase2EndToEnd (54.45s)
+    --- PASS: TestPhase2EndToEnd/lan (13.74s)
+    --- PASS: TestPhase2EndToEnd/ipc (13.62s)
+    --- PASS: TestPhase2EndToEnd/bridge (13.54s)
+    --- PASS: TestPhase2EndToEnd/wails (13.55s)
+=== RUN   TestDirectiveRecovery
+=== RUN   TestDirectiveRecovery/lan
+=== RUN   TestDirectiveRecovery/ipc
+=== RUN   TestDirectiveRecovery/bridge
+=== RUN   TestDirectiveRecovery/wails
+--- PASS: TestDirectiveRecovery (55.24s)
+    --- PASS: TestDirectiveRecovery/lan (13.64s)
+    --- PASS: TestDirectiveRecovery/ipc (13.79s)
+    --- PASS: TestDirectiveRecovery/bridge (13.68s)
+    --- PASS: TestDirectiveRecovery/wails (14.12s)
+=== RUN   TestSessionTargetLifecycle
+=== RUN   TestSessionTargetLifecycle/lan
+    phase2_test.go:136: LAN GET /v1/identity: {"apiMajor":1,"requestId":"p2_894","operation":"getIdentity","result":{"apiMajor":1,"contractFingerprint":"4bc86b95bb30c724305deddebd7ee39808d96985d7cdc3929addbc4620c05868","contractVersion":"1.0.0","deviceId":"dev_9755a3a4-29fd-44c6-9eb7-d23c68651d7d","displayName":"YukinoMac-mini.local","roles":["host"]},"snapshotCursor":"cjE6Mw","eventWatermark":"2"}
+=== RUN   TestSessionTargetLifecycle/ipc
+=== RUN   TestSessionTargetLifecycle/bridge
+=== RUN   TestSessionTargetLifecycle/wails
+--- PASS: TestSessionTargetLifecycle (55.36s)
+    --- PASS: TestSessionTargetLifecycle/lan (13.84s)
+    --- PASS: TestSessionTargetLifecycle/ipc (13.84s)
+    --- PASS: TestSessionTargetLifecycle/bridge (13.86s)
+    --- PASS: TestSessionTargetLifecycle/wails (13.81s)
+=== RUN   TestHostRestartRecovery
+=== RUN   TestHostRestartRecovery/lan
+=== RUN   TestHostRestartRecovery/ipc
+=== RUN   TestHostRestartRecovery/bridge
+=== RUN   TestHostRestartRecovery/wails
+--- PASS: TestHostRestartRecovery (106.51s)
+    --- PASS: TestHostRestartRecovery/lan (26.65s)
+    --- PASS: TestHostRestartRecovery/ipc (26.61s)
+    --- PASS: TestHostRestartRecovery/bridge (26.64s)
+    --- PASS: TestHostRestartRecovery/wails (26.62s)
+=== RUN   TestLargeQueueSelection
+=== RUN   TestLargeQueueSelection/lan
+=== RUN   TestLargeQueueSelection/ipc
+=== RUN   TestLargeQueueSelection/bridge
+=== RUN   TestLargeQueueSelection/wails
+--- PASS: TestLargeQueueSelection (69.28s)
+    --- PASS: TestLargeQueueSelection/lan (17.31s)
+    --- PASS: TestLargeQueueSelection/ipc (17.29s)
+    --- PASS: TestLargeQueueSelection/bridge (17.34s)
+    --- PASS: TestLargeQueueSelection/wails (17.34s)
+=== RUN   TestOutputReadModelIsolation
+=== RUN   TestOutputReadModelIsolation/lan
+=== RUN   TestOutputReadModelIsolation/ipc
+=== RUN   TestOutputReadModelIsolation/bridge
+=== RUN   TestOutputReadModelIsolation/wails
+--- PASS: TestOutputReadModelIsolation (53.52s)
+    --- PASS: TestOutputReadModelIsolation/lan (13.38s)
+    --- PASS: TestOutputReadModelIsolation/ipc (13.33s)
+    --- PASS: TestOutputReadModelIsolation/bridge (13.39s)
+    --- PASS: TestOutputReadModelIsolation/wails (13.42s)
+=== RUN   TestOfflineToOnline
+=== RUN   TestOfflineToOnline/lan
+=== RUN   TestOfflineToOnline/ipc
+=== RUN   TestOfflineToOnline/bridge
+=== RUN   TestOfflineToOnline/wails
+--- PASS: TestOfflineToOnline (55.76s)
+    --- PASS: TestOfflineToOnline/lan (13.93s)
+    --- PASS: TestOfflineToOnline/ipc (13.98s)
+    --- PASS: TestOfflineToOnline/bridge (13.92s)
+    --- PASS: TestOfflineToOnline/wails (13.93s)
+=== RUN   TestPhase3CacheLeaseGuard
+=== RUN   TestPhase3CacheLeaseGuard/ipc
+=== RUN   TestPhase3CacheLeaseGuard/bridge
+=== RUN   TestPhase3CacheLeaseGuard/wails
+--- PASS: TestPhase3CacheLeaseGuard (40.63s)
+    --- PASS: TestPhase3CacheLeaseGuard/ipc (13.52s)
+    --- PASS: TestPhase3CacheLeaseGuard/bridge (13.55s)
+    --- PASS: TestPhase3CacheLeaseGuard/wails (13.56s)
+=== RUN   TestPhase3LibraryJobs
+=== RUN   TestPhase3LibraryJobs/lan
+=== RUN   TestPhase3LibraryJobs/ipc
+=== RUN   TestPhase3LibraryJobs/bridge
+=== RUN   TestPhase3LibraryJobs/wails
+--- PASS: TestPhase3LibraryJobs (55.28s)
+    --- PASS: TestPhase3LibraryJobs/lan (13.84s)
+    --- PASS: TestPhase3LibraryJobs/ipc (13.84s)
+    --- PASS: TestPhase3LibraryJobs/bridge (13.81s)
+    --- PASS: TestPhase3LibraryJobs/wails (13.79s)
+=== RUN   TestPhase3Playlists
+=== RUN   TestPhase3Playlists/lan
+=== RUN   TestPhase3Playlists/ipc
+=== RUN   TestPhase3Playlists/bridge
+=== RUN   TestPhase3Playlists/wails
+--- PASS: TestPhase3Playlists (53.55s)
+    --- PASS: TestPhase3Playlists/lan (13.38s)
+    --- PASS: TestPhase3Playlists/ipc (13.39s)
+    --- PASS: TestPhase3Playlists/bridge (13.39s)
+    --- PASS: TestPhase3Playlists/wails (13.38s)
+=== RUN   TestPhase3TwoRuntimeRepositories
+--- PASS: TestPhase3TwoRuntimeRepositories (26.27s)
+=== RUN   TestPhase3UploadExpirySchedule
+=== RUN   TestPhase3UploadExpirySchedule/lan
+2026/11/05 11:31:10 ERROR Phase 3 task failed task=expireUploads
+=== RUN   TestPhase3UploadExpirySchedule/ipc
+2026/11/05 11:31:23 ERROR Phase 3 task failed task=expireUploads
+=== RUN   TestPhase3UploadExpirySchedule/bridge
+2026/11/05 11:31:36 ERROR Phase 3 task failed task=expireUploads
+=== RUN   TestPhase3UploadExpirySchedule/wails
+2026/11/05 11:31:49 ERROR Phase 3 task failed task=expireUploads
+--- PASS: TestPhase3UploadExpirySchedule (52.68s)
+    --- PASS: TestPhase3UploadExpirySchedule/lan (13.15s)
+    --- PASS: TestPhase3UploadExpirySchedule/ipc (13.16s)
+    --- PASS: TestPhase3UploadExpirySchedule/bridge (13.23s)
+    --- PASS: TestPhase3UploadExpirySchedule/wails (13.14s)
+=== RUN   TestPhase3Lyrics
+=== RUN   TestPhase3Lyrics/lan
+=== RUN   TestPhase3Lyrics/ipc
+=== RUN   TestPhase3Lyrics/bridge
+=== RUN   TestPhase3Lyrics/wails
+--- PASS: TestPhase3Lyrics (53.83s)
+    --- PASS: TestPhase3Lyrics/lan (13.47s)
+    --- PASS: TestPhase3Lyrics/ipc (13.40s)
+    --- PASS: TestPhase3Lyrics/bridge (13.45s)
+    --- PASS: TestPhase3Lyrics/wails (13.51s)
+=== RUN   TestPhase3PairingAndDevices
+=== RUN   TestPhase3PairingAndDevices/ipc
+=== RUN   TestPhase3PairingAndDevices/bridge
+=== RUN   TestPhase3PairingAndDevices/wails
+--- PASS: TestPhase3PairingAndDevices (39.97s)
+    --- PASS: TestPhase3PairingAndDevices/ipc (13.35s)
+    --- PASS: TestPhase3PairingAndDevices/bridge (13.31s)
+    --- PASS: TestPhase3PairingAndDevices/wails (13.32s)
+=== RUN   TestPhase3Platform
+=== RUN   TestPhase3Platform/ipc
+=== RUN   TestPhase3Platform/bridge
+=== RUN   TestPhase3Platform/wails
+--- PASS: TestPhase3Platform (40.94s)
+    --- PASS: TestPhase3Platform/ipc (13.63s)
+    --- PASS: TestPhase3Platform/bridge (13.71s)
+    --- PASS: TestPhase3Platform/wails (13.59s)
+=== RUN   TestPhase3DialogOutcomes
+=== RUN   TestPhase3DialogOutcomes/ipc/cancelled
+=== RUN   TestPhase3DialogOutcomes/ipc/timedOut
+=== RUN   TestPhase3DialogOutcomes/bridge/cancelled
+=== RUN   TestPhase3DialogOutcomes/bridge/timedOut
+=== RUN   TestPhase3DialogOutcomes/wails/cancelled
+=== RUN   TestPhase3DialogOutcomes/wails/timedOut
+--- PASS: TestPhase3DialogOutcomes (78.93s)
+    --- PASS: TestPhase3DialogOutcomes/ipc/cancelled (13.16s)
+    --- PASS: TestPhase3DialogOutcomes/ipc/timedOut (13.15s)
+    --- PASS: TestPhase3DialogOutcomes/bridge/cancelled (13.14s)
+    --- PASS: TestPhase3DialogOutcomes/bridge/timedOut (13.16s)
+    --- PASS: TestPhase3DialogOutcomes/wails/cancelled (13.16s)
+    --- PASS: TestPhase3DialogOutcomes/wails/timedOut (13.16s)
+=== RUN   TestPhase3LegacyPreferences
+=== RUN   TestPhase3LegacyPreferences/lan
+    phase3_platform_test.go:146: LAN GET /v1/identity: {"apiMajor":1,"requestId":"p2_3595","operation":"getIdentity","result":{"apiMajor":1,"contractFingerprint":"4bc86b95bb30c724305deddebd7ee39808d96985d7cdc3929addbc4620c05868","contractVersion":"1.0.0","deviceId":"dev_cd8268ed-ae4c-4860-bd3f-1814008238df","displayName":"YukinoMac-mini.local","roles":["host"]},"snapshotCursor":"cjE6MQ","eventWatermark":"1"}
+=== RUN   TestPhase3LegacyPreferences/ipc
+=== RUN   TestPhase3LegacyPreferences/bridge
+=== RUN   TestPhase3LegacyPreferences/wails
+--- PASS: TestPhase3LegacyPreferences (53.68s)
+    --- PASS: TestPhase3LegacyPreferences/lan (14.14s)
+    --- PASS: TestPhase3LegacyPreferences/ipc (13.18s)
+    --- PASS: TestPhase3LegacyPreferences/bridge (13.17s)
+    --- PASS: TestPhase3LegacyPreferences/wails (13.19s)
+=== RUN   TestPhase3StreamPortOverrides
+=== RUN   TestPhase3StreamPortOverrides/lan
+=== RUN   TestPhase3StreamPortOverrides/ipc
+=== RUN   TestPhase3StreamPortOverrides/bridge
+=== RUN   TestPhase3StreamPortOverrides/wails
+--- PASS: TestPhase3StreamPortOverrides (53.01s)
+    --- PASS: TestPhase3StreamPortOverrides/lan (13.18s)
+    --- PASS: TestPhase3StreamPortOverrides/ipc (13.33s)
+    --- PASS: TestPhase3StreamPortOverrides/bridge (13.18s)
+    --- PASS: TestPhase3StreamPortOverrides/wails (13.31s)
+=== RUN   TestPhase3Relay
+=== RUN   TestPhase3Relay/lan
+=== RUN   TestPhase3Relay/ipc
+=== RUN   TestPhase3Relay/ipc/descriptor
+=== RUN   TestPhase3Relay/bridge
+=== RUN   TestPhase3Relay/bridge/descriptor
+=== RUN   TestPhase3Relay/wails
+=== RUN   TestPhase3Relay/wails/descriptor
+--- PASS: TestPhase3Relay (53.07s)
+    --- PASS: TestPhase3Relay/lan (13.30s)
+    --- PASS: TestPhase3Relay/ipc (13.24s)
+        --- PASS: TestPhase3Relay/ipc/descriptor (0.00s)
+    --- PASS: TestPhase3Relay/bridge (13.23s)
+        --- PASS: TestPhase3Relay/bridge/descriptor (0.00s)
+    --- PASS: TestPhase3Relay/wails (13.31s)
+        --- PASS: TestPhase3Relay/wails/descriptor (0.00s)
+=== RUN   TestPhase3RuntimeComposition
+=== RUN   TestPhase3RuntimeComposition/lan
+=== RUN   TestPhase3RuntimeComposition/ipc
+=== RUN   TestPhase3RuntimeComposition/bridge
+=== RUN   TestPhase3RuntimeComposition/wails
+--- PASS: TestPhase3RuntimeComposition (52.65s)
+    --- PASS: TestPhase3RuntimeComposition/lan (13.22s)
+    --- PASS: TestPhase3RuntimeComposition/ipc (13.15s)
+    --- PASS: TestPhase3RuntimeComposition/bridge (13.15s)
+    --- PASS: TestPhase3RuntimeComposition/wails (13.14s)
+=== RUN   TestPhase3PrivateEventsAndWatermark
+=== RUN   TestPhase3PrivateEventsAndWatermark/lan
+=== RUN   TestPhase3PrivateEventsAndWatermark/ipc
+=== RUN   TestPhase3PrivateEventsAndWatermark/bridge
+=== RUN   TestPhase3PrivateEventsAndWatermark/wails
+--- PASS: TestPhase3PrivateEventsAndWatermark (54.90s)
+    --- PASS: TestPhase3PrivateEventsAndWatermark/lan (13.72s)
+    --- PASS: TestPhase3PrivateEventsAndWatermark/ipc (13.72s)
+    --- PASS: TestPhase3PrivateEventsAndWatermark/bridge (13.70s)
+    --- PASS: TestPhase3PrivateEventsAndWatermark/wails (13.75s)
+=== RUN   TestPhase3PublicEvents
+=== RUN   TestPhase3PublicEvents/lan
+=== RUN   TestPhase3PublicEvents/ipc
+=== RUN   TestPhase3PublicEvents/bridge
+=== RUN   TestPhase3PublicEvents/wails
+--- PASS: TestPhase3PublicEvents (53.61s)
+    --- PASS: TestPhase3PublicEvents/lan (13.43s)
+    --- PASS: TestPhase3PublicEvents/ipc (13.39s)
+    --- PASS: TestPhase3PublicEvents/bridge (13.38s)
+    --- PASS: TestPhase3PublicEvents/wails (13.40s)
+=== RUN   TestPhase3WatermarkRestart
+=== RUN   TestPhase3WatermarkRestart/lan
+=== RUN   TestPhase3WatermarkRestart/ipc
+=== RUN   TestPhase3WatermarkRestart/bridge
+=== RUN   TestPhase3WatermarkRestart/wails
+--- PASS: TestPhase3WatermarkRestart (104.98s)
+    --- PASS: TestPhase3WatermarkRestart/lan (26.28s)
+    --- PASS: TestPhase3WatermarkRestart/ipc (26.25s)
+    --- PASS: TestPhase3WatermarkRestart/bridge (26.22s)
+    --- PASS: TestPhase3WatermarkRestart/wails (26.22s)
+=== RUN   TestPhase3AssetEvents
+=== RUN   TestPhase3AssetEvents/lan
+=== RUN   TestPhase3AssetEvents/ipc
+=== RUN   TestPhase3AssetEvents/bridge
+=== RUN   TestPhase3AssetEvents/wails
+--- PASS: TestPhase3AssetEvents (52.90s)
+    --- PASS: TestPhase3AssetEvents/lan (13.25s)
+    --- PASS: TestPhase3AssetEvents/ipc (13.21s)
+    --- PASS: TestPhase3AssetEvents/bridge (13.23s)
+    --- PASS: TestPhase3AssetEvents/wails (13.21s)
+=== RUN   TestPhase3SyncCatalogueAndMedia
+=== RUN   TestPhase3SyncCatalogueAndMedia/ipc
+=== RUN   TestPhase3SyncCatalogueAndMedia/bridge
+=== RUN   TestPhase3SyncCatalogueAndMedia/wails
+--- PASS: TestPhase3SyncCatalogueAndMedia (78.77s)
+    --- PASS: TestPhase3SyncCatalogueAndMedia/ipc (26.21s)
+    --- PASS: TestPhase3SyncCatalogueAndMedia/bridge (26.36s)
+    --- PASS: TestPhase3SyncCatalogueAndMedia/wails (26.20s)
+=== RUN   TestPhase3SyncProposal
+=== RUN   TestPhase3SyncProposal/lan
+=== RUN   TestPhase3SyncProposal/ipc
+=== RUN   TestPhase3SyncProposal/bridge
+=== RUN   TestPhase3SyncProposal/wails
+--- PASS: TestPhase3SyncProposal (52.89s)
+    --- PASS: TestPhase3SyncProposal/lan (13.38s)
+    --- PASS: TestPhase3SyncProposal/ipc (13.16s)
+    --- PASS: TestPhase3SyncProposal/bridge (13.16s)
+    --- PASS: TestPhase3SyncProposal/wails (13.19s)
+=== RUN   TestPhase3SyncPinnedTLS
+=== RUN   TestPhase3SyncPinnedTLS/ipc
+=== RUN   TestPhase3SyncPinnedTLS/bridge
+=== RUN   TestPhase3SyncPinnedTLS/wails
+--- PASS: TestPhase3SyncPinnedTLS (81.23s)
+    --- PASS: TestPhase3SyncPinnedTLS/ipc (26.95s)
+    --- PASS: TestPhase3SyncPinnedTLS/bridge (27.05s)
+    --- PASS: TestPhase3SyncPinnedTLS/wails (27.23s)
+=== RUN   TestPhase3UploadChunksAndCancel
+=== RUN   TestPhase3UploadChunksAndCancel/lan
+=== RUN   TestPhase3UploadChunksAndCancel/ipc
+=== RUN   TestPhase3UploadChunksAndCancel/bridge
+=== RUN   TestPhase3UploadChunksAndCancel/wails
+--- PASS: TestPhase3UploadChunksAndCancel (53.22s)
+    --- PASS: TestPhase3UploadChunksAndCancel/lan (13.34s)
+    --- PASS: TestPhase3UploadChunksAndCancel/ipc (13.31s)
+    --- PASS: TestPhase3UploadChunksAndCancel/bridge (13.28s)
+    --- PASS: TestPhase3UploadChunksAndCancel/wails (13.30s)
+=== RUN   TestPhase3OfficialYouTube
+=== RUN   TestPhase3OfficialYouTube/lan
+=== RUN   TestPhase3OfficialYouTube/ipc
+=== RUN   TestPhase3OfficialYouTube/bridge
+=== RUN   TestPhase3OfficialYouTube/wails
+--- PASS: TestPhase3OfficialYouTube (53.64s)
+    --- PASS: TestPhase3OfficialYouTube/lan (13.33s)
+    --- PASS: TestPhase3OfficialYouTube/ipc (13.44s)
+    --- PASS: TestPhase3OfficialYouTube/bridge (13.42s)
+    --- PASS: TestPhase3OfficialYouTube/wails (13.44s)
+PASS
+operation invocation: ackOfflinePlaybackPlan map[bridge:1 lan:4 wails:1]
+operation invocation: ackSyncChanges map[bridge:1 wails:1]
+operation invocation: activateOfflinePlaybackPlan map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: addPlaylistEntries map[bridge:3 ipc:2 lan:2 wails:3]
+operation invocation: analyseLoudness map[bridge:2 ipc:2 wails:2]
+operation invocation: appendPlayObservations map[bridge:1 wails:1]
+operation invocation: approvePairingSession map[bridge:3 ipc:3 wails:3]
+operation invocation: attachPlaybackEngine map[bridge:5 lan:36 wails:1]
+operation invocation: beginEmbedSession map[bridge:3 ipc:2 wails:3]
+operation invocation: cancelJob map[bridge:1 lan:1 wails:1]
+operation invocation: cancelPairingInvitation map[bridge:1 wails:1]
+operation invocation: cancelUpload map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: claimPlaybackTarget map[bridge:10 ipc:9 lan:8 wails:10]
+operation invocation: closeMtpSession map[bridge:2 ipc:1 wails:2]
+operation invocation: closePlaybackSession map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: commandPlayback map[bridge:19 ipc:18 lan:18 wails:19]
+operation invocation: commitUpload map[bridge:5 ipc:4 lan:2 wails:5]
+operation invocation: confirmPairingSession map[bridge:1 lan:9 wails:1]
+operation invocation: createMtpDirectory map[bridge:1 wails:1]
+operation invocation: createOfflinePlaybackPlan map[bridge:4 ipc:3 lan:3 wails:4]
+operation invocation: createPairingInvitation map[bridge:5 ipc:4 wails:4]
+operation invocation: createPlaybackSession map[bridge:21 ipc:20 lan:17 wails:21]
+operation invocation: createPlaylist map[bridge:3 ipc:2 lan:2 wails:3]
+operation invocation: createRelay map[bridge:5 ipc:4 lan:3 wails:5]
+operation invocation: createSyncSnapshot map[bridge:1 ipc:6 lan:3 wails:1]
+operation invocation: createUpload map[bridge:7 ipc:6 lan:4 wails:7]
+operation invocation: deleteMtpEntry map[bridge:1 wails:1]
+operation invocation: deletePlaylist map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: deleteTracks map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: detachPlaybackEngine map[bridge:1 lan:4 wails:1]
+operation invocation: discoverDevices map[bridge:1 wails:1]
+operation invocation: downloadTracks map[bridge:3 ipc:2 lan:3 wails:3]
+operation invocation: editQueue map[bridge:1 wails:1]
+operation invocation: ejectDisc map[bridge:6 ipc:5 wails:7]
+operation invocation: ejectMtpDevice map[bridge:2 ipc:1 wails:2]
+operation invocation: endEmbedSession map[bridge:3 ipc:2 wails:3]
+operation invocation: evictCache map[bridge:2 ipc:1 wails:2]
+operation invocation: exportLyrics map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: getAlbum map[bridge:4 ipc:3 lan:3 wails:4]
+operation invocation: getArtist map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: getCache map[bridge:3 ipc:2 wails:3]
+operation invocation: getCapabilities map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: getCollectionPreferences map[bridge:1 wails:1]
+operation invocation: getDependencies map[bridge:2 ipc:1 wails:2]
+operation invocation: getDiagnostics map[bridge:2 ipc:1 wails:2]
+operation invocation: getIdentity map[bridge:14 ipc:19 lan:8 wails:13]
+operation invocation: getJob map[bridge:1020 ipc:1112 lan:267 wails:888]
+operation invocation: getLibraryRoots map[bridge:7 ipc:18 wails:7]
+operation invocation: getLocalInstanceStatus map[bridge:2 ipc:1 wails:2]
+operation invocation: getLyrics map[bridge:3 ipc:2 lan:2 wails:3]
+operation invocation: getNetworkStatus map[bridge:1 wails:1]
+operation invocation: getOfflinePlaybackPlan map[bridge:3 ipc:2 lan:2 wails:3]
+operation invocation: getPairingInvitation map[bridge:1 wails:1]
+operation invocation: getPairingSession map[bridge:2 ipc:1 lan:3 wails:2]
+operation invocation: getPlaybackSession map[bridge:71 ipc:82 lan:174 wails:71]
+operation invocation: getPlaylist map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: getQueue map[bridge:60 ipc:59 lan:67 wails:60]
+operation invocation: getSettings map[bridge:4 ipc:3 wails:4]
+operation invocation: getSidecarAssignment map[bridge:1 wails:1]
+operation invocation: getSyncPolicy map[bridge:3 ipc:2 wails:3]
+operation invocation: getTrack map[bridge:7 ipc:6 lan:2 wails:7]
+operation invocation: getTrackMetadata map[bridge:1 wails:1]
+operation invocation: getVisualisation map[bridge:1 wails:1]
+operation invocation: importLegacyDevicePreferences map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: importLocalFiles map[bridge:2 ipc:2 wails:2]
+operation invocation: importLyrics map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: importSyncChanges map[bridge:1 wails:1]
+operation invocation: importYouTubePlaylist map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: inspectMedia map[bridge:1 wails:1]
+operation invocation: listAlbumTracks map[bridge:1 wails:1]
+operation invocation: listAlbums map[bridge:1 wails:1]
+operation invocation: listArtists map[bridge:1 wails:1]
+operation invocation: listDevices map[bridge:2 ipc:2 wails:2]
+operation invocation: listDiscs map[bridge:2 ipc:1 wails:2]
+operation invocation: listJobItems map[bridge:28 ipc:41 lan:11 wails:27]
+operation invocation: listJobs map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: listLoudness map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: listMtpDevices map[bridge:2 ipc:1 wails:2]
+operation invocation: listMtpEntries map[bridge:2 ipc:1 wails:2]
+operation invocation: listMtpStorages map[bridge:2 ipc:1 wails:2]
+operation invocation: listOfflinePlanEntries map[bridge:3 ipc:2 lan:2 wails:3]
+operation invocation: listOfflinePlanTransitions map[bridge:13 ipc:12 lan:12 wails:13]
+operation invocation: listOutputs map[bridge:1 lan:4 wails:1]
+operation invocation: listPairingInvitations map[bridge:1 wails:1]
+operation invocation: listPairingSessions map[bridge:4 ipc:4 wails:3]
+operation invocation: listPlayHistory map[bridge:12 ipc:11 lan:11 wails:12]
+operation invocation: listPlaybackDirectives map[bridge:1 wails:1]
+operation invocation: listPlaybackSessions map[bridge:4 ipc:3 lan:11 wails:4]
+operation invocation: listPlaylistEntries map[bridge:3 ipc:2 lan:2 wails:3]
+operation invocation: listPlaylistRecommendationTracks map[bridge:3 ipc:2 lan:2 wails:3]
+operation invocation: listPlaylistRecommendations map[bridge:3 ipc:2 lan:2 wails:3]
+operation invocation: listPlaylists map[bridge:3 ipc:2 lan:2 wails:3]
+operation invocation: listRelays map[bridge:1 wails:1]
+operation invocation: listSyncChanges map[bridge:1 ipc:6 lan:3 wails:1]
+operation invocation: listTracks map[bridge:12 ipc:17 lan:11 wails:12]
+operation invocation: normaliseAudio map[bridge:1 wails:1]
+operation invocation: openMtpSession map[bridge:3 ipc:2 wails:3]
+operation invocation: pairPeer map[bridge:2 wails:1]
+operation invocation: planMtpTransfer map[bridge:2 ipc:1 wails:2]
+operation invocation: planPrefetch map[bridge:2 ipc:1 lan:3 wails:2]
+operation invocation: proposeSyncMutation map[lan:1]
+operation invocation: putLyrics map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: readEventBatch map[bridge:4 ipc:3 lan:3 wails:4]
+operation invocation: readMedia map[bridge:1 ipc:3 lan:3 wails:1]
+operation invocation: readRelay map[lan:24]
+operation invocation: readSyncSnapshot map[bridge:1 ipc:6 lan:3 wails:1]
+operation invocation: redeemPairingInvitation map[lan:3]
+operation invocation: registerYouTube map[bridge:3 ipc:2 lan:1 wails:3]
+operation invocation: rejectPairingSession map[bridge:2 ipc:1 wails:2]
+operation invocation: reloadTrackTags map[bridge:1 wails:1]
+operation invocation: removePlaylistEntry map[bridge:1 wails:1]
+operation invocation: replaceQueue map[bridge:21 ipc:20 lan:17 wails:21]
+operation invocation: reportEmbedEngine map[bridge:3 ipc:2 wails:3]
+operation invocation: reportPlaybackEngine map[bridge:1 ipc:4 lan:224 wails:1]
+operation invocation: resolveMedia map[bridge:3 ipc:5 lan:12 wails:3]
+operation invocation: resolveYouTube map[bridge:3 ipc:2 lan:2 wails:3]
+operation invocation: retireOfflinePlaybackPlan map[bridge:1 wails:1]
+operation invocation: revokeDevice map[bridge:3 ipc:3 wails:3]
+operation invocation: ripDisc map[bridge:2 ipc:1 wails:2]
+operation invocation: rotateCredential map[lan:3]
+operation invocation: runSync map[bridge:4 ipc:3 wails:4]
+operation invocation: scanLibrary map[bridge:7 ipc:18 wails:7]
+operation invocation: searchDiscMetadata map[bridge:2 ipc:1 wails:2]
+operation invocation: selectDiscMetadata map[bridge:2 ipc:1 wails:2]
+operation invocation: selectLocalFiles map[bridge:12 ipc:24 wails:12]
+operation invocation: setAlbumArtwork map[bridge:3 ipc:2 lan:2 wails:3]
+operation invocation: setAlbumTrackOrder map[bridge:1 wails:1]
+operation invocation: setCachePolicy map[bridge:2 ipc:1 wails:2]
+operation invocation: setCollectionPreferences map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: setLibraryRoots map[bridge:7 ipc:18 wails:7]
+operation invocation: setPlaybackOutput map[bridge:1 wails:1]
+operation invocation: setPlaybackProcessing map[bridge:5 ipc:4 lan:4 wails:5]
+operation invocation: setPlaylistEntryOrder map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: setQueuePolicy map[bridge:1 wails:1]
+operation invocation: setSidecarAssignment map[bridge:1 wails:1]
+operation invocation: setSyncPeerAuthorisation map[bridge:3 ipc:9 wails:3]
+operation invocation: setSyncPolicy map[bridge:3 ipc:2 wails:3]
+operation invocation: shutdownLocalInstance map[bridge:1 wails:1]
+operation invocation: startPairingSession map[bridge:1 lan:6 wails:1]
+operation invocation: stopRelay map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: subscribeEvents map[bridge:59 ipc:35 lan:31 wails:30]
+operation invocation: transferMtpFiles map[bridge:2 ipc:1 wails:2]
+operation invocation: updateDevice map[bridge:2 ipc:1 wails:2]
+operation invocation: updatePlaylist map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: updateSettings map[bridge:15 ipc:14 wails:15]
+operation invocation: updateTrackMetadata map[bridge:2 ipc:1 lan:1 wails:2]
+operation invocation: writeUpload map[bridge:7 ipc:6 lan:4 wails:7]
+operation coverage: 147/147; missing=[]
+ok  	ux-music-sidecar/internal/contracttest	3152.971s

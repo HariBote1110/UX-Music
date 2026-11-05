@@ -1,0 +1,7 @@
+# ux-music-sidecar/internal/playlistservice
+internal/playlistservice/service.go:38:37: cannot use (*Service)(nil) (value of type *Service) as application.PlaylistService value in variable declaration: *Service does not implement application.PlaylistService (missing method ListPlaylistRecommendationTracks)
+# ux-music-sidecar/internal/playback
+internal/playback/core.go:248:4: t.projectController undefined (type *transaction has no field or method projectController)
+internal/playback/core.go:311:6: t.advancePositionAnchor undefined (type *transaction has no field or method advancePositionAnchor)
+internal/playback/queue.go:155:58: track.ArtistIds undefined (type apitypes.Track has no field or method ArtistIds)
+internal/playback/queue.go:235:16: t.applyCollectionShuffle undefined (type *transaction has no field or method applyCollectionShuffle)

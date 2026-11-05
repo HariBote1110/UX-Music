@@ -1,0 +1,98 @@
+diff --git a/server/hostengine_player.go b/server/hostengine_player.go
+index 19ac8360..846900bf 100644
+--- a/server/hostengine_player.go
++++ b/server/hostengine_player.go
+@@ -169,6 +169,15 @@ func (h *hostEngine) execute(d api.PlaybackDirective) error {
+ 		if err != nil {
+ 			return err
+ 		}
++		if player, ok := h.player.(hostEqualiserPlayer); ok {
++			bands := make([]float64, len(a.Processing.Equaliser.Bands))
++			for i, band := range a.Processing.Equaliser.Bands {
++				bands[i] = band.GainDb
++			}
++			player.SetEqualizer(a.Processing.Equaliser.Enabled, a.Processing.Equaliser.PreampDb, bands)
++		} else if a.Processing.Equaliser.Enabled {
++			return apicore.CapabilityUnavailable()
++		}
+ 		desiredDb := 0.0
+ 		if a.GainDb != nil {
+ 			desiredDb = *a.GainDb
+@@ -180,3 +189,14 @@ func (h *hostEngine) execute(d api.PlaybackDirective) error {
+ 		return apicore.CapabilityUnavailable()
+ 	}
+ }
++
++// hostEqualiserPlayer applies the audio engine's existing equaliser controls.
++type hostEqualiserPlayer interface {
++	SetEqualizer(bool, float64, []float64)
++}
++
++func (p *appHostPlayer) SetEqualizer(enabled bool, preamp float64, bands []float64) {
++	if player, ok := p.HostPlayer.(hostEqualiserPlayer); ok {
++		player.SetEqualizer(enabled, preamp, bands)
++	}
++}
+diff --git a/server/hostengine_test.go b/server/hostengine_test.go
+index b0403f4d..bba5d92c 100644
+--- a/server/hostengine_test.go
++++ b/server/hostengine_test.go
+@@ -173,7 +173,7 @@ func TestHostEngineDirectives(t *testing.T) {
+ 	paths := seedHostTracks(t, r)
+ 	id := hostSession(t, r, r.hostDeviceID)
+ 	s := playbackSession(t, r, id)
+-	playbackCall(t, r, "setPlaybackProcessing", map[string]any{"path": map[string]string{"id": id}, "body": map[string]any{"expectedRevision": s.Revision, "processing": map[string]any{"equaliser": map[string]any{"enabled": false, "bands": []any{}}, "normalisation": true, "liveCorrection": false, "targetLufs": -14}}})
++	playbackCall(t, r, "setPlaybackProcessing", map[string]any{"path": map[string]string{"id": id}, "body": map[string]any{"expectedRevision": s.Revision, "processing": map[string]any{"equaliser": map[string]any{"enabled": false, "preampDb": 0, "bands": []any{}}, "normalisation": true, "liveCorrection": false, "targetLufs": -14}}})
+ 	waitHost(t, func() bool { s := playbackSession(t, r, id); return s.AckedDirectiveWatermark == s.DirectiveWatermark })
+ 	hostCommand(t, r, id, "play", "play", nil)
+ 	waitHost(t, func() bool { p.mu.Lock(); defer p.mu.Unlock(); return len(p.paths) == 1 })
+--- a/server/hostengine_observer.go
++++ b/server/hostengine_observer.go
+@@ -14,8 +14,14 @@
+ 	if playing {
+ 		rate = 1
+ 	}
++	var duration *float64
++	if snapshot.Duration > 0 {
++		ms := snapshot.Duration * 1000
++		duration = &ms
++	}
+ 	return h.observer.ObserveHostState(h.ctx, h.session, h.instance, h.epoch, api.PlaybackPositionAnchor{
+ 		PositionMs: snapshot.Position * 1000,
++		DurationMs: duration,
+ 		AnchoredAt: h.clock().UTC(),
+ 		Playing:    playing,
+ 		Rate:       rate,
+--- a/server/hostengine_observer_test.go
++++ b/server/hostengine_observer_test.go
+@@ -3,6 +3,7 @@
+ import (
+ 	"context"
+ 	"errors"
++	"reflect"
+ 	"sync"
+ 	"testing"
+ 	"time"
+@@ -90,7 +91,7 @@
+ 	})
+ 	session := playbackSession(t, r, id)
+ 	first := observer.read()
+-	if session.PositionAnchor != first[len(first)-1].anchor {
++	if !reflect.DeepEqual(session.PositionAnchor, first[len(first)-1].anchor) {
+ 		t.Errorf("acknowledgement replaced sample: anchor=%+v last=%+v", session.PositionAnchor, first[len(first)-1])
+ 	}
+ 	if first[0].session != id || first[0].engine != *session.EngineInstanceId || first[0].epoch != session.AuthorityEpoch || first[0].err != nil {
+@@ -191,8 +192,12 @@
+ 			rate = 1
+ 		}
+ 		want := api.PlaybackPositionAnchor{PositionMs: snapshot.Position * 1000, AnchoredAt: now, Playing: playing, Rate: rate}
++		if snapshot.Duration > 0 {
++			ms := snapshot.Duration * 1000
++			want.DurationMs = &ms
++		}
+ 		deadline := time.Now().Add(5 * time.Second)
+-		for session.PositionAnchor != want {
++		for !reflect.DeepEqual(session.PositionAnchor, want) {
+ 			if time.Now().After(deadline) {
+ 				t.Fatalf("anchor=%+v want snapshot anchor=%+v", session.PositionAnchor, want)
+ 			}

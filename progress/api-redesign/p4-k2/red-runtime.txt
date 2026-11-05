@@ -1,0 +1,28 @@
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestP4K2ReadModel (5.67s)
+    --- FAIL: TestP4K2ReadModel/lan (1.69s)
+        p4_k2_test.go:23: LAN GET /v1/identity: {"apiMajor":1,"requestId":"p2_1","operation":"getIdentity","result":{"apiMajor":1,"contractFingerprint":"0db1f9cf9ab70e00457fd20b4aa092f7a8697b4f3e60ae1cf2b99355fa7718e5","contractVersion":"1.0.0","deviceId":"dev_aaee05a4-7a52-4337-b965-46e5df7da552","displayName":"YukinoMac-mini.local","roles":["host"]},"snapshotCursor":"cjE6Mg","eventWatermark":"1"}
+        p4_k2_test.go:26: missing outputId
+        p4_k2_test.go:29: missing durationMs
+    --- FAIL: TestP4K2ReadModel/ipc (1.33s)
+        p4_k2_test.go:26: missing outputId
+        p4_k2_test.go:29: missing durationMs
+    --- FAIL: TestP4K2ReadModel/bridge (1.31s)
+        p4_k2_test.go:26: missing outputId
+        p4_k2_test.go:29: missing durationMs
+    --- FAIL: TestP4K2ReadModel/wails (1.33s)
+        p4_k2_test.go:26: missing outputId
+        p4_k2_test.go:29: missing durationMs
+--- FAIL: TestP4K2EmbedDocument (4.00s)
+    --- FAIL: TestP4K2EmbedDocument/ipc (1.35s)
+        p4_k2_test.go:43: documentUrl=""
+    --- FAIL: TestP4K2EmbedDocument/bridge (1.32s)
+        p4_k2_test.go:43: documentUrl=""
+    --- FAIL: TestP4K2EmbedDocument/wails (1.34s)
+        p4_k2_test.go:43: documentUrl=""
+--- FAIL: TestP4K2CodePairPeerAfterHostApproval (1.34s)
+    p4_k2_test.go:67: API runtime data directory is already fixed
+FAIL
+FAIL	ux-music-sidecar/internal/contracttest	11.524s
+FAIL

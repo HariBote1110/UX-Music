@@ -1,0 +1,9 @@
+ok  	ux-music-sidecar/internal/playback	1.232s
+ok  	ux-music-sidecar/internal/deviceservice	1.547s
+ok  	ux-music-sidecar/internal/officialyoutube	1.112s
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ok  	ux-music-sidecar/internal/contracttest	13.081s
+ok  	ux-music-sidecar/server	2.427s

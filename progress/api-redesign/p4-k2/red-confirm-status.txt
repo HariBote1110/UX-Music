@@ -1,0 +1,6 @@
+--- FAIL: TestP4K2PairingWaitEnds (0.16s)
+    --- FAIL: TestP4K2PairingWaitEnds/wrongStatus (0.16s)
+        client_k2_test.go:82: error=deadline_exceeded: deadline exceeded want resource_busy
+FAIL
+FAIL	ux-music-sidecar/internal/deviceservice	0.551s
+FAIL

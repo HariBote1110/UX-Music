@@ -1,0 +1,7 @@
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestP4K2CodePairPeerAfterHostApproval (3.21s)
+    p4_k2_test.go:84: pairPeer failed before host approval: &{Code:dependency_unavailable CurrentRevision:<nil> Details:<nil> Message:dependency unavailable RequiredCapability:<nil> ResourceId:<nil> RetryAfterMilliseconds:<nil> Retryable:false}
+FAIL
+FAIL	ux-music-sidecar/internal/contracttest	3.720s
+FAIL

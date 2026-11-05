@@ -1,0 +1,7 @@
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestP4K2DocumentCannotRestartAfterClose (0.00s)
+    apiruntime_embed_document_test.go:85: closed runtime restarted the document listener
+FAIL
+FAIL	ux-music-sidecar/server	0.530s
+FAIL

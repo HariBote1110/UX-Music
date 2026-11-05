@@ -1,0 +1,10 @@
+ok  	ux-music-sidecar/internal/playback	1.072s
+ok  	ux-music-sidecar/internal/offline	1.318s
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestP4K2ControllerInvalidations (11.38s)
+    --- FAIL: TestP4K2ControllerInvalidations/bridge (6.57s)
+        phase2_helpers_test.go:52: completion timed out
+FAIL
+FAIL	ux-music-sidecar/internal/contracttest	36.171s
+FAIL

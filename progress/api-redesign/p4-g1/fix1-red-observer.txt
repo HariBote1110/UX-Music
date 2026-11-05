@@ -1,0 +1,17 @@
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestHostEngineObservesActualState (31.81s)
+    --- FAIL: TestHostEngineObservesActualState/play (5.04s)
+        hostengine_observer_test.go:63: anchor={AnchoredAt:2026-11-04 20:54:21.041489 +0000 UTC Playing:true PositionMs:0 Rate:1} want snapshot anchor={AnchoredAt:2026-11-04 20:54:21.041489 +0000 UTC Playing:true PositionMs:26750 Rate:1}
+    --- FAIL: TestHostEngineObservesActualState/pause (5.02s)
+        hostengine_observer_test.go:63: anchor={AnchoredAt:2026-11-04 20:54:21.041489 +0000 UTC Playing:false PositionMs:0 Rate:1} want snapshot anchor={AnchoredAt:2026-11-04 20:54:21.041489 +0000 UTC Playing:false PositionMs:26750 Rate:0}
+    --- FAIL: TestHostEngineObservesActualState/play#01 (5.03s)
+        hostengine_observer_test.go:63: anchor={AnchoredAt:2026-11-04 20:54:21.041489 +0000 UTC Playing:true PositionMs:0 Rate:1} want snapshot anchor={AnchoredAt:2026-11-04 20:54:21.041489 +0000 UTC Playing:true PositionMs:26750 Rate:1}
+    --- FAIL: TestHostEngineObservesActualState/seek (5.02s)
+        hostengine_observer_test.go:63: anchor={AnchoredAt:2026-11-04 20:54:21.041489 +0000 UTC Playing:true PositionMs:60000 Rate:1} want snapshot anchor={AnchoredAt:2026-11-04 20:54:21.041489 +0000 UTC Playing:true PositionMs:30000 Rate:1}
+    --- FAIL: TestHostEngineObservesActualState/next (5.05s)
+        hostengine_observer_test.go:63: anchor={AnchoredAt:2026-11-04 20:54:21.041489 +0000 UTC Playing:true PositionMs:0 Rate:1} want snapshot anchor={AnchoredAt:2026-11-04 20:54:21.041489 +0000 UTC Playing:true PositionMs:26750 Rate:1}
+    hostengine_observer_test.go:66: anchor={AnchoredAt:2026-11-04 20:54:21.041489 +0000 UTC Playing:true PositionMs:0 Rate:1} want snapshot anchor={AnchoredAt:2026-11-04 20:54:21.041489 +0000 UTC Playing:true PositionMs:26750 Rate:1}
+FAIL
+FAIL	ux-music-sidecar/server	32.330s
+FAIL

@@ -1,0 +1,8 @@
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestHostEngineObserverWriterPath (6.93s)
+    hostengine_observer_test.go:94: acknowledgement replaced sample: anchor={AnchoredAt:2026-11-04 21:00:35.939634 +0000 UTC Playing:true PositionMs:5.5409999999999995 Rate:1} last={session:ps_680fc6f368c88d4563ad9b2e889229e1 engine:eng_observer epoch:2 anchor:{AnchoredAt:{wall:14029562886161693648 ext:1858138085 loc:0x106b572a0} Playing:true PositionMs:0 Rate:1} err:<nil>}
+    hostengine_observer_test.go:132: host engine did not converge
+FAIL
+FAIL	ux-music-sidecar/server	7.482s
+FAIL

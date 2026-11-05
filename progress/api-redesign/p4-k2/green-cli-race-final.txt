@@ -1,0 +1,7 @@
+# ux-music-sidecar/internal/contracttest.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+ld: warning: '/private/var/folders/6p/lqsdh9814kg7g1wggpf9h6lw0000gn/T/go-link-2045733037/000037.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626
+=== RUN   TestP4K2CLIApprovalEndToEnd
+--- PASS: TestP4K2CLIApprovalEndToEnd (34.62s)
+PASS
+ok  	ux-music-sidecar/internal/contracttest	36.284s

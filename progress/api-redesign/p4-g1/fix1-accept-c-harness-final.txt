@@ -1,0 +1,6 @@
+ABI symbols: legacy=14 v2=15 union=29 OK
+C layout: all sizeof/alignof/offsetof match layout.golden.json
+uxcore instance lock: user data directory is already in use by ctest (gui, pid 70174)
+C harness: N=1200 accepted=72 completed=72 rejected=1128; holder/clock/FFT/dialog-accept/dialog-cancel/cancel/late-result/exactly-once/barrier OK
+uxcore instance lock: user data directory is already in use by ctest (gui, pid 70217)
+C harness: N=1200 accepted=72 completed=72 rejected=1128; holder/clock/FFT/dialog-accept/dialog-cancel/cancel/late-result/exactly-once/barrier OK
