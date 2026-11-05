@@ -149,4 +149,20 @@ struct EmbedReporterTests {
         var date: Date
         init(_ date: Date) { self.date = date }
     }
+
+
+    @Test func aDirectiveAckIsAReportWithTheNextSequenceAndTheOutcome() async {
+        let api = FakeEmbedAPI()
+        let reporter = reporter(api)
+        reporter.report(.directiveAck(directiveID: "d1", directiveSequence: "3", applied: true))
+        reporter.report(.directiveAck(directiveID: "d2", directiveSequence: "4", applied: false))
+        await reporter.settle()
+        let sent = await api.reports
+        #expect(sent.map(\.kind) == [.directiveAck, .directiveAck])
+        #expect(sent.map(\.deviceSequence) == ["5", "6"])
+        #expect(sent[0].directiveAck == EmbedDirectiveAck(directiveID: "d1", directiveSequence: "3", outcome: .applied, failureMessage: nil))
+        #expect(sent[1].directiveAck?.outcome == .failed)
+        #expect(sent[1].directiveAck?.failureMessage != nil)
+        #expect(sent[1].state == .active)
+    }
 }

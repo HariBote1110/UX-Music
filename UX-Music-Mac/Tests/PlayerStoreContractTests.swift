@@ -672,4 +672,18 @@ struct PlayerStoreTimingTests {
         h.events.yield(.transitioned(sessionID: "s1", entryID: "e0", reason: "seek"))
         await waitUntil("length from the new anchor") { h.store.timing().duration == 123 }
     }
+
+    @Test func everyTransitionTellsTheEmbedAfterTheSessionWasReReadEvenForTheSameEntry() async {
+        let h = Harness()
+        await started(h)
+        var seen: [Bool] = []
+        h.store.onTransitioned = { seen.append(h.store.isPlaying) }
+        await h.api.script(phase: .playing)
+        h.events.yield(.transitioned(sessionID: "s1", entryID: "e0", reason: "ended"))
+        await waitUntil("callback") { seen.count == 1 }
+        #expect(seen == [true])
+        h.events.yield(.transitioned(sessionID: "other", entryID: "e0", reason: "ended"))
+        try? await Task.sleep(for: .milliseconds(60))
+        #expect(seen.count == 1)
+    }
 }

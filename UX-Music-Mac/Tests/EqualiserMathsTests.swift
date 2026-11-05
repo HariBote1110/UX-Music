@@ -83,45 +83,25 @@ struct EqualiserSettingsTests {
         #expect(settings.bands == [Double](repeating: 0, count: 10))
     }
 
-    @Test func savedJSONHasTheSixKeysTheWebSaves() {
+    @Test func settingsAreReadFromTheContractsEqualiser() {
+        let settings = EqualiserSettings(persisted: EqualiserBackendPayload(active: true, preamp: 3.5, bands: [5, 3, 1, -2, -1, 1, 3, 4, 5, 6]))
+        #expect(settings.active == true)
+        #expect(settings.preamp == 3.5)
+        #expect(settings.bands == [5, 3, 1, -2, -1, 1, 3, 4, 5, 6])
+    }
+
+    @Test func aPersistedPreampOutsideTheContractsRangeIsClampedAndFewBandsArePadded() {
+        let settings = EqualiserSettings(persisted: EqualiserBackendPayload(active: true, preamp: 99, bands: [2]))
+        #expect(settings.preamp == 24)
+        #expect(settings.bands == [2, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+    }
+
+    @Test func whatIsPersistedKeepsTheBandsAndThePreampEvenWhenSwitchedOff() {
         var settings = EqualiserSettings()
-        settings.active = true
-        settings.preamp = 1.5
+        settings.active = false
+        settings.preamp = -4
         settings.bands = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-        let expected: JSONValue = .object([
-            "active": .bool(true), "preamp": .number(1.5),
-            "bands": .array((1...10).map { .number(Double($0)) }),
-            "bass": .number(0), "mid": .number(0), "treble": .number(0)
-        ])
-        #expect(settings.savedJSON == expected)
-    }
-
-    @Test func loadingASavedValueRoundTrips() {
-        var settings = EqualiserSettings()
-        settings.active = true
-        settings.bands = [5, 3, 1, -2, -1, 1, 3, 4, 5, 6]
-        #expect(EqualiserSettings(saved: settings.savedJSON) == settings)
-    }
-
-    @Test func missingOrBrokenSavedValuesFallBackToTheDefault() {
-        #expect(EqualiserSettings(saved: nil) == .default)
-        #expect(EqualiserSettings(saved: .null) == .default)
-        #expect(EqualiserSettings(saved: .string("x")) == .default)
-        let partial: JSONValue = .object(["active": .bool(true), "bands": .array([.number(2), .string("x")])])
-        let loaded = EqualiserSettings(saved: partial)
-        #expect(loaded.active == true)
-        #expect(loaded.bands == [2, 0, 0, 0, 0, 0, 0, 0, 0, 0]) // padded to ten, non-numbers become 0
-    }
-
-    @Test func legacySimpleControlsAreNotFoldedIntoTheBandsBySwift() {
-        let legacy: JSONValue = .object([
-            "active": .bool(true), "preamp": .number(0),
-            "bands": .array([Double](repeating: 0, count: 10).map { .number($0) }),
-            "bass": .number(4), "mid": .number(2), "treble": .number(1)
-        ])
-        let loaded = EqualiserSettings(saved: legacy)
-        #expect(loaded.bands == [Double](repeating: 0, count: 10))
-        #expect(loaded.bass == 0 && loaded.mid == 0 && loaded.treble == 0)
+        #expect(settings.persistedPayload == EqualiserBackendPayload(active: false, preamp: -4, bands: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]))
     }
 
     @Test func theBackendGetsTheBandsWhenActiveAndAFlatZeroSettingWhenNot() {

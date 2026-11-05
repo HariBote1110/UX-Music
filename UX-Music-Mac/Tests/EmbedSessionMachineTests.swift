@@ -261,4 +261,47 @@ struct EmbedSessionMachineTests {
         _ = machine.pageMessage(.state(1), pageVideoID: nil)
         #expect(machine.tapResult(songID: "song-b", established: true) == [.script(.unmute)])
     }
+
+
+    // MARK: A new transition makes the same entry current again
+
+    @Test func aTransitionAfterTheSessionEndedBeginsASessionForTheSameSongAgain() {
+        var machine = started()
+        _ = machine.pageMessage(.state(0), pageVideoID: nil)
+        #expect(machine.session?.endedReported == true)
+        #expect(machine.transitioned(id: "song-a", isEmbed: true, playing: true) == [.endSession(songID: "song-a"), .begin(songID: "song-a")])
+        #expect(machine.pendingSongID == "song-a")
+        #expect(machine.session == nil)
+    }
+
+    @Test func aTransitionWhileTheSessionIsStillPlayingChangesNothing() {
+        var machine = started()
+        #expect(machine.transitioned(id: "song-a", isEmbed: true, playing: true) == [])
+        #expect(machine.session != nil)
+    }
+
+    @Test func aTransitionThatLeavesPlaybackNotPlayingDoesNotBegin() {
+        var machine = started()
+        _ = machine.pageMessage(.state(0), pageVideoID: nil)
+        #expect(machine.transitioned(id: "song-a", isEmbed: true, playing: false) == [])
+    }
+
+    @Test func aTransitionWhileABeginIsPendingDoesNotBeginTwice() {
+        var machine = EmbedSessionMachine()
+        _ = machine.embedQueued(songID: "song-a")
+        #expect(machine.transitioned(id: "song-a", isEmbed: true, playing: true) == [])
+    }
+
+    @Test func aTransitionAfterGoStoppedTheSessionBeginsAgain() {
+        var machine = started()
+        _ = machine.goCommand(.init(action: "stop", value: 0, songId: "song-a"))
+        #expect(machine.session == nil)
+        #expect(machine.transitioned(id: "song-a", isEmbed: true, playing: true) == [.begin(songID: "song-a")])
+    }
+
+    @Test func aTransitionOntoALocalSongOrNothingIsNotAnEmbedBegin() {
+        var machine = EmbedSessionMachine()
+        #expect(machine.transitioned(id: "local-1", isEmbed: false, playing: true) == [])
+        #expect(machine.transitioned(id: nil, isEmbed: false, playing: true) == [])
+    }
 }

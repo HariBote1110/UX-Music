@@ -198,4 +198,45 @@ struct GeneratedPlaybackAPITests {
         #expect(equaliser["preampDb"] as? Double == 0)
         #expect(equaliser["enabled"] as? Bool == false)
     }
+
+
+    // MARK: The equaliser the contract's settings keep
+
+    @Test func theEqualiserIsLoadedFromThePlaybackSettingsAndPaddedToTenBands() async throws {
+        let invoker = FakeInvoker()
+        let settings = settingsJSON
+        let loaded = try await api(invoker) { _ in settings }.loadEqualiser()
+        #expect(invoker.sent.map { $0.request["operationId"] as? String } == ["getSettings"])
+        #expect(loaded == EqualiserBackendPayload(active: false, preamp: 2, bands: [Double](repeating: 0, count: 10)))
+    }
+
+    @Test func savingTheEqualiserPatchesPlaybackEqualiserOnTheCurrentRevisionKeepingGosBands() async throws {
+        let invoker = FakeInvoker()
+        let settings = settingsJSON
+        try await api(invoker) { _ in settings }.saveEqualiser(EqualiserBackendPayload(active: true, preamp: -3.5, bands: [4, -1, 9]))
+        let sent = invoker.sent.map { $0.request }
+        #expect(sent.map { $0["operationId"] as? String } == ["getSettings", "updateSettings"])
+        let body = try #require((sent[1]["input"] as? [String: Any])?["body"] as? [String: Any])
+        #expect(body["expectedRevision"] as? String == "3")
+        let patch = try #require((body["playback"] as? [String: Any])?["equaliser"] as? [String: Any])
+        #expect(patch["kind"] as? String == "set")
+        let equaliser = try #require(patch["value"] as? [String: Any])
+        #expect(equaliser["enabled"] as? Bool == true)
+        #expect(equaliser["preampDb"] as? Double == -3.5)
+        let bands = try #require(equaliser["bands"] as? [[String: Any]])
+        #expect(bands.map { $0["frequencyHz"] as? Double } == [31, 62])
+        #expect(bands.map { $0["gainDb"] as? Double } == [4, -1])
+        #expect(bands.map { $0["q"] as? Double } == [1, 1.2])
+    }
+
+    @Test func whenGoHoldsNoBandsTheGraphicEqualisersTenAreCreated() async throws {
+        let invoker = FakeInvoker()
+        let empty = settingsJSON.replacingOccurrences(of: #""bands":[{"frequencyHz":31,"gainDb":0,"q":1},{"frequencyHz":62,"gainDb":0,"q":1.2}]"#, with: #""bands":[]"#)
+        try await api(invoker) { _ in empty }.saveEqualiser(EqualiserBackendPayload(active: true, preamp: 0, bands: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]))
+        let body = try #require((invoker.sent.map { $0.request }[1]["input"] as? [String: Any])?["body"] as? [String: Any])
+        let equaliser = try #require(((body["playback"] as? [String: Any])?["equaliser"] as? [String: Any])?["value"] as? [String: Any])
+        let bands = try #require(equaliser["bands"] as? [[String: Any]])
+        #expect(bands.map { $0["frequencyHz"] as? Double } == EqualiserMaths.bandFrequencies)
+        #expect(bands.map { $0["gainDb"] as? Double } == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+    }
 }

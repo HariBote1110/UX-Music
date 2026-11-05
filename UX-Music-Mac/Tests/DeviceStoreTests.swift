@@ -70,53 +70,76 @@ struct EqualiserApplyTests {
 
 @MainActor
 struct EqualiserPreampTests {
-    private func store(saved: JSONValue?) -> (EqualiserStore, Box) {
+    private func store(persisted: EqualiserBackendPayload?) async -> (EqualiserStore, Box) {
         let store = EqualiserStore()
         let box = Box()
         store.applier = { box.applied.append($0) }
-        store.saveHandler = { box.saved.append($0) }
-        store.load(saved: saved)
+        store.persister = { box.saved.append($0) }
+        await store.load { persisted ?? EqualiserSettings.default.persistedPayload }
         return (store, box)
     }
 
     final class Box: @unchecked Sendable {
         var applied: [EqualiserBackendPayload] = []
-        var saved: [JSONValue] = []
+        var saved: [EqualiserBackendPayload] = []
     }
 
-    private let activeWithPreamp: JSONValue = .object([
-        "active": .bool(true), "preamp": .number(3),
-        "bands": .array([Double](repeating: 0, count: 10).map { .number($0) })
-    ])
+    private let activeWithPreamp = EqualiserBackendPayload(active: true, preamp: 3, bands: [Double](repeating: 0, count: 10))
 
-    @Test func theSavedPreampIsRestoredAndHandedToGoOnLoad() async {
-        let (store, box) = store(saved: activeWithPreamp)
+    @Test func theContractsEqualiserIsRestoredAndHandedToGoOnLoad() async {
+        let (store, box) = await store(persisted: EqualiserBackendPayload(active: true, preamp: 3, bands: [5, 3, 1, -2, -1, 1, 3, 4, 5, 6]))
         await store.settleApplies()
+        #expect(store.settings.active)
         #expect(store.settings.preamp == 3)
-        #expect(box.applied.last?.preamp == 3)
+        #expect(store.settings.bands == [5, 3, 1, -2, -1, 1, 3, 4, 5, 6])
+        #expect(box.applied.last == EqualiserBackendPayload(active: true, preamp: 3, bands: [5, 3, 1, -2, -1, 1, 3, 4, 5, 6]))
+    }
+
+    @Test func aFailedLoadIsReportedAndLeavesTheDefault() async {
+        let store = EqualiserStore()
+        var reported: [String] = []
+        store.errorReporter = { reported.append($0) }
+        await store.load { throw ContractFailure(code: "internal_error", message: "bad", retryable: false) }
+        #expect(reported.count == 1)
+        #expect(store.settings == .default)
     }
 
     @Test func everyLaterChangeKeepsThePreampInThePayload() async {
-        let (store, box) = store(saved: activeWithPreamp)
+        let (store, box) = await store(persisted: activeWithPreamp)
         store.applyPreset("Rock")
         store.drag(band: 2, db: 4)
         await store.settleApplies()
         #expect(box.applied.last?.preamp == 3)
     }
 
-    @Test func changingThePreampIsAppliedAndSaved() async throws {
-        let (store, box) = store(saved: activeWithPreamp)
+    @Test func changingThePreampIsAppliedAndPersistedToTheContract() async throws {
+        let (store, box) = await store(persisted: activeWithPreamp)
         store.setPreamp(-6.5)
         await store.settleApplies()
         #expect(box.applied.last?.preamp == -6.5)
         try await Task.sleep(for: .milliseconds(400))
-        let saved = try #require(box.saved.last)
-        guard case .object(let object) = saved else { Issue.record("not an object"); return }
-        #expect(object["preamp"] == .number(-6.5))
+        #expect(box.saved.last == EqualiserBackendPayload(active: true, preamp: -6.5, bands: [Double](repeating: 0, count: 10)))
+    }
+
+    @Test func aSwitchedOffEqualiserIsPersistedWithItsPreampAndBands() async throws {
+        let (store, box) = await store(persisted: activeWithPreamp)
+        store.setActive(false)
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(box.saved.last == EqualiserBackendPayload(active: false, preamp: 3, bands: [Double](repeating: 0, count: 10)))
+    }
+
+    @Test func aRefusedPersistIsReported() async throws {
+        let (store, _) = await store(persisted: activeWithPreamp)
+        var reported: [String] = []
+        store.errorReporter = { reported.append($0) }
+        store.persister = { _ in throw ContractFailure(code: "precondition_failed", message: "stale", retryable: false) }
+        store.setPreamp(1)
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(reported.count == 1)
     }
 
     @Test func thePreampStaysWithinTheContractsRange() async {
-        let (store, box) = store(saved: activeWithPreamp)
+        let (store, box) = await store(persisted: activeWithPreamp)
         store.setPreamp(40)
         await store.settleApplies()
         #expect(store.settings.preamp == 24)
@@ -127,7 +150,7 @@ struct EqualiserPreampTests {
     }
 
     @Test func aSwitchedOffEqualiserSendsAFlatZeroButKeepsThePreampForLater() async {
-        let (store, box) = store(saved: activeWithPreamp)
+        let (store, box) = await store(persisted: activeWithPreamp)
         store.setActive(false)
         await store.settleApplies()
         #expect(box.applied.last == EqualiserBackendPayload(active: false, preamp: 0, bands: [Double](repeating: 0, count: 10)))
@@ -136,4 +159,3 @@ struct EqualiserPreampTests {
         #expect(box.applied.last?.preamp == 3)
     }
 }
-

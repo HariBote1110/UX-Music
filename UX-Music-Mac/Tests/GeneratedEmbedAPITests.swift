@@ -123,4 +123,75 @@ struct GeneratedEmbedAPITests {
         let file = track(source: #"{"kind":"file"}"#)
         #expect(try await api(invoker) { _ in file }.youTubeSource(trackID: "t1") == nil)
     }
+
+
+    // MARK: Directives
+
+    private func directiveJSON(_ id: String, engine: String, action: String) -> String {
+        #"{"kind":"engine.directive","directiveId":"\#(id)","sessionId":"ps_1","authorityDeviceId":"a","targetDeviceId":"b","engineInstanceId":"\#(engine)","authorityEpoch":"7","directiveSequence":"3","action":\#(action)}"#
+    }
+
+    private func page(_ items: [String], next: String? = nil) -> String {
+        #"{"items":[\#(items.joined(separator: ","))],"revision":"1","snapshotCursor":"c","eventWatermark":"0"\#(next.map { #","nextCursor":"\#($0)""# } ?? "")}"#
+    }
+
+    @Test func pendingDirectivesAreReadPageByPageAndKeepOnlyThisEnginesOwn() async throws {
+        let invoker = FakeInvoker()
+        let first = page([directiveJSON("d1", engine: "engine-9", action: #"{"kind":"play"}"#),
+                          directiveJSON("x1", engine: "engine-OTHER", action: #"{"kind":"seek","positionSeconds":3}"#)], next: "n1")
+        let second = page([directiveJSON("d3", engine: "engine-9", action: #"{"kind":"setVolume","volume":0.5}"#),
+                           directiveJSON("d4", engine: "engine-9", action: #"{"kind":"seek","positionSeconds":8.5}"#)])
+        let pages = [first, second]
+        let counter = Counter()
+        let directives = try await api(invoker) { _ in pages[min(counter.next(), 1)] }.pendingDirectives(playbackSessionID: "ps_1", engineInstanceID: "engine-9")
+        #expect(directives.map(\.directiveID) == ["d1", "d3", "d4"])
+        #expect(directives.map(\.action) == [.play, nil, .seek(8.5)])
+        #expect(invoker.sent.count == 2)
+        let firstRequest = try #require(invoker.sent.first?.request)
+        #expect(firstRequest["operationId"] as? String == "listPlaybackDirectives")
+        #expect(path(firstRequest) == ["id": "ps_1"])
+        let secondQuery = try #require(((invoker.sent.last?.request["input"]) as? [String: Any])?["query"] as? [String: Any])
+        #expect(secondQuery["cursor"] as? String == "n1")
+    }
+
+    @Test func theDirectiveStreamIsScopedToTheEnginesDirectiveLane() async throws {
+        let invoker = FakeInvoker()
+        _ = try await api(invoker) { _ in #"{"subscriptionId":"s"}"# }.directiveFrames(engineInstanceID: "engine-9")
+        let request = try #require(invoker.sent.first?.request)
+        #expect(request["operationId"] as? String == "subscribeEvents")
+        let query = try #require((request["input"] as? [String: Any])?["query"] as? [String: Any])
+        #expect(query["topics"] as? [String] == ["engine"])
+        #expect(query["lanes"] as? [String] == ["directive"])
+        #expect(query["engineInstanceId"] as? String == "engine-9")
+    }
+
+    @Test func aDirectiveAckReportCarriesTheDirectiveIdSequenceAndOutcome() async throws {
+        let invoker = FakeInvoker()
+        let ack = ackJSON
+        let applied = EmbedEngineReport(sessionID: "embed_1", state: .active, kind: .directiveAck, engineInstanceID: "engine-9", authorityEpoch: "7",
+                                        deviceSequence: "9", positionSeconds: 0, observation: nil, failureMessage: nil,
+                                        directiveAck: EmbedDirectiveAck(directiveID: "d1", directiveSequence: "3", outcome: .applied, failureMessage: nil))
+        let failed = EmbedEngineReport(sessionID: "embed_1", state: .active, kind: .directiveAck, engineInstanceID: "engine-9", authorityEpoch: "7",
+                                       deviceSequence: "10", positionSeconds: 0, observation: nil, failureMessage: nil,
+                                       directiveAck: EmbedDirectiveAck(directiveID: "d2", directiveSequence: "4", outcome: .failed, failureMessage: "page gone"))
+        let embed = api(invoker) { _ in ack }
+        try await embed.report(applied)
+        try await embed.report(failed)
+        let first = try #require(body(invoker.sent[0].request)["report"] as? [String: Any])
+        #expect(first["kind"] as? String == "directiveAck")
+        let firstAck = try #require(first["directiveAck"] as? [String: Any])
+        #expect(firstAck["directiveId"] as? String == "d1")
+        #expect(firstAck["directiveSequence"] as? String == "3")
+        #expect(firstAck["outcome"] as? String == "applied")
+        #expect(firstAck["error"] == nil)
+        let second = try #require(body(invoker.sent[1].request)["report"] as? [String: Any])
+        let secondAck = try #require(second["directiveAck"] as? [String: Any])
+        #expect(secondAck["outcome"] as? String == "failed")
+        #expect((secondAck["error"] as? [String: Any])?["message"] as? String == "page gone")
+    }
+
+    final class Counter: @unchecked Sendable {
+        private var value = -1
+        func next() -> Int { value += 1; return value }
+    }
 }

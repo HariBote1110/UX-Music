@@ -216,6 +216,21 @@ struct ContractTransportTests {
 }
 
 struct ContractSubscriptionTests {
+    @Test func aSubscriptionCanBeScopedToOneEngineAndLane() async throws {
+        let invoker = FakeInvoker()
+        let transport = ContractTransport(invoker: invoker)
+        invoker.respond = { request, handle in
+            let id = request["requestId"] as? String ?? ""
+            transport.deliver(completion: ContractCompletion(handle: handle, status: 0, json: successCompletion(id, operation: "subscribeEvents", result: #"{"subscriptionId":"\#(handle)"}"#)))
+        }
+        _ = try await transport.subscribe(topics: ["engine"], lanes: ["directive"], engineInstanceID: "engine-9")
+        let request = try #require(invoker.sent.first?.request)
+        let query = try #require((request["input"] as? [String: Any])?["query"] as? [String: Any])
+        #expect(query["topics"] as? [String] == ["engine"])
+        #expect(query["lanes"] as? [String] == ["directive"])
+        #expect(query["engineInstanceId"] as? String == "engine-9")
+    }
+
     @Test func subscribingSendsTopicsAndStreamsEventFramesUntilClosed() async throws {
         let invoker = FakeInvoker()
         let transport = ContractTransport(invoker: invoker)
