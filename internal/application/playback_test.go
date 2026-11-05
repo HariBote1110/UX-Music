@@ -267,7 +267,7 @@ var playbackOperations = []string{
 	"listOutputs",
 }
 var mediaOperations = []string{"resolveMedia", "inspectMedia"}
-var offlineOperations = []string{"createOfflinePlaybackPlan", "getOfflinePlaybackPlan", "listOfflinePlanEntries", "listOfflinePlanTransitions", "ackOfflinePlaybackPlan", "activateOfflinePlaybackPlan", "retireOfflinePlaybackPlan"}
+var offlineOperations = []string{"reviseOfflinePlaybackPlan", "createOfflinePlaybackPlan", "getOfflinePlaybackPlan", "listOfflinePlanEntries", "listOfflinePlanTransitions", "ackOfflinePlaybackPlan", "activateOfflinePlaybackPlan", "retireOfflinePlaybackPlan"}
 
 func TestPlaybackFacade(t *testing.T) {
 	t.Run("missing report service without repository", func(t *testing.T) {
@@ -546,4 +546,12 @@ func TestPlaybackFacadeUnknownReport(t *testing.T) {
 	if p.calls.Load() != 0 {
 		t.Fatal("unknown report reached a service")
 	}
+}
+
+func (p *fakePorts) ReviseOfflinePlaybackPlan(ctx context.Context, caller Caller, input apitypes.ReviseOfflinePlaybackPlanRequest) (out apitypes.OfflinePlaybackPlan, err error) {
+	raw, err := p.result(ctx, "reviseOfflinePlaybackPlan", "OfflinePlaybackPlan", input)
+	if err == nil {
+		err = json.Unmarshal(raw, &out)
+	}
+	return
 }

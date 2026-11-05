@@ -40,6 +40,7 @@ func runtimeData(t *testing.T) string {
 	return dir
 }
 func runtimeFor(t *testing.T, o APIRuntimeOptions) *APIRuntime {
+	t.Setenv("UXM_USER_DATA_PATH", t.TempDir())
 	t.Helper()
 	r, err := NewAPIRuntime(context.Background(), o)
 	if err != nil {

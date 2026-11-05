@@ -17,6 +17,33 @@ type row struct {
 func model(t *testing.T, name string) any {
 	t.Helper()
 	switch name {
+	case "OfflinePlanEdit":
+		return &apitypes.OfflinePlanEdit{}
+	case "OfflinePlanInsert":
+		return &apitypes.OfflinePlanInsert{}
+	case "OfflinePlanMove":
+		return &apitypes.OfflinePlanMove{}
+	case "OfflinePlanRemove":
+		return &apitypes.OfflinePlanRemove{}
+	case "OfflinePlaybackPlan":
+		return &apitypes.OfflinePlaybackPlan{}
+	case "OfflinePlaybackPlanRevision":
+		return &apitypes.OfflinePlaybackPlanRevision{}
+	case "OfflineState":
+		return &apitypes.OfflineState{}
+	case "OfflineTransition":
+		return &apitypes.OfflineTransition{}
+	case "ReviseOfflinePlaybackPlanPath":
+		return &apitypes.ReviseOfflinePlaybackPlanPath{}
+	case "ReviseOfflinePlaybackPlanRequest":
+		return &apitypes.ReviseOfflinePlaybackPlanRequest{}
+	case "ReviseOfflinePlaybackPlanResponse":
+		return &apitypes.ReviseOfflinePlaybackPlanResponse{}
+	case "OfflineAction":
+		return new(apitypes.OfflineAction)
+	case "OperationId":
+		return new(apitypes.OperationId)
+
 	case "Equaliser":
 		return &apitypes.Equaliser{}
 	case "PlaybackPositionAnchor":

@@ -144,7 +144,7 @@ func TestLegacyCoverageLedger(t *testing.T) {
 		}
 	}
 	additions := map[string]bool{}
-	for _, path := range []string{filepath.Join(dir, "new-operations.txt"), filepath.Join(root, "progress", "api-redesign", "p4-k1", "new-operations.txt")} {
+	for _, path := range []string{filepath.Join(dir, "new-operations.txt"), filepath.Join(root, "progress", "api-redesign", "p4-k1", "new-operations.txt"), filepath.Join(root, "progress", "api-redesign", "p4-k3", "new-operations.txt")} {
 		newFile, err := os.Open(path)
 		if err != nil {
 			t.Fatal(err)
