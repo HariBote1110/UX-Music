@@ -171,7 +171,8 @@ func (p *planner) settings() error {
 	return p.devices(raw)
 }
 
-// plannedEqualiser converts a legacy `equalizer` object; it requires a boolean `active`.
+// plannedEqualiser converts a legacy `equalizer` object. It requires a boolean `active`; a present but
+// non-numeric preamp or simple control makes the whole value malformed.
 func plannedEqualiser(value any) (apitypes.Equaliser, bool) {
 	legacy, ok := value.(map[string]any)
 	if !ok {
@@ -181,24 +182,24 @@ func plannedEqualiser(value any) (apitypes.Equaliser, bool) {
 	if !ok {
 		return apitypes.Equaliser{}, false
 	}
-	preamp, ok := number(legacy["preamp"])
-	if !ok {
-		preamp = 0
+	numbers := map[string]float64{}
+	for _, key := range []string{"preamp", "bass", "mid", "treble"} {
+		v, exists := legacy[key]
+		if !exists {
+			continue
+		}
+		n, ok := number(v)
+		if !ok {
+			return apitypes.Equaliser{}, false
+		}
+		numbers[key] = n
 	}
-	values := arrayValue(legacy["bands"])
-	bands := make([]float64, len(values))
-	for i, v := range values {
-		bands[i] = plannedGain(v)
+	bands := []float64{}
+	for _, v := range arrayValue(legacy["bands"]) {
+		n, _ := number(v)
+		bands = append(bands, n)
 	}
-	return ContractEqualiser(LegacyEqualiser{Active: active, Preamp: preamp, Bands: bands}), true
-}
-
-func plannedGain(value any) float64 {
-	gain, ok := number(value)
-	if !ok {
-		return 0
-	}
-	return gain
+	return ContractEqualiser(LegacyEqualiser{Active: active, Preamp: numbers["preamp"], Bands: bands, Bass: numbers["bass"], Mid: numbers["mid"], Treble: numbers["treble"]}), true
 }
 
 func (p *planner) devices(raw map[string]any) error {

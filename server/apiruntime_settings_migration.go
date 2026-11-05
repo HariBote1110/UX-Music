@@ -105,6 +105,9 @@ func convertLegacyEqualiser(raw, legacyRaw json.RawMessage) (next json.RawMessag
 			Active *bool     `json:"active"`
 			Preamp *float64  `json:"preamp"`
 			Bands  []float64 `json:"bands"`
+			Bass   float64   `json:"bass"`
+			Mid    float64   `json:"mid"`
+			Treble float64   `json:"treble"`
 		} `json:"equalizer"`
 	}
 	if err = json.Unmarshal(legacyRaw, &legacy); err != nil {
@@ -144,7 +147,8 @@ func convertLegacyEqualiser(raw, legacyRaw json.RawMessage) (next json.RawMessag
 	if legacy.Equalizer.Preamp != nil {
 		preamp = *legacy.Equalizer.Preamp
 	}
-	equaliser := migration.ContractEqualiser(migration.LegacyEqualiser{Active: *legacy.Equalizer.Active, Preamp: preamp, Bands: legacy.Equalizer.Bands})
+	legacyEq := legacy.Equalizer
+	equaliser := migration.ContractEqualiser(migration.LegacyEqualiser{Active: *legacyEq.Active, Preamp: preamp, Bands: legacyEq.Bands, Bass: legacyEq.Bass, Mid: legacyEq.Mid, Treble: legacyEq.Treble})
 	if playback["equaliser"], err = json.Marshal(equaliser); err != nil {
 		return nil, false, err
 	}
