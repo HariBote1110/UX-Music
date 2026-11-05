@@ -1,0 +1,29 @@
+## go test ./internal/migration -run Equaliser
+# ux-music-sidecar/internal/migration [ux-music-sidecar/internal/migration.test]
+internal/migration/equaliser_test.go:30:58: unknown field Bass in struct literal of type LegacyEqualiser
+internal/migration/equaliser_test.go:30:67: unknown field Mid in struct literal of type LegacyEqualiser
+internal/migration/equaliser_test.go:30:78: unknown field Treble in struct literal of type LegacyEqualiser
+internal/migration/equaliser_test.go:40:106: unknown field Bass in struct literal of type LegacyEqualiser
+internal/migration/equaliser_test.go:40:115: unknown field Mid in struct literal of type LegacyEqualiser
+internal/migration/equaliser_test.go:40:123: unknown field Treble in struct literal of type LegacyEqualiser
+internal/migration/equaliser_test.go:43:109: unknown field Bass in struct literal of type LegacyEqualiser
+internal/migration/equaliser_test.go:43:119: unknown field Mid in struct literal of type LegacyEqualiser
+internal/migration/equaliser_test.go:43:129: unknown field Treble in struct literal of type LegacyEqualiser
+FAIL	ux-music-sidecar/internal/migration [build failed]
+FAIL
+## go test ./server -run Equaliser
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestMigrateLegacyEqualiserSimpleControlsFold (0.06s)
+    apiruntime_settings_migration_test.go:85: band 0=0 want 3
+--- FAIL: TestMigrateLegacyEqualiserSimpleControlsAddToBands (0.07s)
+    apiruntime_settings_migration_test.go:101: band 0=1 want 3
+2026/11/05 21:50:15 WARN legacy equaliser migration skipped error="invalid character 'N' looking for beginning of value"
+2026/11/05 21:50:15 WARN legacy equaliser migration skipped error="json: cannot unmarshal number 1e999 into Go struct field .equalizer.preamp of type float64"
+2026/11/05 21:50:15 WARN legacy equaliser migration skipped error="json: cannot unmarshal string into Go struct field .equalizer.active of type bool"
+2026/11/05 21:50:15 WARN legacy equaliser migration skipped error="json: cannot unmarshal array into Go struct field .equalizer of type struct { Active *bool \"json:\\\"active\\\"\"; Preamp *float64 \"json:\\\"preamp\\\"\"; Bands []float64 \"json:\\\"bands\\\"\" }"
+--- FAIL: TestMigrateLegacyEqualiserSkipsMalformedWithoutError (0.33s)
+    apiruntime_settings_migration_test.go:135: {"equalizer":{"active":true,"bass":"loud"}}: malformed value must leave settings untouched: map[bands:[map[frequencyHz:31 gainDb:0 q:1] map[frequencyHz:62 gainDb:0 q:1] map[frequencyHz:125 gainDb:0 q:1] map[frequencyHz:250 gainDb:0 q:1] map[frequencyHz:500 gainDb:0 q:1] map[frequencyHz:1000 gainDb:0 q:1] map[frequencyHz:2000 gainDb:0 q:1] map[frequencyHz:4000 gainDb:0 q:1] map[frequencyHz:8000 gainDb:0 q:1] map[frequencyHz:16000 gainDb:0 q:1]] enabled:true preampDb:0]
+FAIL
+FAIL	ux-music-sidecar/server	1.297s
+FAIL

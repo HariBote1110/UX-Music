@@ -71,15 +71,31 @@ func TestMigrateLegacyEqualiserTenBandsExact(t *testing.T) {
 	}
 }
 
-func TestMigrateLegacyEqualiserThreeBandsFold(t *testing.T) {
+func TestMigrateLegacyEqualiserSimpleControlsFold(t *testing.T) {
 	ctx := context.Background()
 	repo := openEqualiserRepo(t)
-	commitEqualiserFixture(t, ctx, repo, []any{}, `{"equalizer":{"active":false,"preamp":0,"bands":[3,-1.5,0.5]}}`)
+	commitEqualiserFixture(t, ctx, repo, []any{}, `{"equalizer":{"active":false,"preamp":0,"bass":3,"mid":-1.5,"treble":0.5}}`)
 	if err := migrateLegacyEqualiser(ctx, repo); err != nil {
 		t.Fatal(err)
 	}
 	eq, _ := contractEqualiser(t, ctx, repo)
 	want := []float64{3, 3, 1.5, -0.75, -1.5, -1.5, -0.75, 0.25, 0.5, 0.5}
+	for i, band := range eq["bands"].([]any) {
+		if got := band.(map[string]any)["gainDb"]; got != want[i] {
+			t.Fatalf("band %d=%v want %v", i, got, want[i])
+		}
+	}
+}
+
+func TestMigrateLegacyEqualiserSimpleControlsAddToBands(t *testing.T) {
+	ctx := context.Background()
+	repo := openEqualiserRepo(t)
+	commitEqualiserFixture(t, ctx, repo, []any{}, `{"equalizer":{"active":true,"preamp":0,"bands":[1,2,3,4,5,6,7,8,9,10],"bass":2,"mid":4,"treble":6}}`)
+	if err := migrateLegacyEqualiser(ctx, repo); err != nil {
+		t.Fatal(err)
+	}
+	eq, _ := contractEqualiser(t, ctx, repo)
+	want := []float64{3, 4, 4, 6, 9, 10, 9, 11, 15, 16}
 	for i, band := range eq["bands"].([]any) {
 		if got := band.(map[string]any)["gainDb"]; got != want[i] {
 			t.Fatalf("band %d=%v want %v", i, got, want[i])
@@ -106,6 +122,7 @@ func TestMigrateLegacyEqualiserSkipsMalformedWithoutError(t *testing.T) {
 		`{"equalizer":{"active":true,"preamp":1e999,"bands":[1]}}`,
 		`{"equalizer":{"active":"yes","bands":[1]}}`,
 		`{"equalizer":[1,2,3]}`,
+		`{"equalizer":{"active":true,"bass":"loud"}}`,
 	} {
 		repo := openEqualiserRepo(t)
 		commitEqualiserFixture(t, ctx, repo, []any{}, legacy)
