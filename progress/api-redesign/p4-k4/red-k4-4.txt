@@ -1,0 +1,10 @@
+# ux-music-sidecar/internal/playback [ux-music-sidecar/internal/playback.test]
+internal/playback/host_outputs_test.go:41:48: undefined: HostOutputState
+internal/playback/host_outputs_test.go:43:10: undefined: HostOutputState
+internal/playback/host_outputs_test.go:44:16: f.c.ObserveHostOutputs undefined (type *Core has no field or method ObserveHostOutputs)
+internal/playback/host_outputs_test.go:59:16: f.c.ObserveHostOutputs undefined (type *Core has no field or method ObserveHostOutputs)
+internal/playback/host_outputs_test.go:95:16: f.c.ObserveHostOutputs undefined (type *Core has no field or method ObserveHostOutputs)
+internal/playback/host_outputs_test.go:113:16: f.c.ObserveHostOutputs undefined (type *Core has no field or method ObserveHostOutputs)
+internal/playback/host_outputs_test.go:128:16: f.c.ObserveHostOutputs undefined (type *Core has no field or method ObserveHostOutputs)
+FAIL	ux-music-sidecar/internal/playback [build failed]
+FAIL
