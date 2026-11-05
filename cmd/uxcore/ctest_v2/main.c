@@ -8,13 +8,13 @@
 #include <string.h>
 #include <time.h>
 
-enum { THREADS=4, EACH=300, TOTAL=THREADS*EACH, DIALOG_HANDLE=TOTAL };
-static _Atomic int accepted, completed, rejected, release_callbacks, opened, dialog_completed;
-static _Atomic int seen[TOTAL+1];
+enum { THREADS=4, EACH=300, TOTAL=THREADS*EACH, DIALOG_ACCEPT=TOTAL, DIALOG_CANCEL=TOTAL+1, DIALOG_HANDLE=TOTAL+2 };
+static _Atomic int accepted, completed, rejected, release_callbacks, opened, dialog_completed, answered;
+static _Atomic int seen[TOTAL+3];
 static int token;
 static void delay(void) { struct timespec d={0,1000000}; nanosleep(&d,NULL); }
 static void completion(const uxm_completion_t *v,void *ctx) {
- assert(ctx==&token && v->requestHandle<=TOTAL && v->json && v->length>0);
+ assert(ctx==&token && v->requestHandle<=DIALOG_HANDLE && v->json && v->length>0);
  assert(v->abiVersion==UXM_ABI_VERSION && v->structSize==sizeof(*v));
  assert(atomic_fetch_add(&seen[v->requestHandle],1)==0);
  char *copy=malloc(v->length+1); assert(copy); memcpy(copy,v->json,v->length); copy[v->length]=0;
@@ -22,6 +22,11 @@ static void completion(const uxm_completion_t *v,void *ctx) {
  if(v->requestHandle==DIALOG_HANDLE) {
   assert(v->status==UXM_CANCELLED && strstr(copy,"\"code\":\"cancelled\""));
   atomic_store(&dialog_completed,1);
+ } else if(v->requestHandle==DIALOG_ACCEPT || v->requestHandle==DIALOG_CANCEL) {
+  assert(v->status==UXM_OK);
+  assert(strstr(copy,v->requestHandle==DIALOG_ACCEPT ? "\"status\":\"selected\"" : "\"status\":\"cancelled\""));
+  if(v->requestHandle==DIALOG_ACCEPT) assert(strstr(copy,"grant_ctest"));
+  atomic_fetch_add(&answered,1);
  } else {
   while(!atomic_load(&release_callbacks)) delay();
   atomic_fetch_add(&completed,1);
@@ -29,9 +34,17 @@ static void completion(const uxm_completion_t *v,void *ctx) {
  free(copy);
 }
 static void dialog(const uxm_dialog_t *v,void *ctx) {
- assert(ctx==&token && v->requestHandle==DIALOG_HANDLE);
- if(v->action==UXM_DIALOG_OPEN) atomic_store(&opened,1);
- else assert(v->action==UXM_DIALOG_CLOSE);
+ assert(ctx==&token && v->requestHandle>=DIALOG_ACCEPT && v->requestHandle<=DIALOG_HANDLE);
+ if(v->action==UXM_DIALOG_OPEN) {
+  char *copy=malloc(v->length+1); assert(copy); memcpy(copy,v->json,v->length); copy[v->length]=0;
+  assert(strstr(copy,"\"body\":{") && strstr(copy,"\"kind\":\"file\"") && strstr(copy,"\"purpose\":\"import\""));
+  free(copy);
+  if(v->requestHandle==DIALOG_HANDLE) { atomic_store(&opened,1); return; }
+  const char *answer=v->requestHandle==DIALOG_ACCEPT
+   ? "{\"status\":\"selected\",\"grants\":[{\"grantId\":\"grant_ctest\",\"kind\":\"file\",\"displayName\":\"track.flac\",\"expiresAt\":\"2100-01-01T00:00:00Z\"}]}"
+   : "{\"status\":\"cancelled\",\"grants\":[]}";
+  assert(uxm_v2_dialog_result(v->requestHandle,(const uint8_t *)answer,strlen(answer))==UXM_OK);
+ } else assert(v->action==UXM_DIALOG_CLOSE);
 }
 static void *invoke_many(void *arg) {
  uint64_t base=(uint64_t)(size_t)arg*EACH;
@@ -43,13 +56,39 @@ static void *invoke_many(void *arg) {
  }
  return NULL;
 }
-int main(void) {
+extern void ctest_mode_off(void);
+extern int ctest_hold_lock(void);
+extern void ctest_release_lock(void);
+extern void ctest_expected_clock(uxm_clock_t *out);
+extern float ctest_expected_bin(int i);
+extern int ctest_expected_bins(void);
+extern double ctest_expected_rms(void);
+extern char *uxm_instance_lock_holder(void);
+extern void uxm_free(char *p);
+int main(int argc,char **argv) {
+ int mode_off=argc>1 && strcmp(argv[1],"--mode-off")==0;
+ if(mode_off) ctest_mode_off();
+ assert(ctest_hold_lock()==0);
+ /* The published header currently has no lock-conflict status. */
+ assert(uxm_v2_start_gui(NULL,0)==UXM_FAILED);
+ char *legacy_holder=uxm_instance_lock_holder(); assert(legacy_holder);
+ uxm_buffer_t holder={.abiVersion=1,.structSize=sizeof(holder)};
+ assert(uxm_v2_instance_lock_holder(&holder)==UXM_BUFFER_TOO_SMALL);
+ holder.data=malloc(holder.length+1); assert(holder.data); holder.capacity=holder.length;
+ assert(uxm_v2_instance_lock_holder(&holder)==UXM_OK);holder.data[holder.length]=0;
+ assert(strcmp((char *)holder.data,legacy_holder)==0);
+ free(holder.data);uxm_free(legacy_holder);ctest_release_lock();
  assert(uxm_abi_version()==1);
  assert(uxm_read_clock(NULL)==UXM_INVALID);
  assert(uxm_v2_start_gui(NULL,0)==UXM_OK);
  assert(uxm_set_completion_handler(completion,&token)==UXM_OK);
  assert(uxm_v2_set_dialog_handler(dialog,&token)==UXM_OK);
  const char request[]="{\"requestId\":\"dialog\",\"operationId\":\"selectLocalFiles\",\"input\":{\"body\":{\"kind\":\"file\",\"purpose\":\"import\"}}}";
+ for(uint64_t h=DIALOG_ACCEPT;h<=DIALOG_CANCEL;h++) {
+  assert(uxm_invoke((const uint8_t *)request,sizeof(request)-1,h)==UXM_OK);
+  for(int i=0;i<5000&&atomic_load(&answered)<(int)(h-DIALOG_ACCEPT+1);i++) delay();
+  assert(atomic_load(&answered)==(int)(h-DIALOG_ACCEPT+1));
+ }
  assert(uxm_invoke((const uint8_t *)request,sizeof(request)-1,DIALOG_HANDLE)==UXM_OK);
  for(int i=0;i<5000&&!atomic_load(&opened);i++) delay();
  assert(atomic_load(&opened)); assert(uxm_cancel(DIALOG_HANDLE)==UXM_OK);
@@ -62,19 +101,36 @@ int main(void) {
  for(size_t i=0;i<THREADS;i++) assert(pthread_create(&threads[i],NULL,invoke_many,(void*)i)==0);
  for(int i=0;i<THREADS;i++) assert(pthread_join(threads[i],NULL)==0);
  atomic_store(&release_callbacks,1);
- uxm_clock_t clock={.abiVersion=1,.structSize=sizeof(clock)};
+ uxm_clock_t clock={.abiVersion=1,.structSize=sizeof(clock)}, expected={0};
  assert(uxm_read_clock(&clock)==UXM_OK && clock.sequence%2==0);
  uxm_fft_t fft={.abiVersion=1,.structSize=sizeof(fft)};
- assert(uxm_read_fft(&fft)==UXM_OK && fft.length==0);
+ if(mode_off) {
+  assert(clock.sequence==0);
+  assert(uxm_read_fft(&fft)==UXM_OK && fft.length==0);
+ } else {
+  ctest_expected_clock(&expected);
+  assert(clock.sequence>0 && clock.generation==expected.generation);
+  assert(clock.positionSeconds==expected.positionSeconds && clock.durationSeconds==expected.durationSeconds && clock.rate==expected.rate);
+  assert(clock.observedAtUnixNanos>0);
+  uint64_t sequence=clock.sequence;
+  for(int i=0;i<5000&&clock.sequence==sequence;i++) { delay();assert(uxm_read_clock(&clock)==UXM_OK); }
+  assert(clock.sequence>sequence);
+  assert(uxm_read_fft(&fft)==UXM_BUFFER_TOO_SMALL && fft.length==(uint64_t)ctest_expected_bins());
+  fft.capacity=fft.length;fft.values=malloc(fft.length*sizeof(float));assert(fft.values);
+  assert(uxm_read_fft(&fft)==UXM_OK && fft.generation==expected.generation && fft.rms==ctest_expected_rms());
+  for(uint64_t i=0;i<fft.length;i++) assert(fft.values[i]==ctest_expected_bin((int)i));
+  free(fft.values);
+ }
  uxm_buffer_t buffer={.abiVersion=1,.structSize=sizeof(buffer)};
  assert(uxm_v2_catalogue(&buffer)==UXM_BUFFER_TOO_SMALL && buffer.length>0);
  buffer.data=malloc(buffer.length);buffer.capacity=buffer.length;
  assert(uxm_v2_catalogue(&buffer)==UXM_OK);free(buffer.data);
  assert(uxm_v2_shutdown(2000)==UXM_OK);
+ assert(uxm_read_clock(&clock)==UXM_OK && clock.rate==0);
  int n=atomic_load(&completed);for(int i=0;i<30;i++) delay();
  assert(atomic_load(&completed)==n && n==atomic_load(&accepted));
  assert(n+atomic_load(&rejected)==TOTAL && n>0 && atomic_load(&rejected)>0);
  assert(uxm_cancel(999999)==UXM_OK);
- printf("C harness: N=%d accepted=%d completed=%d rejected=%d; cancel/late-result/exactly-once/barrier OK\n",TOTAL,n,n,atomic_load(&rejected));
+ printf("C harness: N=%d accepted=%d completed=%d rejected=%d; holder/clock/FFT/dialog-accept/dialog-cancel/cancel/late-result/exactly-once/barrier OK\n",TOTAL,n,n,atomic_load(&rejected));
  return 0;
 }
