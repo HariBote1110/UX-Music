@@ -77,10 +77,13 @@ func (t *transaction) invalidations(repositoryRevision string) []Invalidation {
 		switch topic {
 		case "playback":
 			event.Kind = "playback.transitioned"
-			reason := t.reason
+			operation := t.reason
 			if t.noPlayable {
-				reason = "no_playable_entries"
+				operation = "no_playable_entries"
 			}
+			// Every operation that can publish the playback topic is mapped in
+			// transitionReason; TestEveryTransactionOperationIsClassified keeps it complete.
+			reason, _ := transitionReason(operation)
 			_ = event.Payload.FromPlaybackTransitioned(api.PlaybackTransitioned{Kind: "playback.transitioned", SessionId: t.session.SessionId, AuthorityEpoch: t.session.AuthorityEpoch, EntryId: t.runtime.CurrentEntryId, Reason: reason})
 		case "queue":
 			event.Kind = "queue.changed"
@@ -107,4 +110,47 @@ func (t *transaction) invalidations(repositoryRevision string) []Invalidation {
 		out = append(out, event)
 	}
 	return out
+}
+
+// transitionReason is the single choke point from a transaction operation name
+// to the playback.transitioned reason enum. It reports false for operations
+// that never publish the playback topic.
+func transitionReason(operation string) (api.PlaybackTransitionedReason, bool) {
+	switch operation {
+	case "createPlaybackSession":
+		return api.PlaybackTransitionedReasonCreatePlaybackSession, true
+	case "closePlaybackSession":
+		return api.PlaybackTransitionedReasonClosePlaybackSession, true
+	case "commandPlayback":
+		return api.PlaybackTransitionedReasonCommandPlayback, true
+	case "replaceQueue":
+		return api.PlaybackTransitionedReasonReplaceQueue, true
+	case "editQueue":
+		return api.PlaybackTransitionedReasonEditQueue, true
+	case "setQueuePolicy":
+		return api.PlaybackTransitionedReasonSetQueuePolicy, true
+	case "setPlaybackProcessing":
+		return api.PlaybackTransitionedReasonSetPlaybackProcessing, true
+	case "attachPlaybackEngine":
+		return api.PlaybackTransitionedReasonAttachPlaybackEngine, true
+	case "detachPlaybackEngine":
+		return api.PlaybackTransitionedReasonDetachPlaybackEngine, true
+	case "claimPlaybackTarget":
+		return api.PlaybackTransitionedReasonClaimPlaybackTarget, true
+	case "setPlaybackOutput":
+		return api.PlaybackTransitionedReasonSetPlaybackOutput, true
+	case "reportPlaybackEngine":
+		return api.PlaybackTransitionedReasonReportPlaybackEngine, true
+	case "observeHostState":
+		return api.PlaybackTransitionedReasonObserveHostState, true
+	case "activateOffline":
+		return api.PlaybackTransitionedReasonActivateOffline, true
+	case "completeOfflineReconcile":
+		return api.PlaybackTransitionedReasonCompleteOfflineReconcile, true
+	case "recover":
+		return api.PlaybackTransitionedReasonRecover, true
+	case "no_playable_entries":
+		return api.PlaybackTransitionedReasonNoPlayableEntries, true
+	}
+	return "", false
 }

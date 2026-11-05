@@ -1,0 +1,5 @@
+--- FAIL: TestEveryTransactionOperationIsClassified (0.00s)
+    transition_reason_test.go:73: transaction operation "setPlaybackOutput" can commit but has no contract reason
+FAIL
+FAIL	ux-music-sidecar/internal/playback	0.274s
+FAIL

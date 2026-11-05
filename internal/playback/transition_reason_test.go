@@ -27,6 +27,7 @@ var emittedReasons = map[string]api.PlaybackTransitionedReason{
 	"attachPlaybackEngine":     api.PlaybackTransitionedReasonAttachPlaybackEngine,
 	"detachPlaybackEngine":     api.PlaybackTransitionedReasonDetachPlaybackEngine,
 	"claimPlaybackTarget":      api.PlaybackTransitionedReasonClaimPlaybackTarget,
+	"setPlaybackOutput":        api.PlaybackTransitionedReasonSetPlaybackOutput,
 	"reportPlaybackEngine":     api.PlaybackTransitionedReasonReportPlaybackEngine,
 	"observeHostState":         api.PlaybackTransitionedReasonObserveHostState,
 	"activateOffline":          api.PlaybackTransitionedReasonActivateOffline,

@@ -17111,6 +17111,42 @@ components:
           $ref: '#/components/schemas/QueueEntryId'
         reason:
           type: string
+          description: >-
+            The committed operation that caused the transition. createPlaybackSession: a session was created.
+            closePlaybackSession: a session was closed or began closing.
+            commandPlayback: a controller playback command (play, pause, seek, next and similar) was applied.
+            replaceQueue: the whole queue was replaced.
+            editQueue: queue entries were inserted, moved or removed.
+            setQueuePolicy: the queue repeat or shuffle policy changed.
+            setPlaybackProcessing: playback processing settings changed.
+            attachPlaybackEngine: an execution engine was attached to the session.
+            detachPlaybackEngine: an execution engine was detached from the session.
+            claimPlaybackTarget: the session's playback target was claimed by a device and engine.
+            setPlaybackOutput: the session's output was moved to another attached target.
+            reportPlaybackEngine: the engine reported progress or directive outcomes.
+            observeHostState: the host engine reported its playback state.
+            activateOffline: offline execution was activated for the session.
+            completeOfflineReconcile: offline reconciliation finished and the session returned to its authoritative state.
+            recover: an interrupted session was restored at host boot.
+            no_playable_entries: the queue has no entry that can be played.
+          enum:
+          - createPlaybackSession
+          - closePlaybackSession
+          - commandPlayback
+          - replaceQueue
+          - editQueue
+          - setQueuePolicy
+          - setPlaybackProcessing
+          - attachPlaybackEngine
+          - detachPlaybackEngine
+          - claimPlaybackTarget
+          - setPlaybackOutput
+          - reportPlaybackEngine
+          - observeHostState
+          - activateOffline
+          - completeOfflineReconcile
+          - recover
+          - no_playable_entries
         authorityEpoch:
           $ref: '#/components/schemas/Sequence'
       required:
