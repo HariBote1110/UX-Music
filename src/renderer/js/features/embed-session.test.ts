@@ -58,10 +58,10 @@ const open = async (pending: unknown[] = [directive({})]) => {
 };
 
 describe('embed session', () => {
-    it('begins an embed session for the video on the playback session', async () => {
+    it('begins an embed session for the video on the playback session, without reading directives yet', async () => {
         const { h } = await open();
         expect(h.calls[0]).toEqual({ op: 'beginEmbedSession', request: { body: { videoId: 'abc', playbackSessionId: 'ps_1' } } });
-        expect(h.calls[1]).toMatchObject({ op: 'listPlaybackDirectives', request: { path: { id: 'ps_1' } } });
+        expect(h.calls).toHaveLength(1);
     });
 
     it('takes the gain from the directive Go sent this engine, never computing one', async () => {

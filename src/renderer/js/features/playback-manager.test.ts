@@ -21,6 +21,8 @@ const session = vi.hoisted(() => ({
     setRepeat: vi.fn(async () => undefined),
 }));
 vi.mock('./playback-session.js', () => ({ getPlaybackSession: () => session }));
+const flushEqualiser = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock('./equaliser-processing.js', () => ({ flushEqualiserToHost: flushEqualiser, applyEqualiserToHost: vi.fn() }));
 
 function view(overrides: Partial<PlaybackView> = {}): PlaybackView {
     return {
@@ -324,81 +326,38 @@ describe('initPlaybackSession', () => {
         expect(session.onView).toHaveBeenCalledOnce();
         expect(restorePark).toHaveBeenCalledOnce();
     });
-});
 
-describe('handleRemoteEmbedCommandEvent', () => {
-    it('plays when toggled while paused', async () => {
-        const { handleRemoteEmbedCommandEvent } = await import('./playback-manager.js');
-        const playCurrent = vi.fn();
-        const pauseCurrent = vi.fn();
-        const isPlaying = vi.fn(() => false);
-
-        handleRemoteEmbedCommandEvent({ action: 'toggle' }, { playCurrent, pauseCurrent, isPlaying });
-
-        expect(playCurrent).toHaveBeenCalledOnce();
-        expect(pauseCurrent).not.toHaveBeenCalled();
+    it('does not listen to the legacy remote-embed-command event (directives arrive on the v2 stream)', async () => {
+        const { initPlaybackSettings } = await import('./playback-manager.js');
+        const EventsOn = vi.fn();
+        (window as unknown as { runtime: unknown }).runtime = { EventsOn };
+        session.start.mockResolvedValue({ created: false });
+        try {
+            await initPlaybackSettings();
+        } catch { /* settings bridge is not part of this check */ }
+        delete (window as unknown as { runtime?: unknown }).runtime;
+        expect(EventsOn.mock.calls.map((call) => call[0])).not.toContain('remote-embed-command');
     });
 
-    it('pauses when toggled while playing', async () => {
-        const { handleRemoteEmbedCommandEvent } = await import('./playback-manager.js');
-        const playCurrent = vi.fn();
-        const pauseCurrent = vi.fn();
-        const isPlaying = vi.fn(() => true);
+    it('redraws the output list when the output Go has claimed changes, and once when the session first reports', async () => {
+        const { createOutputRedrawTracker } = await import('./playback-manager.js');
+        const redraw = vi.fn();
+        const onView = createOutputRedrawTracker(redraw);
 
-        handleRemoteEmbedCommandEvent({ action: 'toggle' }, { playCurrent, pauseCurrent, isPlaying });
+        onView({ outputId: null });
+        onView({ outputId: null });
+        onView({ outputId: 'hostAudio' });
+        onView({ outputId: 'hostAudio' });
 
-        expect(pauseCurrent).toHaveBeenCalledOnce();
-        expect(playCurrent).not.toHaveBeenCalled();
+        expect(redraw).toHaveBeenCalledTimes(2);
     });
 
-    it('routes play/pause/stop to their respective embed-aware player functions', async () => {
-        const { handleRemoteEmbedCommandEvent } = await import('./playback-manager.js');
-        const playCurrent = vi.fn();
-        const pauseCurrent = vi.fn();
-        const stop = vi.fn();
-
-        handleRemoteEmbedCommandEvent({ action: 'play' }, { playCurrent, pauseCurrent, stop });
-        handleRemoteEmbedCommandEvent({ action: 'pause' }, { playCurrent, pauseCurrent, stop });
-        handleRemoteEmbedCommandEvent({ action: 'stop' }, { playCurrent, pauseCurrent, stop });
-
-        expect(playCurrent).toHaveBeenCalledOnce();
-        expect(pauseCurrent).toHaveBeenCalledOnce();
-        expect(stop).toHaveBeenCalledOnce();
-    });
-
-    it('seeks to the numeric value carried by the payload', async () => {
-        const { handleRemoteEmbedCommandEvent } = await import('./playback-manager.js');
-        const seek = vi.fn();
-
-        handleRemoteEmbedCommandEvent({ action: 'seek', value: 42.5 }, { seek });
-
-        expect(seek).toHaveBeenCalledWith(42.5);
-    });
-
-    it('ignores a seek payload with a non-numeric value', async () => {
-        const { handleRemoteEmbedCommandEvent } = await import('./playback-manager.js');
-        const seek = vi.fn();
-
-        handleRemoteEmbedCommandEvent({ action: 'seek', value: 'nope' }, { seek });
-
-        expect(seek).not.toHaveBeenCalled();
-    });
-
-    it('ignores non-object or malformed payloads', async () => {
-        const { handleRemoteEmbedCommandEvent } = await import('./playback-manager.js');
-        const playCurrent = vi.fn();
-        const pauseCurrent = vi.fn();
-        const stop = vi.fn();
-        const seek = vi.fn();
-
-        handleRemoteEmbedCommandEvent(null, { playCurrent, pauseCurrent, stop, seek });
-        handleRemoteEmbedCommandEvent(undefined, { playCurrent, pauseCurrent, stop, seek });
-        handleRemoteEmbedCommandEvent('toggle', { playCurrent, pauseCurrent, stop, seek });
-
-        expect(playCurrent).not.toHaveBeenCalled();
-        expect(pauseCurrent).not.toHaveBeenCalled();
-        expect(stop).not.toHaveBeenCalled();
-        expect(seek).not.toHaveBeenCalled();
+    it('sends the held equaliser to the host once the session is up', async () => {
+        flushEqualiser.mockClear();
+        const { initPlaybackSession } = await import('./playback-manager.js');
+        session.start.mockResolvedValue({ created: false });
+        await initPlaybackSession({ settings: {}, restorePark: async () => undefined });
+        expect(flushEqualiser).toHaveBeenCalledOnce();
     });
 });
 
