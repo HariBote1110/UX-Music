@@ -39,6 +39,8 @@ final class PlayerStore {
     /// Called after every `playback.transitioned` of the session has been re-read, whether or not the current item changed
     /// (the embed begins again when the same YouTube entry is made current once more, as repeat-one does).
     @ObservationIgnored var onTransitioned: (@MainActor () -> Void)?
+    /// Called on every `outputs.changed` from Go, whatever the session state (the device list is listed again).
+    @ObservationIgnored var onOutputsChanged: (@MainActor () -> Void)?
     /// Persists the master volume as the contract's `defaultVolume` setting.
     @ObservationIgnored var volumeSaver: @MainActor (Double) -> Void = { level in
         guard let settings = UXCore.shared.playbackAPI as? any PlaybackProcessingAPI else { return }
@@ -403,6 +405,8 @@ final class PlayerStore {
         case .queueChanged(let sessionID, _, _):
             guard sessionID == session?.sessionID else { return }
             try? await reloadEntries()
+        case .outputsChanged:
+            onOutputsChanged?()
         case .resync:
             guard session != nil else { return }
             await refreshSession()

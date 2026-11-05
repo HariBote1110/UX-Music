@@ -261,6 +261,7 @@ final class AppModel {
             embed.connect(api: embedAPI, deviceID: { try await playback.hostDeviceID() })
         }
         devices.listOutputs = { [player] in try await player.listOutputs() }
+        player.onOutputsChanged = { [devices] in Task { await devices.refresh() } }
         devices.setOutput = { [player] in try await player.setOutput($0) }
         equaliser.applier = { [player] in try await player.setEqualiser($0) }
         player.loadInitialState()
@@ -280,7 +281,7 @@ final class AppModel {
         }
     }
 
-    private func handle(_ event: CoreEvent) async {
+    func handle(_ event: CoreEvent) async {
         if event.name == "queue-state-changed" { return } // the contract session owns the queue now
         if embed.handle(event) { return }
         if handleMTP(event) { return }
@@ -303,7 +304,6 @@ final class AppModel {
             lyrics.reload()
             return
         }
-        if event.name == "audio-devices-changed" || event.name == "audio-default-device-changed" { await devices.refresh(); return }
         if event.name == "playlists-updated" { await shuffle.reload() } // Go moves or drops a playlist's preference too
         await library.handle(event)
     }

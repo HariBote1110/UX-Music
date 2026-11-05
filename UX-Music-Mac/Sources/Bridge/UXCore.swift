@@ -73,7 +73,7 @@ final class UXCore {
 
     /// Playback events for the lifetime of the core: the subscription is reopened if Go closes it.
     func playbackEvents() -> AsyncStream<PlaybackEvent> {
-        PlaybackEventSource.stream { [transport] in try await transport.subscribe(topics: ["playback", "queue"]) }
+        PlaybackEventSource.stream { [transport] in try await transport.subscribe(topics: PlaybackEventSource.topics) }
     }
     /// Another process holds the data directory's instance lock (the start failed and the lock holder is recorded).
     struct InstanceLockedError: Error { let holderJSON: String? }

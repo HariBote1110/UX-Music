@@ -93,11 +93,13 @@ protocol PlaybackProcessingAPI: Sendable {
     func saveEqualiser(_ payload: EqualiserBackendPayload) async throws
 }
 
-/// Playback-related events, decoded from `EventEnvelope`s on the `playback` and `queue` topics.
+/// Playback-related events, decoded from `EventEnvelope`s on the `playback`, `queue` and `outputs` topics.
 enum PlaybackEvent: Equatable, Sendable {
     case queueChanged(sessionID: String, queueRevision: String, totalEntries: Int)
     /// `entryID == nil`: nothing is current any more.
     case transitioned(sessionID: String, entryID: String?, reason: String)
+    /// The host's audio device list or system default output changed: the device list is listed again.
+    case outputsChanged
     /// The stream closed, overflowed or carried something unknown: refetch the snapshot.
     case resync
 }
@@ -123,10 +125,12 @@ enum PlaybackEventDecoder {
     static func decode(_ data: Data) -> PlaybackEvent? {
         let decoder = JSONDecoder()
         guard let header = try? decoder.decode(Header.self, from: data) else { return .resync }
-        let isPlayback = header.topic == "playback" || header.topic == "queue"
-            || header.kind.hasPrefix("playback.") || header.kind.hasPrefix("queue.")
+        let isPlayback = header.topic == "playback" || header.topic == "queue" || header.topic == "outputs"
+            || header.kind.hasPrefix("playback.") || header.kind.hasPrefix("queue.") || header.kind.hasPrefix("outputs.")
         guard isPlayback else { return nil }
         switch header.kind {
+        case "outputs.changed":
+            return .outputsChanged
         case "playback.transitioned":
             guard let payload = try? decoder.decode(Wrapped<Transition>.self, from: data).payload else { return .resync }
             return .transitioned(sessionID: payload.sessionId, entryID: payload.entryId, reason: payload.reason)
@@ -157,6 +161,9 @@ enum PlaybackEventDecoder {
 }
 
 enum PlaybackEventSource {
+    /// The topics the playback subscription asks Go for: the session and queue, and the host's outputs.
+    static let topics = ["playback", "queue", "outputs"]
+
     /// Events for as long as the consumer listens. When Go closes a subscription (overflow, scope change) the
     /// stream asks for a resync and subscribes again after `retryDelay`.
     static func stream(retryDelay: Duration = .seconds(1), subscribe: @escaping @Sendable () async throws -> ContractSubscription) -> AsyncStream<PlaybackEvent> {
