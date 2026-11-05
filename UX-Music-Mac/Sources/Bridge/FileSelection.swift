@@ -35,49 +35,23 @@ protocol FilePanelPresenting {
     func present(_ request: FileSelectionRequest, completion: @escaping @MainActor ([URL]?) -> Void) -> @MainActor () -> Void
 }
 
-/// The paths behind the grants the host has answered with. A grant names a choice; this keeps what it stands for.
-/// Gap: Go does not register a host-minted grant in its own grant table, so no operation can resolve one yet.
-@MainActor
-final class FileGrantRegistry {
-    private var urls: [String: URL] = [:]
-
-    func mint(for url: URL) -> String {
-        let id = "grant_" + UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
-        urls[id] = url
-        return id
-    }
-
-    func url(forGrant id: String) -> URL? { urls[id] }
-}
-
-/// Answers `selectLocalFiles` dialogs: opens the panel when Go opens a dialog, answers with a `FileSelection`
-/// under the dialog's request handle, and dismisses the panel (answering nothing) when Go closes the dialog.
+/// Answers `selectLocalFiles` dialogs: opens the panel when Go opens a dialog, answers with the chosen paths under the
+/// dialog's request handle, and dismisses the panel (answering nothing) when Go closes the dialog. Go mints and
+/// registers the file grants itself, so the host answers with paths only.
 @MainActor
 final class FileSelectionDialogs {
-    /// Go's grants last this long (`internal/platformservice`); the host's carry the same expiry.
-    static let grantLifetime: TimeInterval = 12 * 3600
-
+    /// `{"status":"selected","paths":[…]}` or `{"status":"cancelled"}`; `paths` is left out when cancelled.
     private struct Answer: Encodable {
-        struct Grant: Encodable {
-            let grantId: String
-            let displayName: String
-            let kind: String
-            let expiresAt: String
-        }
         let status: String
-        let grants: [Grant]
+        let paths: [String]?
     }
 
     private let presenter: any FilePanelPresenting
-    private let grants: FileGrantRegistry
-    private let now: () -> Date
     private let send: (UInt64, Data) -> Void
     private var open: [UInt64: (dismiss: @MainActor () -> Void, request: FileSelectionRequest)] = [:]
 
-    init(presenter: any FilePanelPresenting, grants: FileGrantRegistry, now: @escaping () -> Date = Date.init, send: @escaping (UInt64, Data) -> Void) {
+    init(presenter: any FilePanelPresenting, send: @escaping (UInt64, Data) -> Void) {
         self.presenter = presenter
-        self.grants = grants
-        self.now = now
         self.send = send
     }
 
@@ -101,20 +75,22 @@ final class FileSelectionDialogs {
 
     private func answer(_ handle: UInt64, urls: [URL]?, request: FileSelectionRequest?) {
         guard let urls, !urls.isEmpty, let request else {
-            send(handle, Self.encode(Answer(status: "cancelled", grants: [])))
+            send(handle, Self.encode(Answer(status: "cancelled", paths: nil)))
             return
         }
+        // A `files` dialog answers every choice; `file` and `folder` dialogs answer exactly one.
         let chosen = request.kind == .files ? urls : Array(urls.prefix(1))
-        let expires = ISO8601DateFormatter().string(from: now().addingTimeInterval(Self.grantLifetime))
-        let granted = chosen.map { url in
-            Answer.Grant(grantId: grants.mint(for: url), displayName: url.lastPathComponent,
-                         kind: request.kind == .folder ? "directory" : "file", expiresAt: expires)
+        // Go requires absolute, non-empty paths without NUL. A file URL's path is absolute; the rest is guarded here.
+        let paths = chosen.map(\.path).filter { !$0.isEmpty && $0.hasPrefix("/") && !$0.contains("\0") }
+        guard !paths.isEmpty else {
+            send(handle, Self.encode(Answer(status: "cancelled", paths: nil)))
+            return
         }
-        send(handle, Self.encode(Answer(status: "selected", grants: granted)))
+        send(handle, Self.encode(Answer(status: "selected", paths: paths)))
     }
 
     private static func encode(_ answer: Answer) -> Data {
-        (try? JSONEncoder().encode(answer)) ?? Data(#"{"status":"cancelled","grants":[]}"#.utf8)
+        (try? JSONEncoder().encode(answer)) ?? Data(#"{"status":"cancelled"}"#.utf8)
     }
 }
 

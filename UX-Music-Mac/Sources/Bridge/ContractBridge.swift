@@ -48,7 +48,7 @@ enum ContractBridge {
         }
     }
 
-    @MainActor static let dialogs = FileSelectionDialogs(presenter: AppKitFilePanel(), grants: FileGrantRegistry(), send: { handle, answer in
+    @MainActor static let dialogs = FileSelectionDialogs(presenter: AppKitFilePanel(), send: { handle, answer in
         answer.withUnsafeBytes { raw in
             _ = uxm_v2_dialog_result(handle, raw.bindMemory(to: UInt8.self).baseAddress, UInt64(answer.count))
         }
