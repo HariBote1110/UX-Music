@@ -38,6 +38,8 @@ final class YouTubeEmbedSession {
     @ObservationIgnored private var reporter: EmbedReporter?
     /// The reporter of the session just ended, so the next begin waits for its end call.
     @ObservationIgnored private var retiring: EmbedReporter?
+    /// Runs the active session's play / pause / stop / seek directives on the page.
+    @ObservationIgnored private var follower: EmbedDirectiveFollower?
     /// The playback session and queue entry the pending begin was requested for.
     @ObservationIgnored private var pendingPlay: (sessionID: String, entryID: String)?
     @ObservationIgnored private let placement = EmbedWebViewPlacement()
@@ -65,8 +67,8 @@ final class YouTubeEmbedSession {
     // MARK: - Events from Go
 
     /// `embed-command`; true when the event was one.
-    /// LEGACY(P4-D013): play / pause / seek / stop reach the page as playback directives in the contract, which the Mac does
-    /// not execute yet; until it does, only the legacy tap watchdog's `mute` and the legacy commands arrive here.
+    /// LEGACY(P4-D013): play / pause / seek / stop now reach the page as playback directives (`EmbedDirectiveFollower`); only the
+    /// legacy tap watchdog's `mute` and the legacy commands still arrive here.
     @discardableResult
     func handle(_ event: CoreEvent) -> Bool {
         if let command = event.embedCommand() {
@@ -87,6 +89,17 @@ final class YouTubeEmbedSession {
             pendingPlay = play
             run(machine.embedQueued(songID: item.id))
         }
+        publish()
+    }
+
+    /// Go re-read the playback session after a transition while `item` is current. A YouTube song whose session ended
+    /// (the video finished and Go made the same entry current again, or Go stopped it) begins a new one if playback goes on.
+    func playbackTransitioned(_ item: QueueItem?, play: (sessionID: String, entryID: String)?, playing: Bool) {
+        guard let item, let play else { return }
+        let actions = machine.transitioned(id: item.id, isEmbed: item.type == "youtube", playing: playing)
+        guard !actions.isEmpty else { return }
+        pendingPlay = play
+        run(actions)
         publish()
     }
 
@@ -129,6 +142,7 @@ final class YouTubeEmbedSession {
                         let reporter = EmbedReporter(api: api, descriptor: descriptor, target: target)
                         reporter.errorReporter = errorReporter
                         self.reporter = reporter
+                        startFollowing(descriptor: descriptor, playbackSessionID: play.sessionID, api: api, reporter: reporter)
                         run(actions)
                     } catch {
                         EmbedLog.log("begin failed song=\(songID): \(error.localizedDescription)")
@@ -157,6 +171,8 @@ final class YouTubeEmbedSession {
                 reporter?.report(kind)
             case .endSession(let songID):
                 EmbedLog.log("end session song=\(songID)")
+                follower?.stop()
+                follower = nil
                 reporter?.end()
                 retiring = reporter
                 reporter = nil
@@ -164,6 +180,41 @@ final class YouTubeEmbedSession {
                 teardown()
             case .toast(let message):
                 errorReporter?(message)
+            }
+        }
+    }
+
+    // MARK: - Directives
+
+    private func startFollowing(descriptor: EmbedDescriptor, playbackSessionID: String, api: any EmbedAPI, reporter: EmbedReporter) {
+        follower?.stop()
+        let engine = descriptor.engineInstanceID
+        let follower = EmbedDirectiveFollower(
+            engineInstanceID: engine,
+            open: { try await api.directiveFrames(engineInstanceID: engine) },
+            pending: { try await api.pendingDirectives(playbackSessionID: playbackSessionID, engineInstanceID: engine) },
+            execute: { [weak self] action in try await self?.execute(action) },
+            acknowledge: { directive, applied in
+                reporter.report(.directiveAck(directiveID: directive.directiveID, directiveSequence: directive.directiveSequence, applied: applied))
+            })
+        self.follower = follower
+        follower.start()
+    }
+
+    /// Carries a transport directive out on the page. A directive that arrives while the page is still loading waits for it.
+    private func execute(_ action: EmbedDirective.Action) async throws {
+        let command: EmbedPageCommand
+        switch action {
+        case .play: command = .play
+        case .pause, .stop: command = .pause
+        case .seek(let seconds): command = .seek(seconds)
+        }
+        for _ in 0..<100 where machine.session?.pageReady != true { try await Task.sleep(for: .milliseconds(50)) }
+        guard machine.session?.pageReady == true, let webView else { throw EmbedStartError.notConnected }
+        EmbedLog.log("directive \(action)")
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+            webView.evaluateJavaScript(EmbedScript.source(for: command)) { _, error in
+                if let error { continuation.resume(throwing: error) } else { continuation.resume() }
             }
         }
     }

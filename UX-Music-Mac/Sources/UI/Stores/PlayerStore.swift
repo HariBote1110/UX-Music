@@ -36,6 +36,9 @@ final class PlayerStore {
     @ObservationIgnored var errorReporter: (@MainActor (String) -> Void)?
     /// Called when the current item changes (lyrics, fullscreen and the embed follow it).
     @ObservationIgnored var onCurrentItemChanged: (@MainActor () -> Void)?
+    /// Called after every `playback.transitioned` of the session has been re-read, whether or not the current item changed
+    /// (the embed begins again when the same YouTube entry is made current once more, as repeat-one does).
+    @ObservationIgnored var onTransitioned: (@MainActor () -> Void)?
     /// Persists the master volume as the contract's `defaultVolume` setting.
     @ObservationIgnored var volumeSaver: @MainActor (Double) -> Void = { level in
         guard let settings = UXCore.shared.playbackAPI as? any PlaybackProcessingAPI else { return }
@@ -226,6 +229,17 @@ final class PlayerStore {
         }
     }
 
+    /// The equaliser the contract's Settings hold.
+    func loadEqualiser() async throws -> EqualiserBackendPayload {
+        guard let processing = api as? any PlaybackProcessingAPI else { throw PlayerStoreError.notConnected }
+        return try await processing.loadEqualiser()
+    }
+
+    func saveEqualiser(_ payload: EqualiserBackendPayload) async throws {
+        guard let processing = api as? any PlaybackProcessingAPI else { throw PlayerStoreError.notConnected }
+        try await processing.saveEqualiser(payload)
+    }
+
     func setEqualiser(_ payload: EqualiserBackendPayload) async throws {
         try await perform { store in
             guard let processing = store.api as? any PlaybackProcessingAPI else { throw PlayerStoreError.notConnected }
@@ -385,6 +399,7 @@ final class PlayerStore {
             currentEntryID = entryID
             rebuildQueue()
             await refreshSession()
+            onTransitioned?()
         case .queueChanged(let sessionID, _, _):
             guard sessionID == session?.sessionID else { return }
             try? await reloadEntries()

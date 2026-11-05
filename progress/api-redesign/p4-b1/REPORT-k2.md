@@ -88,3 +88,32 @@ xcodebuild test -scheme UXMusicMac -destination 'platform=macOS' -collect-test-d
 - 再生・一時停止・シーク後に、位置表示が補間で飛ばず、停止中の表示が更新されるか。
 - EQ をオンにして preamp 付きの音量変化が効くか（現状、preamp を変える UI は無く、保存済みの値の適用と `setPreamp` のみ）。
 - ライブラリのパス選択などの旧 dialog と、`selectLocalFiles` の選択・取消・Go 側のタイムアウトでパネルが閉じること。別プロセス（Wails・サーバーモード）との競合でロック保持者の案内が出ること。
+
+## 追補: embed ディレクティブの実行・同一曲の再 begin・EQ の契約 Settings 化（2026-11-05）
+
+対象は `UX-Music-Mac/` のみ。Red は 5b5a02da（テストのみ）、Green は本コミット。
+
+### 1. embed ディレクティブが WebView に届く
+- `EmbedDirectiveFollower`（新規）。embed の `engineInstanceId` で絞った v2 イベント購読（topics `engine`・lane `directive`）を開き、play / pause / stop / seek を到着順に 1 件ずつ WebView で実行し、実行後に `reportEmbedEngine` の `directiveAck`（applied、実行が throw したら failed）で ack する。Wails の `embed-session.ts` と同じ規則。
+- 他エンジンのもの、同じ `directiveId` の再送、setVolume など embed が実行できない kind は無視（ack もしない）。
+- ストリームが閉じたら再購読し、再接続のときだけ保留分を `listPlaybackDirectives` で 1 回読んで実行する（実行済みの id は重複しない）。初回の購読では読まない。
+- ack は `EmbedReporter` を通すので `deviceSequence` は報告と共通の単調増加になる。ページが未 ready のときの directive は ready まで最大 5 秒待ち、間に合わなければ failed で ack。stop はページを pause にするだけで、セッションを閉じるかは Go が決める。
+- `ContractTransport.subscribe` に `engineInstanceID` を追加、経路表に `listPlaybackDirectives` を追加、`EmbedAPI` に `pendingDirectives` / `directiveFrames` を追加。
+
+### 2. 同じ YouTube 曲が再び current になったら再 begin
+- `PlayerStore.onTransitioned`（`playback.transitioned` でセッションを読み直した後、current が変わらなくても呼ぶ）→ `YouTubeEmbedSession.playbackTransitioned` → `EmbedSessionMachine.transitioned`。
+- セッションが終わっている（`ended` を報告済み、または Go の stop で消えた）同じ embed 曲で、再生中（`isPlaying`）の遷移なら、前のセッションを end して新しく begin する。再生中のセッション、begin 中、再生していない遷移では何もしない。
+
+### 3. EQ を契約 Settings へ（preamp UI 付き）
+- 起動時に `getSettings` の `playback.equaliser`（enabled / preampDb / 各帯域の gainDb）から復元して Go に適用する。変更は 200 ms のデバウンスで `updateSettings`（`playback.equaliser`、現在の revision、Go の帯域の周波数と Q は保持。帯域が空なら 10 バンドの周波数で作成）に保存する。オフでも preamp と帯域は保存する。
+- 旧 `equalizer` キーの読み書き（`EqualiserSettings.init(saved:)`・`savedJSON`・bass/mid/treble、`AppModel` の読み込みと保存、デバッグ出力）を削除。読み込みが失敗したら toast に出し、何も送らない（保存値を上書きしない）。
+- EQ 画面に「プリアンプ」行を追加（−24…+24 dB・0.5 dB 刻みのスライダー、値表示、ラベルのダブルクリックで 0 dB）。帯域と同じく EQ オフ時は薄くなり操作できない。
+
+### テスト結果
+- 全 Mac スイート: 987 テスト・177 スイートが成功（`xcodebuild test`、macOS）。
+- 追加: ディレクティブのデコード・追従（順序・ack・失敗・無視・再接続・停止）、購読クエリ、保留 directive の取得とページング、directiveAck のワイヤ、再 begin の machine 規則、`onTransitioned`、EQ の契約 Settings の読み書き・ストア・範囲。
+
+### 残る穴・実機で確認すること
+- 実機の YouTube 再生で、再生バーの再生/一時停止/シーク/停止がページに届き ack が Go に受理されること。repeat-one で曲末に新しい session が begin されること（`reason` は自由文字列のため、判定は「再生中の遷移」で行っている）。
+- 再生中の遷移が、`ended` 報告後から Go が次へ進むまでの間に別の理由で届くと、同じ曲を余分に begin する可能性がある（契約に reason の列挙が無いため）。
+- 旧 `equalizer` キーに保存済みの値は読まない（契約 Settings へ移行しない。移行が必要なら Go 側の仕事）。

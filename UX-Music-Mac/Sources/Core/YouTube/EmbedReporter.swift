@@ -56,16 +56,22 @@ final class EmbedReporter {
     }
 
     private func makeReport(_ kind: EmbedReportKind, sequence: String) -> EmbedEngineReport {
-        func build(_ kind: EmbedEngineReport.Kind, position: Double, observation: EmbedObservation? = nil, failure: String? = nil) -> EmbedEngineReport {
+        func build(_ kind: EmbedEngineReport.Kind, position: Double, observation: EmbedObservation? = nil, failure: String? = nil,
+                   ack: EmbedDirectiveAck? = nil) -> EmbedEngineReport {
             EmbedEngineReport(sessionID: descriptor.sessionID, state: kind == .failed ? .failed : .active, kind: kind,
                               engineInstanceID: descriptor.engineInstanceID, authorityEpoch: descriptor.authorityEpoch,
-                              deviceSequence: sequence, positionSeconds: max(0, position), observation: observation, failureMessage: failure)
+                              deviceSequence: sequence, positionSeconds: max(0, position), observation: observation, failureMessage: failure,
+                              directiveAck: ack)
         }
         switch kind {
         case .started(let position): return build(.started, position: position)
         case .paused(let position): return build(.paused, position: position)
         case .position(let position): return build(.position, position: position)
         case .failed(let code): return build(.failed, position: 0, failure: "YouTube player error \(code)")
+        case .directiveAck(let directiveID, let directiveSequence, let applied):
+            let ack = EmbedDirectiveAck(directiveID: directiveID, directiveSequence: directiveSequence, outcome: applied ? .applied : .failed,
+                                        failureMessage: applied ? nil : "The embedded player could not carry out the directive")
+            return build(.directiveAck, position: 0, ack: ack)
         case .ended(let position):
             let moment = now()
             let observation = EmbedObservation(

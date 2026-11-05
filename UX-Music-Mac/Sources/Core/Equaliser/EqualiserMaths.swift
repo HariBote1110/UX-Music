@@ -90,14 +90,12 @@ enum EqualiserMaths {
     }
 }
 
-/// The equaliser state the web UI keeps in `state.equalizerSettings` and saves as `equalizer`.
+/// The equaliser state of the graphic editor: the contract's `playback.equaliser` (switch, preamp and the gains of the
+/// ten graphic bands).
 struct EqualiserSettings: Equatable, Sendable {
     var active = false
     var preamp = 0.0
     var bands = [Double](repeating: 0, count: EqualiserMaths.bandCount)
-    var bass = 0.0
-    var mid = 0.0
-    var treble = 0.0
 
     static let `default` = EqualiserSettings()
 
@@ -110,33 +108,19 @@ struct EqualiserSettings: Equatable, Sendable {
 
     init() {}
 
-    /// Reads the saved `equalizer` value; anything missing or malformed falls back to the default. The old
-    /// Bass / Mid / Treble knobs are not folded into the bands here: migrating them is Go's job.
-    init(saved: JSONValue?) {
-        guard case .object(let object)? = saved else { return }
-        func number(_ value: JSONValue?) -> Double? {
-            if case .number(let number)? = value, number.isFinite { return number }
-            return nil
+    /// Reads what the contract's Settings hold: the preamp is clamped to the contract's range, the bands are padded
+    /// (or cut) to the ten graphic ones and a non-finite gain becomes 0.
+    init(persisted: EqualiserBackendPayload) {
+        active = persisted.active
+        preamp = EqualiserSettings.clampedPreamp(persisted.preamp)
+        bands = (0..<EqualiserMaths.bandCount).map { index in
+            persisted.bands.indices.contains(index) && persisted.bands[index].isFinite ? persisted.bands[index] : 0
         }
-        if case .bool(let flag)? = object["active"] { active = flag }
-        preamp = EqualiserSettings.clampedPreamp(number(object["preamp"]) ?? 0)
-        bass = number(object["bass"]) ?? 0
-        mid = number(object["mid"]) ?? 0
-        treble = number(object["treble"]) ?? 0
-        if case .array(let values)? = object["bands"] {
-            bands = (0..<EqualiserMaths.bandCount).map { index in values.indices.contains(index) ? (number(values[index]) ?? 0) : 0 }
-        }
-        bass = 0
-        mid = 0
-        treble = 0
     }
 
-    /// What `SaveSettings({"equalizer": …})` stores: the same six keys the web UI saves.
-    var savedJSON: JSONValue {
-        .object([
-            "active": .bool(active), "preamp": .number(preamp), "bands": .array(bands.map { .number($0) }),
-            "bass": .number(bass), "mid": .number(mid), "treble": .number(treble)
-        ])
+    /// What `updateSettings` stores: the switch, the preamp and the gains as they are, even while switched off.
+    var persistedPayload: EqualiserBackendPayload {
+        EqualiserBackendPayload(active: active, preamp: EqualiserSettings.clampedPreamp(preamp), bands: bands)
     }
 
     /// What `AudioSetEqualizer` gets (`applyCurrentSettings`): a flat zero setting when switched off.
@@ -151,7 +135,7 @@ struct EqualiserSettings: Equatable, Sendable {
     }
 }
 
-/// The argument of Go's `AudioSetEqualizer`.
+/// The equaliser as the contract carries it: the switch, the preamp (dB) and the band gains (dB).
 struct EqualiserBackendPayload: Codable, Equatable, Sendable {
     let active: Bool
     let preamp: Double

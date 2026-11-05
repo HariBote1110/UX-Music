@@ -209,6 +209,10 @@ final class AppModel {
             fullscreen.songDidChange(to: player.currentItem)
             embed.currentItemChanged(player.currentItem, play: player.currentPlay)
         }
+        player.onTransitioned = { [weak self] in
+            guard let self else { return }
+            embed.playbackTransitioned(player.currentItem, play: player.currentPlay, playing: player.isPlaying)
+        }
         player.errorReporter = { [toasts] message in toasts.show("プレイヤーの操作に失敗しました: \(message)", duration: 4) }
         let report: @MainActor (String) -> Void = { [toasts] message in toasts.show(message, duration: 4) }
         settings.errorReporter = report
@@ -238,7 +242,7 @@ final class AppModel {
         sync.notify = report
         sync.onLibraryChanged = { [library] in await library.reload() }
         situation.errorReporter = report
-        equaliser.saveHandler = { [settings] json in settings.save("equalizer", json) }
+        equaliser.persister = { [player] in try await player.saveEqualiser($0) }
         do {
             try UXCore.shared.start()
         } catch {
@@ -265,7 +269,7 @@ final class AppModel {
         lyrics.sync(to: player.currentItem)
         await shuffle.reload()
         settings.reload()
-        equaliser.load(saved: settings.raw["equalizer"])
+        await equaliser.load { try await player.loadEqualiser() }
         await library.reload()
         player.rebuildQueueItems()
         #if DEBUG

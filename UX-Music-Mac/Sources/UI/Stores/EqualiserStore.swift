@@ -1,9 +1,8 @@
 import Foundation
 import Observation
 
-/// The graphic equaliser: the state the web UI keeps in `state.equalizerSettings`. Every change is applied
-/// to Go at once (`setPlaybackProcessing`) and saved as `equalizer` shortly after (200 ms
-/// debounce, as `equalizer.ts` does).
+/// The graphic equaliser. Every change is applied to Go at once (`setPlaybackProcessing`) and persisted shortly after as
+/// the contract's `playback.equaliser` setting (200 ms debounce); it is restored from there at start.
 @MainActor
 @Observable
 final class EqualiserStore {
@@ -16,11 +15,18 @@ final class EqualiserStore {
     /// Hands the settings to Go (`setPlaybackProcessing`); set when the core has started.
     @ObservationIgnored var applier: @MainActor (EqualiserBackendPayload) async throws -> Void = { _ in }
     @ObservationIgnored var errorReporter: (@MainActor (String) -> Void)?
-    @ObservationIgnored var saveHandler: (@MainActor (JSONValue) -> Void)?
+    /// Stores the settings as `playback.equaliser` (`updateSettings`); set when the core has started.
+    @ObservationIgnored var persister: @MainActor (EqualiserBackendPayload) async throws -> Void = { _ in }
 
-    /// Loads the saved value and pushes it to the engine (`initEqualizer`).
-    func load(saved: JSONValue?) {
-        settings = EqualiserSettings(saved: saved)
+    /// Restores the equaliser the contract's Settings hold and pushes it to the engine. A refused read is reported and
+    /// leaves the default (nothing is sent, so a failed read never overwrites what is stored).
+    func load(_ loader: @MainActor () async throws -> EqualiserBackendPayload) async {
+        do {
+            settings = EqualiserSettings(persisted: try await loader())
+        } catch {
+            errorReporter?("イコライザーの設定を読み込めませんでした: \(error.localizedDescription)")
+            return
+        }
         apply()
     }
 
@@ -74,7 +80,9 @@ final class EqualiserStore {
         saveTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(200))
             guard !Task.isCancelled, let self else { return }
-            self.saveHandler?(self.settings.savedJSON)
+            let payload = self.settings.persistedPayload
+            do { try await self.persister(payload) }
+            catch { self.errorReporter?("イコライザーの設定を保存できませんでした: \(error.localizedDescription)") }
         }
     }
 }

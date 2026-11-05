@@ -13,12 +13,50 @@ protocol EmbedAPI: Sendable {
     func report(_ report: EmbedEngineReport) async throws
     /// `endEmbedSession`.
     func end(sessionID: String) async throws
+    /// `listPlaybackDirectives`: the directives Go has sent this engine, in order (a kind the embed cannot carry out has no action).
+    func pendingDirectives(playbackSessionID: String, engineInstanceID: String) async throws -> [EmbedDirective]
+    /// `subscribeEvents` on the engine topic's directive lane, for this engine only; the stream ends when Go closes it.
+    func directiveFrames(engineInstanceID: String) async throws -> AsyncStream<ContractEventFrame>
 }
 
 struct GeneratedEmbedAPI: EmbedAPI {
     let client: Client
+    private let transport: ContractTransport
 
-    init(transport: ContractTransport) { client = ContractClient.make(transport: transport) }
+    init(transport: ContractTransport) {
+        self.transport = transport
+        client = ContractClient.make(transport: transport)
+    }
+
+    func pendingDirectives(playbackSessionID: String, engineInstanceID: String) async throws -> [EmbedDirective] {
+        try await call {
+            var directives: [EmbedDirective] = []
+            var cursor: String?
+            repeat {
+                let page = try await client.listPlaybackDirectives(.init(path: .init(id: playbackSessionID), query: .init(cursor: cursor, limit: 200))).ok.body.json.result
+                for item in page.items where item.engineInstanceId == engineInstanceID {
+                    directives.append(EmbedDirective(directiveID: item.directiveId, directiveSequence: item.directiveSequence,
+                                                     engineInstanceID: item.engineInstanceId, action: Self.action(of: item.action)))
+                }
+                cursor = page.nextCursor
+            } while cursor != nil
+            return directives
+        }
+    }
+
+    func directiveFrames(engineInstanceID: String) async throws -> AsyncStream<ContractEventFrame> {
+        try await transport.subscribe(topics: ["engine"], lanes: ["directive"], engineInstanceID: engineInstanceID).frames
+    }
+
+    private static func action(of action: Components.Schemas.DirectiveAction) -> EmbedDirective.Action? {
+        switch action {
+        case .play: .play
+        case .pause: .pause
+        case .stop: .stop
+        case .seek(let seek): .seek(seek.positionSeconds)
+        default: nil
+        }
+    }
 
     func youTubeSource(trackID: String) async throws -> EmbedTrackSource? {
         try await call {
@@ -51,10 +89,16 @@ struct GeneratedEmbedAPI: EmbedAPI {
             let failure = report.failureMessage.map {
                 Components.Schemas.ApiError(code: .dependency_unavailable, message: $0, retryable: false)
             }
+            let acknowledgement = report.directiveAck.map { ack in
+                Components.Schemas.DirectiveAck(
+                    directiveId: ack.directiveID, directiveSequence: ack.directiveSequence,
+                    outcome: .init(rawValue: ack.outcome.rawValue) ?? .failed,
+                    error: ack.failureMessage.map { Components.Schemas.ApiError(code: .dependency_unavailable, message: $0, retryable: false) })
+            }
             let engineReport = Components.Schemas.EngineReport(
                 kind: .init(rawValue: report.kind.rawValue) ?? .position, engineInstanceId: report.engineInstanceID,
                 authorityEpoch: report.authorityEpoch, deviceSequence: report.deviceSequence,
-                positionSeconds: report.positionSeconds, observation: observation, error: failure)
+                positionSeconds: report.positionSeconds, directiveAck: acknowledgement, observation: observation, error: failure)
             let body = Components.Schemas.EmbedEngineReport(
                 sessionId: report.sessionID, state: .init(rawValue: report.state.rawValue) ?? .active, report: engineReport)
             _ = try await client.reportEmbedEngine(.init(path: .init(id: report.sessionID), body: .json(body))).ok

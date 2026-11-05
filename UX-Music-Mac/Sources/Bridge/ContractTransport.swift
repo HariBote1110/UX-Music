@@ -174,10 +174,11 @@ final class ContractTransport: ClientTransport, @unchecked Sendable {
 
     /// Opens an event subscription. Events are keyed by the subscription's request handle; the stream ends when
     /// Go closes the subscription, and dropping it cancels the subscription.
-    func subscribe(topics: [String], lanes: [String] = []) async throws -> ContractSubscription {
+    func subscribe(topics: [String], lanes: [String] = [], engineInstanceID: String? = nil) async throws -> ContractSubscription {
         let (handle, requestID) = try allocate()
         var query: [String: Any] = ["topics": topics]
         if !lanes.isEmpty { query["lanes"] = lanes }
+        if let engineInstanceID { query["engineInstanceId"] = engineInstanceID }
         let queryJSON = try JSONSerialization.data(withJSONObject: query, options: [.sortedKeys])
         let input = Data(#"{"query":"#.utf8) + queryJSON + Data("}".utf8)
         let request = Self.encodeRequest(requestID: requestID, operationID: "subscribeEvents", input: input)

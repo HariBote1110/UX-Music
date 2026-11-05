@@ -171,7 +171,7 @@ final class DebugInputScript {
         let devices = ((try? await model.player.listOutputs()) ?? []).map { "\($0.id):\($0.name)\($0.isDefault ? "*" : "")" }
         let current = model.player.outputID ?? "-"
         let situations = ((try? await client.getSituationPlaylists()) ?? []).map { "\($0.key)=\($0.songIDs.count)" }
-        emit("state \(label): saved{equalizer=\(json("equalizer")) hiddenDeviceIds=\(json("hiddenDeviceIds")) " +
+        emit("state \(label): saved{hiddenDeviceIds=\(json("hiddenDeviceIds")) " +
              "visualizerMode=\(json("visualizerMode")) gridDensity=\(json("gridDensity")) analysedQueue=\(json("analysedQueue")) importMode=\(json("importMode")) " +
              "cdRipMode=\(json("cdRipMode")) enableEasterEggs=\(json("enableEasterEggs")) youtubePlaybackMode=\(json("youtubePlaybackMode")) volume=\(json("volume"))} " +
              "goCurrentDevice=\(current) devices=[\(devices.joined(separator: ", "))] forYou=[\(situations.joined(separator: ", "))] " +

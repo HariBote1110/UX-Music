@@ -39,6 +39,7 @@ struct EqualiserView: View {
                 .accessibilityLabel("イコライザーをリセット")
             }
             Group {
+                PreampRow(fontSize: layout == .settings ? 12 : 11)
                 EqualiserCurve(layout: layout)
                     .frame(height: layout.canvasHeight(windowHeight: windowHeight))
                 Readout(bands: store.settings.bands, fontSize: layout == .settings ? 12 : 11)
@@ -48,6 +49,36 @@ struct EqualiserView: View {
         }
         .animation(.easeOut(duration: 0.3), value: store.settings.active)
     }
+}
+
+/// The pre-amplification (`playback.equaliser.preampDb`, −24…+24 dB), set in 0.5 dB steps; double-clicking the label
+/// brings it back to 0 dB.
+private struct PreampRow: View {
+    let fontSize: CGFloat
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let store = model.equaliser
+        let preamp = store.settings.preamp
+        HStack(spacing: 8) {
+            Text("プリアンプ")
+                .font(.system(size: fontSize, weight: .semibold))
+                .foregroundStyle(Theme.textSecondaryRaised)
+                .onTapGesture(count: 2) { store.setPreamp(0) }
+            Slider(value: Binding(get: { store.settings.preamp }, set: { store.setPreamp($0) }),
+                   in: EqualiserSettings.preampRange, step: 0.5)
+                .controlSize(.small)
+                .accessibilityLabel("プリアンプ")
+                .accessibilityValue(Self.text(preamp))
+            Text(Self.text(preamp))
+                .font(.system(size: fontSize).monospacedDigit())
+                .foregroundStyle(Theme.textMutedRaised)
+                .frame(width: 64, alignment: .trailing)
+        }
+    }
+
+    /// `+3.0dB` / `-6.5dB` / `0.0dB`.
+    static func text(_ db: Double) -> String { "\(db > 0 ? "+" : "")\(String(format: "%.1f", db))dB" }
 }
 
 /// `.graphic-eq-preset-select`: カスタム and the seven presets; the matching one is selected.

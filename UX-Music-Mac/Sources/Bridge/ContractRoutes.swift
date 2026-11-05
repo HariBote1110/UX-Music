@@ -44,6 +44,7 @@ enum ContractRoutes {
         "replaceQueue": .init(method: "PUT", template: "/v1/playback-sessions/{id}/queue"),
         "setQueuePolicy": .init(method: "PATCH", template: "/v1/playback-sessions/{id}/queue-policy"),
         "editQueue": .init(method: "POST", template: "/v1/playback-sessions/{id}/queue-edits"),
+        "listPlaybackDirectives": .init(method: "GET", template: "/v1/playback-sessions/{id}/directives"),
         "subscribeEvents": .init(method: "GET", template: "/v1/events"),
         "readEventBatch": .init(method: "GET", template: "/v1/event-batches"),
         "listTracks": .init(method: "GET", template: "/v1/tracks"),

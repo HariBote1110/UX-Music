@@ -45,6 +45,27 @@ enum EmbedReportKind: Equatable, Sendable {
     case ended(position: Double)
     /// A YouTube player error code.
     case failed(code: Int)
+    /// The embedded player carried out (or could not carry out) a directive.
+    case directiveAck(directiveID: String, directiveSequence: String, applied: Bool)
+}
+
+/// The acknowledgement of one engine directive (`EngineReport.directiveAck`).
+struct EmbedDirectiveAck: Equatable, Sendable {
+    enum Outcome: String, Sendable { case applied, failed }
+    let directiveID: String
+    let directiveSequence: String
+    let outcome: Outcome
+    let failureMessage: String?
+}
+
+/// An `engine.directive` for the embedded player. Only play, pause, stop and seek are transport the player can carry
+/// out (`action` is nil for any other kind: Go's own, or without an operation here).
+struct EmbedDirective: Equatable, Sendable {
+    enum Action: Equatable, Sendable { case play, pause, stop, seek(Double) }
+    let directiveID: String
+    let directiveSequence: String
+    let engineInstanceID: String
+    let action: Action?
 }
 
 struct EmbedObservation: Equatable, Sendable {
@@ -63,7 +84,7 @@ struct EmbedObservation: Equatable, Sendable {
 /// One `reportEmbedEngine` request, free of the generated types.
 struct EmbedEngineReport: Equatable, Sendable {
     enum State: String, Sendable { case active, failed }
-    enum Kind: String, Sendable { case position, started, paused, ended, failed }
+    enum Kind: String, Sendable { case position, started, paused, ended, failed, directiveAck }
 
     let sessionID: String
     let state: State
@@ -76,6 +97,8 @@ struct EmbedEngineReport: Equatable, Sendable {
     let observation: EmbedObservation?
     /// The failure a `failed` report describes.
     let failureMessage: String?
+    /// Carried by a `directiveAck` report.
+    var directiveAck: EmbedDirectiveAck? = nil
 }
 
 /// `EmbedStartAudioTap`: the page may be unmuted only when `established` is true.

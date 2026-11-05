@@ -29,6 +29,8 @@ private actor FakeEmbedAPI: EmbedAPI {
         ended.append(sessionID)
         order.append("end")
     }
+    func pendingDirectives(playbackSessionID: String, engineInstanceID: String) async throws -> [EmbedDirective] { [] }
+    func directiveFrames(engineInstanceID: String) async throws -> AsyncStream<ContractEventFrame> { AsyncStream { _ in } }
 }
 
 private let descriptor = EmbedDescriptor(sessionID: "embed_1", videoID: "AAAAAAAAAAA", engineInstanceID: "engine-9", authorityEpoch: "7",

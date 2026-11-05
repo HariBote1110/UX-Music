@@ -135,6 +135,29 @@ struct GeneratedPlaybackAPI: PlaybackAPI, PlaybackProcessingAPI {
         }
     }
 
+    func loadEqualiser() async throws -> EqualiserBackendPayload {
+        try await call {
+            let equaliser = try await client.getSettings(.init()).ok.body.json.result.playback.equaliser
+            return EqualiserBackendPayload(active: equaliser.enabled, preamp: equaliser.preampDb, bands: equaliser.bands.map(\.gainDb))
+        }
+    }
+
+    func saveEqualiser(_ payload: EqualiserBackendPayload) async throws {
+        try await call {
+            let current = try await client.getSettings(.init()).ok.body.json.result
+            var equaliser = current.playback.equaliser
+            equaliser.enabled = payload.active
+            equaliser.preampDb = payload.preamp
+            // Go's bands keep their frequency and Q; when it holds none, the graphic equaliser's ten are created.
+            if equaliser.bands.isEmpty {
+                equaliser.bands = EqualiserMaths.bandFrequencies.map { .init(frequencyHz: $0, gainDb: 0, q: 1) }
+            }
+            for index in equaliser.bands.indices where payload.bands.indices.contains(index) { equaliser.bands[index].gainDb = payload.bands[index] }
+            let playback = Components.Schemas.PlaybackSettingsPatch(equaliser: .set(.init(kind: .set, value: equaliser)))
+            _ = try await client.updateSettings(.init(body: .json(.init(expectedRevision: current.revision, playback: playback)))).ok
+        }
+    }
+
     // MARK: -
 
     /// Unwraps the generated client's `ClientError` so callers see `ContractError` / `ContractFailure`.

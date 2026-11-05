@@ -167,6 +167,17 @@ struct EmbedSessionMachine {
         return [.endSession(songID: current.songID), .script(.pause), .teardown]
     }
 
+    /// A `playback.transitioned` re-read the session while `id` is current: when it is an embed song whose session ended
+    /// (the video finished and Go made it current again, as repeat-one does, or Go stopped the page) and playback is going on,
+    /// a new session begins. A session still running, or one being begun, is left alone.
+    mutating func transitioned(id: String?, isEmbed: Bool, playing: Bool) -> [Action] {
+        guard isEmbed, playing, let id, pendingSongID == nil else { return [] }
+        if let current = session {
+            guard current.songID == id, current.endedReported else { return [] }
+        }
+        return embedQueued(songID: id)
+    }
+
     mutating func contentProcessTerminated() -> [Action] {
         guard let current = session else { return [] }
         session = nil

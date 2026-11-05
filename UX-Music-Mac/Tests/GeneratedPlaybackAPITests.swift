@@ -202,12 +202,12 @@ struct GeneratedPlaybackAPITests {
 
     // MARK: The equaliser the contract's settings keep
 
-    @Test func theEqualiserIsLoadedFromThePlaybackSettingsAndPaddedToTenBands() async throws {
+    @Test func theEqualiserIsLoadedFromThePlaybackSettingsWithGosBandGains() async throws {
         let invoker = FakeInvoker()
         let settings = settingsJSON
         let loaded = try await api(invoker) { _ in settings }.loadEqualiser()
         #expect(invoker.sent.map { $0.request["operationId"] as? String } == ["getSettings"])
-        #expect(loaded == EqualiserBackendPayload(active: false, preamp: 2, bands: [Double](repeating: 0, count: 10)))
+        #expect(loaded == EqualiserBackendPayload(active: false, preamp: 2, bands: [0, 0]))
     }
 
     @Test func savingTheEqualiserPatchesPlaybackEqualiserOnTheCurrentRevisionKeepingGosBands() async throws {

@@ -87,6 +87,10 @@ protocol PlaybackProcessingAPI: Sendable {
     func setOutput(sessionID: String, expectedRevision: String, outputID: String) async throws
     /// `setPlaybackProcessing`: Go's own bands (frequency and Q) keep their place, the Mac sets the switch and the gains.
     func setEqualiser(sessionID: String, expectedRevision: String, payload: EqualiserBackendPayload) async throws
+    /// `getSettings`: the equaliser of `playback.equaliser` (the gains by band position).
+    func loadEqualiser() async throws -> EqualiserBackendPayload
+    /// `updateSettings` with `playback.equaliser`, so the equaliser survives a restart.
+    func saveEqualiser(_ payload: EqualiserBackendPayload) async throws
 }
 
 /// Playback-related events, decoded from `EventEnvelope`s on the `playback` and `queue` topics.
