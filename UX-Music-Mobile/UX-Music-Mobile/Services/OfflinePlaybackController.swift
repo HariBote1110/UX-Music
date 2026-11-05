@@ -220,9 +220,7 @@ final class OfflinePlaybackController {
             for entry in bundle.entries {
                 receipts.append(try await assets.ensureAsset(for: entry))
             }
-            for start in stride(from: 0, to: receipts.count, by: Self.receiptBatchSize) {
-                try await host.acknowledge(bundle, receipts: Array(receipts[start ..< min(start + Self.receiptBatchSize, receipts.count)]))
-            }
+            try await acknowledge(bundle, receipts: receipts)
             let startingSequence = try await host.activate(bundle)
             alignSequence(startingSequence)
             let previous = store.activeBundle
@@ -233,6 +231,13 @@ final class OfflinePlaybackController {
             if let previous { try? await host.retire(previous) }
         } catch {
             phase = .failed(.message(error.localizedDescription))
+        }
+    }
+
+    /// Tells the host which asset files the phone holds, in batches the contract accepts.
+    private func acknowledge(_ bundle: OfflinePlanBundle, receipts: [ContractSchemas.AssetReceipt]) async throws {
+        for start in stride(from: 0, to: receipts.count, by: Self.receiptBatchSize) {
+            try await host.acknowledge(bundle, receipts: Array(receipts[start ..< min(start + Self.receiptBatchSize, receipts.count)]))
         }
     }
 
@@ -346,9 +351,7 @@ final class OfflinePlaybackController {
         for entry in next.entries where missing.contains(entry.assetId) {
             receipts.append(try await assets.ensureAsset(for: entry))
         }
-        for start in stride(from: 0, to: receipts.count, by: Self.receiptBatchSize) {
-            try await host.acknowledge(next, receipts: Array(receipts[start ..< min(start + Self.receiptBatchSize, receipts.count)]))
-        }
+        try await acknowledge(next, receipts: receipts)
         guard stillCurrent() else { return false }
 
         // The old plan is retired by the activation below and refuses reports from then on, so its
