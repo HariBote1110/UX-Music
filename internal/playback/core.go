@@ -72,6 +72,11 @@ type Core struct {
 	recovered     bool
 	deliveryMu    sync.Mutex
 	deliveryError error
+	// hostOutputsMu serialises host output observations; hostOutputs is the
+	// last state that was committed, valid only once hostOutputsSeen is set.
+	hostOutputsMu   sync.Mutex
+	hostOutputs     HostOutputState
+	hostOutputsSeen bool
 }
 
 func New(o Options) *Core {
