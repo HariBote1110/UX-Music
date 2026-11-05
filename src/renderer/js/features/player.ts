@@ -62,7 +62,7 @@ const goState = {
     isPaused: false
 };
 /** @type {ReturnType<typeof setTimeout> | null} */
-let goPollTimeoutId = null;
+let clockTimeoutId = null;
 let lastSeekAtMs = 0;
 /** 公式再生（embed）中に WebView タップを開始済みかどうか */
 let webViewTapStarted = false;
@@ -106,7 +106,7 @@ export async function playCurrent() {
         reportEmbedPlaybackState(embedGetCurrentTime(), embedGetDuration(), true);
     } else if (isWails) {
         await getPlaybackSession().command('play');
-        // ポーリングでUI更新されるのでここでは状態強制更新しない
+        // 表示は playback.transitioned の再読込と表示用の時計で更新されるので、ここでは状態を強制更新しない
     } else if (localPlayer) {
         try {
             await localPlayer.play();
@@ -211,8 +211,8 @@ function attachPlayerListeners(player) {
     };
 }
 
-/** Lyrics panel open: tighter IPC so sync + seek UI stay responsive. */
-function goPollDelayMs() {
+/** Display clock interval; shorter while the lyrics panel is open so sync + seek UI stay responsive. It reads no host state. */
+function clockDelayMs() {
     try {
         const lyricsEl = document.getElementById('lyrics-container');
         if (lyricsEl?.classList.contains('active')) {
@@ -233,13 +233,13 @@ function currentTrackDuration(): number {
 
 // 表示用の時計。Go の位置アンカーから現在位置を出し、歌詞非表示時は間隔を延ばす。
 export function startPlaybackClock() {
-    if (goPollTimeoutId != null) {
-        clearTimeout(goPollTimeoutId);
-        goPollTimeoutId = null;
+    if (clockTimeoutId != null) {
+        clearTimeout(clockTimeoutId);
+        clockTimeoutId = null;
     }
 
     const tick = () => {
-        goPollTimeoutId = null;
+        clockTimeoutId = null;
         try {
             let pos: number;
             let dur: number;
@@ -300,7 +300,7 @@ export function startPlaybackClock() {
             // エラー時は何もしない
         }
 
-        goPollTimeoutId = setTimeout(tick, goPollDelayMs());
+        clockTimeoutId = setTimeout(tick, clockDelayMs());
     };
 
     // park からの復帰などで WebView が再生成されると表示用の状態はゼロ初期化されるが、
