@@ -1,0 +1,8 @@
+{
+  "trackIds": [
+    "trk_fixture"
+  ],
+  "targetDeviceId": "dev_fixture",
+  "pin": true,
+  "profile": "aac_192"
+}

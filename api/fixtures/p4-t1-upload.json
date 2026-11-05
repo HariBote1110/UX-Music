@@ -1,0 +1,16 @@
+{
+  "byteSize": "11",
+  "sha256": "aabd4885e3a842a7e6a531b6d1c5e47904d76fd53b5de6c2449249d9b321015e",
+  "contentType": "audio/mp4",
+  "purpose": "sync",
+  "rendition": {
+    "source": {
+      "assetId": "ast_feccc439aca5debd0208adb22aa1df1a",
+      "sha256": "feccc439aca5debd0208adb22aa1df1ab3c43de25dac31033b9f3625f815a68e",
+      "byteSize": "14",
+      "contentType": "audio/flac"
+    },
+    "profile": "aac_192",
+    "trackId": "trk_fixture"
+  }
+}

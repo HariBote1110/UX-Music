@@ -1244,5 +1244,100 @@
     "file": "p4-k2-session.json",
     "schema": "PlaybackSession",
     "expectation": "accept"
+  },
+  {
+    "file": "p4-t1-profile-original.json",
+    "schema": "MediaProfile",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-t1-profile-aac_128.json",
+    "schema": "MediaProfile",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-t1-profile-aac_192.json",
+    "schema": "MediaProfile",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-t1-profile-aac_256.json",
+    "schema": "MediaProfile",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-t1-profile-aac_320.json",
+    "schema": "MediaProfile",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-t1-profile-mp3_320.json",
+    "schema": "MediaProfile",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-t1-profile-set.json",
+    "schema": "SetMediaProfile",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-t1-profile-patch.json",
+    "schema": "MediaProfilePatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-t1-profile-clear.json",
+    "schema": "MediaProfilePatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-t1-cache.json",
+    "schema": "CachePolicy",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-t1-cache-patch.json",
+    "schema": "CachePolicyPatch",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-t1-engine.json",
+    "schema": "EngineProfile",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-t1-resolve.json",
+    "schema": "MediaResolve",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-t1-preparing.json",
+    "schema": "MediaPreparing",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-t1-unavailable.json",
+    "schema": "MediaUnavailable",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-t1-ready.json",
+    "schema": "MediaReady",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-t1-download.json",
+    "schema": "DownloadCreate",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-t1-upload-rendition.json",
+    "schema": "UploadRendition",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-t1-upload.json",
+    "schema": "UploadCreate",
+    "expectation": "accept"
   }
 ]

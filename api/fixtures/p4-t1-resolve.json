@@ -1,0 +1,10 @@
+{
+  "resource": {
+    "kind": "track",
+    "trackId": "trk_fixture"
+  },
+  "acceptedProfiles": [
+    "aac_192"
+  ],
+  "purpose": "download"
+}
