@@ -51,3 +51,18 @@ Swift（`UX-Music-Mac/Sources/Core/Equaliser/EqualiserMaths.swift` の 93-140 �
 3. 契約 `gainDb` には min/max が無いため、ゲインは有限値チェックのみで、クランプしていない（Swift の `backendPayload` と同じ扱い）。
 4. 再実行防止は「契約 bands が空でない」ことに依存する。ユーザーが契約 bands を空にすると、次の起動で旧値が再び取り込まれる。現行 UI は 10 バンドを常に書くので通常は起きないが、ホストで確認すること。
 5. Q は 1 固定とした（旧 EQ に Q の概念は無い）。
+
+## 訂正: 簡易ノブは独立キー bass/mid/treble
+
+前記の「bands の3値を折り込む」は誤りだった。旧 `equalizer` の簡易ノブは `bands` の3値ではなく、`bass`, `mid`, `treble` という独立キーとして保存される。`src/renderer/js/ui/equalizer.ts` の 28-40 行（`migrateLegacySettingsIfNeeded`）と `eq-maths.ts` の `legacyBandsFromSimpleControls` に合わせて修正した。
+
+- 変換（`internal/migration/equaliser.go`）: `bass`, `mid`, `treble` のいずれかが 0 以外のときだけ、`bands`（無ければ 0 の10バンド）へ `legacyBandsFromSimpleControls` と同じ重みで加算する。3値 bands の折り込みは削除した（TS に該当の処理は無い）。
+- 初回取り込み（`planner.settings`）と起動時移行（`convertLegacyEqualiser`）の両方が同じ変換を使う。
+- 不正値（非数値の `bass` など）は警告を出してスキップし、起動は失敗させない。NaN/Inf は 0 とする。
+- 期待値は node で `eq-maths.ts` を直接実行して求めた:
+  - bass=3, mid=-1.5, treble=0.5（bands なし）: `[3,3,1.5,-0.75,-1.5,-1.5,-0.75,0.25,0.5,0.5]`
+  - bands=[1..10], bass=2, mid=4, treble=6: `[3,4,4,6,9,10,9,11,15,16]`
+  - bands=[1.25,-2,0.5,3,-4,0,2,2,-1,0.75], bass=-1, mid=2.5, treble=-0.5: `[0.25,-3,0,4.25,-1.5,2.5,3.25,1.75,-1.5,0.25]`
+  - 全部 0: bands は変化しない（no-op）
+- コミット: `061c145d` test（red は `progress/api-redesign/p4-k4/red-eq-fold.txt`、修正前は失敗）、`6604ef13` fix。
+- 生成型の変更は無い。
