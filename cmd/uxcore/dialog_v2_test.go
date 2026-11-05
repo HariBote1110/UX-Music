@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -238,8 +239,8 @@ func TestV2DialogAnswerAfterCancellationCreatesNoGrant(t *testing.T) {
 	}
 	done := env.waitCompletion(handle)
 	env.waitClosed(handle)
-	if selection := env.selection(done); selection.Status != "cancelled" || len(selection.Grants) != 0 {
-		t.Fatalf("selection=%+v", selection)
+	if done.status == nativebridge.OK || !strings.Contains(string(done.body), `"code":"cancelled"`) {
+		t.Fatalf("completion=%d %s", done.status, done.body)
 	}
 	late := []byte(`{"status":"selected","paths":["` + filepath.Join(dir, "late.flac") + `"]}`)
 	if code := env.core.DialogResult(handle, late); code == nativebridge.OK {
