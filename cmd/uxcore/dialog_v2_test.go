@@ -9,8 +9,6 @@ import (
 	"time"
 
 	api "ux-music-sidecar/api/generated/go"
-	"ux-music-sidecar/internal/apicore"
-	"ux-music-sidecar/internal/application"
 	"ux-music-sidecar/internal/config"
 	"ux-music-sidecar/internal/nativebridge"
 	"ux-music-sidecar/internal/store"
@@ -45,9 +43,9 @@ func newNativeDialogEnv(t *testing.T) *nativeDialogEnv {
 	config.SetUserDataPath(t.TempDir())
 	t.Cleanup(func() { store.Instance.Close(); config.SetUserDataPath(oldPath) })
 	var r *server.APIRuntime
-	platform := newV2Dialogs(func() *nativebridge.Core { return r.NativeBridge() })
+	platform := &v2Dialogs{core: func() *nativebridge.Core { return r.NativeBridge() }}
 	var err error
-	r, err = server.NewAPIRuntime(context.Background(), server.APIRuntimeOptions{Ports: application.Deps{Platform: platform}})
+	r, err = server.NewAPIRuntime(context.Background(), server.APIRuntimeOptions{FileDialog: platform})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -140,11 +138,6 @@ func (env *nativeDialogEnv) selection(done nativeCompletion) api.FileSelection {
 	return completion.Result.Result
 }
 
-func (env *nativeDialogEnv) resolve(requestID string, id api.GrantId) ([]string, api.FileGrantKind, error) {
-	caller := application.Caller{Principal: apicore.LocalPrincipal(), RequestID: requestID}
-	return env.platform.service.ResolveGrant(context.Background(), caller, id)
-}
-
 func TestV2DialogRoundTrip(t *testing.T) {
 	env := newNativeDialogEnv(t)
 	dir := t.TempDir()
@@ -159,12 +152,8 @@ func TestV2DialogRoundTrip(t *testing.T) {
 	if selection.Status != "selected" || len(selection.Grants) != 2 {
 		t.Fatalf("selection=%+v", selection)
 	}
-	for i, want := range []string{first, second} {
-		g := selection.Grants[i]
-		paths, kind, err := env.resolve("roundtrip-files", g.GrantId)
-		if err != nil || kind != "file" || len(paths) != 1 || paths[0] != want {
-			t.Fatalf("resolve %s: paths=%v kind=%s err=%v", g.GrantId, paths, kind, err)
-		}
+	if selection.Grants[0].GrantId == selection.Grants[1].GrantId || selection.Grants[0].Kind != "file" || selection.Grants[0].DisplayName != "track.flac" {
+		t.Fatalf("grants=%+v", selection.Grants)
 	}
 }
 
@@ -176,9 +165,8 @@ func TestV2DialogFolderGrantIsDirectory(t *testing.T) {
 	if selection.Status != "selected" || len(selection.Grants) != 1 {
 		t.Fatalf("selection=%+v", selection)
 	}
-	paths, kind, err := env.resolve("roundtrip-folder", selection.Grants[0].GrantId)
-	if err != nil || kind != "directory" || len(paths) != 1 || paths[0] != dir {
-		t.Fatalf("resolve: paths=%v kind=%s err=%v", paths, kind, err)
+	if selection.Grants[0].Kind != "directory" {
+		t.Fatalf("grant=%+v", selection.Grants[0])
 	}
 }
 

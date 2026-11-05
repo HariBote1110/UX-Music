@@ -15,22 +15,25 @@ func (f folderPresenter) Select(context.Context, api.FileSelectionRequest) ([]st
 	return []string{f.dir}, nil
 }
 
-func decodeRuntimeResult[T any](t *testing.T, result any) T {
+// decodeRuntimeResult reads the operation result from a response envelope.
+func decodeRuntimeResult[T any](t *testing.T, response any) T {
 	t.Helper()
-	raw, err := json.Marshal(result)
+	raw, err := json.Marshal(response)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var v T
-	if err := json.Unmarshal(raw, &v); err != nil {
+	var envelope struct {
+		Result T `json:"result"`
+	}
+	if err := json.Unmarshal(raw, &envelope); err != nil {
 		t.Fatal(err)
 	}
-	return v
+	return envelope.Result
 }
 
 func TestRuntimeFileDialogGrantResolvesInLibraryRoots(t *testing.T) {
 	dir := t.TempDir()
-	r := runtimeFor(t, APIRuntimeOptions{FileDialog: folderPresenter{dir}})
+	r := runtimeFor(t, APIRuntimeOptions{DataDir: runtimeData(t), FileDialog: folderPresenter{dir}})
 	selected := decodeRuntimeResult[api.FileSelection](t, invokeRuntime(t, r, "selectLocalFiles", "runtime-root", map[string]any{"body": map[string]string{"kind": "folder", "purpose": "libraryRoot"}}).Body)
 	if selected.Status != "selected" || len(selected.Grants) != 1 {
 		t.Fatalf("selection=%+v", selected)

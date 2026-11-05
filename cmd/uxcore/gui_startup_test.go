@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"ux-music-sidecar/internal/application"
 	"ux-music-sidecar/internal/config"
 	"ux-music-sidecar/internal/nativebridge"
+	"ux-music-sidecar/internal/platformservice"
 	"ux-music-sidecar/internal/store"
 	"ux-music-sidecar/server"
 )
@@ -23,10 +23,10 @@ func TestV2GUIUsesAppRuntime(t *testing.T) {
 	oldStart := startNativeGUI
 	t.Cleanup(func() { startNativeGUI = oldStart })
 	calls := 0
-	startNativeGUI = func(platform application.PlatformService) (*server.APIRuntime, int32) {
+	startNativeGUI = func(dialogs platformservice.DialogPresenter) (*server.APIRuntime, int32) {
 		calls++
-		if _, ok := platform.(*v2Dialogs); !ok {
-			t.Errorf("native platform adapter=%T", platform)
+		if _, ok := dialogs.(*v2Dialogs); !ok {
+			t.Errorf("native dialog presenter=%T", dialogs)
 		}
 		return r, nativebridge.OK
 	}
@@ -49,7 +49,7 @@ func TestV2HeadlessDoesNotStartGUI(t *testing.T) {
 	t.Setenv("UXM_HOST_EXECUTOR", "1")
 	oldStart := startNativeGUI
 	t.Cleanup(func() { startNativeGUI = oldStart })
-	startNativeGUI = func(application.PlatformService) (*server.APIRuntime, int32) {
+	startNativeGUI = func(platformservice.DialogPresenter) (*server.APIRuntime, int32) {
 		t.Fatal("headless started GUI audio")
 		return nil, nativebridge.Failed
 	}
