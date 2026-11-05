@@ -37,6 +37,18 @@ final class OfflinePlanStore: OfflineExecutionStoring {
         savedState = read(ContractSchemas.OfflineState.self, "active-state.json")
         journal = read([OfflinePlayRecord].self, "active-journal.json") ?? []
         unreportedPlans = read([OfflineUnreportedPlan].self, "unreported.json") ?? []
+        discardIncompatiblePlans()
+    }
+
+    /// A plan stored by an earlier build lacks fields the contract now requires (there is no
+    /// migration): whatever was stored is dropped, and the plan is created again from the host.
+    private func discardIncompatiblePlans() {
+        let fm = FileManager.default
+        func stored(_ name: String) -> Bool { fm.fileExists(atPath: directory.appendingPathComponent(name).path) }
+        let activeUnreadable = activeBundle == nil && stored("active-bundle.json")
+        let unreportedUnreadable = unreportedPlans.isEmpty && stored("unreported.json") && read([OfflineUnreportedPlan].self, "unreported.json") == nil
+        guard activeUnreadable || unreportedUnreadable else { return }
+        clear()
     }
 
     /// A device-wide sequence number for a record that closes an execution (the final batch's
@@ -45,8 +57,11 @@ final class OfflinePlanStore: OfflineExecutionStoring {
         allocateSequence()
     }
 
-    func activate(_ bundle: OfflinePlanBundle) {
-        if let old = activeBundle, !journal.isEmpty {
+    /// Makes `bundle` the active plan. Plays the old plan still holds are kept for a later report
+    /// unless `keepingUnreportedPlays` is false: activating a revision retires the old plan on the
+    /// host, which then refuses its reports, so there is nothing to wait for.
+    func activate(_ bundle: OfflinePlanBundle, keepingUnreportedPlays: Bool = true) {
+        if keepingUnreportedPlays, let old = activeBundle, !journal.isEmpty {
             unreportedPlans.append(OfflineUnreportedPlan(bundle: old, journal: journal, finalState: savedState))
             write(unreportedPlans, "unreported.json")
         }

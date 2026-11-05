@@ -13,7 +13,7 @@ struct PlaybackSequenceItem: Equatable, Identifiable, Sendable {
 
 /// A request the player forwards to the sequencer. These mirror the contract's `OfflineAction`s.
 enum PlaybackSequenceAction: Equatable, Sendable {
-    case play, pause, stop, next, previous, ended
+    case play, pause, stop, next, previous, restart, ended
     case select(entryId: String)
     case setRepeat(PlaybackRepeatMode)
     case toggleShuffle
@@ -53,6 +53,9 @@ protocol PlaybackSequencing: AnyObject {
     var repeatMode: PlaybackRepeatMode { get }
     var isShuffled: Bool { get }
     func apply(_ action: PlaybackSequenceAction) throws -> PlaybackSequenceStep
+    /// The action the back button takes when playback is `positionSeconds` into the current item.
+    /// Only the plan knows its restart threshold, so the player asks instead of deciding.
+    func previousAction(positionSeconds: Double) -> PlaybackSequenceAction
     /// The file resolver found the audio at another path.
     func replaceSong(_ song: Song)
     /// Persists where playback is, so a restart resumes at the same place.
@@ -62,6 +65,7 @@ protocol PlaybackSequencing: AnyObject {
 }
 
 extension PlaybackSequencing {
+    func previousAction(positionSeconds: Double) -> PlaybackSequenceAction { .previous }
     func replaceSong(_ song: Song) {}
     func checkpoint(positionSeconds: Double) {}
     func recordFinish(of item: PlaybackSequenceItem, reason: PlaybackFinishReason, elapsedSeconds: Double) {}
@@ -101,7 +105,7 @@ final class SingleSongSequencer: PlaybackSequencing {
         case .play: return PlaybackSequenceStep(effect: .play, item: item)
         case .pause: return PlaybackSequenceStep(effect: .pause, item: item)
         case .stop: return PlaybackSequenceStep(effect: .stop, item: item)
-        case .next, .previous, .select, .setRepeat, .toggleShuffle:
+        case .next, .previous, .restart, .select, .setRepeat, .toggleShuffle:
             return PlaybackSequenceStep(effect: .retain, item: item)
         }
     }

@@ -510,6 +510,7 @@ struct LocalLibraryScreen: View {
                 )
                 .modifier(LibraryListRowStyle())
                 .contextMenu {
+                    SongQueueMenuItems(song: song)
                     AddSongToPlaylistMenuItem(songId: song.id)
                     WatchTransferSongMenuItem(song: song)
                     Button(role: .destructive) {

@@ -1163,10 +1163,34 @@ private struct NowPlayingQueuePanel: View {
     @Environment(AppModel.self) private var model
     var topInset: CGFloat = 0
 
-    /// The plan's entries in the order Go decided. The queue is read-only on the phone: a plan has
-    /// no queue edits, so the list only shows and jumps (a jump is the plan's own `select`).
+    /// Drives `List`'s `.environment(\.editMode, _)`; the panel has no navigation bar of its own
+    /// to host a standard `EditButton`, so the custom header below toggles this directly.
+    @State private var editMode: EditMode = .inactive
+    /// Why the last edit did not happen, shown under the header until the next edit.
+    @State private var notice: String?
+
+    /// The plan's entries in the order Go decided. Editing (reorder, remove) goes through the
+    /// desktop; without it the list stays read-only and a jump is the plan's own `select`.
     private var items: [PlaybackSequenceItem] {
         model.player.playbackItems
+    }
+
+    private var canEdit: Bool {
+        model.offlinePlayback.canEditQueue
+    }
+
+    private func apply(_ edits: [OfflineQueueEdit]) {
+        Task {
+            let result = await model.offlinePlayback.editQueue(edits)
+            notice = result.userMessage
+        }
+    }
+
+    private func move(from offsets: IndexSet, to destination: Int) {
+        guard let from = offsets.first,
+              let edit = OfflineQueueEdit.reorder(entryIds: items.map(\.id), from: from, to: destination)
+        else { return }
+        apply([edit])
     }
 
     var body: some View {
@@ -1176,10 +1200,26 @@ private struct NowPlayingQueuePanel: View {
                     .font(.title2.weight(.bold))
                     .foregroundStyle(.white)
                 Spacer()
+                if canEdit && !items.isEmpty {
+                    Button(editMode == .active ? "Done" : "Reorder") {
+                        withAnimation(nowPlayingPanelSpring) {
+                            editMode = editMode == .active ? .inactive : .active
+                        }
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(nowPlayingFallbackAccent)
+                }
             }
             .padding(.horizontal, SongRowMetrics.horizontalInset)
             .padding(.top, topInset + 4)
             .padding(.bottom, 8)
+            if let notice {
+                Text(notice)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, SongRowMetrics.horizontalInset)
+                    .padding(.bottom, 6)
+            }
             List {
                 if items.isEmpty {
                     Text("The queue is empty.")
@@ -1228,12 +1268,25 @@ private struct NowPlayingQueuePanel: View {
                         .modifier(LibraryListRowStyle())
                         .contextMenu {
                             WatchTransferSongMenuItem(song: item.song)
+                            if canEdit && item.id != model.player.currentEntryId {
+                                Button(role: .destructive) {
+                                    apply([.remove(entryId: item.id)])
+                                } label: {
+                                    Label("Remove from Queue", systemImage: "trash")
+                                }
+                            }
                         }
                     }
+                    .onMove(perform: canEdit ? move : nil)
                 }
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
+            .environment(\.editMode, $editMode)
+        }
+        .task { await model.offlinePlayback.refreshHostReachability() }
+        .onChange(of: canEdit) { _, editable in
+            if !editable { editMode = .inactive }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.black)

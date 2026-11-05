@@ -40,6 +40,10 @@ final class ContractOfflineHost: OfflinePlanHosting {
     func retire(_ bundle: OfflinePlanBundle) async throws {
         try await model.withFailover { try await $0.retireOfflinePlan(bundle) }
     }
+
+    func revise(_ base: OfflinePlanBundle, with revision: ContractSchemas.OfflinePlaybackPlanRevision) async throws -> OfflinePlanBundle {
+        try await model.withFailover { try await $0.reviseOfflinePlan(base, with: revision) }
+    }
 }
 
 enum OfflineAssetError: Error, Equatable {

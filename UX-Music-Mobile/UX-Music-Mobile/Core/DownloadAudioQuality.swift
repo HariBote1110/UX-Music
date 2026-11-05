@@ -1,4 +1,5 @@
 import Foundation
+import UXMAPITypes
 
 /// User-selectable audio quality for new downloads from the desktop server. Persisted on
 /// `AppModel.downloadAudioQuality` (mirrors `LibrarySortOrder`'s `UserDefaults` pattern) — changing
@@ -7,7 +8,7 @@ import Foundation
 enum DownloadAudioQuality: String, CaseIterable, Identifiable, Sendable {
     /// Full-quality original bytes only (current/legacy behaviour, and the default).
     case original
-    /// AAC-LC 128 kbps transcode only (`GET /v1/remote/file` without `source=original`). // LEGACY(P4-B2)
+    /// The AAC rendition at the chosen bitrate only (`MediaProfile` `aac_<kbps>`).
     case aac
     /// Both variants: original for full-quality playback, AAC alongside for a fast Watch transfer.
     case both
@@ -27,10 +28,27 @@ enum DownloadAudioQuality: String, CaseIterable, Identifiable, Sendable {
         guard let raw, let value = DownloadAudioQuality(rawValue: raw) else { return .original }
         return value
     }
+
+    /// The renditions a download fetches, in order: the first fills the song's main file, the
+    /// second (`.both`) the AAC variant kept for Apple Watch transfers. These are the values sent
+    /// as `DownloadCreate.profile` and `MediaResolve.acceptedProfiles`.
+    func profiles(aacBitrate: DownloadAACBitrate) -> [ContractSchemas.MediaProfile] {
+        switch self {
+        case .original: return [.original]
+        case .aac: return [aacBitrate.mediaProfile]
+        case .both: return [.original, aacBitrate.mediaProfile]
+        }
+    }
+
+    /// The rendition whose bytes sit in the song's main file. An offline plan asks for the same
+    /// one, so its manifest describes the file on the device.
+    func playbackProfile(aacBitrate: DownloadAACBitrate) -> ContractSchemas.MediaProfile {
+        profiles(aacBitrate: aacBitrate)[0]
+    }
 }
 
-/// User-selectable AAC bitrate for new AAC downloads from the desktop server (`GET
-/// /v1/remote/file?bitrate=…`, only meaningful when `preferOriginalAudio == false`). Persisted on // LEGACY(P4-B2)
+/// User-selectable AAC bitrate for new AAC downloads from the desktop server (the `aac_<kbps>`
+/// `MediaProfile`, only meaningful when the quality asks for AAC). Persisted on
 /// `AppModel.downloadAACBitrate` (mirrors `DownloadAudioQuality`'s `UserDefaults` pattern). Watch
 /// transfers are unaffected by this setting: `WatchTransferAudioPolicy` already passes ≤192 kbps m4a
 /// through unmodified and re-transcodes anything above that to 128 kbps on-device, so a 256/320 kbps
@@ -49,6 +67,15 @@ enum DownloadAACBitrate: Int, CaseIterable, Identifiable, Sendable {
         case .kbps192: return String(localized: "192 kbps")
         case .kbps256: return String(localized: "256 kbps")
         case .kbps320: return String(localized: "320 kbps")
+        }
+    }
+
+    var mediaProfile: ContractSchemas.MediaProfile {
+        switch self {
+        case .kbps128: return .aac_128
+        case .kbps192: return .aac_192
+        case .kbps256: return .aac_256
+        case .kbps320: return .aac_320
         }
     }
 

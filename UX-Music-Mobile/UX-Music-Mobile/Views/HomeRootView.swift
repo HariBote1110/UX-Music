@@ -42,6 +42,18 @@ struct HomeRootView: View {
         .uxMusicTabMiniPlayer(isEnabled: showMiniPlayerAccessory) {
             MiniPlayerView()
         }
+        // Why a Play Next / Add to End from a song row did not happen.
+        .alert(
+            "Up next",
+            isPresented: Binding(
+                get: { model.queueEditNotice != nil },
+                set: { if !$0 { model.queueEditNotice = nil } }
+            )
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(model.queueEditNotice ?? "")
+        }
         #if DEBUG
         .onReceive(NotificationCenter.default.publisher(for: .uxmDebugSelectTab)) { note in
             switch note.object as? String {

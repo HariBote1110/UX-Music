@@ -3063,6 +3063,22 @@
         }
       }
     },
+    "Queue editing needs the desktop. Connect to it to change the queue." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Queue editing needs the desktop. Connect to it to change the queue."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キューの編集にはデスクトップへの接続が必要です。接続してからお試しください。"
+          }
+        }
+      }
+    },
     "Queue unavailable" : {
       "localizations" : {
         "en" : {
@@ -3792,6 +3808,22 @@
         }
       }
     },
+    "The queue changed, so your edit was not applied." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The queue changed, so your edit was not applied."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キューが変わったため、編集は適用されませんでした。"
+          }
+        }
+      }
+    },
     "The queue changed. Showing the latest list." : {
       "localizations" : {
         "en" : {
@@ -3808,6 +3840,22 @@
         }
       }
     },
+    "The queue could not be changed: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The queue could not be changed: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キューを変更できませんでした: %@"
+          }
+        }
+      }
+    },
     "The queue is empty." : {
       "localizations" : {
         "en" : {
@@ -3820,6 +3868,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "キューは空です。"
+          }
+        }
+      }
+    },
+    "There is no queue to edit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is no queue to edit."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編集できるキューがありません。"
           }
         }
       }

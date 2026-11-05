@@ -368,7 +368,8 @@ final class AppModel {
             alignSequence: { PlayObservationLedger.shared.ensure(atLeast: $0) },
             shufflePreference: { [weak self] reference in
                 self?.collectionShufflePreferenceStore.preference(for: reference).map { $0 == .on }
-            }
+            },
+            downloadProfile: { [weak self] in self?.downloadPlaybackProfile ?? .original }
         )
         Task { await offlinePlayback.restoreSavedPlan() }
         refreshPlaylists()
@@ -381,6 +382,15 @@ final class AppModel {
             await self.downloadSong(song)
             return self.downloadManager.isDownloaded(songId: song.id)
         }
+    }
+
+    /// What the last queue edit from a song row (Play Next / Add to End) has to tell the user, or
+    /// `nil`. The queue screen reports its own edits itself.
+    var queueEditNotice: String?
+
+    /// Asks the host to apply `edits` to the plan in progress (see `OfflinePlaybackController`).
+    func editQueue(_ edits: [OfflineQueueEdit]) async {
+        queueEditNotice = await offlinePlayback.editQueue(edits).userMessage
     }
 
     /// Plays `song` as part of `list`. Go builds the order from the list the user was looking at;
@@ -619,8 +629,12 @@ final class AppModel {
             let songs = try await withFailover { try await $0.fetchSongs() }
             libraryState = .loaded(songs)
             remoteLibraryRevision &+= 1
-            // The host answered: tell it what the phone played while it was out of reach.
-            Task { await offlinePlayback.reportPendingPlays() }
+            // The host answered: tell it what the phone played while it was out of reach, and
+            // allow queue edits again.
+            Task {
+                await offlinePlayback.reportPendingPlays()
+                await offlinePlayback.refreshHostReachability()
+            }
         } catch is CancellationError {
             // Tab switched away (LazyTabRoot) or view replaced; avoid stuck `.loading`.
             if case .loading = libraryState {
@@ -631,30 +645,48 @@ final class AppModel {
         }
     }
 
-    /// Downloads `song`. The host decides what is served: `downloadTracks` has it prepare the
-    /// asset and `resolveMedia` names the rendition (only `original` exists today), so the phone
-    /// only fetches the lease it is given. `prepareFirst` is false when a bulk download already
-    /// prepared the whole batch in one `downloadTracks` call.
+    /// The rendition the download quality setting fetches into a song's main file; an offline plan
+    /// asks for the same one so its manifest describes the file on the device.
+    var downloadPlaybackProfile: ContractSchemas.MediaProfile {
+        downloadAudioQuality.playbackProfile(aacBitrate: downloadAACBitrate)
+    }
+
+    /// Downloads `song` in the rendition(s) the download quality names (`MediaProfile`): the host
+    /// prepares each with `downloadTracks` (`DownloadCreate.profile`) and `resolveMedia` leases it
+    /// (`acceptedProfiles`), so the phone only fetches the lease it is given. With "Full + AAC" the
+    /// AAC rendition is stored as the variant Apple Watch transfers use. `prepareFirst` is false
+    /// when a bulk download already prepared the whole batch.
     // P4-DELEGATED(D034)
     func downloadSong(_ song: Song, prepareFirst: Bool = true) async {
         guard downloadProgress[song.id] == nil else { return }
         downloadError = nil
         downloadProgress[song.id] = 0
+        let profiles = downloadAudioQuality.profiles(aacBitrate: downloadAACBitrate)
         let tempDest = downloadManager.temporaryDownloadURL(songId: song.id)
+        let variantTemp = tempDest.appendingPathExtension("aac")
         do {
             try await withFailover { c in
-                if prepareFirst { try await c.prepareDownload(trackIds: [song.id]) }
-                try await c.downloadFile(songId: song.id, to: tempDest) { received, total in
-                    Task { @MainActor in
-                        guard total > 0 else { return }
-                        self.publishDownloadProgress(songId: song.id, fraction: Double(received) / Double(total))
+                for (index, profile) in profiles.enumerated() {
+                    if prepareFirst { try await c.prepareDownload(trackIds: [song.id], profile: profile) }
+                    // Only the main file's bytes drive the progress ring; the variant follows it.
+                    let destination = index == 0 ? tempDest : variantTemp
+                    try await c.downloadFile(songId: song.id, profile: profile, to: destination) { received, total in
+                        guard index == 0 else { return }
+                        Task { @MainActor in
+                            guard total > 0 else { return }
+                            self.publishDownloadProgress(songId: song.id, fraction: Double(received) / Double(total))
+                        }
                     }
                 }
             }
             try downloadManager.finalizeDownloadedPart(at: tempDest, song: song)
+            if profiles.count > 1 {
+                try downloadManager.finalizeAACVariant(at: variantTemp, songId: song.id)
+            }
             downloadManager.register(song)
         } catch {
             try? FileManager.default.removeItem(at: tempDest)
+            try? FileManager.default.removeItem(at: variantTemp)
             downloadError = error.localizedDescription
             downloadProgress.removeValue(forKey: song.id)
             return
@@ -698,10 +730,12 @@ final class AppModel {
         bulkDownloadStatus = status
         defer { bulkDownloadStatus = BulkDownloadStatusReducer.finish(status) }
 
-        // One `downloadTracks` call for the whole batch; a failure here is not fatal because the
-        // per-song `resolveMedia` answers with the real availability.
+        // One `downloadTracks` call per rendition for the whole batch; a failure here is not fatal
+        // because the per-song `resolveMedia` answers with the real availability.
         let ids = songs.map(\.id)
-        _ = try? await withFailover { try await $0.prepareDownload(trackIds: ids) }
+        for profile in downloadAudioQuality.profiles(aacBitrate: downloadAACBitrate) {
+            _ = try? await withFailover { try await $0.prepareDownload(trackIds: ids, profile: profile) }
+        }
 
         for song in songs {
             status = BulkDownloadStatusReducer.songStarted(status, title: song.displayTitle)

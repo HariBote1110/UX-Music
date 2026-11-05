@@ -486,23 +486,24 @@ struct RemoteAPIClient: Sendable {
     // MARK: Media and artwork
 
     /// Resolves a track's audio to a lease URL that carries its own token, so the download needs no
-    /// `Authorization` header and the device token never appears in a URL. The contract currently
-    /// offers only the `original` rendition, so the AAC bitrate preference is not negotiable yet.
-    func downloadURL(songId: String) async throws -> URL {
-        try await mediaURL(for: .track(.init(kind: .track, trackId: songId)), purpose: .download)
+    /// `Authorization` header and the device token never appears in a URL. `profile` is the
+    /// rendition the download quality setting asks for; the host answers with exactly that one.
+    func downloadURL(songId: String, profile: ContractSchemas.MediaProfile = .original) async throws -> URL {
+        try await mediaURL(for: .track(.init(kind: .track, trackId: songId)), purpose: .download, profile: profile)
     }
 
     private func mediaURL(
         for resource: ContractSchemas.MediaResource,
-        purpose: ContractSchemas.MediaResolve.purposePayload
+        purpose: ContractSchemas.MediaResolve.purposePayload,
+        profile: ContractSchemas.MediaProfile = .original
     ) async throws -> URL {
-        var resolution = try await resolveMedia(resource, purpose: purpose)
+        var resolution = try await resolveMedia(resource, purpose: purpose, profile: profile)
         if case .preparing(let preparing) = resolution {
             let job = try await call { api in
                 try await api.getJob(.init(path: .init(id: preparing.jobId))).ok.body.json.result
             }
             _ = try await finish(job)
-            resolution = try await resolveMedia(resource, purpose: purpose)
+            resolution = try await resolveMedia(resource, purpose: purpose, profile: profile)
         }
         switch resolution {
         case .ready(let ready):
@@ -516,23 +517,24 @@ struct RemoteAPIClient: Sendable {
 
     private func resolveMedia(
         _ resource: ContractSchemas.MediaResource,
-        purpose: ContractSchemas.MediaResolve.purposePayload
+        purpose: ContractSchemas.MediaResolve.purposePayload,
+        profile: ContractSchemas.MediaProfile = .original
     ) async throws -> ContractSchemas.MediaResolution {
         try await call { api in
             try await api.resolveMedia(.init(body: .json(.init(
-                resource: resource, acceptedProfiles: ["original"], purpose: purpose
+                resource: resource, acceptedProfiles: [profile], purpose: purpose
             )))).ok.body.json.result
         }
     }
 
-    /// Writes to `destinationURL` (file is replaced if it exists). The host picks the rendition
-    /// (`resolveMedia`); only `original` exists today.
+    /// Writes the `profile` rendition to `destinationURL` (file is replaced if it exists).
     func downloadFile(
         songId: String,
+        profile: ContractSchemas.MediaProfile = .original,
         to destinationURL: URL,
         progress: @escaping @Sendable (Int64, Int64) -> Void
     ) async throws {
-        let source = try await downloadURL(songId: songId)
+        let source = try await downloadURL(songId: songId, profile: profile)
         try await ProgressDownloadSession.shared.download(from: source, to: destinationURL, progress: progress)
     }
 
@@ -691,8 +693,8 @@ struct RemoteAPIClient: Sendable {
         }
     }
 
-    /// The desktop's play queue in play order, with the current position taken from the desktop's
-    /// reported track (LEGACY(P4-B2) `fetchState`; the contract has no read of the current entry).
+    /// The desktop's play queue in play order. The current position is the session's
+    /// `currentEntryId`, so a track that appears twice is told apart by its entry.
     func fetchQueue() async throws -> RemoteQueue {
         do {
             let hostSession = try await hostSession()
@@ -707,8 +709,7 @@ struct RemoteAPIClient: Sendable {
             }
             let tracks = try await tracks(for: Array(Set(entries.map(\.trackId))))
             let items = entries.map { ContractMapping.queueItem(entry: $0, track: tracks[$0.trackId]) }
-            let currentTrackId = (try? await fetchState())?["songId"] as? String
-            let index = currentTrackId.flatMap { id in items.firstIndex { $0.id == id } } ?? -1
+            let index = hostSession.currentEntryId.flatMap { id in items.firstIndex { $0.entryId == id } } ?? -1
             return RemoteQueue(
                 available: true,
                 shuffled: hostSession.resolvedPolicy.shuffle,

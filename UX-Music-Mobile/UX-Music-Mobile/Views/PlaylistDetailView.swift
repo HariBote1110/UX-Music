@@ -70,6 +70,7 @@ struct PlaylistDetailView: View {
                         )
                         .modifier(LibraryListRowStyle())
                         .contextMenu {
+                            SongQueueMenuItems(song: song)
                             WatchTransferSongMenuItem(song: song)
                             Button(role: .destructive) {
                                 try? model.removeSongsFromPlaylist(playlistId: playlistId, songIds: [song.id])

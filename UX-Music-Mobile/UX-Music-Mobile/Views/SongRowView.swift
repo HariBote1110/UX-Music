@@ -127,6 +127,31 @@ struct SongRowView<Trailing: View>: View {
     }
 }
 
+/// Queue actions offered by a song row's long-press menu. They edit the plan in progress through
+/// the desktop (`reviseOfflinePlaybackPlan`), so they are available while the desktop is reachable
+/// and a plan is playing, and not for YouTube songs (a plan holds files only).
+struct SongQueueMenuItems: View {
+    @Environment(AppModel.self) private var model
+    let song: Song
+
+    var body: some View {
+        if !song.isYouTube {
+            Button {
+                Task { await model.editQueue([.playNext(trackIds: [song.id])]) }
+            } label: {
+                Label("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward")
+            }
+            .disabled(!model.offlinePlayback.canEditQueue)
+            Button {
+                Task { await model.editQueue([.append(trackIds: [song.id])]) }
+            } label: {
+                Label("Add to End of Queue", systemImage: "text.line.last.and.arrowtriangle.forward")
+            }
+            .disabled(!model.offlinePlayback.canEditQueue)
+        }
+    }
+}
+
 /// Long-press submenu that files a song into one of the user's playlists. Hidden entirely when
 /// there are no playlists yet, rather than showing an empty menu.
 struct AddSongToPlaylistMenuItem: View {

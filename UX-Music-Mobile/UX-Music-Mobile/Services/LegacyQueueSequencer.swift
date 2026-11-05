@@ -49,6 +49,8 @@ final class LegacyQueueSequencer: PlaybackSequencing {
                 index = PlaybackQueueNavigation.previousIndex(current: index, count: songs.count)
             }
             return PlaybackSequenceStep(effect: .play, item: currentItem)
+        case .restart:
+            return PlaybackSequenceStep(effect: .play, item: currentItem)
         case .ended:
             switch PlaybackQueueNavigation.autoAdvance(current: index, count: songs.count, repeatMode: repeatMode) {
             case .stop: return PlaybackSequenceStep(effect: .stop, item: currentItem)

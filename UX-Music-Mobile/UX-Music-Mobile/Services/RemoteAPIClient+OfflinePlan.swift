@@ -63,7 +63,7 @@ extension RemoteAPIClient {
                 source: source,
                 engineProfile: .init(
                     kind: .iPhone,
-                    acceptedProfiles: ["original"],
+                    acceptedProfiles: [request.profile],
                     supportedActions: ContractSchemas.OfflineAction.allCases.map(\.rawValue)
                 )
             )))).accepted.body.json.result
@@ -73,6 +73,29 @@ extension RemoteAPIClient {
             throw RemoteAPIError.server(code: "internal_error", message: "The desktop returned no offline plan.")
         }
         return try await fetchOfflinePlan(id: built.planRef.cursor)
+    }
+
+    /// Has the host apply a revision to `base` (`reviseOfflinePlaybackPlan`) and reads the new plan
+    /// it made. A stale, expired, retired or already revised base and a refused edit come back as
+    /// `OfflineRevisionError`.
+    func reviseOfflinePlan(
+        _ base: OfflinePlanBundle,
+        with revision: ContractSchemas.OfflinePlaybackPlanRevision
+    ) async throws -> OfflinePlanBundle {
+        let revised: ContractSchemas.OfflinePlaybackPlan
+        do {
+            revised = try await call { api in
+                try await api.reviseOfflinePlaybackPlan(.init(
+                    path: .init(id: base.plan.planId),
+                    body: .json(revision)
+                )).ok.body.json.result
+            }
+        } catch RemoteAPIError.server(let code, _) where code == "precondition_failed" {
+            throw OfflineRevisionError.preconditionFailed
+        } catch RemoteAPIError.server(let code, let message) where code == "invalid_request" {
+            throw OfflineRevisionError.invalidRequest(message)
+        }
+        return try await fetchOfflinePlan(id: revised.planId)
     }
 
     private func fetchOfflinePlan(id: String) async throws -> OfflinePlanBundle {
@@ -145,13 +168,14 @@ extension RemoteAPIClient {
         }
     }
 
-    /// Has the host prepare the assets for `trackIds` (`downloadTracks`) so `resolveMedia` can lease
-    /// them. Fails only when the whole job fails; per-track availability is `resolveMedia`'s answer.
-    func prepareDownload(trackIds: [String]) async throws {
+    /// Has the host prepare the `profile` rendition of `trackIds` (`downloadTracks`) so
+    /// `resolveMedia` can lease it. Fails only when the whole job fails; per-track availability is
+    /// `resolveMedia`'s answer.
+    func prepareDownload(trackIds: [String], profile: ContractSchemas.MediaProfile = .original) async throws {
         let host = try await fetchIdentity()
         let accepted = try await call { api in
             try await api.downloadTracks(.init(body: .json(.init(
-                trackIds: trackIds, targetDeviceId: host.deviceId, pin: false
+                trackIds: trackIds, targetDeviceId: host.deviceId, profile: profile, pin: false
             )))).accepted.body.json.result
         }
         _ = try await finish(accepted)

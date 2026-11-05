@@ -78,6 +78,17 @@ final class MusicPlayerService {
         }
     }
 
+    /// Swaps in a sequencer whose current item is the song already playing (a revised or re-created
+    /// plan) without touching playback. Returns `false`, changing nothing, when it would put
+    /// another song current.
+    @discardableResult
+    func adopt(_ replacement: PlaybackSequencing) -> Bool {
+        guard let current = sequencer.currentItem, replacement.currentItem?.song.id == current.song.id else { return false }
+        sequencer = replacement
+        sequenceRevision &+= 1
+        return true
+    }
+
     /// Plays one song with no queue (a YouTube library row).
     func playSingle(_ song: Song) async {
         await begin(SingleSongSequencer(song: song))
@@ -105,7 +116,7 @@ final class MusicPlayerService {
         if isExternallyDriven {
             switch action {
             case .next: externalPlaybackCommandHandler?(.next)
-            case .previous: externalPlaybackCommandHandler?(.previous)
+            case .previous, .restart: externalPlaybackCommandHandler?(.previous)
             default: break
             }
             return
@@ -113,7 +124,7 @@ final class MusicPlayerService {
         let generation = playGeneration.bump()
         if let leaving = sequencer.currentItem {
             switch action {
-            case .next, .previous, .select:
+            case .next, .previous, .restart, .select:
                 sequencer.recordFinish(of: leaving, reason: .userSkip, elapsedSeconds: positionSeconds)
             case .ended:
                 sequencer.recordFinish(of: leaving, reason: .ended, elapsedSeconds: max(positionSeconds, durationSeconds))
@@ -893,11 +904,11 @@ final class MusicPlayerService {
         await perform(.next)
     }
 
-    /// Skip back. Whether that restarts the track or moves to the previous one is the plan's
-    /// answer too.
+    /// Skip back. The sequencer names the action for the current position (`previous`, or
+    /// `restart` once the plan's threshold is passed); what that does is the plan's answer.
     // P4-DELEGATED(D021)
     func previous() async {
-        await perform(.previous)
+        await perform(sequencer.previousAction(positionSeconds: positionSeconds))
     }
 
     /// Routes to the local `AVAudioEngine` path or the YouTube embed backend depending on `song.isYouTube`,

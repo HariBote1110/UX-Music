@@ -63,11 +63,20 @@ final class DownloadManager {
     }
 
     /// AAC variant path for `songId` (`<stem>_aac.m4a`), stored alongside the original when
-    /// `DownloadAudioQuality.aac`/`.both` is used. Deliberately outside `resolvedExistingFileURL`'s
+    /// `DownloadAudioQuality.both` is used. Deliberately outside `resolvedExistingFileURL`'s
     /// `base == stem` match, so it stays invisible to the original-file resolution logic — any
     /// combination of the two files is valid regardless of the current setting.
     func aacVariantDestinationURL(songId: String) -> URL {
         tracksDirectory.appendingPathComponent("\(Self.storedStem(for: songId))_aac.m4a")
+    }
+
+    /// Moves a finished AAC download into the variant slot, replacing any earlier variant.
+    func finalizeAACVariant(at tempURL: URL, songId: String) throws {
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: tempURL.path) else { throw CocoaError(.fileNoSuchFile) }
+        let dest = aacVariantDestinationURL(songId: songId)
+        if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
+        try fm.moveItem(at: tempURL, to: dest)
     }
 
     /// The AAC variant file if one was downloaded and stored, `nil` otherwise.

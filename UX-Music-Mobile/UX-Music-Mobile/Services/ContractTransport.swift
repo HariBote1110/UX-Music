@@ -68,6 +68,16 @@ struct ContractMiddleware: ClientMiddleware {
             request.headerFields[.authorization] = "Bearer \(token)"
         }
         request.headerFields[ContractAPI.requestIdHeader] = "req_" + UUID().uuidString.lowercased()
+        var body = body
+        if operationID == "reviseOfflinePlaybackPlan", let original = body {
+            // A Swift optional leaves a nil out of the JSON, but the contract requires the key.
+            let data = try await Data(collecting: original, upTo: 1 << 22)
+            let fixed = ContractWireFixups.explicitNullMoveTargets(in: data)
+            body = HTTPBody(fixed)
+            if request.headerFields[.contentLength] != nil {
+                request.headerFields[.contentLength] = String(fixed.count)
+            }
+        }
         let (response, responseBody) = try await next(request, body, baseURL)
         guard !(200 ... 299).contains(response.status.code) else {
             return (response, responseBody)
@@ -79,6 +89,22 @@ struct ContractMiddleware: ClientMiddleware {
             data = Data()
         }
         throw ContractMapping.failure(status: response.status.code, data: data)
+    }
+}
+
+/// Corrections to what the generated encoders write, so a request matches the contract exactly.
+enum ContractWireFixups {
+    /// `OfflinePlanMove.beforeEntryId` is required and nullable (null moves the entry to the end),
+    /// but the generated struct omits a nil. Adds the explicit `null` to every move edit missing it.
+    static func explicitNullMoveTargets(in data: Data) -> Data {
+        guard var object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              var edits = object["edits"] as? [[String: Any]]
+        else { return data }
+        for index in edits.indices where edits[index]["kind"] as? String == "move" && edits[index]["beforeEntryId"] == nil {
+            edits[index]["beforeEntryId"] = NSNull()
+        }
+        object["edits"] = edits
+        return (try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])) ?? data
     }
 }
 

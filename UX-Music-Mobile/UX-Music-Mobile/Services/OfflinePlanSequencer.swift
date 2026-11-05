@@ -66,6 +66,13 @@ final class OfflinePlanSequencer: PlaybackSequencing {
 
     var isShuffled: Bool { executor.state.shuffle }
 
+    /// The back button asks the plan, not a constant: `previous` up to the plan's threshold,
+    /// `restart` beyond it. Positions are compared in whole milliseconds.
+    func previousAction(positionSeconds: Double) -> PlaybackSequenceAction {
+        let positionMs = Int((max(0, positionSeconds) * 1000).rounded())
+        return executor.previousAction(positionMs: positionMs) == .restart ? .restart : .previous
+    }
+
     func apply(_ action: PlaybackSequenceAction) throws -> PlaybackSequenceStep {
         let (offlineAction, entryId) = Self.offlineAction(for: action)
         let step: OfflinePlanStep
@@ -99,6 +106,7 @@ final class OfflinePlanSequencer: PlaybackSequencing {
         case .stop: return (.stop, nil)
         case .next: return (.next, nil)
         case .previous: return (.previous, nil)
+        case .restart: return (.restart, nil)
         case .ended: return (.ended, nil)
         case .select(let entryId): return (.select, entryId)
         case .toggleShuffle: return (.toggleShuffle, nil)
