@@ -138,7 +138,7 @@ private struct EditorControls: View {
 
     var body: some View {
         let player = model.player
-        let _ = (player.generation, player.seekRevision)
+        let _ = (player.generation, player.timelineRevision, player.seekRevision)
         HStack(spacing: 15) {
             Button { editor.togglePlayPause() } label: {
                 PlayPauseShape(progress: player.isPlaying ? 1 : 0)
@@ -392,7 +392,7 @@ private struct TimelinePlayhead: View {
 
     var body: some View {
         let player = model.player
-        let _ = (player.generation, player.seekRevision)
+        let _ = (player.generation, player.timelineRevision, player.seekRevision)
         TimelineView(PlaybackTickSchedule(anchor: scheduleAnchor, isActive: player.isPlaying)) { _ in
             let fraction = LrcTimeline.playheadFraction(time: player.timing().position, duration: duration)
             Rectangle()

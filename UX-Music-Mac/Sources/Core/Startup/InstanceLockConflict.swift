@@ -1,9 +1,9 @@
 import Foundation
 
-/// Decides what to do when the Go core reports (`uxm_start_gui() == 2`) that another process
-/// already holds the data directory's instance lock.
+/// Decides what to do when the Go core could not start because another process already holds the data
+/// directory's instance lock (the holder is read with the contract ABI's `uxm_instance_lock_holder`).
 enum InstanceLockConflict {
-    /// The record `uxm_instance_lock_holder()` returns: who holds the lock.
+    /// The record the lock holder call returns: who holds the lock.
     struct Holder: Decodable, Equatable {
         let app: String
         let mode: String

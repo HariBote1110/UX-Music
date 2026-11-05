@@ -38,7 +38,6 @@ final class VisualiserBarsView: NSView {
     private var eco = true
     private var observers: [NSObjectProtocol] = []
     private var shown: VisualiserPolicy.Activity?
-    private let client = CoreClient()
 
     /// Test and measurement hook: ticks since the view was created (read by the debug harness).
     private(set) var pollCount = 0
@@ -154,7 +153,7 @@ final class VisualiserBarsView: NSView {
         lastTick = now
         pollCount += 1
         Self.totalPolls += 1
-        guard let data = try? client.audioGetFrequencyData(), !data.isEmpty else { return }
+        guard let data = NativeFFT.read()?.bins, !data.isEmpty else { return }
         layoutBars(heights: VisualiserMapping.heights(data: data, state: &state, dtMs: dtMs))
     }
 

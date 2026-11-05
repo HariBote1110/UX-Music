@@ -33,6 +33,11 @@ final class EqualiserStore {
         changed()
     }
     func reset() { applyPreset("Flat") }
+    /// The pre-amplification in dB (the contract's `preampDb`, −24…+24); it travels with every processing update.
+    func setPreamp(_ db: Double) {
+        settings.preamp = EqualiserSettings.clampedPreamp(db)
+        changed()
+    }
 
     /// A drag on the curve: live to the engine, saved when the drag ends.
     func drag(band: Int, db: Double) {

@@ -32,18 +32,27 @@ enum ContractBridge {
         transport?.deliver(event: ContractEvent(handle: event.subscriptionHandle, action: event.action, json: json))
     }
 
-    /// File selection through the contract (`selectLocalFiles`) is not used by the playback path; answer "cancelled"
-    /// so a request that arrives is not left hanging. The library unit implements the real panel.
+    /// `selectLocalFiles`: Go opens a dialog (`UXM_DIALOG_OPEN`, the request as JSON) and closes it again on timeout,
+    /// cancellation or shutdown (`UXM_DIALOG_CLOSE`). Both are handed to the main actor in the order they arrive.
     static let dialogCallback: uxm_dialog_fn = { dialog, _ in
-        guard let dialog = dialog?.pointee, dialog.action == 1 else { return }
+        guard let dialog = dialog?.pointee else { return }
         let handle = dialog.requestHandle
-        Task.detached {
-            let answer = Data(#"{"grants":[],"status":"cancelled"}"#.utf8)
-            answer.withUnsafeBytes { raw in
-                _ = uxm_v2_dialog_result(handle, raw.bindMemory(to: UInt8.self).baseAddress, UInt64(answer.count))
-            }
+        switch dialog.action {
+        case 1:
+            let json = copy(dialog.json, dialog.length)
+            DispatchQueue.main.async { MainActor.assumeIsolated { ContractBridge.dialogs.open(handle: handle, json: json) } }
+        case 2:
+            DispatchQueue.main.async { MainActor.assumeIsolated { ContractBridge.dialogs.close(handle: handle) } }
+        default:
+            break
         }
     }
+
+    @MainActor static let dialogs = FileSelectionDialogs(presenter: AppKitFilePanel(), grants: FileGrantRegistry(), send: { handle, answer in
+        answer.withUnsafeBytes { raw in
+            _ = uxm_v2_dialog_result(handle, raw.bindMemory(to: UInt8.self).baseAddress, UInt64(answer.count))
+        }
+    })
 
     private static func copy(_ pointer: UnsafePointer<UInt8>?, _ length: UInt64) -> Data {
         guard let pointer, length > 0 else { return Data() }

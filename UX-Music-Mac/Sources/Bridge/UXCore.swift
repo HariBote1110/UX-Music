@@ -44,19 +44,21 @@ final class UXCore {
     let transport = ContractTransport(invoker: NativeContractInvoker())
     private(set) var playbackAPI: (any PlaybackAPI)?
     private(set) var libraryAPI: GeneratedLibraryAPI?
+    private(set) var embedAPI: GeneratedEmbedAPI?
 
     func start() throws {
         guard !started else { return }
         // Read once, when the runtime is built during GUI start: the host audio executor owns playback.
         setenv("UXM_HOST_EXECUTOR", "1", 1)
-        // The legacy callbacks still serve every feature that has not moved to the contract.
+        // LEGACY(P4-B1): these callbacks (and `uxm_call` below) serve the features the library unit has not moved to the
+        // contract yet; the contract's own event and dialog handlers are registered after the start.
         uxm_set_event_handler(eventCallback)
         uxm_set_async_handler(asyncCallback)
         uxm_set_dialog_handler(dialogCallback)
         let status = uxm_v2_start_gui(nil, 0)
         guard status == 0 else {
             // The contract start reports every failure as UXM_FAILED, so a lock conflict is recognised by the holder record.
-            if let holder = Self.lockHolderJSON() { throw InstanceLockedError(holderJSON: holder) }
+            if let holder = NativeLockHolder.read() { throw InstanceLockedError(holderJSON: holder) }
             throw CoreError(code: "start_failed", message: "Go core could not start")
         }
         ContractBridge.activate(transport)
@@ -65,6 +67,7 @@ final class UXCore {
         _ = uxm_v2_set_dialog_handler(ContractBridge.dialogCallback, nil)
         playbackAPI = GeneratedPlaybackAPI(transport: transport)
         libraryAPI = GeneratedLibraryAPI(transport: transport)
+        embedAPI = GeneratedEmbedAPI(transport: transport)
         started = true
     }
 
@@ -72,14 +75,8 @@ final class UXCore {
     func playbackEvents() -> AsyncStream<PlaybackEvent> {
         PlaybackEventSource.stream { [transport] in try await transport.subscribe(topics: ["playback", "queue"]) }
     }
-    /// Another process holds the data directory's instance lock (`uxm_start_gui` / `uxm_run_headless` returned 2).
+    /// Another process holds the data directory's instance lock (the start failed and the lock holder is recorded).
     struct InstanceLockedError: Error { let holderJSON: String? }
-    /// The lock holder's record as JSON, or nil when Go has none.
-    nonisolated static func lockHolderJSON() -> String? {
-        guard let pointer = uxm_instance_lock_holder() else { return nil }
-        defer { uxm_free(pointer) }
-        return String(cString: pointer)
-    }
     func shutdown() {
         guard started else { return }
         started = false
@@ -92,7 +89,7 @@ final class UXCore {
     nonisolated static func runHeadlessIfRequested(arguments: [String]) -> Bool {
         guard arguments.contains("--serve") else { return false }
         let status = uxm_run_headless()
-        if status == 2, case .alert(let title, let message) = InstanceLockConflict.resolve(holderJSON: lockHolderJSON()) {
+        if status == 2, case .alert(let title, let message) = InstanceLockConflict.resolve(holderJSON: NativeLockHolder.read()) {
             FileHandle.standardError.write(Data("\(title)\n\(message)\n".utf8))
         } else if status == 2 {
             FileHandle.standardError.write(Data("UX Music Native はすでに起動しています\n".utf8))
@@ -142,6 +139,8 @@ final class UXCore {
         // Go continues processing. A late completion has no pending continuation.
         pending.removeValue(forKey: id)?.resume(throwing: CancellationError())
     }
+    /// LEGACY(P4-B1): the dialogs of the `uxm_call` features that have not moved to the contract (library path, artwork,
+    /// normalise). Contract dialogs (`selectLocalFiles`) are answered by `FileSelectionDialogs`.
     func presentDialog(id: UInt64, kind: String, data: Data) {
         let options = try? JSONDecoder().decode(DialogOptions.self, from: data)
         let panel = NSOpenPanel()

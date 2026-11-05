@@ -169,13 +169,13 @@ final class DebugInputScript {
             return String(decoding: data, as: UTF8.self)
         }
         let devices = ((try? await model.player.listOutputs()) ?? []).map { "\($0.id):\($0.name)\($0.isDefault ? "*" : "")" }
-        let current = "-"
+        let current = model.player.outputID ?? "-"
         let situations = ((try? await client.getSituationPlaylists()) ?? []).map { "\($0.key)=\($0.songIDs.count)" }
-        emit("state \(label): saved{equalizer=\(json("equalizer")) audioOutputId=\(json("audioOutputId")) hiddenDeviceIds=\(json("hiddenDeviceIds")) " +
+        emit("state \(label): saved{equalizer=\(json("equalizer")) hiddenDeviceIds=\(json("hiddenDeviceIds")) " +
              "visualizerMode=\(json("visualizerMode")) gridDensity=\(json("gridDensity")) analysedQueue=\(json("analysedQueue")) importMode=\(json("importMode")) " +
              "cdRipMode=\(json("cdRipMode")) enableEasterEggs=\(json("enableEasterEggs")) youtubePlaybackMode=\(json("youtubePlaybackMode")) volume=\(json("volume"))} " +
              "goCurrentDevice=\(current) devices=[\(devices.joined(separator: ", "))] forYou=[\(situations.joined(separator: ", "))] " +
-             "eqStore(active=\(model.equaliser.settings.active) bands=\(model.equaliser.settings.bands) preset=\(model.equaliser.matchedPreset ?? "custom")) " +
+             "eqStore(active=\(model.equaliser.settings.active) preamp=\(model.equaliser.settings.preamp) bands=\(model.equaliser.settings.bands) preset=\(model.equaliser.matchedPreset ?? "custom")) " +
              "devicePopup=\(model.isDevicePopupOpen) settingsOpen=\(model.isSettingsOpen) visualiserPolls=\(VisualiserBarsView.totalPolls) windowVisible=\(window?.isVisible ?? false) occlusionVisible=\(window?.occlusionState.contains(.visible) ?? false)")
     }
 
@@ -231,10 +231,9 @@ final class DebugInputScript {
             let value: JSONValue? = try? UXCore.shared.call(rest.first ?? "Ping", args: [], as: JSONValue.self)
             emit("gocall \(rest.first ?? ""): \(value.flatMap { try? String(decoding: JSONEncoder().encode($0), as: UTF8.self) } ?? "n/a")")
         case "rms":
-            let rms: Double? = try? UXCore.shared.call("AudioDebugOutputRMS", args: [], as: Double.self)
-            emit("rms: \(rms.map { String($0) } ?? "n/a")")
+            emit("rms: \(NativeFFT.read().map { String($0.rms) } ?? "n/a")")
         case "freq":
-            let data = (try? CoreClient().audioGetFrequencyData()) ?? []
+            let data = NativeFFT.read()?.bins ?? []
             emit("freq: count=\(data.count) max=\(data.max() ?? 0) sum=\(data.reduce(0) { $0 + Int($1) })")
         case "route-foryou": model.select(.forYou)
         case "lyrics-go":
@@ -270,8 +269,6 @@ final class DebugInputScript {
         case "app-hide": NSApp.hide(nil)
         case "app-unhide": NSApp.unhide(nil)
         case "section": if let section = SidebarSection.allCases.first(where: { $0.rawValue == rest.first }) { model.select(section) }
-        case "embed-load": if let id = rest.first { await model.embed.debugLoad(videoID: id) }
-        case "embed-unload": model.embed.debugUnload()
         case "embed-dump": emit("embed-dump: showsVideo=\(model.embed.showsVideo) active=\(model.embed.activeSongID ?? "-") \(model.embed.debugDescribe())")
         case "fs-open": model.fullscreen.open(tab: rest.first == "queue" ? .queue : .lyrics)
         case "fs-dump": emit("fs-dump: isOpen=\(model.fullscreen.isOpen) windowFullScreen=\(window?.styleMask.contains(.fullScreen) ?? false) frame=\(window?.frame.size ?? .zero)")

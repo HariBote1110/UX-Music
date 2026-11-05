@@ -1,36 +1,38 @@
 import Foundation
 
+/// What the position filter needs for one frame: the shown position's source and the track length.
 struct PlaybackSnapshot: Sendable {
     let position: Double
     let duration: Double
-    let isPlaying: Bool
-    let isPaused: Bool
-    let isLive: Bool
     let generation: UInt64
 }
 
-/// The lock-free playback clock (`uxm_read_clock`), read every frame while a timeline is on screen.
-@MainActor
-final class PlaybackClock {
-    func read() -> PlaybackSnapshot? {
+/// One publication of the host clock (`uxm_read_clock`). The host publishes it on its own tick and on every state
+/// change, so the position between two publications is the last one carried forward by the time since it was observed.
+struct ClockSample: Equatable, Sendable {
+    var position: Double
+    /// Seconds of audio per second of wall time: 0 while paused or stopped, 1 while playing.
+    var rate: Double
+    var generation: UInt64
+    var observedAtUnixNanos: Int64
+
+    func position(atUnixNanos now: Int64) -> Double {
+        guard rate > 0, now > observedAtUnixNanos else { return position }
+        return position + Double(now - observedAtUnixNanos) / 1_000_000_000 * rate
+    }
+}
+
+/// The lock-free host clock of the native ABI, read every frame while a timeline is on screen.
+enum NativeClock {
+    /// `nil` until the host has published once (sequence 0), or when the ABI refuses the read.
+    static func read() -> ClockSample? {
         var clock = uxm_clock_t()
-        clock.abiVersion = 1
+        clock.abiVersion = NativeABI.version
         clock.structSize = UInt32(MemoryLayout<uxm_clock_t>.size)
-        if uxm_read_clock(&clock) == 0, clock.sequence > 0 {
-            return PlaybackSnapshot(position: clock.positionSeconds, duration: clock.durationSeconds,
-                                    isPlaying: clock.rate > 0, isPaused: false, isLive: false, generation: clock.generation)
-        }
-        return legacySnapshot()
+        guard uxm_read_clock(&clock) == NativeABI.ok, clock.sequence > 0 else { return nil }
+        return ClockSample(position: clock.positionSeconds, rate: clock.rate, generation: clock.generation,
+                           observedAtUnixNanos: clock.observedAtUnixNanos)
     }
 
-    /// TEMPORARY. The Go core does not publish the v2 clock yet (nothing calls `Clock.Publish`), so `uxm_read_clock`
-    /// stays at sequence 0. Until it is wired to the audio engine the position is read from the engine's own
-    /// snapshot, which is the same `audio.Player` the host executor drives. Remove together with the legacy ABI.
-    private func legacySnapshot() -> PlaybackSnapshot? {
-        var raw = uxm_audio_snapshot_t()
-        guard uxm_audio_snapshot(&raw) == 0 else { return nil }
-        return PlaybackSnapshot(position: raw.position, duration: raw.duration,
-                                isPlaying: raw.playing != 0, isPaused: raw.paused != 0,
-                                isLive: raw.live != 0, generation: raw.generation)
-    }
+    static func nowUnixNanos() -> Int64 { Int64(Date().timeIntervalSince1970 * 1_000_000_000) }
 }

@@ -3,8 +3,9 @@ import Observation
 import WebKit
 
 /// Hosts the one WKWebView that plays an official YouTube embed. Go owns the session rules (what is current,
-/// the tap, the clock, the queue); this controller loads Go's loopback page, relays the page's messages to Go
-/// and Go's `embed-command`s to the page. The decisions are `EmbedSessionMachine`'s.
+/// the clock, the queue); this controller begins the session when a YouTube track becomes current
+/// (`beginEmbedSession`), loads the descriptor's loopback page, and reports what the page did
+/// (`reportEmbedEngine`). The page-side decisions are `EmbedSessionMachine`'s.
 ///
 /// The page is created on the first embed song, reused for consecutive ones and released 30 seconds after a
 /// teardown with no new embed (a WKWebView carries about 80 MB of WebKit processes).
@@ -16,40 +17,58 @@ final class YouTubeEmbedSession {
     /// The song whose page is loaded (set once Go accepted the session).
     private(set) var activeSongID: String?
     private(set) var hasVideo = false
-    /// DEBUG: shows the video area for a page loaded by hand (the placement spikes).
-    private(set) var debugForceVideo = false
     /// Called with the text of every failure, so the window can show it as a toast.
     @ObservationIgnored var errorReporter: (@MainActor (String) -> Void)?
 
     /// True while a session with video is active (the artwork gives way to the video area).
-    var showsVideo: Bool { (activeSongID != nil && hasVideo) || debugForceVideo }
+    var showsVideo: Bool { activeSongID != nil && hasVideo }
 
     /// Whether the right pane / fullscreen view shows the video area instead of the artwork for `item`.
     func showsVideo(for item: QueueItem?) -> Bool {
-        if debugForceVideo { return true }
         guard let item, hasVideo else { return false }
         return activeSongID == item.id
     }
 
     @ObservationIgnored private var machine = EmbedSessionMachine()
+    /// LEGACY(P4-D013): the audio tap has no contract operation yet; it stays on the legacy call.
     @ObservationIgnored private let client = CoreClient()
+    @ObservationIgnored private var api: (any EmbedAPI)?
+    @ObservationIgnored private var deviceID: @Sendable () async throws -> String = { throw EmbedStartError.notConnected }
+    /// Reports the active session's page events; replaced at every begin.
+    @ObservationIgnored private var reporter: EmbedReporter?
+    /// The reporter of the session just ended, so the next begin waits for its end call.
+    @ObservationIgnored private var retiring: EmbedReporter?
+    /// The playback session and queue entry the pending begin was requested for.
+    @ObservationIgnored private var pendingPlay: (sessionID: String, entryID: String)?
     @ObservationIgnored private let placement = EmbedWebViewPlacement()
     @ObservationIgnored private var relay: EmbedMessageRelay?
     @ObservationIgnored private var releaseTask: Task<Void, Never>?
-    @ObservationIgnored private var loadedVideoID: String?
+
+    enum EmbedStartError: LocalizedError {
+        case notConnected, notYouTube
+        var errorDescription: String? {
+            switch self {
+            case .notConnected: "Go コアに接続されていません"
+            case .notYouTube: "この曲は YouTube の公式再生ではありません"
+            }
+        }
+    }
 
     var webView: WKWebView? { placement.webView }
 
+    /// Connects the contract operations; `deviceID` is the host device an observation comes from.
+    func connect(api: any EmbedAPI, deviceID: @escaping @Sendable () async throws -> String) {
+        self.api = api
+        self.deviceID = deviceID
+    }
+
     // MARK: - Events from Go
 
-    /// `queue-play-embed` and `embed-command`; true when the event was one of them.
+    /// `embed-command`; true when the event was one.
+    /// LEGACY(P4-D013): play / pause / seek / stop reach the page as playback directives in the contract, which the Mac does
+    /// not execute yet; until it does, only the legacy tap watchdog's `mute` and the legacy commands arrive here.
     @discardableResult
     func handle(_ event: CoreEvent) -> Bool {
-        if let item = event.queuePlayEmbed() {
-            run(machine.embedQueued(songID: item.id))
-            publish()
-            return true
-        }
         if let command = event.embedCommand() {
             EmbedLog.log("embed-command action=\(command.action) value=\(command.value ?? 0) song=\(command.songId) active=\(machine.session?.songID ?? "-")")
             run(machine.goCommand(command))
@@ -59,9 +78,15 @@ final class YouTubeEmbedSession {
         return false
     }
 
-    /// Go made another item current: a local song or an emptied queue ends the page's session.
-    func currentItemChanged(_ item: QueueItem?) {
-        run(machine.currentItemChanged(id: item?.id, isEmbed: item?.type == "youtube"))
+    /// Go made another item current. A YouTube song begins a session on `play` (the playback session and entry it is
+    /// current in); a local song or an emptied queue ends the page's session.
+    func currentItemChanged(_ item: QueueItem?, play: (sessionID: String, entryID: String)?) {
+        let isEmbed = item?.type == "youtube"
+        run(machine.currentItemChanged(id: item?.id, isEmbed: isEmbed))
+        if isEmbed, let item, let play, machine.session?.songID != item.id, machine.pendingSongID != item.id {
+            pendingPlay = play
+            run(machine.embedQueued(songID: item.id))
+        }
         publish()
     }
 
@@ -84,11 +109,27 @@ final class YouTubeEmbedSession {
         for action in actions {
             switch action {
             case .begin(let songID):
+                let play = pendingPlay
+                let previous = retiring
                 Task { @MainActor in
+                    await previous?.settle()
                     do {
-                        let info = try await client.embedSessionBegin(songID: songID)
-                        EmbedLog.log("begin ok song=\(info.songId) video=\(info.videoId) hasVideo=\(info.hasVideo) generation=\(info.generation)")
-                        run(machine.beginSucceeded(info))
+                        guard let api else { throw EmbedStartError.notConnected }
+                        guard let play, let source = try await api.youTubeSource(trackID: songID) else { throw EmbedStartError.notYouTube }
+                        let descriptor = try await api.begin(videoID: source.videoID, playbackSessionID: play.sessionID)
+                        EmbedLog.log("begin ok song=\(songID) video=\(descriptor.videoID) hasVideo=\(source.hasVideo)")
+                        let info = EmbedSessionInfo(songId: songID, videoId: descriptor.videoID, url: descriptor.documentURL, hasVideo: source.hasVideo)
+                        let actions = machine.beginSucceeded(info)
+                        guard !actions.isEmpty else {
+                            // The song is no longer current: the session Go just opened has no page to serve.
+                            try? await api.end(sessionID: descriptor.sessionID)
+                            return
+                        }
+                        let target = EmbedTarget(playbackSessionID: play.sessionID, entryID: play.entryID, trackID: songID, deviceID: try await deviceID())
+                        let reporter = EmbedReporter(api: api, descriptor: descriptor, target: target)
+                        reporter.errorReporter = errorReporter
+                        self.reporter = reporter
+                        run(actions)
                     } catch {
                         EmbedLog.log("begin failed song=\(songID): \(error.localizedDescription)")
                         run(machine.beginFailed(songID: songID, message: error.localizedDescription))
@@ -111,29 +152,19 @@ final class YouTubeEmbedSession {
                         errorReporter?(error.localizedDescription)
                     }
                 }
-            case .reportPlayback(let position, let duration, let playing):
-                try? client.reportEmbedPlaybackState(position: position, duration: duration, playing: playing)
-            case .reportEnded(let songID):
-                EmbedLog.log("ended song=\(songID)")
-                Task { @MainActor in await report("EmbedReportEnded") { try await client.embedReportEnded(songID: songID) } }
-            case .reportError(let songID, let code):
-                EmbedLog.log("page error code=\(code) song=\(songID)")
-                Task { @MainActor in await report("EmbedReportError") { try await client.embedReportError(songID: songID, code: code) } }
+            case .report(let kind):
+                if case .ended = kind { EmbedLog.log("ended") }
+                reporter?.report(kind)
             case .endSession(let songID):
                 EmbedLog.log("end session song=\(songID)")
-                Task { @MainActor in await report("EmbedSessionEnd") { try await client.embedSessionEnd(songID: songID) } }
+                reporter?.end()
+                retiring = reporter
+                reporter = nil
             case .teardown:
                 teardown()
             case .toast(let message):
                 errorReporter?(message)
             }
-        }
-    }
-
-    private func report(_ name: String, _ call: () async throws -> Void) async {
-        do { try await call() } catch {
-            EmbedLog.log("\(name) failed: \(error.localizedDescription)")
-            errorReporter?(error.localizedDescription)
         }
     }
 
@@ -151,8 +182,8 @@ final class YouTubeEmbedSession {
         }
         releaseTask?.cancel()
         let webView = ensureWebView()
-        loadedVideoID = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "v" }?.value
-        EmbedLog.log("load \(urlString)")
+        // The document URL is a bearer: it is loaded as it is and never logged.
+        EmbedLog.log("load session page")
         webView.load(URLRequest(url: url))
         publish()
     }
@@ -175,7 +206,6 @@ final class YouTubeEmbedSession {
     private func teardown() {
         EmbedLog.log("teardown")
         webView?.load(URLRequest(url: URL(string: "about:blank")!))
-        loadedVideoID = nil
         releaseTask?.cancel()
         releaseTask = Task { [weak self] in
             try? await Task.sleep(for: Self.releaseDelay)
@@ -205,18 +235,6 @@ final class YouTubeEmbedSession {
     func detach(slot: NSView) { placement.detach(slot: slot) }
 
     #if DEBUG
-    /// Placement spikes: loads Go's loopback page for `videoID` without a session (the page stays muted).
-    func debugLoad(videoID: String) async {
-        do {
-            let url = try await client.getYouTubeEmbedURL(videoID: videoID)
-            debugForceVideo = true
-            load(url)
-        } catch { EmbedLog.log("debugLoad failed: \(error.localizedDescription)") }
-    }
-    func debugUnload() {
-        debugForceVideo = false
-        teardown()
-    }
     func debugDescribe() -> String { placement.describe() }
     #endif
 }

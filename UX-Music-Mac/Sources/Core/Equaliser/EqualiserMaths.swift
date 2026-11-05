@@ -101,6 +101,13 @@ struct EqualiserSettings: Equatable, Sendable {
 
     static let `default` = EqualiserSettings()
 
+    /// The contract's `Equaliser.preampDb` range, in dB.
+    static let preampRange: ClosedRange<Double> = -24...24
+
+    static func clampedPreamp(_ value: Double) -> Double {
+        value.isFinite ? min(preampRange.upperBound, max(preampRange.lowerBound, value)) : 0
+    }
+
     init() {}
 
     /// Reads the saved `equalizer` value; anything missing or malformed falls back to the default. The old
@@ -112,7 +119,7 @@ struct EqualiserSettings: Equatable, Sendable {
             return nil
         }
         if case .bool(let flag)? = object["active"] { active = flag }
-        preamp = number(object["preamp"]) ?? 0
+        preamp = EqualiserSettings.clampedPreamp(number(object["preamp"]) ?? 0)
         bass = number(object["bass"]) ?? 0
         mid = number(object["mid"]) ?? 0
         treble = number(object["treble"]) ?? 0
@@ -140,7 +147,7 @@ struct EqualiserSettings: Equatable, Sendable {
         let safeBands = (0..<EqualiserMaths.bandCount).map { index in
             bands.indices.contains(index) && bands[index].isFinite ? bands[index] : 0
         }
-        return EqualiserBackendPayload(active: true, preamp: preamp.isFinite ? preamp : 0, bands: safeBands)
+        return EqualiserBackendPayload(active: true, preamp: EqualiserSettings.clampedPreamp(preamp), bands: safeBands)
     }
 }
 

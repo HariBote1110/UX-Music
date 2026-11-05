@@ -613,6 +613,7 @@ struct PlayerStoreTimingTests {
 
     @Test func aNullAnchorDurationFallsBackToTheTracksOwnLength() async {
         let h = Harness(clock: sample(), nowNanos: 1_000_000_000, trackDuration: 200)
+        await h.api.script(currentEntryID: "e0", volume: nil)
         await h.api.script(outputID: nil, durationSeconds: nil)
         await started(h)
         #expect(h.store.timing().duration == 200)

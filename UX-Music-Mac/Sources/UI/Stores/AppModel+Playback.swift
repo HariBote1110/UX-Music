@@ -4,7 +4,7 @@ import Foundation
 extension AppModel {
     /// The entries the popup shows now.
     var deviceEntries: [OutputDeviceList.Entry] {
-        let activeID = OutputDeviceList.activeID(saved: settings.values.audioOutputId, devices: devices.devices)
+        let activeID = OutputDeviceList.activeID(current: player.outputID, devices: devices.devices)
         return OutputDeviceList.entries(devices: devices.devices, hiddenIDs: settings.values.hiddenDeviceIds, activeID: activeID)
     }
 
@@ -13,10 +13,11 @@ extension AppModel {
         if isDevicePopupOpen { Task { await devices.refresh() } }
     }
 
-    /// Switches Go's output and remembers it as `audioOutputId`, like `setAudioOutput` in `player.ts`.
+    /// Asks Go to switch the session's output. What the popup marks as current is the session's `outputId`, read back
+    /// after the switch, so nothing about the choice is stored here.
     func selectOutputDevice(_ id: String) {
         isDevicePopupOpen = false
-        Task { if await devices.select(id) { settings.save("audioOutputId", .string(id)) } }
+        Task { _ = await devices.select(id) }
     }
 
     /// 「このデバイスを非表示にする」.

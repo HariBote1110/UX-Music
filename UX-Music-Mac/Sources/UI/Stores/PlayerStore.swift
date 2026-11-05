@@ -23,8 +23,13 @@ final class PlayerStore {
     /// Changes whenever Go publishes a new timeline (seek, stop, new track). Paused views observe it
     /// so they redraw after a seek even though their timeline is not ticking.
     private(set) var generation: UInt64 = 0
+    /// Bumped each time a re-read session differs from the last one (a `playback.transitioned` for pause, resume, seek,
+    /// rate or anchor change, with or without a new entry), so paused views redraw without polling.
+    private(set) var timelineRevision = 0
     /// Bumped when a seek starts and ends, for the same reason.
     private(set) var seekRevision = 0
+    /// The logical output the session is claimed on (`PlaybackSession.outputId`); nil while it has none.
+    private(set) var outputID: String?
     private(set) var volume: Double = 1
     private(set) var lastError: String?
     /// Called with the message of every failed control, so the window can show it as a toast.
@@ -39,7 +44,8 @@ final class PlayerStore {
     /// Finds the contract collection behind an album or playlist so Go applies its own shuffle preference.
     @ObservationIgnored var collectionResolver: (any CollectionResolving)?
 
-    @ObservationIgnored private let clock = PlaybackClock()
+    @ObservationIgnored private let clock: @MainActor () -> ClockSample?
+    @ObservationIgnored private let nowNanos: () -> Int64
     @ObservationIgnored private var positionFilter = PlaybackPositionFilter()
     @ObservationIgnored private var api: (any PlaybackAPI)?
     @ObservationIgnored var itemResolver: @MainActor (String) -> QueueItem
@@ -57,7 +63,11 @@ final class PlayerStore {
 
     init(itemResolver: @escaping @MainActor (String) -> QueueItem = PlayerStore.unresolvedItem,
          idempotencyKey: @escaping () -> String = { UUID().uuidString },
-         engineWait: Duration = .seconds(3), enginePoll: Duration = .milliseconds(50)) {
+         engineWait: Duration = .seconds(3), enginePoll: Duration = .milliseconds(50),
+         clock: @escaping @MainActor () -> ClockSample? = { NativeClock.read() },
+         nowNanos: @escaping () -> Int64 = { NativeClock.nowUnixNanos() }) {
+        self.clock = clock
+        self.nowNanos = nowNanos
         self.itemResolver = itemResolver
         self.makeKey = idempotencyKey
         self.engineWait = engineWait
@@ -87,6 +97,12 @@ final class PlayerStore {
         refreshClock()
     }
 
+    /// The playback session and queue entry the current item plays on, for the embed to attach to.
+    var currentPlay: (sessionID: String, entryID: String)? {
+        guard let session, let currentEntryID else { return nil }
+        return (session.sessionID, currentEntryID)
+    }
+
     /// Adopts the host session that already exists, so the current track, queue, policy and volume show after a
     /// reconnect without waiting for the next `playback.transitioned`.
     func restoreSession() async {
@@ -108,23 +124,18 @@ final class PlayerStore {
         }
     }
 
-    /// Position and duration for the current frame, with stale pre-seek positions filtered out.
+    /// Position and duration for the current frame, with stale pre-seek positions filtered out. The position is the host
+    /// clock carried forward to now; the length is the position anchor's, and only when Go reports none the track's own.
     func timing() -> (position: Double, duration: Double) {
-        guard let snapshot = clock.read() else { return (0, 0) }
-        return (positionFilter.position(for: snapshot), snapshot.duration)
-    }
-
-    /// Low-rate poll of the clock for the timeline generation; writes on change.
-    func runClockPolling() async {
-        while !Task.isCancelled {
-            refreshClock()
-            try? await Task.sleep(for: .milliseconds(200))
-        }
+        let duration = session?.durationSeconds ?? currentItem?.duration ?? 0
+        guard let sample = clock() else { return (0, duration) }
+        let snapshot = PlaybackSnapshot(position: sample.position(atUnixNanos: nowNanos()), duration: duration, generation: sample.generation)
+        return (positionFilter.position(for: snapshot), duration)
     }
 
     private func refreshClock() {
-        guard let snapshot = clock.read() else { return }
-        if snapshot.generation != generation { generation = snapshot.generation }
+        guard let sample = clock() else { return }
+        if sample.generation != generation { generation = sample.generation }
     }
 
     // MARK: - Controls
@@ -161,7 +172,7 @@ final class PlayerStore {
     func setRepeat(_ mode: QueueLoopMode) { enqueue { try await $0.applyPolicy(shuffle: nil, repeatMode: mode) } }
 
     func seek(to seconds: Double) {
-        let before = clock.read()?.generation ?? generation
+        let before = clock()?.generation ?? generation
         positionFilter.beginSeek(to: seconds, currentGeneration: before)
         seekRevision += 1
         enqueue({ store in
@@ -171,7 +182,7 @@ final class PlayerStore {
     }
 
     private func finishSeek(fallbackGeneration: UInt64) {
-        positionFilter.finishSeek(currentGeneration: clock.read()?.generation ?? fallbackGeneration)
+        positionFilter.finishSeek(currentGeneration: clock()?.generation ?? fallbackGeneration)
         seekRevision += 1
         refreshClock()
     }
@@ -327,6 +338,7 @@ final class PlayerStore {
     private func refreshSession() async {
         guard let api, let id = session?.sessionID, let fresh = try? await api.session(id: id) else { return }
         adopt(fresh)
+        refreshClock()
     }
 
     private func reloadEntries() async throws {
@@ -336,7 +348,9 @@ final class PlayerStore {
     }
 
     private func adopt(_ state: PlaybackSessionState) {
+        if state != session { timelineRevision += 1 }
         session = state
+        if state.outputID != outputID { outputID = state.outputID }
         // A reported current entry wins; "nothing current" arrives as a `playback.transitioned` with no entry.
         if let entry = state.currentEntryID { currentEntryID = entry }
         // The slider keeps what the user is dragging; otherwise the volume is Go's.

@@ -201,13 +201,13 @@ final class AppModel {
         player.itemResolver = { [library] id in
             guard let song = library.index.song(forID: id) else { return PlayerStore.unresolvedItem(id) }
             return QueueItem(id: song.id, type: (song.sourceType ?? .local).rawValue, path: song.path ?? "", title: song.title ?? "",
-                             artist: song.artist ?? "", album: song.album ?? "", artworkId: song.artworkId ?? "")
+                             artist: song.artist ?? "", album: song.album ?? "", artworkId: song.artworkId ?? "", duration: song.duration)
         }
         player.onCurrentItemChanged = { [weak self] in
             guard let self else { return }
             lyrics.sync(to: player.currentItem)
             fullscreen.songDidChange(to: player.currentItem)
-            embed.currentItemChanged(player.currentItem)
+            embed.currentItemChanged(player.currentItem, play: player.currentPlay)
         }
         player.errorReporter = { [toasts] message in toasts.show("プレイヤーの操作に失敗しました: \(message)", duration: 4) }
         let report: @MainActor (String) -> Void = { [toasts] message in toasts.show(message, duration: 4) }
@@ -253,6 +253,9 @@ final class AppModel {
             self.library.order = library
             player.collectionResolver = library
         }
+        if let embedAPI = UXCore.shared.embedAPI, let playback = UXCore.shared.playbackAPI {
+            embed.connect(api: embedAPI, deviceID: { try await playback.hostDeviceID() })
+        }
         devices.listOutputs = { [player] in try await player.listOutputs() }
         devices.setOutput = { [player] in try await player.setOutput($0) }
         equaliser.applier = { [player] in try await player.setEqualiser($0) }
@@ -263,7 +266,6 @@ final class AppModel {
         await shuffle.reload()
         settings.reload()
         equaliser.load(saved: settings.raw["equalizer"])
-        Task { await player.runClockPolling() }
         await library.reload()
         player.rebuildQueueItems()
         #if DEBUG

@@ -30,20 +30,13 @@ struct CoreClient {
         .init(name: "SelectAndChangeAlbumArtwork", argumentCount: 1),
         .init(name: "GetCollectionShufflePreferences", argumentCount: 0),
         .init(name: "SetCollectionShufflePreference", argumentCount: 3),
-        .init(name: "AudioGetFrequencyData", argumentCount: 0),
         .init(name: "GetSituationPlaylists", argumentCount: 0),
         .init(name: "SaveLrcFile", argumentCount: 2),
         .init(name: "HandleLyricsDrop", argumentCount: 1),
         .init(name: "GetYouTubeInfo", argumentCount: 1),
         .init(name: "AddYouTubeLink", argumentCount: 1),
         .init(name: "ImportYouTubePlaylist", argumentCount: 1),
-        .init(name: "GetYouTubeEmbedURL", argumentCount: 1),
-        .init(name: "EmbedSessionBegin", argumentCount: 1),
         .init(name: "EmbedStartAudioTap", argumentCount: 1),
-        .init(name: "EmbedReportEnded", argumentCount: 1),
-        .init(name: "EmbedReportError", argumentCount: 2),
-        .init(name: "EmbedSessionEnd", argumentCount: 1),
-        .init(name: "ReportEmbedPlaybackState", argumentCount: 3),
         .init(name: "GetLANServerStatus", argumentCount: 0),
         .init(name: "GetPairingQRDataURL", argumentCount: 0),
         .init(name: "GetPairingURL", argumentCount: 0),
@@ -131,10 +124,8 @@ struct CoreClient {
         let _: JSONValue = try await core.callAsync("SetCollectionShufflePreference", args: [ref.kindName, ref.key, preference.goValue], as: JSONValue.self)
     }
 
-    // MARK: - Visualiser, For You
+    // MARK: - For You
 
-    /// The FFT bytes (0–255, dB scale) for the visualiser. A synchronous call: it only copies a small buffer.
-    func audioGetFrequencyData() throws -> [UInt8] { [UInt8](try core.call("AudioGetFrequencyData", args: [], as: Data.self)) }
     func getSituationPlaylists() async throws -> [SituationPlaylist] {
         let raw = try await core.callAsync("GetSituationPlaylists", args: [], as: JSONValue.self)
         return SituationPlaylists.parse((try? JSONEncoder().encode(raw)) ?? Data())
@@ -174,26 +165,12 @@ extension CoreClient {
 }
 
 extension CoreClient {
-    // MARK: - YouTube official playback (Go owns the session rules; the app hosts the page and relays)
+    // MARK: - YouTube official playback (the session itself is the contract's `GeneratedEmbedAPI`)
 
-    func getYouTubeEmbedURL(videoID: String) async throws -> String {
-        try await core.callAsync("GetYouTubeEmbedURL", args: [videoID], as: String.self)
-    }
-    func embedSessionBegin(songID: String) async throws -> EmbedSessionInfo {
-        try await core.callAsync("EmbedSessionBegin", args: [songID], as: EmbedSessionInfo.self)
-    }
-    /// Call on the session's first playing state; the page may be unmuted only if `established` comes back true.
+    /// LEGACY(P4-D013): the contract has no audio-tap operation. Call on the session's first playing state; the page
+    /// may be unmuted only if `established` comes back true.
     func embedStartAudioTap(songID: String) async throws -> EmbedTapResult {
         try await core.callAsync("EmbedStartAudioTap", args: [songID], as: EmbedTapResult.self)
-    }
-    func embedReportEnded(songID: String) async throws { let _: JSONValue = try await core.callAsync("EmbedReportEnded", args: [songID], as: JSONValue.self) }
-    func embedReportError(songID: String, code: Int) async throws {
-        let _: JSONValue = try await core.callAsync("EmbedReportError", args: [songID, code], as: JSONValue.self)
-    }
-    func embedSessionEnd(songID: String) async throws { let _: JSONValue = try await core.callAsync("EmbedSessionEnd", args: [songID], as: JSONValue.self) }
-    /// Every `time` message (about every 250 ms): a synchronous call, Go only stores three numbers.
-    func reportEmbedPlaybackState(position: Double, duration: Double, playing: Bool) throws {
-        let _: JSONValue = try core.call("ReportEmbedPlaybackState", args: [position, duration, playing], as: JSONValue.self)
     }
 }
 

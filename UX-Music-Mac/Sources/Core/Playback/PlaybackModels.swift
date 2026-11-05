@@ -19,6 +19,10 @@ struct PlaybackSessionState: Equatable, Sendable {
     var currentEntryID: String? = nil
     /// The master volume Go holds; nil when the session does not report one.
     var volume: Double? = nil
+    /// The logical output the session is claimed on (`outputId`, an id of `listOutputs`); nil when it has none.
+    var outputID: String? = nil
+    /// The length of the current track the position anchor reports (`durationMs`); nil when Go does not know it.
+    var durationSeconds: Double? = nil
 }
 
 /// An album or playlist as a contract collection: Go pins `revision` before it builds the queue, so the

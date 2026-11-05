@@ -56,6 +56,9 @@ enum ContractRoutes {
         "setPlaybackProcessing": .init(method: "PUT", template: "/v1/playback-sessions/{id}/processing"),
         "getSettings": .init(method: "GET", template: "/v1/local/settings"),
         "updateSettings": .init(method: "PATCH", template: "/v1/local/settings"),
+        "beginEmbedSession": .init(method: "POST", template: "/v1/local/embed-sessions"),
+        "reportEmbedEngine": .init(method: "POST", template: "/v1/local/embed-sessions/{id}/reports"),
+        "endEmbedSession": .init(method: "DELETE", template: "/v1/local/embed-sessions/{id}"),
     ]
 
     /// Every operation the table knows (the route test checks each against `api/openapi.yaml`).

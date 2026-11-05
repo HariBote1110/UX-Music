@@ -17,7 +17,6 @@ struct AppSettings: Equatable, Sendable {
     var enableYoutubeAdvancedModes = false
     var gridDensity = GridDensity.standard
     var hiddenDeviceIds: [String] = []
-    var audioOutputId = "default"
 
     init() {}
 
@@ -42,7 +41,6 @@ struct AppSettings: Equatable, Sendable {
         if case .array(let ids)? = saved["hiddenDeviceIds"] {
             hiddenDeviceIds = ids.compactMap { if case .string(let id) = $0 { id } else { nil } }
         }
-        audioOutputId = string("audioOutputId") ?? audioOutputId
     }
 
     /// The slider position (0…4) of the saved decay period; unknown values sit on the middle (7 days).

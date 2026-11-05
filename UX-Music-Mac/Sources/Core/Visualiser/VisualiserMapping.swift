@@ -1,6 +1,6 @@
 import Foundation
 
-/// Maps the FFT bytes Go publishes (`AudioGetFrequencyData`, 0–255 on a dB scale) to the heights of the six
+/// Maps the FFT bytes Go publishes (`uxm_read_fft`, scaled to 0–255 on a dB scale) to the heights of the six
 /// playing-indicator bars, as `computeBarHeights` in the web UI's `visualizer-mapping.ts` does: log-spaced
 /// band averages, a noise gate, an equal-loudness tilt, per-band automatic gain and attack / release
 /// smoothing. Pure, so the numbers are tested against the web UI's.

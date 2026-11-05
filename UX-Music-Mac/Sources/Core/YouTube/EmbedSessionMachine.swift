@@ -3,19 +3,20 @@ import Foundation
 /// The rules of one official-embed session, free of WebKit and of Go so they can be tested. Every input
 /// (a page message, an `embed-command`, a result from Go) returns the actions the host must carry out.
 ///
+/// What the page did is reported to Go as it happened (`reportEmbedEngine`); what Go does about it is Go's.
 /// The audio-leak guard lives here: the page starts muted and `.script(.unmute)` is only ever produced by
 /// `tapResult(established: true)` for the active session after the tap was requested.
 struct EmbedSessionMachine {
     enum Action: Equatable {
-        /// Call `EmbedSessionBegin`.
+        /// Start the session at Go (`beginEmbedSession`) for this track.
         case begin(songID: String)
         case load(url: String)
         case script(EmbedPageCommand)
-        /// Call `EmbedStartAudioTap` (once per session, on the first playing state).
+        /// Ask for the audio tap (once per session, on the first playing state).
+        /// LEGACY(P4-D013): the contract has no tap operation, so "when to start the tap" is still decided here.
         case startTap(songID: String)
-        case reportPlayback(position: Double, duration: Double, playing: Bool)
-        case reportEnded(songID: String)
-        case reportError(songID: String, code: Int)
+        case report(EmbedReportKind)
+        /// End the session at Go (`endEmbedSession`).
         case endSession(songID: String)
         /// Stop the page and start the release timer.
         case teardown
@@ -35,19 +36,31 @@ struct EmbedSessionMachine {
         var endedReported = false
         var errorReported = false
         var lastState: Int?
+        /// The page's last position, for the state reports that carry none of their own.
+        var lastPosition = 0.0
+        /// The position last reported with a `position` report, which paces the next one.
+        var lastReportedPosition: Double?
     }
 
+    /// A `position` report is worth sending once this much of the track has passed (or after a step back).
+    private static let positionStep = 1.0
+
     private static let playing = 1
+    private static let paused = 2
     private static let ended = 0
 
     private(set) var session: Session?
     private(set) var pendingSongID: String?
 
-    /// `queue-play-embed`: a new embed song replaces whatever session there was (Go has already replaced it too).
+    /// The current item is an embed song: a new one replaces (and first ends) whatever session there was.
     mutating func embedQueued(songID: String) -> [Action] {
+        let previous = session
         session = nil
         pendingSongID = songID
-        return [.begin(songID: songID)]
+        var actions: [Action] = []
+        if let previous { actions.append(.endSession(songID: previous.songID)) }
+        actions.append(.begin(songID: songID))
+        return actions
     }
 
     mutating func beginSucceeded(_ info: EmbedSessionInfo) -> [Action] {
@@ -80,25 +93,40 @@ struct EmbedSessionMachine {
         case .error(let code):
             guard !current.errorReported else { return [] }
             current.errorReported = true
-            actions.append(.reportError(songID: current.songID, code: code))
-        case .time(let position, let duration, let state):
+            actions.append(.report(.failed(code: code)))
+        case .time(let position, _, let state):
+            current.lastPosition = position
             if let state { observe(state: state, in: &current, into: &actions) }
-            if !current.endedReported && !current.errorReported {
-                actions.append(.reportPlayback(position: position, duration: duration, playing: current.lastState == Self.playing))
+            if !current.endedReported && !current.errorReported && Self.isDue(position, after: current.lastReportedPosition) {
+                current.lastReportedPosition = position
+                actions.append(.report(.position(position)))
             }
         }
         session = current
         return actions
     }
 
+    private static func isDue(_ position: Double, after last: Double?) -> Bool {
+        guard let last else { return true }
+        return position < last || position - last >= positionStep
+    }
+
+    /// LEGACY(P4-D014): the first playing state still decides when the audio tap is requested (no contract operation
+    /// for the tap); what the states mean for the queue (an end, an error) is reported to Go and decided there.
     private func observe(state: Int, in current: inout Session, into actions: inout [Action]) {
+        let previous = current.lastState
         current.lastState = state
-        if state == Self.playing && !current.tapRequested {
-            current.tapRequested = true
-            actions.append(.startTap(songID: current.songID))
+        if state == Self.playing {
+            if previous != Self.playing { actions.append(.report(.started(position: current.lastPosition))) }
+            if !current.tapRequested {
+                current.tapRequested = true
+                actions.append(.startTap(songID: current.songID))
+            }
+        } else if state == Self.paused {
+            if previous != Self.paused { actions.append(.report(.paused(position: current.lastPosition))) }
         } else if state == Self.ended && !current.endedReported {
             current.endedReported = true
-            actions.append(.reportEnded(songID: current.songID))
+            actions.append(.report(.ended(position: current.lastPosition)))
         }
     }
 
@@ -125,17 +153,18 @@ struct EmbedSessionMachine {
             return [.script(.mute)]
         case "stop":
             session = nil
-            return [.script(.pause), .teardown]
+            return [.endSession(songID: current.songID), .script(.pause), .teardown]
         default: return []
         }
     }
 
-    /// The queue's current item changed: a local song (or a stopped queue) ends the session. Go stops the
-    /// tap itself; this is the page's own safety net.
+    /// The queue's current item changed: a local song (or a stopped queue) ends the session at Go and stops the page.
     mutating func currentItemChanged(id: String?, isEmbed: Bool) -> [Action] {
-        guard session != nil, !isEmbed else { return [] }
+        // A session still being begun for a song that is no longer current must not load its page when Go answers.
+        if !isEmbed { pendingSongID = nil }
+        guard let current = session, !isEmbed else { return [] }
         session = nil
-        return [.script(.pause), .teardown]
+        return [.endSession(songID: current.songID), .script(.pause), .teardown]
     }
 
     mutating func contentProcessTerminated() -> [Action] {

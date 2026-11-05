@@ -126,6 +126,7 @@ struct GeneratedPlaybackAPI: PlaybackAPI, PlaybackProcessingAPI {
             let playback = try await client.getSettings(.init()).ok.body.json.result.playback
             var equaliser = playback.equaliser
             equaliser.enabled = payload.active
+            equaliser.preampDb = payload.preamp
             for index in equaliser.bands.indices where payload.bands.indices.contains(index) { equaliser.bands[index].gainDb = payload.bands[index] }
             let processing = Components.Schemas.PlaybackProcessing(equaliser: equaliser, normalisation: playback.normalisation,
                                                                    liveCorrection: playback.liveCorrection, targetLufs: playback.targetLufs)
@@ -155,6 +156,7 @@ struct GeneratedPlaybackAPI: PlaybackAPI, PlaybackProcessingAPI {
                              shuffle: session.resolvedPolicy.shuffle,
                              repeatMode: QueueLoopMode(rawValue: session.resolvedPolicy._repeat.rawValue) ?? .off,
                              engineAttached: session.engineInstanceId != nil,
-                             currentEntryID: session.currentEntryId, volume: session.volume)
+                             currentEntryID: session.currentEntryId, volume: session.volume,
+                             outputID: session.outputId, durationSeconds: session.positionAnchor.durationMs.map { $0 / 1000 })
     }
 }

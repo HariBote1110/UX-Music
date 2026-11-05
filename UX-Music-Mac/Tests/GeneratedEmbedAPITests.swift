@@ -65,7 +65,8 @@ struct GeneratedEmbedAPITests {
         let report = EmbedEngineReport(sessionID: "embed_1", state: .active, kind: .ended, engineInstanceID: "engine-9", authorityEpoch: "7",
                                        deviceSequence: "8", positionSeconds: 187, observation: observation, failureMessage: nil)
         try await api(invoker) { _ in ack }.report(report)
-        let inner = try #require(body(try #require(invoker.sent.first?.request))["report"] as? [String: Any])
+        let request = try #require(invoker.sent.first?.request)
+        let inner = try #require(body(request)["report"] as? [String: Any])
         let sent = try #require(inner["observation"] as? [String: Any])
         #expect(sent["observationId"] as? String == "obs_1")
         #expect(sent["originDeviceId"] as? String == "dev")
@@ -105,8 +106,9 @@ struct GeneratedEmbedAPITests {
         let video = track(source: #"{"kind":"youtube","videoId":"AAAAAAAAAAA","canonicalUrl":"https://www.youtube.com/watch?v=AAAAAAAAAAA","presentationHint":"video","playback":"officialEmbed"}"#)
         let source = try await api(invoker) { _ in video }.youTubeSource(trackID: "t1")
         #expect(source == EmbedTrackSource(videoID: "AAAAAAAAAAA", hasVideo: true))
-        #expect(invoker.sent.first?.request["operationId"] as? String == "getTrack")
-        #expect(path(try #require(invoker.sent.first?.request)) == ["id": "t1"])
+        let request = try #require(invoker.sent.first?.request)
+        #expect(request["operationId"] as? String == "getTrack")
+        #expect(path(request) == ["id": "t1"])
     }
 
     @Test func anAudioOnlyHintMeansNoVideoArea() async throws {

@@ -9,7 +9,7 @@ struct OutputDevice: Codable, Equatable, Sendable, Identifiable {
 }
 
 /// What the output-device popup and the settings page show, decided from Go's device list, the saved
-/// `hiddenDeviceIds` and the saved `audioOutputId` (`updateAudioDevices` in `ui-manager.ts`).
+/// `hiddenDeviceIds` and the session's own output (`updateAudioDevices` in `ui-manager.ts`).
 enum OutputDeviceList {
     static let systemDefaultID = "default"
 
@@ -30,10 +30,10 @@ enum OutputDeviceList {
         return [defaultEntry] + visible
     }
 
-    /// The device to mark as the current one: the saved `audioOutputId` while Go still lists it.
-    static func activeID(saved: String?, devices: [OutputDevice]) -> String {
-        guard let saved, !saved.isEmpty, saved != systemDefaultID, devices.contains(where: { $0.id == saved }) else { return systemDefaultID }
-        return saved
+    /// The device to mark as the current one: the session's `outputId` while Go lists it, else 「システムデフォルト」.
+    static func activeID(current: String?, devices: [OutputDevice]) -> String {
+        guard let current, !current.isEmpty, current != systemDefaultID, devices.contains(where: { $0.id == current }) else { return systemDefaultID }
+        return current
     }
 
     /// Right-click hide: the web UI appends the id to the saved list.

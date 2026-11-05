@@ -24,7 +24,7 @@ enum VisualiserPolicy {
         return mode == .static ? .staticAnimation : .live
     }
 
-    /// The poll interval of `AudioGetFrequencyData` (`GO_VISUALIZER_FETCH_INTERVAL_MS`).
+    /// The poll interval of the host spectrum (`uxm_read_fft`) (`GO_VISUALIZER_FETCH_INTERVAL_MS`).
     static let pollIntervalMs = 40
 }
 

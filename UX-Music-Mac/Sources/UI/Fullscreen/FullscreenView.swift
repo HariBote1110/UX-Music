@@ -111,7 +111,7 @@ private struct FullscreenProgress: View {
 
     var body: some View {
         let player = model.player
-        let _ = (player.generation, player.seekRevision, player.currentItem?.id)
+        let _ = (player.generation, player.timelineRevision, player.seekRevision, player.currentItem?.id)
         TimelineView(PlaybackTickSchedule(anchor: scheduleAnchor, isActive: player.isPlaying && dragFraction == nil)) { _ in
             let timing = player.timing()
             let shown = dragFraction.map { SeekBarMath.seconds(forFraction: $0, duration: timing.duration) } ?? timing.position

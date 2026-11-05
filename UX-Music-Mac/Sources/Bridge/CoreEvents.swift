@@ -20,8 +20,6 @@ struct CoreEvent: Sendable {
     func playlistImportProgress() -> PlaylistImportProgress? {
         name == "youtube-playlist-import-progress" ? try? decode(PlaylistImportProgress.self) : nil
     }
-    /// The queue item Go wants played as an official YouTube embed.
-    func queuePlayEmbed() -> QueueItem? { name == "queue-play-embed" ? try? decode(QueueItem.self) : nil }
     func embedCommand() -> EmbedCommandEvent? { name == "embed-command" ? try? decode(EmbedCommandEvent.self) : nil }
     func lanStatus() -> LANServerStatus? { name == "lan-server-status" ? try? decode(LANServerStatus.self) : nil }
     func syncAutoResult() -> SyncAutoResult? { name == "ux-sync-auto-result" ? payload.flatMap(UXSync.autoResult) : nil }
