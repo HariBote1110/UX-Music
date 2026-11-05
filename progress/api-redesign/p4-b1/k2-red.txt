@@ -1,0 +1,14 @@
+UX-Music-Mac/Tests/NativeBufferTests.swift:11:21: error: cannot find 'ClockSample' in scope
+UX-Music-Mac/Tests/NativeBufferTests.swift:16:21: error: cannot find 'ClockSample' in scope
+UX-Music-Mac/Tests/NativeBufferTests.swift:21:21: error: cannot find 'ClockSample' in scope
+UX-Music-Mac/Tests/NativeBufferTests.swift:26:21: error: cannot find 'ClockSample' in scope
+UX-Music-Mac/Tests/NativeBufferTests.swift:33:17: error: cannot find 'NativeFFT' in scope
+UX-Music-Mac/Tests/NativeBufferTests.swift:37:17: error: cannot find 'NativeFFT' in scope
+UX-Music-Mac/Tests/NativeBufferTests.swift:46:20: error: cannot find 'NativeBuffer' in scope
+UX-Music-Mac/Tests/NativeBufferTests.swift:61:20: error: cannot find 'NativeBuffer' in scope
+UX-Music-Mac/Tests/NativeBufferTests.swift:76:17: error: cannot find 'NativeBuffer' in scope
+UX-Music-Mac/Tests/NativeBufferTests.swift:80:17: error: cannot find 'NativeLockHolder' in scope
+UX-Music-Mac/Tests/NativeBufferTests.swift:81:17: error: cannot find 'NativeLockHolder' in scope
+UX-Music-Mac/Tests/NativeBufferTests.swift:82:17: error: cannot find 'NativeLockHolder' in scope
+UX-Music-Mac/Tests/NativeBufferTests.swift:83:17: error: cannot find 'NativeLockHolder' in scope
+UX-Music-Mac/Tests/NativeBufferTests.swift:83:45: error: 'nil' requires a contextual type
