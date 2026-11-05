@@ -159,3 +159,15 @@ struct EqualiserPreampTests {
         #expect(box.applied.last?.preamp == 3)
     }
 }
+
+@MainActor
+struct AudioOutputEventTests {
+    @Test func theLegacyAudioEventsNoLongerRefreshTheDeviceList() async {
+        let model = AppModel()
+        var listed = 0
+        model.devices.listOutputs = { listed += 1; return [] }
+        await model.handle(CoreEvent(name: "audio-devices-changed", data: Data("null".utf8)))
+        await model.handle(CoreEvent(name: "audio-default-device-changed", data: Data("null".utf8)))
+        #expect(listed == 0)
+    }
+}

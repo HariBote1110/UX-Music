@@ -25,6 +25,16 @@ struct PlaybackEventDecodingTests {
         #expect(PlaybackEventDecoder.decode(data) == .queueChanged(sessionID: "s1", queueRevision: "4", totalEntries: 12))
     }
 
+    @Test func decodesAnOutputsChange() {
+        let data = envelope(kind: "outputs.changed", topic: "outputs",
+                            payload: #"{"kind":"outputs.changed","outputsRevision":"12","defaultOutputId":"hostAudio"}"#)
+        #expect(PlaybackEventDecoder.decode(data) == .outputsChanged)
+    }
+
+    @Test func thePlaybackSubscriptionAlsoAsksForOutputs() {
+        #expect(PlaybackEventSource.topics == ["playback", "queue", "outputs"])
+    }
+
     @Test func anUnknownPlaybackKindAsksForAResync() {
         let data = envelope(kind: "playback.somethingNew", topic: "playback", payload: #"{"kind":"playback.somethingNew"}"#)
         #expect(PlaybackEventDecoder.decode(data) == .resync)

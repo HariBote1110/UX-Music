@@ -3,7 +3,8 @@ import Testing
 @testable import UX_Music
 
 /// `selectLocalFiles` over the contract ABI: Go sends the request as the dialog's JSON, the host opens the
-/// panel and answers with a `FileSelection`; Go closes the dialog itself on timeout, cancellation or shutdown.
+/// panel and answers with paths only (Go mints and registers the grants itself); Go closes the dialog itself on
+/// timeout, cancellation or shutdown.
 @MainActor
 private final class FakePanel: FilePanelPresenting {
     private(set) var requests: [FileSelectionRequest] = []
@@ -22,16 +23,14 @@ private final class FakePanel: FilePanelPresenting {
 @MainActor
 private struct Rig {
     let panel = FakePanel()
-    let grants = FileGrantRegistry()
     let sent = Sent()
     let dialogs: FileSelectionDialogs
-    static let now = Date(timeIntervalSince1970: 1_800_000_000)
 
     final class Sent: @unchecked Sendable { var answers: [(handle: UInt64, json: Data)] = [] }
 
     init() {
         let sent = sent
-        dialogs = FileSelectionDialogs(presenter: panel, grants: grants, now: { Rig.now }, send: { sent.answers.append(($0, $1)) })
+        dialogs = FileSelectionDialogs(presenter: panel, send: { sent.answers.append(($0, $1)) })
     }
 
     func request(kind: String, purpose: String = "import", filters: [String]? = nil) -> Data {
@@ -55,57 +54,65 @@ struct FileSelectionDialogTests {
         #expect(FileSelectionRequest.decode(Data(#"{"body":{"kind":"zip","purpose":"import"}}"#.utf8)) == nil)
     }
 
-    @Test func aChosenFileIsAnsweredAsOneFileGrant() throws {
+    @Test func aChosenFileIsAnsweredWithItsPathOnly() throws {
         let rig = Rig()
         rig.dialogs.open(handle: 11, json: rig.request(kind: "file"))
         #expect(rig.panel.requests.first?.kind == .file)
-        let url = URL(fileURLWithPath: "/Music/track.flac")
-        rig.panel.finish(with: [url])
+        rig.panel.finish(with: [URL(fileURLWithPath: "/Music/track.flac")])
         #expect(rig.sent.answers.map(\.handle) == [11])
         let answer = try rig.answer()
+        #expect(Set(answer.keys) == ["status", "paths"])
         #expect(answer["status"] as? String == "selected")
-        let grant = try #require((answer["grants"] as? [[String: Any]])?.first)
-        #expect(grant["kind"] as? String == "file")
-        #expect(grant["displayName"] as? String == "track.flac")
-        let grantID = try #require(grant["grantId"] as? String)
-        #expect(!grantID.isEmpty)
-        #expect(rig.grants.url(forGrant: grantID) == url)
-        let expires = try #require(grant["expiresAt"] as? String)
-        #expect(ISO8601DateFormatter().date(from: expires) == Rig.now.addingTimeInterval(12 * 3600))
+        #expect(answer["paths"] as? [String] == ["/Music/track.flac"])
     }
 
-    @Test func aChosenFolderIsADirectoryGrant() throws {
+    @Test func aChosenFolderIsAnsweredWithOneDirectoryPath() throws {
         let rig = Rig()
         rig.dialogs.open(handle: 12, json: rig.request(kind: "folder", purpose: "libraryRoot"))
         rig.panel.finish(with: [URL(fileURLWithPath: "/Music", isDirectory: true)])
-        let grant = try #require((try rig.answer()["grants"] as? [[String: Any]])?.first)
-        #expect(grant["kind"] as? String == "directory")
-        #expect(grant["displayName"] as? String == "Music")
+        let answer = try rig.answer()
+        #expect(Set(answer.keys) == ["status", "paths"])
+        #expect(answer["status"] as? String == "selected")
+        #expect(answer["paths"] as? [String] == ["/Music"])
     }
 
-    @Test func manyFilesGetOneGrantEachWithDistinctIds() throws {
+    @Test func manyFilesAreAnsweredWithEveryPathInOrder() throws {
         let rig = Rig()
         rig.dialogs.open(handle: 13, json: rig.request(kind: "files"))
         rig.panel.finish(with: [URL(fileURLWithPath: "/a.flac"), URL(fileURLWithPath: "/b.flac")])
-        let grants = try #require(try rig.answer()["grants"] as? [[String: Any]])
-        #expect(grants.count == 2)
-        #expect(Set(grants.compactMap { $0["grantId"] as? String }).count == 2)
+        let answer = try rig.answer()
+        #expect(answer["status"] as? String == "selected")
+        #expect(answer["paths"] as? [String] == ["/a.flac", "/b.flac"])
     }
 
-    @Test func aSingleFileRequestNeverGrantsMoreThanOne() throws {
+    @Test func aSingleFileRequestNeverAnswersMoreThanOnePath() throws {
         let rig = Rig()
         rig.dialogs.open(handle: 14, json: rig.request(kind: "file"))
         rig.panel.finish(with: [URL(fileURLWithPath: "/a.flac"), URL(fileURLWithPath: "/b.flac")])
-        #expect((try rig.answer()["grants"] as? [[String: Any]])?.count == 1)
+        #expect(try rig.answer()["paths"] as? [String] == ["/a.flac"])
     }
 
-    @Test func cancellingThePanelIsAnsweredAsCancelled() throws {
+    @Test func aFolderRequestNeverAnswersMoreThanOnePath() throws {
+        let rig = Rig()
+        rig.dialogs.open(handle: 18, json: rig.request(kind: "folder", purpose: "libraryRoot"))
+        rig.panel.finish(with: [URL(fileURLWithPath: "/Music", isDirectory: true), URL(fileURLWithPath: "/Other", isDirectory: true)])
+        #expect(try rig.answer()["paths"] as? [String] == ["/Music"])
+    }
+
+    @Test func cancellingThePanelIsAnsweredWithStatusOnly() throws {
         let rig = Rig()
         rig.dialogs.open(handle: 15, json: rig.request(kind: "file"))
         rig.panel.finish(with: nil)
         let answer = try rig.answer()
+        #expect(Set(answer.keys) == ["status"])
         #expect(answer["status"] as? String == "cancelled")
-        #expect((answer["grants"] as? [Any])?.isEmpty == true)
+    }
+
+    @Test func aPanelThatReturnsNoURLsIsAnsweredAsCancelled() throws {
+        let rig = Rig()
+        rig.dialogs.open(handle: 19, json: rig.request(kind: "files"))
+        rig.panel.finish(with: [])
+        #expect(try rig.answer()["status"] as? String == "cancelled")
     }
 
     @Test func goClosingTheDialogDismissesThePanelAndSendsNothing() {

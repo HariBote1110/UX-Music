@@ -687,3 +687,15 @@ struct PlayerStoreTimingTests {
         #expect(seen.count == 1)
     }
 }
+
+@MainActor
+struct OutputsChangedTests {
+    @Test func anOutputsChangeIsPassedOnToTheDeviceList() async {
+        let h = Harness()
+        var seen = 0
+        h.store.onOutputsChanged = { seen += 1 }
+        h.events.yield(.outputsChanged)
+        for _ in 0..<400 where seen == 0 { try? await Task.sleep(for: .milliseconds(5)) }
+        #expect(seen == 1)
+    }
+}
