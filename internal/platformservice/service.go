@@ -20,6 +20,7 @@ import (
 
 type DialogPresenter interface {
 	// Select returns no paths on user cancellation and must honour ctx cancellation.
+	// Presenters receive the originating request ID through DialogRequestID.
 	Select(context.Context, api.FileSelectionRequest) ([]string, error)
 }
 type DependencyInfo struct {
@@ -147,6 +148,18 @@ func (s *Service) randomID(prefix string) (string, error) {
 		return "", apicore.InternalError()
 	}
 	return prefix + hex.EncodeToString(b), nil
+}
+
+type dialogRequestIDKey struct{}
+
+func withDialogRequestID(ctx context.Context, requestID string) context.Context {
+	return context.WithValue(ctx, dialogRequestIDKey{}, requestID)
+}
+
+// DialogRequestID returns the request ID of the selection that opened the presenter.
+func DialogRequestID(ctx context.Context) string {
+	id, _ := ctx.Value(dialogRequestIDKey{}).(string)
+	return id
 }
 func cloneSelection(v api.FileSelection) api.FileSelection {
 	v.Grants = append([]api.FileGrant{}, v.Grants...)

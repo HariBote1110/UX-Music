@@ -90,6 +90,10 @@ int32_t uxm_cancel(uint64_t requestHandle);
    FailureResponse; a receiver must recover even when no final event arrived. */
 int32_t uxm_set_event_handler(uxm_event_fn handler, void *context);
 int32_t uxm_set_dialog_handler(uxm_dialog_fn handler, void *context);
+/* Dialog answers carry host paths, never grants. resultJson is one of
+   {"status":"selected","paths":["/absolute/path", ...]} or {"status":"cancelled"}.
+   Selected paths must be absolute and non-empty; platformservice mints and
+   registers every grant. An answer after cancellation or timeout is rejected. */
 int32_t uxm_dialog_result(uint64_t requestHandle, const uint8_t *resultJson, uint64_t length);
 /* Soft timeout: reject new calls, cancel contexts, close dialogs, drain all
    callbacks, unregister handlers, then return UXM_TIMED_OUT if the deadline was

@@ -25,7 +25,7 @@ static void completion(const uxm_completion_t *v,void *ctx) {
  } else if(v->requestHandle==DIALOG_ACCEPT || v->requestHandle==DIALOG_CANCEL) {
   assert(v->status==UXM_OK);
   assert(strstr(copy,v->requestHandle==DIALOG_ACCEPT ? "\"status\":\"selected\"" : "\"status\":\"cancelled\""));
-  if(v->requestHandle==DIALOG_ACCEPT) assert(strstr(copy,"grant_ctest"));
+  if(v->requestHandle==DIALOG_ACCEPT) assert(strstr(copy,"\"grantId\":\"grant_"));
   atomic_fetch_add(&answered,1);
  } else {
   while(!atomic_load(&release_callbacks)) delay();
@@ -41,8 +41,8 @@ static void dialog(const uxm_dialog_t *v,void *ctx) {
   free(copy);
   if(v->requestHandle==DIALOG_HANDLE) { atomic_store(&opened,1); return; }
   const char *answer=v->requestHandle==DIALOG_ACCEPT
-   ? "{\"status\":\"selected\",\"grants\":[{\"grantId\":\"grant_ctest\",\"kind\":\"file\",\"displayName\":\"track.flac\",\"expiresAt\":\"2100-01-01T00:00:00Z\"}]}"
-   : "{\"status\":\"cancelled\",\"grants\":[]}";
+   ? "{\"status\":\"selected\",\"paths\":[\"/tmp/track.flac\"]}"
+   : "{\"status\":\"cancelled\"}";
   assert(uxm_v2_dialog_result(v->requestHandle,(const uint8_t *)answer,strlen(answer))==UXM_OK);
  } else assert(v->action==UXM_DIALOG_CLOSE);
 }
@@ -83,18 +83,22 @@ int main(int argc,char **argv) {
  assert(uxm_v2_start_gui(NULL,0)==UXM_OK);
  assert(uxm_set_completion_handler(completion,&token)==UXM_OK);
  assert(uxm_v2_set_dialog_handler(dialog,&token)==UXM_OK);
- const char request[]="{\"requestId\":\"dialog\",\"operationId\":\"selectLocalFiles\",\"input\":{\"body\":{\"kind\":\"file\",\"purpose\":\"import\"}}}";
+ /* Each dialog needs its own requestId: selections replay by requestId, so a reused ID would return the first receipt. */
+ const char *requests[]={"{\"requestId\":\"dialog-accept\",\"operationId\":\"selectLocalFiles\",\"input\":{\"body\":{\"kind\":\"file\",\"purpose\":\"import\"}}}",
+  "{\"requestId\":\"dialog-cancel\",\"operationId\":\"selectLocalFiles\",\"input\":{\"body\":{\"kind\":\"file\",\"purpose\":\"import\"}}}"};
  for(uint64_t h=DIALOG_ACCEPT;h<=DIALOG_CANCEL;h++) {
-  assert(uxm_invoke((const uint8_t *)request,sizeof(request)-1,h)==UXM_OK);
+  const char *request=requests[h-DIALOG_ACCEPT];
+  assert(uxm_invoke((const uint8_t *)request,strlen(request),h)==UXM_OK);
   for(int i=0;i<5000&&atomic_load(&answered)<(int)(h-DIALOG_ACCEPT+1);i++) delay();
   assert(atomic_load(&answered)==(int)(h-DIALOG_ACCEPT+1));
  }
- assert(uxm_invoke((const uint8_t *)request,sizeof(request)-1,DIALOG_HANDLE)==UXM_OK);
+ const char open_request[]="{\"requestId\":\"dialog-open\",\"operationId\":\"selectLocalFiles\",\"input\":{\"body\":{\"kind\":\"file\",\"purpose\":\"import\"}}}";
+ assert(uxm_invoke((const uint8_t *)open_request,sizeof(open_request)-1,DIALOG_HANDLE)==UXM_OK);
  for(int i=0;i<5000&&!atomic_load(&opened);i++) delay();
  assert(atomic_load(&opened)); assert(uxm_cancel(DIALOG_HANDLE)==UXM_OK);
  for(int i=0;i<5000&&!atomic_load(&dialog_completed);i++) delay();
  assert(atomic_load(&dialog_completed));
- const char late[]="{\"cancelled\":false,\"grants\":[]}";
+ const char late[]="{\"status\":\"selected\",\"paths\":[\"/tmp/late.flac\"]}";
  assert(uxm_v2_dialog_result(DIALOG_HANDLE,(const uint8_t *)late,sizeof(late)-1)==UXM_INVALID);
  assert(uxm_cancel(DIALOG_HANDLE)==UXM_OK);
  pthread_t threads[THREADS];

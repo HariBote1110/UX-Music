@@ -161,7 +161,7 @@ func (s *Service) SelectLocalFiles(ctx context.Context, c application.Caller, r 
 	}
 	answers := make(chan answer, 1)
 	go func() {
-		paths, e := s.options.Dialogs.Select(dialogCtx, r.Body)
+		paths, e := s.options.Dialogs.Select(withDialogRequestID(dialogCtx, c.RequestID), r.Body)
 		paths = append([]string{}, paths...)
 		release(true)
 		answers <- answer{paths, e}
@@ -196,14 +196,11 @@ func (s *Service) SelectLocalFiles(ctx context.Context, c application.Caller, r 
 		out = api.FileSelection{Status: "selected", Grants: []api.FileGrant{}}
 		expires := s.options.Clock().Add(12 * time.Hour)
 		for _, path := range a.paths {
-			if path == "" || strings.ContainsRune(path, 0) {
+			// Presenters answer with absolute host paths; relative paths are never resolved against the process directory.
+			if path == "" || strings.ContainsRune(path, 0) || !filepath.IsAbs(path) {
 				return zero, apicore.InvalidRequest()
 			}
-			absolute, e := filepath.Abs(path)
-			if e != nil {
-				return zero, apicore.InternalError()
-			}
-			absolute = filepath.Clean(absolute)
+			absolute := filepath.Clean(path)
 			id, e := s.randomID("grant_")
 			if e != nil {
 				return zero, e
