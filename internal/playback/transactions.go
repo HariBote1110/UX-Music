@@ -10,11 +10,13 @@ import (
 	"ux-music-sidecar/internal/storage"
 )
 
-func (t *transaction) saveInto(root *transaction) {
+func (t *transaction) saveInto(root *transaction) error {
 	if t.session.SessionId == "" {
-		return
+		return nil
 	}
-	t.projectSession()
+	if err := t.projectSession(); err != nil {
+		return err
+	}
 	if t.queueChanged {
 		t.session.QueueRevision = t.queue.QueueRevision
 		root.put(storage.PlaybackQueues, t.session.SessionId, t.queue)
@@ -28,6 +30,7 @@ func (t *transaction) saveInto(root *transaction) {
 		root.dropped = append(root.dropped, t.dropped...)
 
 	}
+	return nil
 }
 func (t *transaction) related(id string) (*transaction, error) {
 	if id == t.session.SessionId {

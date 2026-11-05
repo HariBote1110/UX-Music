@@ -8,6 +8,7 @@ import (
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"io"
 	"net"
 	"net/http"
@@ -27,6 +28,14 @@ import (
 // The initial certificate fetch sends no application data. Every HTTP request
 // then verifies the supplied SPKI pin, including on newly opened connections.
 type PinningClient struct{}
+
+type peerResponseError struct {
+	failure *apicore.APIError
+	status  int
+}
+
+func (e *peerResponseError) Error() string { return e.failure.Error() }
+func (e *peerResponseError) Unwrap() error { return e.failure }
 
 func NewPinningClient() *PinningClient { return &PinningClient{} }
 func fingerprint(cert *x509.Certificate) string {
@@ -76,12 +85,37 @@ func (p *PinningClient) request(ctx context.Context, address, pin, method, path 
 		return failure(e)
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return apicore.DependencyUnavailable()
-	}
 	data, e := io.ReadAll(io.LimitReader(resp.Body, 1<<20+1))
 	if e != nil || len(data) > 1<<20 {
 		return apicore.DependencyUnavailable()
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		var response api.FailureResponse
+		if json.Unmarshal(data, &response) != nil {
+			return apicore.DependencyUnavailable()
+		}
+		constructor, known := apicore.ErrorConstructors[string(response.Error.Code)]
+		if !known {
+			return apicore.DependencyUnavailable()
+		}
+		mapped := constructor()
+		mapped.Retryable = response.Error.Retryable
+		if response.Error.Details != nil {
+			mapped.Details = response.Error.Details
+		}
+		if response.Error.CurrentRevision != nil {
+			mapped.CurrentRevision = *response.Error.CurrentRevision
+		}
+		if response.Error.ResourceId != nil {
+			mapped.ResourceID = *response.Error.ResourceId
+		}
+		if response.Error.RequiredCapability != nil {
+			mapped.RequiredCapability = *response.Error.RequiredCapability
+		}
+		if response.Error.RetryAfterMilliseconds != nil {
+			mapped.RetryAfter = time.Duration(*response.Error.RetryAfterMilliseconds) * time.Millisecond
+		}
+		return &peerResponseError{failure: mapped, status: resp.StatusCode}
 	}
 	if json.Unmarshal(data, output) != nil {
 		return apicore.DependencyUnavailable()
@@ -143,7 +177,24 @@ func (p *PinningClient) Redeem(ctx context.Context, address, pin string, r api.P
 			return Peer{}, e
 		}
 		var result api.ConfirmPairingSessionResponse
-		e = p.request(ctx, address, pin, http.MethodPost, "/v1/pairing/sessions/"+session.Result.SessionId+"/confirm", api.PairingConfirm{SessionId: session.Result.SessionId, Code: r.Secret, ReplacementToken: r.ReplacementToken}, &result)
+		waitCtx, cancel := context.WithDeadline(ctx, session.Result.ExpiresAt)
+		defer cancel()
+		delay := 100 * time.Millisecond
+		for {
+			e = p.request(waitCtx, address, pin, http.MethodPost, "/v1/pairing/sessions/"+session.Result.SessionId+"/confirm", api.PairingConfirm{SessionId: session.Result.SessionId, Code: r.Secret, ReplacementToken: r.ReplacementToken}, &result)
+			var responseError *peerResponseError
+			if !errors.As(e, &responseError) || responseError.failure.Code != "resource_busy" || responseError.status != http.StatusConflict {
+				break
+			}
+			timer := time.NewTimer(delay)
+			select {
+			case <-waitCtx.Done():
+				timer.Stop()
+				return Peer{}, failure(waitCtx.Err())
+			case <-timer.C:
+			}
+			delay = min(delay*2, time.Second)
+		}
 		credential = result.Result
 	} else {
 		var result api.RedeemPairingInvitationResponse

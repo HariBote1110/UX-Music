@@ -247,8 +247,10 @@ func (t *transaction) currentAttachment() (api.EngineAttachmentRecord, error) {
 	}
 	return t.attachment(*t.runtime.AttachmentId)
 }
-func (t *transaction) projectSession() {
-	t.projectController()
+func (t *transaction) projectSession() error {
+	if err := t.projectController(); err != nil {
+		return err
+	}
 	t.session.PendingDirectiveCount = len(t.pending)
 	v := append([]api.PlaybackDirective{}, t.pending[:min(200, len(t.pending))]...)
 	t.session.PendingDirectives = &v
@@ -257,6 +259,7 @@ func (t *transaction) projectSession() {
 		ref := t.c.pageRef(t.caller, "directives/"+t.session.SessionId, t.session.Revision)
 		t.session.PendingDirectivesPageRef = &ref
 	}
+	return nil
 }
 func mutate[T any](ctx context.Context, c *Core, caller application.Caller, op, key, id, expected string, terminal bool, fn func(*transaction) (T, error)) (T, error) {
 	m := c.memory(id)
@@ -327,10 +330,16 @@ func mutateLocked[T any](ctx context.Context, c *Core, caller application.Caller
 			_ = snap.Close()
 			return result, nil
 		}
-		t.saveInto(t)
+		if err := t.saveInto(t); err != nil {
+			_ = snap.Close()
+			return zero, err
+		}
 		for _, other := range t.others {
 			if other.changed || len(other.topics) > 0 {
-				other.saveInto(t)
+				if err := other.saveInto(t); err != nil {
+					_ = snap.Close()
+					return zero, err
+				}
 			}
 		}
 		if _, ok := any(result).(api.PlaybackSession); ok {

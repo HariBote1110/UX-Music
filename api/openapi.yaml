@@ -11278,6 +11278,12 @@ components:
     Equaliser:
       type: object
       properties:
+        preampDb:
+          type: number
+          format: double
+          minimum: -24
+          maximum: 24
+          description: Equaliser preamplification in dB, applied only when enabled.
         enabled:
           type: boolean
         bands:
@@ -11286,6 +11292,7 @@ components:
             $ref: '#/components/schemas/EqualiserBand'
           maxItems: 32
       required:
+      - preampDb
       - enabled
       - bands
     PlaybackProcessing:
@@ -12216,6 +12223,11 @@ components:
           minimum: 0
           maximum: 1
           format: double
+        outputId:
+          type: string
+          nullable: true
+          minLength: 1
+          description: Current claimed output from listOutputs; null until an engine is claimed or after detach.
         positionAnchor:
           $ref: '#/components/schemas/PlaybackPositionAnchor'
       required:
@@ -12235,6 +12247,7 @@ components:
       - resolvedPolicy
       - currentEntryId
       - volume
+      - outputId
       - positionAnchor
       description: 'Authority is Go. Pending directive bodies and leases are projected only to the matching engine with
         receiver.report. Directives survive connection retries, never host restart: increment epoch, mark phase interrupted
@@ -14791,6 +14804,7 @@ components:
       - playbackSessionId
     EmbedSessionDescriptor:
       type: object
+      description: deviceSequence is the first sequence to send to reportEmbedEngine; subsequent reports increase it.
       properties:
         sessionId:
           $ref: '#/components/schemas/SessionId'
@@ -14800,8 +14814,16 @@ components:
           type: string
           enum:
           - officialOnly
-        localDocumentHandle:
+        engineInstanceId:
+          $ref: '#/components/schemas/EngineInstanceId'
+        authorityEpoch:
+          $ref: '#/components/schemas/Sequence'
+        deviceSequence:
+          $ref: '#/components/schemas/Sequence'
+        documentUrl:
           type: string
+          format: uri
+          description: Session-scoped loopback document URL with an unguessable path; invalid after end or expiry.
         expiresAt:
           type: string
           format: date-time
@@ -14809,7 +14831,10 @@ components:
       - sessionId
       - officialVideoId
       - originPolicy
-      - localDocumentHandle
+      - engineInstanceId
+      - authorityEpoch
+      - deviceSequence
+      - documentUrl
       - expiresAt
     EmbedEngineReport:
       type: object
@@ -16878,6 +16903,8 @@ components:
       - sessionId
       - reason
       - authorityEpoch
+      description: Playback invalidation published after committed controller commands and engine state changes, including pause, resume, seek and position-anchor rate changes. Re-read getPlaybackSession using the event revision.
+
     QueueChanged:
       type: object
       properties:
@@ -25569,6 +25596,12 @@ components:
     PlaybackPositionAnchor:
       type: object
       properties:
+        durationMs:
+          type: number
+          format: double
+          nullable: true
+          minimum: 0
+          description: Engine duration when known, otherwise current track duration; null if unknown.
         positionMs:
           type: number
           minimum: 0
@@ -25583,6 +25616,7 @@ components:
           minimum: 0
           format: double
       required:
+      - durationMs
       - positionMs
       - anchoredAt
       - playing

@@ -22,6 +22,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unsafe"
 
@@ -44,6 +45,8 @@ var v2 struct {
 }
 var v2Clock nativebridge.Clock
 var v2FFT nativebridge.FFT
+var v2HostClock atomic.Pointer[nativebridge.Clock]
+var v2HostFFT atomic.Pointer[nativebridge.FFT]
 
 var startNativeGUI = startV2GUI
 
@@ -114,6 +117,9 @@ func v2Start(p *C.uxm_input_byte, n C.uint64_t, headless bool) C.int32_t {
 			return C.UXM_FAILED
 		}
 	}
+	clock, fft := runtime.NativePlaybackBuffers()
+	v2HostClock.Store(clock)
+	v2HostFFT.Store(fft)
 	v2.gui = !headless
 	v2.core = runtime.NativeBridge()
 	v2.runtime = runtime
@@ -262,7 +268,13 @@ func v2Buffer(out *C.uxm_buffer_t, b []byte) C.int32_t {
 }
 
 //export uxm_v2_instance_lock_holder
-func uxm_v2_instance_lock_holder(out *C.uxm_buffer_t) C.int32_t { return v2Buffer(out, []byte("null")) }
+func uxm_v2_instance_lock_holder(out *C.uxm_buffer_t) C.int32_t {
+	b := instanceLockHolderJSON()
+	if b == nil {
+		b = []byte("null")
+	}
+	return v2Buffer(out, b)
+}
 
 //export uxm_v2_catalogue
 func uxm_v2_catalogue(out *C.uxm_buffer_t) C.int32_t {
@@ -278,7 +290,11 @@ func uxm_read_clock(out *C.uxm_clock_t) C.int32_t {
 	if out == nil || out.abiVersion != C.UXM_ABI_VERSION || out.structSize != C.sizeof_uxm_clock_t {
 		return C.UXM_INVALID
 	}
-	v := v2Clock.Read()
+	clock := v2HostClock.Load()
+	if clock == nil {
+		clock = &v2Clock
+	}
+	v := clock.Read()
 	out.generation = C.uint64_t(v.Generation)
 	out.sequence = C.uint64_t(v.Sequence)
 	out.positionSeconds = C.double(v.Position)
@@ -294,7 +310,11 @@ func uxm_read_fft(out *C.uxm_fft_t) C.int32_t {
 		return C.UXM_INVALID
 	}
 	values := unsafe.Slice((*float32)(unsafe.Pointer(out.values)), int(out.capacity))
-	g, n, r, rc := v2FFT.Read(values)
+	fft := v2HostFFT.Load()
+	if fft == nil {
+		fft = &v2FFT
+	}
+	g, n, r, rc := fft.Read(values)
 	out.generation = C.uint64_t(g)
 	out.length = C.uint64_t(n)
 	out.rms = C.double(r)

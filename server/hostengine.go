@@ -12,6 +12,8 @@ import (
 	"ux-music-sidecar/api/generated/registry"
 	"ux-music-sidecar/internal/apicore"
 	"ux-music-sidecar/internal/events"
+	"ux-music-sidecar/internal/nativebridge"
+	"ux-music-sidecar/internal/playback"
 	"ux-music-sidecar/internal/repository"
 	"ux-music-sidecar/internal/storage"
 	"ux-music-sidecar/pkg/audio"
@@ -41,6 +43,10 @@ type hostEngine struct {
 	last           map[hostSequence]uint64
 	pending        map[hostSequence]map[uint64]api.PlaybackDirective
 	fenced         bool
+	nativeClock    *nativebridge.Clock
+	nativeFFT      *nativebridge.FFT
+	spectrum       []float32
+	observer       playback.HostStateObserver
 }
 
 func (h *hostEngine) invoke(ctx context.Context, op string, input any) (any, *apicore.APIError) {
@@ -62,6 +68,8 @@ func (h *hostEngine) invoke(ctx context.Context, op string, input any) (any, *ap
 func newHostEngine(r *APIRuntime, p HostPlayer, ticks <-chan time.Time, clock func() time.Time) (*hostEngine, error) {
 	ctx, cancel := context.WithCancel(r.ctx)
 	h := &hostEngine{runtime: r, player: p, ctx: ctx, cancel: cancel, done: make(chan struct{}), instance: "eng_" + uuid.NewString(), clock: clock, finished: make(chan hostFinish, 16), prepared: map[string]hostPrepared{}, last: map[hostSequence]uint64{}}
+	h.nativeClock, h.nativeFFT = &nativebridge.Clock{}, &nativebridge.FFT{}
+	h.observer = r.Playback
 	actions := []string{"prepare", "play", "pause", "stop", "seek", "setVolume", "setProcessing"}
 	// The schema names the hostAudio output's engine profile "host".
 	result, err := h.invoke(ctx, "attachPlaybackEngine", api.AttachPlaybackEngineRequest{Body: api.EngineAttach{TargetDeviceId: r.hostDeviceID, EngineInstanceId: h.instance, BootEpoch: r.bootEpoch, Profile: api.EngineProfile{Kind: "host", AcceptedProfiles: []string{"original"}, SupportedActions: actions}, SupportedActions: actions}})
@@ -77,6 +85,7 @@ func newHostEngine(r *APIRuntime, p HostPlayer, ticks <-chan time.Time, clock fu
 		return nil, e
 	}
 	h.sub = sub
+	h.publishNative()
 	go h.run(ticks)
 	return h, nil
 }
@@ -95,7 +104,7 @@ func (h *hostEngine) close() {
 }
 func (h *hostEngine) run(ticks <-chan time.Time) {
 	defer close(h.done)
-	defer h.player.Stop()
+	defer func() { _ = h.player.Stop(); h.publishNative(); _ = h.observeHostState() }()
 	defer h.player.SetOnFinished(nil)
 	defer h.sub.Close()
 	var ticker *time.Ticker
@@ -147,14 +156,17 @@ func (h *hostEngine) run(ticks <-chan time.Time) {
 				h.discover()
 			}
 		case finish := <-h.finished:
+			h.publishNative()
 			if h.fenced || finish.session != h.session || finish.epoch != h.epoch || finish.entry.entry != h.current.entry || finish.entry.occurrence != h.current.occurrence {
 				continue
 			}
+			_ = h.observeHostState()
 			h.current = hostPrepared{}
 			elapsed := math.Max(finish.snapshot.Position, finish.snapshot.Duration)
 			observation := api.PlayObservation{ObservationId: "obs_" + uuid.NewString(), OriginDeviceId: h.runtime.hostDeviceID, TrackId: finish.entry.track, OccurredAt: h.clock(), ElapsedMilliseconds: int(elapsed * 1000), FinishReason: "ended", PlaybackSessionId: &finish.session, ExecutionEpoch: &finish.epoch, EntryId: &finish.entry.entry, EntryOccurrence: &finish.entry.occurrence}
 			h.report(finish.session, finish.epoch, api.EngineReport{Kind: "ended", Observation: &observation, PositionSeconds: &elapsed})
 		case <-ticks:
+			h.publishNative()
 			if !h.fenced && h.current.entry != "" {
 				snapshot := h.player.Snapshot()
 				if snapshot.Playing {
@@ -202,10 +214,21 @@ func (h *hostEngine) discover() {
 		if session.EngineInstanceId != nil {
 			if *session.EngineInstanceId != h.instance {
 				h.fence(session.SessionId)
+			} else if h.session != session.SessionId || h.epoch != session.AuthorityEpoch {
+				h.session, h.epoch = session.SessionId, session.AuthorityEpoch
+				h.publishNative()
+				_ = h.observeHostState()
 			}
 			continue
 		}
-		_, _ = h.invoke(h.ctx, "claimPlaybackTarget", api.ClaimPlaybackTargetRequest{Path: api.ClaimPlaybackTargetPath{Id: session.SessionId}, Body: api.TargetClaim{ExpectedRevision: session.Revision, ExpectedAuthorityEpoch: session.AuthorityEpoch, TargetDeviceId: h.runtime.hostDeviceID, EngineInstanceId: h.instance, ReleasePrevious: false}})
+		result, failure := h.invoke(h.ctx, "claimPlaybackTarget", api.ClaimPlaybackTargetRequest{Path: api.ClaimPlaybackTargetPath{Id: session.SessionId}, Body: api.TargetClaim{ExpectedRevision: session.Revision, ExpectedAuthorityEpoch: session.AuthorityEpoch, TargetDeviceId: h.runtime.hostDeviceID, EngineInstanceId: h.instance, ReleasePrevious: false}})
+		if failure == nil {
+			claimed := result.(api.PlaybackSession)
+			if claimed.EngineInstanceId != nil && *claimed.EngineInstanceId == h.instance {
+				// Claiming an idle session does not change the player's state.
+				h.session, h.epoch = claimed.SessionId, claimed.AuthorityEpoch
+			}
+		}
 	}
 }
 func (h *hostEngine) fence(session string) {
@@ -221,6 +244,8 @@ func (h *hostEngine) fence(session string) {
 	}
 	h.current = hostPrepared{}
 	_ = h.player.Stop()
+	h.publishNative()
+	_ = h.observeHostState()
 	_, _ = h.invoke(h.ctx, "getPlaybackSession", api.GetPlaybackSessionRequest{Path: api.GetPlaybackSessionPath{Id: session}})
 }
 func hostNumber(v string) uint64 { n, _ := strconv.ParseUint(v, 10, 64); return n }
@@ -268,6 +293,7 @@ func (h *hostEngine) directive(d api.PlaybackDirective) {
 		}
 		h.session, h.epoch = next.SessionId, next.AuthorityEpoch
 		err := h.execute(next)
+		h.publishNative()
 		ack := api.DirectiveAck{DirectiveId: next.DirectiveId, DirectiveSequence: next.DirectiveSequence, Outcome: "applied"}
 		if err != nil {
 			ack.Outcome = "failed"
@@ -280,6 +306,9 @@ func (h *hostEngine) directive(d api.PlaybackDirective) {
 		if !h.report(next.SessionId, next.AuthorityEpoch, api.EngineReport{Kind: "directiveAck", DirectiveAck: &ack}) {
 			return
 		}
+		// Even a prefetch acknowledgement can project the controller anchor.
+		// Publish the real sample after the acknowledgement has committed.
+		_ = h.observeHostState()
 		last++
 		h.last[key] = last
 		delete(h.pending[key], last)

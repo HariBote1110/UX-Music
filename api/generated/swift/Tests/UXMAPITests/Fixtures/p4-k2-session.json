@@ -1,0 +1,30 @@
+{
+  "sessionId": "session_fixture",
+  "revision": "1",
+  "state": "open",
+  "phase": "idle",
+  "authorityDeviceId": "dev_host",
+  "targetDeviceId": "dev_host",
+  "authorityEpoch": "1",
+  "bootEpoch": "boot_fixture",
+  "queueRevision": "0",
+  "executionMode": "online",
+  "directiveWatermark": "0",
+  "ackedDirectiveWatermark": "0",
+  "pendingDirectiveCount": 0,
+  "resolvedPolicy": {
+    "repeat": "off",
+    "shuffle": false,
+    "analysed": false
+  },
+  "currentEntryId": null,
+  "volume": 1,
+  "outputId": null,
+  "positionAnchor": {
+    "anchoredAt": "2026-11-05T00:00:00Z",
+    "positionMs": 0,
+    "durationMs": null,
+    "playing": false,
+    "rate": 1
+  }
+}

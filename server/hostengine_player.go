@@ -169,6 +169,15 @@ func (h *hostEngine) execute(d api.PlaybackDirective) error {
 		if err != nil {
 			return err
 		}
+		if player, ok := h.player.(hostEqualiserPlayer); ok {
+			bands := make([]float64, len(a.Processing.Equaliser.Bands))
+			for i, band := range a.Processing.Equaliser.Bands {
+				bands[i] = band.GainDb
+			}
+			player.SetEqualizer(a.Processing.Equaliser.Enabled, a.Processing.Equaliser.PreampDb, bands)
+		} else if a.Processing.Equaliser.Enabled {
+			return apicore.CapabilityUnavailable()
+		}
 		desiredDb := 0.0
 		if a.GainDb != nil {
 			desiredDb = *a.GainDb
@@ -178,5 +187,16 @@ func (h *hostEngine) execute(d api.PlaybackDirective) error {
 		return nil
 	default:
 		return apicore.CapabilityUnavailable()
+	}
+}
+
+// hostEqualiserPlayer applies the audio engine's existing equaliser controls.
+type hostEqualiserPlayer interface {
+	SetEqualizer(bool, float64, []float64)
+}
+
+func (p *appHostPlayer) SetEqualizer(enabled bool, preamp float64, bands []float64) {
+	if player, ok := p.HostPlayer.(hostEqualiserPlayer); ok {
+		player.SetEqualizer(enabled, preamp, bands)
 	}
 }

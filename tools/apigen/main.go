@@ -285,7 +285,7 @@ func generate(root, out string) error {
 		return e
 	}
 	// Copy real files: vendored packages must work without repository symlinks.
-	fixtureFiles := []string{"patch-omitted.json", "patch-set.json", "patch-clear.json", "event-unknown.json", "event-known.json"}
+	fixtureFiles := []string{"patch-omitted.json", "patch-set.json", "patch-clear.json", "event-unknown.json", "event-known.json", "p4-k2-equaliser.json", "p4-k2-anchor.json", "p4-k2-anchor-unknown.json", "p4-k2-embed.json", "p4-k2-session.json"}
 	for _, name := range fixtureFiles {
 		b, e := os.ReadFile(filepath.Join(root, "api/fixtures", name))
 		if e != nil {

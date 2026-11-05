@@ -35,6 +35,9 @@ func (s *Service) BeginEmbedSession(ctx context.Context, c application.Caller, q
 			if state.beginHash != digest(q) {
 				return api.EmbedSessionDescriptor{}, apicore.PreconditionFailed()
 			}
+			if state.closed || !s.options.Clock().Before(state.descriptor.ExpiresAt) {
+				return api.EmbedSessionDescriptor{}, apicore.PreconditionFailed()
+			}
 			return state.descriptor, nil
 		}
 	}
@@ -48,10 +51,14 @@ func (s *Service) BeginEmbedSession(ctx context.Context, c application.Caller, q
 	if _, e = strconv.ParseUint(epoch, 10, 64); e != nil {
 		return api.EmbedSessionDescriptor{}, apicore.InternalError()
 	}
+	first, err := strconv.ParseUint(d.DeviceSequence, 10, 64)
+	if err != nil || first == 0 || d.AuthorityEpoch != epoch {
+		return api.EmbedSessionDescriptor{}, apicore.InternalError()
+	}
 	if _, ok := s.sessions[d.SessionId]; ok {
 		return api.EmbedSessionDescriptor{}, apicore.PreconditionFailed()
 	}
-	s.sessions[d.SessionId] = &embedState{descriptor: d, owner: subject(c), epoch: epoch, beginKey: key, beginHash: digest(q)}
+	s.sessions[d.SessionId] = &embedState{descriptor: d, owner: subject(c), epoch: epoch, sequence: first - 1, beginKey: key, beginHash: digest(q)}
 	return d, nil
 }
 func (s *Service) EndEmbedSession(ctx context.Context, c application.Caller, q api.EndEmbedSessionRequest) (api.MutationReceipt, error) {
@@ -90,7 +97,7 @@ func (s *Service) ReportEmbedEngine(ctx context.Context, c application.Caller, q
 	}
 	r := q.Body.Report
 	n, e := strconv.ParseUint(r.DeviceSequence, 10, 64)
-	if e != nil || n <= state.sequence || r.AuthorityEpoch != state.epoch || state.closed || !s.options.Clock().Before(state.descriptor.ExpiresAt) {
+	if e != nil || n <= state.sequence || r.AuthorityEpoch != state.epoch || r.EngineInstanceId != state.descriptor.EngineInstanceId || state.closed || !s.options.Clock().Before(state.descriptor.ExpiresAt) {
 		return api.ReportAck{}, apicore.PreconditionFailed()
 	}
 	ack, e := s.options.Playback.Report(ctx, c, state.descriptor, q.Body)

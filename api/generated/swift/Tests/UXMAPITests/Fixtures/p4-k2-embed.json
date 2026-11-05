@@ -1,0 +1,10 @@
+{
+  "sessionId": "embed_fixture",
+  "officialVideoId": "dQw4w9WgXcQ",
+  "originPolicy": "officialOnly",
+  "engineInstanceId": "engine_fixture",
+  "authorityEpoch": "7",
+  "deviceSequence": "1",
+  "documentUrl": "http://127.0.0.1:12345/embed/ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmno1234",
+  "expiresAt": "2026-11-05T00:05:00Z"
+}

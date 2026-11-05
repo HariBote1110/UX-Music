@@ -7,6 +7,7 @@ import (
 	api "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/internal/apicore"
 	"ux-music-sidecar/internal/application"
+	"ux-music-sidecar/internal/storage"
 )
 
 // HostStateObserver accepts state-change samples from the host executor. Samples
@@ -25,7 +26,7 @@ func (t *transaction) advancePositionAnchor() {
 	}
 }
 
-func (t *transaction) projectController() {
+func (t *transaction) projectController() error {
 	a := &t.session.PositionAnchor
 	if !t.hostAnchor {
 		if t.positionSampled || a.AnchoredAt.IsZero() || t.anchorRuntimePosition != t.runtime.PositionSeconds || !sameEntry(t.session.CurrentEntryId, t.runtime.CurrentEntryId) {
@@ -37,14 +38,46 @@ func (t *transaction) projectController() {
 			a.Rate = 1
 		}
 	}
+	if !sameEntry(t.session.CurrentEntryId, t.runtime.CurrentEntryId) && !t.hostAnchor {
+		a.DurationMs = nil
+	}
+	if a.DurationMs == nil && t.runtime.CurrentEntryId != nil {
+		if i := t.index(*t.runtime.CurrentEntryId); i >= 0 {
+			track, _, err := read[api.Track](t.snap, storage.Tracks, t.queue.Entries[i].TrackId)
+			if err != nil {
+				return err
+			}
+			if track.DurationSeconds != nil {
+				a.DurationMs = ptr(*track.DurationSeconds * 1000)
+			}
+		}
+	}
+	t.session.OutputId = nil
+	if t.session.State != "closed" && t.session.EngineInstanceId != nil && t.runtime.AttachmentId != nil {
+		attachment, err := t.currentAttachment()
+		if err != nil {
+			return err
+		}
+		if attachment.State != "detached" {
+			output := "receiver/" + t.session.TargetDeviceId
+			if t.session.TargetDeviceId == t.c.options.HostDeviceID {
+				output = "hostAudio"
+			}
+			t.session.OutputId = &output
+		}
+	}
 	t.session.CurrentEntryId = t.runtime.CurrentEntryId
 	t.session.Volume = t.runtime.Volume
+	return nil
 }
 
 func sameEntry(a, b *string) bool { return a == nil && b == nil || a != nil && b != nil && *a == *b }
 
 func (c *Core) ObserveHostState(ctx context.Context, id api.SessionId, engine api.EngineInstanceId, epoch api.Sequence, anchor api.PlaybackPositionAnchor) error {
 	if anchor.AnchoredAt.IsZero() || anchor.PositionMs < 0 || anchor.Rate < 0 || math.IsNaN(anchor.PositionMs) || math.IsInf(anchor.PositionMs, 0) || math.IsNaN(anchor.Rate) || math.IsInf(anchor.Rate, 0) {
+		return apicore.InvalidRequest()
+	}
+	if anchor.DurationMs != nil && (*anchor.DurationMs < 0 || math.IsNaN(*anchor.DurationMs) || math.IsInf(*anchor.DurationMs, 0)) {
 		return apicore.InvalidRequest()
 	}
 	caller := application.Caller{Principal: apicore.LocalPrincipal(), RequestID: c.id("hostState")}

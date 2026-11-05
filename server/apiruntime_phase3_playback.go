@@ -2,7 +2,10 @@ package server
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/base64"
 	"encoding/json"
+	"net/http"
 	"sync"
 	"time"
 	"ux-music-sidecar/internal/playback"
@@ -15,12 +18,19 @@ import (
 	"ux-music-sidecar/internal/storage"
 )
 
-type runtimeEmbedSession struct{ playback, attachment string }
+type runtimeEmbedSession struct {
+	playback, attachment, path string
+	descriptor                 api.EmbedSessionDescriptor
+}
 type runtimeEmbed struct {
-	runtime  *APIRuntime
-	clock    func() time.Time
-	mu       sync.Mutex
-	sessions map[string]runtimeEmbedSession
+	runtime        *APIRuntime
+	clock          func() time.Time
+	mu             sync.Mutex
+	sessions       map[string]runtimeEmbedSession
+	closed         bool
+	documentServer *http.Server
+	documentOrigin string
+	documentDone   chan struct{}
 }
 
 func (s *runtimeEmbed) Begin(ctx context.Context, c application.Caller, q api.EmbedSessionCreate) (api.EmbedSessionDescriptor, string, error) {
@@ -50,16 +60,25 @@ func (s *runtimeEmbed) Begin(ctx context.Context, c application.Caller, q api.Em
 	if err != nil || source.VideoId != q.VideoId {
 		return api.EmbedSessionDescriptor{}, "", apicore.PreconditionFailed()
 	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := s.startDocumentServer(); err != nil {
+		return api.EmbedSessionDescriptor{}, "", err
+	}
+	token := make([]byte, 32)
+	if _, err := rand.Read(token); err != nil {
+		return api.EmbedSessionDescriptor{}, "", err
+	}
+	path := "/embed/" + base64.RawURLEncoding.EncodeToString(token)
 	id := "embed_" + uuid.NewString()
 	actions := []string{"officialEmbed", "play", "pause", "stop", "seek"}
 	attachment, err := s.runtime.Playback.AttachPlaybackEngine(ctx, c, api.AttachPlaybackEngineRequest{Body: api.EngineAttach{TargetDeviceId: snapshot.Session.TargetDeviceId, EngineInstanceId: id, BootEpoch: s.runtime.bootEpoch, Profile: api.EngineProfile{Kind: "host", AcceptedProfiles: []string{}, SupportedActions: actions}, SupportedActions: actions}})
 	if err != nil {
 		return api.EmbedSessionDescriptor{}, "", err
 	}
-	s.mu.Lock()
-	s.sessions[id] = runtimeEmbedSession{playback: q.PlaybackSessionId, attachment: attachment.AttachmentId}
-	s.mu.Unlock()
-	return api.EmbedSessionDescriptor{SessionId: id, OfficialVideoId: q.VideoId, OriginPolicy: "officialOnly", LocalDocumentHandle: id, ExpiresAt: s.clock().Add(5 * time.Minute)}, attachment.AuthorityEpoch, nil
+	d := api.EmbedSessionDescriptor{SessionId: id, OfficialVideoId: q.VideoId, OriginPolicy: "officialOnly", DocumentUrl: s.documentOrigin + path, EngineInstanceId: id, AuthorityEpoch: attachment.AuthorityEpoch, DeviceSequence: "1", ExpiresAt: s.clock().Add(5 * time.Minute)}
+	s.sessions[id] = runtimeEmbedSession{playback: q.PlaybackSessionId, attachment: attachment.AttachmentId, path: path, descriptor: d}
+	return d, d.AuthorityEpoch, nil
 }
 func (s *runtimeEmbed) End(ctx context.Context, c application.Caller, d api.EmbedSessionDescriptor) error {
 	s.mu.Lock()

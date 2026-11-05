@@ -54,6 +54,7 @@ type APIRuntime struct {
 	Playback     *playback.Core
 	Offline      *offline.Service
 	Media        *runtimeMedia
+	embed        *runtimeEmbed
 	host         *hostEngine
 	hostDeviceID string
 	bootEpoch    string
@@ -121,6 +122,9 @@ func NewAPIRuntime(ctx context.Context, o APIRuntimeOptions) (_ *APIRuntime, err
 	if repo == nil {
 		return nil, errors.New("repository decorator returned nil")
 	}
+	if err = migrateEqualiserPreamp(ctx, repo); err != nil {
+		return nil, err
+	}
 	if o.Clock == nil {
 		o.Clock = time.Now
 	}
@@ -132,6 +136,9 @@ func NewAPIRuntime(ctx context.Context, o APIRuntimeOptions) (_ *APIRuntime, err
 	defer func() {
 		if err != nil {
 			cancel()
+			if r.embed != nil {
+				r.embed.close()
+			}
 			if r.host != nil {
 				r.host.close()
 			}
@@ -179,7 +186,8 @@ func NewAPIRuntime(ctx context.Context, o APIRuntimeOptions) (_ *APIRuntime, err
 	if err = r.wirePlayback(lifetime, o); err != nil {
 		return nil, err
 	}
-	if err = r.composition.Attach(phase3adapters.Runtime{Media: r.Media.Service, MediaPort: r.Media, Playback: r.Playback, EmbedPlayback: &runtimeEmbed{runtime: r, clock: o.Clock, sessions: map[string]runtimeEmbedSession{}}, PlaybackGain: runtimeGain{r}, Events: notifier, OnSessionClosed: r.Playback.OnSessionClosed, OnSourceChanged: r.Playback.OnSourceChanged}); err != nil {
+	r.embed = &runtimeEmbed{runtime: r, clock: o.Clock, sessions: map[string]runtimeEmbedSession{}}
+	if err = r.composition.Attach(phase3adapters.Runtime{Media: r.Media.Service, MediaPort: r.Media, Playback: r.Playback, EmbedPlayback: r.embed, PlaybackGain: runtimeGain{r}, Events: notifier, OnSessionClosed: r.Playback.OnSessionClosed, OnSourceChanged: r.Playback.OnSourceChanged}); err != nil {
 		return nil, err
 	}
 	deps := overrideRuntimePorts(r.composition.Ports(), o.Ports)
@@ -306,6 +314,9 @@ func (r *APIRuntime) Close() {
 			r.host.close()
 		}
 		r.cancel()
+		if r.embed != nil {
+			r.embed.close()
+		}
 		if core != nil {
 			core.Shutdown(0)
 		}

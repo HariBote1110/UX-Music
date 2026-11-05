@@ -48,7 +48,7 @@ type PlaylistWriter interface {
 	AddPlaylistEntries(context.Context, application.Caller, api.AddPlaylistEntriesRequest) (api.Playlist, error)
 }
 
-// Begin supplies the authoritative epoch and a local document handle. The adapter
+// Begin supplies the authoritative epoch and a session-scoped loopback document URL. The adapter
 // checks playback ownership and the current queue entry before creating a player.
 type EmbedPlayback interface {
 	Begin(context.Context, application.Caller, api.EmbedSessionCreate) (api.EmbedSessionDescriptor, string, error)
