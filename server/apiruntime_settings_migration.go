@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
+	"ux-music-sidecar/internal/migration"
 	"ux-music-sidecar/internal/repository"
 	"ux-music-sidecar/internal/storage"
 )
@@ -58,4 +60,99 @@ func migrateEqualiserPreamp(ctx context.Context, repo repository.Repository) err
 		}
 		return err
 	}
+}
+
+// migrateLegacyEqualiser imports the legacy `equalizer` setting into the contract equaliser. It runs only while the
+// contract equaliser has no bands, so a second start finds nothing to do, as migrateEqualiserPreamp does. A malformed
+// legacy value is logged and skipped; it never fails start-up.
+func migrateLegacyEqualiser(ctx context.Context, repo repository.Repository) error {
+	for {
+		snap, err := repo.Snapshot(ctx)
+		if err != nil {
+			return err
+		}
+		raw, ok := snap.Get(storage.Settings, storage.SingletonID)
+		legacyRaw, legacyOK := snap.Get(storage.Legacy, "settings")
+		revision := snap.Revision()
+		err = errors.Join(snap.Err(), snap.Close())
+		if err != nil {
+			return err
+		}
+		if !ok || !legacyOK {
+			return nil
+		}
+		next, found, err := convertLegacyEqualiser(raw, legacyRaw)
+		if err != nil {
+			slog.Warn("legacy equaliser migration skipped", "error", err)
+			return nil
+		}
+		if !found {
+			return nil
+		}
+		_, err = repo.Commit(ctx, repository.CommitRequest{ExpectedRevision: revision, Entities: []repository.EntityChange{{Collection: storage.Settings, ID: storage.SingletonID, Value: next}}, ChangeLog: []repository.ChangeLogEntry{{Collection: storage.Settings, ID: storage.SingletonID, Value: next}}})
+		if errors.Is(err, repository.ErrRevisionConflict) {
+			continue
+		}
+		return err
+	}
+}
+
+// convertLegacyEqualiser returns the contract Settings with the legacy equaliser written in. found is false when
+// there is nothing to import: the legacy setting is absent or the contract already has bands.
+func convertLegacyEqualiser(raw, legacyRaw json.RawMessage) (next json.RawMessage, found bool, err error) {
+	var legacy struct {
+		Equalizer *struct {
+			Active *bool     `json:"active"`
+			Preamp *float64  `json:"preamp"`
+			Bands  []float64 `json:"bands"`
+		} `json:"equalizer"`
+	}
+	if err = json.Unmarshal(legacyRaw, &legacy); err != nil {
+		return nil, false, err
+	}
+	if legacy.Equalizer == nil {
+		return nil, false, nil
+	}
+	if legacy.Equalizer.Active == nil {
+		return nil, false, errors.New("legacy equalizer has no boolean active flag")
+	}
+	var settings map[string]json.RawMessage
+	if err = json.Unmarshal(raw, &settings); err != nil {
+		return nil, false, err
+	}
+	var playback map[string]json.RawMessage
+	if settings["playback"] != nil {
+		if err = json.Unmarshal(settings["playback"], &playback); err != nil {
+			return nil, false, err
+		}
+	}
+	if playback == nil {
+		playback = map[string]json.RawMessage{}
+	}
+	var current struct {
+		Bands []json.RawMessage `json:"bands"`
+	}
+	if playback["equaliser"] != nil {
+		if err = json.Unmarshal(playback["equaliser"], &current); err != nil {
+			return nil, false, err
+		}
+	}
+	if len(current.Bands) > 0 {
+		return nil, false, nil
+	}
+	var preamp float64
+	if legacy.Equalizer.Preamp != nil {
+		preamp = *legacy.Equalizer.Preamp
+	}
+	equaliser := migration.ContractEqualiser(migration.LegacyEqualiser{Active: *legacy.Equalizer.Active, Preamp: preamp, Bands: legacy.Equalizer.Bands})
+	if playback["equaliser"], err = json.Marshal(equaliser); err != nil {
+		return nil, false, err
+	}
+	if settings["playback"], err = json.Marshal(playback); err != nil {
+		return nil, false, err
+	}
+	if next, err = json.Marshal(settings); err != nil {
+		return nil, false, err
+	}
+	return next, true, nil
 }

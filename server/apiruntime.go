@@ -130,6 +130,9 @@ func NewAPIRuntime(ctx context.Context, o APIRuntimeOptions) (_ *APIRuntime, err
 	if err = migrateEqualiserPreamp(ctx, repo); err != nil {
 		return nil, err
 	}
+	if err = migrateLegacyEqualiser(ctx, repo); err != nil {
+		return nil, err
+	}
 	if o.Clock == nil {
 		o.Clock = time.Now
 	}

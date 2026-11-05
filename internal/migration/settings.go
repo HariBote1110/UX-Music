@@ -56,6 +56,13 @@ func (p *planner) settings() error {
 	s.Playback.DefaultShuffle = boolSetting("isShuffled", "F34", false)
 	s.Playback.Normalisation = boolSetting("normalizationEnabled", "normalizationEnabled", false)
 	s.Playback.LiveCorrection = boolSetting("liveCorrectionEnabled", "liveCorrectionEnabled", false)
+	if legacy, exists := raw["equalizer"]; exists && len(s.Playback.Equaliser.Bands) == 0 {
+		if equaliser, ok := plannedEqualiser(legacy); ok {
+			s.Playback.Equaliser = equaliser
+		} else {
+			p.issue("equalizer", "invalid", legacy, "legacy equalizer skipped")
+		}
+	}
 	if v, exists := raw["volume"]; exists {
 		n, ok := number(v)
 		if !ok {
@@ -163,6 +170,37 @@ func (p *planner) settings() error {
 	}
 	return p.devices(raw)
 }
+
+// plannedEqualiser converts a legacy `equalizer` object; it requires a boolean `active`.
+func plannedEqualiser(value any) (apitypes.Equaliser, bool) {
+	legacy, ok := value.(map[string]any)
+	if !ok {
+		return apitypes.Equaliser{}, false
+	}
+	active, ok := legacy["active"].(bool)
+	if !ok {
+		return apitypes.Equaliser{}, false
+	}
+	preamp, ok := number(legacy["preamp"])
+	if !ok {
+		preamp = 0
+	}
+	values := arrayValue(legacy["bands"])
+	bands := make([]float64, len(values))
+	for i, v := range values {
+		bands[i] = plannedGain(v)
+	}
+	return ContractEqualiser(LegacyEqualiser{Active: active, Preamp: preamp, Bands: bands}), true
+}
+
+func plannedGain(value any) float64 {
+	gain, ok := number(value)
+	if !ok {
+		return 0
+	}
+	return gain
+}
+
 func (p *planner) devices(raw map[string]any) error {
 	peers := map[string]map[string]any{}
 	names := map[string]string{}
