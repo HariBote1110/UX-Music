@@ -122,6 +122,7 @@ func v2Start(p *C.uxm_input_byte, n C.uint64_t, headless bool) C.int32_t {
 	v2HostFFT.Store(fft)
 	v2.gui = !headless
 	v2.core = runtime.NativeBridge()
+	v2.core.SetByteSource(runtime.Media.ByteSource())
 	v2.runtime = runtime
 	v2.dispatcher = runtime.Dispatcher
 	return C.UXM_OK
@@ -283,6 +284,35 @@ func uxm_v2_catalogue(out *C.uxm_buffer_t) C.int32_t {
 	}
 	b, _ := json.Marshal(registry.Operations)
 	return v2Buffer(out, b)
+}
+
+//export uxm_read_media
+func uxm_read_media(p *C.uxm_input_byte, n C.uint64_t, out *C.uxm_buffer_t) C.int32_t {
+	c := v2Current()
+	if c == nil {
+		return C.UXM_NOT_STARTED
+	}
+	b, ok := v2Bytes(p, n)
+	body, status := readMediaBody(c, b, ok)
+	if rc := v2Buffer(out, body); rc != C.UXM_OK {
+		return rc
+	}
+	return C.int32_t(status)
+}
+
+// readMediaBody is the Go half of uxm_read_media. On success it returns the bytes
+// with OK. Otherwise it returns the ApiError JSON with Failed.
+func readMediaBody(c *nativebridge.Core, request []byte, valid bool) ([]byte, int32) {
+	if !valid {
+		raw, _ := json.Marshal(apicore.InvalidRequest().ErrorDTO())
+		return raw, nativebridge.Failed
+	}
+	body, aerr := c.ReadMedia(context.Background(), request)
+	if aerr != nil {
+		raw, _ := json.Marshal(aerr.ErrorDTO())
+		return raw, nativebridge.Failed
+	}
+	return body, nativebridge.OK
 }
 
 //export uxm_read_clock

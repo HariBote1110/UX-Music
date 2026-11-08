@@ -93,6 +93,7 @@ type EventSource interface {
 }
 type Options struct {
 	Uploads           apihttp.UploadSink
+	Bytes             apihttp.ByteSource
 	Workers, Capacity int
 	Completion        func(uint64, int32, []byte)
 	Event             func(uint64, uint32, []byte)

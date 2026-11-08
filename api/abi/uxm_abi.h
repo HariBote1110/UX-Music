@@ -103,6 +103,12 @@ int32_t uxm_shutdown(uint32_t timeoutMilliseconds);
 int32_t uxm_read_clock(uxm_clock_t *result);
 int32_t uxm_read_fft(uxm_fft_t *result);
 int32_t uxm_catalogue(uxm_buffer_t *result);
+/* Synchronous readMedia for the native byte adapter. requestJson is a
+   ReadMediaRequest (path, query.lease, headers.Range). It runs as the local
+   bridge principal. On success result holds the whole rendition, or the single
+   requested range. On failure it returns non-zero and result holds an ApiError
+   JSON. A response above 32 MiB fails with payload_too_large; fetch a range. */
+int32_t uxm_read_media(const uint8_t *requestJson, uint64_t length, uxm_buffer_t *result);
 /* Only for a buffer explicitly transferred by a future ABI extension; never
    pass a caller-owned buffer or callback storage. Current calls transfer none. */
 void uxm_free(void *transferredBuffer);
