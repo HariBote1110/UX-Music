@@ -1,0 +1,5 @@
+$ go test -count=1 -run TestScanStoresEmbeddedCoverOnce ./internal/libraryjobs
+# ux-music-sidecar/internal/libraryjobs [ux-music-sidecar/internal/libraryjobs.test]
+internal/libraryjobs/scan_artwork_test.go:102:172: unknown field Artwork in struct literal of type Options
+FAIL	ux-music-sidecar/internal/libraryjobs [build failed]
+FAIL
