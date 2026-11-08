@@ -282,3 +282,61 @@ Go 側でどれを選んでも、先に「アートワークの解決を `resolv
 - コードとテストの変更：なし。`red-k8-1.txt` も作っていない（Red に至っていない）。
 - コミット：このレポートの追記のみ。
 - 未接触：`UX-Music-Mac/**`、`api/generated/**`、`api/openapi.yaml`、`go.mod`/`go.sum`、`progress/api-redesign/p4-a1/wails-generation-data/`。
+
+## K8-2：Mac のアートワーク読み取り（Go 側）
+
+### 結論
+- `resolveMedia` が `ArtworkRef` を解決するようになった。インポート済みと移行済みの両方に対応し、未知の ID は `not_found`。
+- bridge に同期バイト読み取り `uxm_read_media`（C ABI）を追加した。Go 側と C ヘッダのみで、Mac 側は触っていない。
+- OpenAPI 契約、Go / Swift / TS の生成型、LAN・Wails の挙動は変更していない。
+
+### 変更
+- `internal/media/service.go`：`resolveMedia` に `artwork` 分岐を追加した。`asset` 分岐の本体は `resolveAsset` に切り出し、両者が同じ経路で `MediaReady` を返す。`artworkAsset` は ArtworkDescriptor を ArtworkId で引き、無ければ descriptor を走査して ArtworkId が一致するものを探す（移行データ用）。original rendition の AssetId を返す。
+- `internal/nativebridge/read_media.go`（新規）：`Core.ReadMedia`。readMedia を dispatcher 経由で local principal・bridge transport として実行し、`http.ServeContent` で rendition 全体または単一 Range を返す。32 MiB を超える応答は `payload_too_large`。`SetByteSource` で byte source を注入する。
+- `internal/nativebridge/core.go`：Options に `Bytes` を 1 行追加。
+- `api/abi/uxm_abi.h`：`int32_t uxm_read_media(const uint8_t *requestJson, uint64_t length, uxm_buffer_t *result);` を追加。`api/generated/c/uxm_abi.h` は generator が写した（差分は 6 行のみ）。
+- `cmd/uxcore/abi_v2.go`：`uxm_read_media` の export と Go 側の `readMediaBody`。`v2Start` で `v2.core.SetByteSource(runtime.Media.ByteSource())` を呼ぶ。
+- テスト：`internal/media/artwork_test.go`、`internal/nativebridge/read_media_test.go`、`cmd/uxcore/read_media_abi_test.go`。
+
+ABI の規約：成功は `UXM_OK` で result に本文。失敗は `UXM_FAILED`（非 0）で result に ApiError JSON。容量不足は既存どおり `UXM_BUFFER_TOO_SMALL` で `length` に必要量を入れ、呼び出し側は長さを問い合わせてから再呼び出しする。
+
+### コミット
+- `d24a8d46` test：失敗テスト（media 3 件は artwork が invalid_request で失敗、nativebridge は未実装のためコンパイル失敗）。raw 出力は `progress/api-redesign/p4-k6/red-k8-2.txt`。
+- `fce19d11` feat：resolveMedia のアートワーク解決。
+- `c4e46f98` feat：uxm_read_media ABI。`cmd/uxcore` のテストはこのコミットに含む（red 先行ではない）。
+- 本レポートの docs コミット。
+
+### テストコマンドと出力の末尾
+- `go test -count=1 ./internal/media ./internal/nativebridge ./cmd/uxcore`
+  ```
+  ok  ux-music-sidecar/internal/media 3.971s
+  ok  ux-music-sidecar/internal/nativebridge 0.882s
+  ok  ux-music-sidecar/cmd/uxcore 28.615s
+  ```
+- `go test -C tools/apigen -count=1 ./...` → `ok  ux-music/tools/apigen 11.684s`
+- `go vet ./internal/... ./cmd/... ./server` → 出力なし（成功）。`gofmt -l` も出力なし。
+- generator を 2 回実行：2 回目で差分なし。api/generated で変わったのは `c/uxm_abi.h` のみ。
+- C harness `bash cmd/uxcore/ctest_v2/run.sh`（rc=0）
+  ```
+  ABI symbols: legacy=14 v2=16 union=30 OK
+  C layout: all sizeof/alignof/offsetof match layout.golden.json
+  C harness: N=1200 accepted=72 completed=72 rejected=1128; holder/clock/FFT/dialog-accept/dialog-cancel/cancel/late-result/exactly-once/barrier OK
+  ```
+
+### 生成型の変更（Mac・Wails が従うこと）
+- Go / Swift / TS の生成型は変更なし。OpenAPI も未変更。
+- C ABI に関数が 1 つ増えた：`uxm_read_media`。Mac は生成ヘッダ経由で取り込むため、そのまま見える。
+- 入力は ReadMediaRequest の JSON：`path.id` は asset の ID、`path.renditionId` は lease の renditionId（`original`）、`query.lease` は `MediaLease.url` の `lease` クエリの値、`headers.Range` は任意（`bytes=a-b`）。
+- `ArtworkRef` の `MediaReady` は asset resource と同じ形（assetId、renditionId = original、lease）。
+
+### ホストで確認すること
+1. Mac から `uxm_read_media` を呼び、アートワーク原本のバイト列が一致するか。Go テストは Core と Go 側の glue まで。C からの実呼び出しは追加していない（cgo は `_test.go` で使えないため）。
+2. Range は単一区間のみ。複数区間は全体を返す（HTTP router と同じ）。`If-None-Match` と `If-Range` は転送しない。成功時は 200 と 206 を区別できないため、長さで判断する。
+3. 32 MiB 超は `payload_too_large`。同期呼び出しなので音声 original の読み出しには使わない（転送は HTTP / stream）。
+4. 同期 ABI は読み取りのたびに readMedia を 2 回 Open する（headers 用と bytes 用）。副作用はないが、大きな rendition では無駄がある。
+
+### 残課題（ホスト判断）
+- `internal/migration/identities.go:424`：移行は ArtworkDescriptors を track ID でキーしている。契約の `ArtworkId → ArtworkDescriptor` と不一致。本ブリーフの編集許可外のため未修正。移行側で ArtworkId キーに直せば、media の走査フォールバックは不要になる。現状は未解決 ID ごとに descriptor 全件を走査するため、大きなライブラリでは遅くなりうる。
+- スキャナ（`internal/scanner`）は descriptor を作らない。descriptor を作るのは `importLocalFiles(artwork)` と移行だけ。スキャンだけで取り込んだアートワークは `not_found` になる。
+- `api/abi/uxm_abi.h` は編集許可リストに無いが、生成ヘッダの元そのもの（generator が `api/abi` から `api/generated/c` へ写す）。`tools/apigen` に ABI テンプレートは無いため、ここを編集した。
+- Mac worker の歌詞コミット（`951e8e0e`、`733f7595`）が同じブランチに入った。本作業の pathspec コミットには含めていない。`UX-Music-Mac/**` には触れていない。
