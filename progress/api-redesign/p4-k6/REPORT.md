@@ -173,3 +173,41 @@ Green（最後の実行）：
 - 実際のファイル（FLAC、MP3、M4A）に `albumTitle` を設定し、ALBUM タグが書かれ、再読み込みで同じ値に戻るかを確認する。
 - 既存のアルバムと大文字小文字だけ違うタイトルを設定したとき、アルバムが増えず、タグが保存済みのタイトルになることを確認する。
 - Mac の Swift と TS の生成型が、この契約の変更でビルドできることを確認する。
+
+## K7-2b：移行した歌詞の時刻付きカードと翻訳形式（Go）
+
+### 変更内容
+- 移行（`internal/migration/lyrics.go`）の歌詞は、保存時と同じ解析（`lyricsservice.ParseCues`）で cues を作る。K7-1 の既知の制限（移行直後の lrc は時刻同期が効かない）を解消した。
+- 翻訳の `translationFormat` を拡張子から決める。`.ja.lrc` は `lrc`、`.ja.txt` は `plain`。
+- `lyricsservice.ParseCues` を公開した。中身は既存の `parse` の呼び出しだけ。
+
+### コミット
+- `d3683cef` test: 移行した歌詞の時刻付きカードと翻訳形式の失敗するテストを追加（`internal/migration/lyrics_test.go`、`server/apiruntime_legacy_migration_test.go`、`red-k7-2b.txt`）
+- `d753047d` feat: 移行した歌詞に putLyrics と同じ時刻付きカードと翻訳形式を付ける（`internal/lyricsservice/formats.go`、`internal/migration/lyrics.go`）
+- 本レポートの docs コミット（このセクションだけを追加）。
+
+### テスト
+Red（`red-k7-2b.txt` に保存）：
+- migration：cues が空（`cues=[]`）、`translationFormat=<nil>`。
+- server：`migrated cues [] differ from putLyrics cues [{... Line A} {... Line two}]`。
+
+Green（最後の実行）：
+- `go vet ./internal/... ./server`：終了コード 0、出力なし。
+- `go test -count=1 ./internal/migration ./internal/lyricsservice`
+  - 末尾：`ok  	ux-music-sidecar/internal/migration	5.286s` / `ok  	ux-music-sidecar/internal/lyricsservice	5.180s`
+- `go test -count=1 ./server -run 'Migration|Legacy|Lyrics'`
+  - 末尾：`ok  	ux-music-sidecar/server	20.432s`
+
+### 判断したこと・注意
+- 移行の文書と putLyrics の文書は、`revision` だけが違う。移行は "1" を使い、putLyrics はリポジトリの revision を使う。cues・形式・翻訳・翻訳形式は同じ。
+- 時刻付き LRC が解析できないときは、本文を残し cues は空にする。issue（`field: "lyrics"`、`kind: "invalid"`）を記録する。putLyrics なら拒否される入力なので、この扱いは移行だけの判断。
+- `api/**` と `UX-Music-Mac/**` には触れていない。`server/app_sync_*_test.go` の gofmt 指摘は、この作業と無関係の既存の差分（未編集）。
+- `internal/migration/**` は K7-1 のワーカーが終えた後に編集した（指示どおり）。
+
+### クライアント（Mac Swift・Wails TS）が従う変更
+- API の形は変わらない。移行した歌詞は `cues` と `translationFormat` を持つようになる。
+
+### 本番で確認すること（ホスト）
+- 所有者の実データを複製して移行し、約 246 件の lrc 歌詞が同期表示されるかを確認する（再保存なしで効くこと）。
+- 翻訳が `.ja.lrc` のものは時刻で、`.ja.txt` のものは位置で合うことを確認する。
+- 壊れた lrc があれば、移行の issue に `invalid` として出ているか確認する。
