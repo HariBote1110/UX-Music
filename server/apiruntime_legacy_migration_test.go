@@ -254,3 +254,37 @@ func repositoryRevision(t *testing.T, r *APIRuntime) string {
 	defer snap.Close()
 	return snap.Revision()
 }
+
+func TestLegacyMigrationImportsLyricsForGetLyrics(t *testing.T) {
+	dir, _ := legacyFixture(t)
+	lyricsDir := filepath.Join(dir, "Lyrics")
+	if err := os.MkdirAll(lyricsDir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	// legacy-a matches by audio path stem (a.wav); legacy-b matches by title ("Song b").
+	files := map[string]string{
+		"a.lrc":         "[00:01.00]Line A\n",
+		"a.ja.lrc":      "[00:01.00]行A\n",
+		"Song b.txt":    "Plain B\n",
+		"Unmatched.txt": "nobody\n",
+	}
+	for name, text := range files {
+		if err := os.WriteFile(filepath.Join(lyricsDir, name), []byte(text), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r := startLegacyRuntime(t, dir)
+
+	doc := invokeRuntime(t, r, "getLyrics", "legacy-lyrics-a", map[string]any{"path": map[string]any{"id": "legacy-a"}}).Body.(apicore.ResponseEnvelope).Result.(apitypes.LyricsDocument)
+	if doc.Text == nil || *doc.Text != "[00:01.00]Line A\n" {
+		t.Fatalf("legacy-a text not served: %+v", doc)
+	}
+	if doc.Translation == nil || *doc.Translation != "[00:01.00]行A\n" {
+		t.Fatalf("legacy-a translation not served: %+v", doc)
+	}
+
+	docB := invokeRuntime(t, r, "getLyrics", "legacy-lyrics-b", map[string]any{"path": map[string]any{"id": "legacy-b"}}).Body.(apicore.ResponseEnvelope).Result.(apitypes.LyricsDocument)
+	if docB.Text == nil || *docB.Text != "Plain B\n" || docB.Format == nil || *docB.Format != apitypes.LyricsDocumentFormatPlain {
+		t.Fatalf("legacy-b plain lyrics not served: %+v", docB)
+	}
+}
