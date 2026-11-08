@@ -253,7 +253,7 @@ func (c *Catalog) GetAlbum(ctx context.Context, caller application.Caller, r api
 		return v, apicore.NotFound()
 	}
 	v = application.ProjectAlbum(v)
-	v.TracksPageRef = c.pageRef(caller, "album/"+v.Id, s.Revision())
+	v.TracksPageRef = c.pageRef(caller, s, "album/"+v.Id)
 	return v, nil
 }
 func (c *Catalog) GetArtist(ctx context.Context, caller application.Caller, r api.GetArtistRequest) (api.Artist, error) {
@@ -272,7 +272,7 @@ func (c *Catalog) GetArtist(ctx context.Context, caller application.Caller, r ap
 	if !ok {
 		return v, apicore.NotFound()
 	}
-	v = c.projectArtist(caller, s.Revision(), v)
+	v = c.projectArtist(caller, s, v)
 	return v, nil
 }
 func (c *Catalog) GetLibraryRoots(ctx context.Context, caller application.Caller, _ api.GetLibraryRootsRequest) (api.LibraryRoots, error) {

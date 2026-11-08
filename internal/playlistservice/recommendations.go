@@ -230,7 +230,7 @@ func (s *Service) ListPlaylistRecommendations(ctx context.Context, c application
 		return out, err
 	}
 	q := query(r.Query)
-	start, end, err := s.page(c, "recommendations", version, q, len(buckets))
+	start, end, err := s.page(c, "recommendations", version, version, q, len(buckets))
 	if err != nil {
 		return out, err
 	}
@@ -291,7 +291,7 @@ func (s *Service) ListPlaylistRecommendationTracks(ctx context.Context, c applic
 		}
 		resource := "recommendations/" + bucket.id + "/tracks"
 		q := query(r.Query)
-		start, end, err := s.page(c, resource, version, q, len(bucket.tracks))
+		start, end, err := s.page(c, resource, version, version, q, len(bucket.tracks))
 		if err != nil {
 			return api.TrackPage{}, err
 		}

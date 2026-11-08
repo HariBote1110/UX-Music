@@ -54,19 +54,56 @@ func (c *Catalog) cursor(caller application.Caller, resource, revision string, q
 	m.Write(b)
 	return base64.RawURLEncoding.EncodeToString(b) + "." + base64.RawURLEncoding.EncodeToString(m.Sum(nil))
 }
-func (c *Catalog) pageRef(caller application.Caller, resource, revision string) api.PageRef {
-	return c.queryPageRef(caller, resource, revision, query{})
+
+// trackCollections are read by the track projection: the track itself, the playlist
+// filter (playlist entries and their migration mappings) and the file inventory.
+var trackCollections = []string{storage.Tracks, storage.Playlists, storage.PlaylistEntries, storage.MigrationIDMappings, storage.FileLocators, storage.Assets, storage.CacheEntries, storage.ReplicaProvenance}
+
+// libraryCollections maps a list resource to the collections its rows come from.
+// nil means the resource keeps the global revision.
+func libraryCollections(resource string) []string {
+	switch {
+	case resource == "tracks":
+		return trackCollections
+	case strings.HasPrefix(resource, "album/"):
+		return append([]string{storage.Albums}, trackCollections...)
+	case resource == "albums":
+		return []string{storage.Albums}
+	case resource == "artists":
+		return []string{storage.Artists}
+	case resource == "loudness":
+		return []string{storage.Tracks}
+	}
+	return nil
 }
-func (c *Catalog) queryPageRef(caller application.Caller, resource, revision string, q query) api.PageRef {
-	return api.PageRef{Resource: resource, SnapshotRevision: revision, Cursor: c.cursor(caller, resource, revision, q, 0)}
+
+// libraryRevision is the revision a cursor for resource is bound to, so writes to
+// unrelated collections (playback, observations, outputs) do not expire it.
+func libraryRevision(s repository.Snapshot, resource string) string {
+	cols := libraryCollections(resource)
+	if cols == nil {
+		return s.Revision()
+	}
+	return s.CollectionRevision(cols...)
 }
-func (c *Catalog) projectArtist(caller application.Caller, revision string, a api.Artist) api.Artist {
+func (c *Catalog) pageRef(caller application.Caller, s repository.Snapshot, resource string) api.PageRef {
+	return c.queryPageRef(caller, s, resource, query{})
+}
+func (c *Catalog) queryPageRef(caller application.Caller, s repository.Snapshot, resource string, q query) api.PageRef {
+	return api.PageRef{Resource: resource, SnapshotRevision: s.Revision(), Cursor: c.cursor(caller, resource, libraryRevision(s, resource), q, 0)}
+}
+
+// pageRefAt is for writers that know the post-commit revisions.
+func (c *Catalog) pageRefAt(caller application.Caller, resource, snapshot, revision string) api.PageRef {
+	return api.PageRef{Resource: resource, SnapshotRevision: snapshot, Cursor: c.cursor(caller, resource, revision, query{}, 0)}
+}
+func (c *Catalog) projectArtist(caller application.Caller, s repository.Snapshot, a api.Artist) api.Artist {
 	q := query{ArtistId: &a.Id}
-	a.AlbumsPageRef = c.queryPageRef(caller, "albums", revision, q)
-	a.TracksPageRef = c.queryPageRef(caller, "tracks", revision, q)
+	a.AlbumsPageRef = c.queryPageRef(caller, s, "albums", q)
+	a.TracksPageRef = c.queryPageRef(caller, s, "tracks", q)
 	return a
 }
-func (c *Catalog) bounds(caller application.Caller, resource, revision string, q query, n int) (int, int, error) {
+func (c *Catalog) bounds(caller application.Caller, resource, snapshot, revision string, q query, n int) (int, int, error) {
 	limit := 100
 	if q.Limit != nil {
 		limit = *q.Limit
@@ -74,8 +111,8 @@ func (c *Catalog) bounds(caller application.Caller, resource, revision string, q
 	if limit < 1 || limit > 200 {
 		return 0, 0, apicore.InvalidRequest()
 	}
-	if q.SnapshotRevision != nil && *q.SnapshotRevision != revision {
-		return 0, 0, stale(revision)
+	if q.SnapshotRevision != nil && *q.SnapshotRevision != snapshot {
+		return 0, 0, stale(snapshot)
 	}
 	start := 0
 	if q.Cursor != nil {
@@ -110,13 +147,14 @@ func (c *Catalog) bounds(caller application.Caller, resource, revision string, q
 }
 func page[T any, V any](c *Catalog, caller application.Caller, s repository.Snapshot, resource string, q query, items []V) (T, error) {
 	var out T
-	start, end, e := c.bounds(caller, resource, s.Revision(), q, len(items))
+	revision := libraryRevision(s, resource)
+	start, end, e := c.bounds(caller, resource, s.Revision(), revision, q, len(items))
 	if e != nil {
 		return out, e
 	}
-	m := map[string]any{"items": append([]V{}, items[start:end]...), "revision": s.Revision(), "eventWatermark": "0", "snapshotCursor": c.cursor(caller, resource, s.Revision(), q, start)}
+	m := map[string]any{"items": append([]V{}, items[start:end]...), "revision": s.Revision(), "eventWatermark": "0", "snapshotCursor": c.cursor(caller, resource, revision, q, start)}
 	if end < len(items) {
-		m["nextCursor"] = c.cursor(caller, resource, s.Revision(), q, end)
+		m["nextCursor"] = c.cursor(caller, resource, revision, q, end)
 	}
 	if json.Unmarshal(raw(m), &out) != nil {
 		return out, apicore.InternalError()
@@ -323,7 +361,7 @@ func (c *Catalog) ListAlbums(ctx context.Context, caller application.Caller, r a
 	for _, a := range items {
 		if matches(a.Title, q) && artist(a.Artists, q.ArtistId) {
 			a = application.ProjectAlbum(a)
-			a.TracksPageRef = c.pageRef(caller, "album/"+a.Id, s.Revision())
+			a.TracksPageRef = c.pageRef(caller, s, "album/"+a.Id)
 			out = append(out, a)
 		}
 	}
@@ -362,7 +400,7 @@ func (c *Catalog) ListArtists(ctx context.Context, caller application.Caller, r 
 	out := []api.Artist{}
 	for _, a := range items {
 		if matches(a.Name, q) {
-			a = c.projectArtist(caller, s.Revision(), a)
+			a = c.projectArtist(caller, s, a)
 			out = append(out, a)
 		}
 	}

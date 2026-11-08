@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
@@ -18,7 +19,27 @@ type sqliteSnapshot struct {
 }
 
 func (s *sqliteSnapshot) Revision() string { return s.revision }
-func (s *sqliteSnapshot) Err() error       { s.mu.Lock(); defer s.mu.Unlock(); return s.err }
+func (s *sqliteSnapshot) CollectionRevision(collections ...string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.ready() {
+		return ""
+	}
+	if len(collections) == 0 {
+		return "0"
+	}
+	args := make([]any, len(collections))
+	marks := make([]string, len(collections))
+	for i, c := range collections {
+		args[i] = c
+		marks[i] = "?"
+	}
+	var rev int64
+	err := s.tx.QueryRow("SELECT COALESCE(MAX(revision),0) FROM collection_revisions WHERE collection IN ("+strings.Join(marks, ",")+")", args...).Scan(&rev)
+	s.record(err)
+	return strconv.FormatInt(rev, 10)
+}
+func (s *sqliteSnapshot) Err() error { s.mu.Lock(); defer s.mu.Unlock(); return s.err }
 func (s *sqliteSnapshot) Close() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

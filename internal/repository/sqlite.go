@@ -58,6 +58,7 @@ func OpenSQLite(directory string, options Options) (Repository, error) {
  CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value INTEGER NOT NULL);
  INSERT OR IGNORE INTO meta VALUES ('revision',0);
  CREATE TABLE IF NOT EXISTS entities (collection TEXT NOT NULL, id TEXT NOT NULL, value BLOB NOT NULL, PRIMARY KEY(collection,id)) WITHOUT ROWID;
+ CREATE TABLE IF NOT EXISTS collection_revisions (collection TEXT PRIMARY KEY, revision INTEGER NOT NULL) WITHOUT ROWID;
  CREATE TABLE IF NOT EXISTS receipts (key TEXT PRIMARY KEY, response BLOB NOT NULL, expires_at TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS outbox (id TEXT PRIMARY KEY, value BLOB NOT NULL, delivered INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY, value BLOB NOT NULL);
@@ -163,6 +164,20 @@ func (r *sqliteRepository) Commit(ctx context.Context, req CommitRequest) (Commi
 				return CommitResult{}, err
 			}
 		}
+	}
+	// Record the new revision against every collection this commit wrote, so that
+	// readers can scope cursors to the collections they actually depend on.
+	written := []string{}
+	seen := map[string]bool{}
+	for _, v := range req.Entities {
+		if !seen[v.Collection] {
+			seen[v.Collection] = true
+			written = append(written, v.Collection)
+		}
+	}
+	err = execRows("INSERT INTO collection_revisions VALUES(?,?) ON CONFLICT(collection) DO UPDATE SET revision=excluded.revision", len(written), func(i int) []any { return []any{written[i], rev + 1} })
+	if err != nil {
+		return CommitResult{}, err
 	}
 	if err = r.options.hit(AfterEntities); err != nil {
 		return CommitResult{}, err

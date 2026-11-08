@@ -37,6 +37,10 @@ type Repository interface {
 // the value-only read methods cannot return storage errors directly.
 type Snapshot interface {
 	Revision() string
+	// CollectionRevision returns the highest revision at which any of the named
+	// collections had an entity written or deleted ("0" if none). Values share the
+	// Revision() sequence, so they compare with it and with each other.
+	CollectionRevision(collections ...string) string
 	Get(collection, id string) ([]byte, bool)
 	List(collection string, options ListOptions) ([]Entity, string)
 	Receipt(dedupKey string) (Receipt, bool)

@@ -133,7 +133,8 @@ func (c *Catalog) SetAlbumTrackOrder(ctx context.Context, caller application.Cal
 		a.TrackOrder = append([]api.TrackId{}, r.Body.TrackIds...)
 		a.TrackCount = len(tracks)
 		a.Revision = next
-		a.TracksPageRef = c.pageRef(caller, "album/"+a.Id, next)
+		// This commit writes albums, so the album's library revision is next.
+		a.TracksPageRef = c.pageRefAt(caller, "album/"+a.Id, next, next)
 		put(q, storage.Albums, a.Id, a)
 		return a, nil
 	})

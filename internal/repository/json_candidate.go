@@ -18,13 +18,14 @@ import (
 )
 
 type documentState struct {
-	Revision uint64
-	Entities map[string]map[string][]byte
-	Receipts map[string]Receipt
-	Outbox   map[string]OutboxMessage
-	Jobs     map[string]JobRecord
-	Streams  map[string][]StreamEntry
-	Log      []ChangeLogEntry
+	Revision            uint64
+	CollectionRevisions map[string]uint64
+	Entities            map[string]map[string][]byte
+	Receipts            map[string]Receipt
+	Outbox              map[string]OutboxMessage
+	Jobs                map[string]JobRecord
+	Streams             map[string][]StreamEntry
+	Log                 []ChangeLogEntry
 }
 type commitDocument struct {
 	Version    int
@@ -127,13 +128,14 @@ func copyMap[K comparable, V any](src map[K]V) map[K]V {
 	return dst
 }
 func applyDocument(old *documentState, req CommitRequest) *documentState {
-	s := &documentState{Revision: old.Revision + 1, Entities: copyMap(old.Entities), Receipts: copyMap(old.Receipts), Outbox: copyMap(old.Outbox), Jobs: copyMap(old.Jobs), Streams: copyMap(old.Streams), Log: old.Log}
+	s := &documentState{Revision: old.Revision + 1, CollectionRevisions: copyMap(old.CollectionRevisions), Entities: copyMap(old.Entities), Receipts: copyMap(old.Receipts), Outbox: copyMap(old.Outbox), Jobs: copyMap(old.Jobs), Streams: copyMap(old.Streams), Log: old.Log}
 	changed := map[string]bool{}
 	for _, v := range req.Entities {
 		if !changed[v.Collection] {
 			s.Entities[v.Collection] = copyMap(s.Entities[v.Collection])
 			changed[v.Collection] = true
 		}
+		s.CollectionRevisions[v.Collection] = s.Revision
 		if v.Delete {
 			delete(s.Entities[v.Collection], v.ID)
 		} else {

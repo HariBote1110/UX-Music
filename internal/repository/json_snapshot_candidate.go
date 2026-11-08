@@ -18,8 +18,20 @@ type jsonSnapshot struct {
 }
 
 func (s *jsonSnapshot) Revision() string { return strconv.FormatUint(s.state.Revision, 10) }
-func (s *jsonSnapshot) Close() error     { s.mu.Lock(); defer s.mu.Unlock(); s.closed = true; return nil }
-func (s *jsonSnapshot) Err() error       { s.mu.Lock(); defer s.mu.Unlock(); return s.err }
+func (s *jsonSnapshot) CollectionRevision(collections ...string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.ready() {
+		return ""
+	}
+	var rev uint64
+	for _, c := range collections {
+		rev = max(rev, s.state.CollectionRevisions[c])
+	}
+	return strconv.FormatUint(rev, 10)
+}
+func (s *jsonSnapshot) Close() error { s.mu.Lock(); defer s.mu.Unlock(); s.closed = true; return nil }
+func (s *jsonSnapshot) Err() error   { s.mu.Lock(); defer s.mu.Unlock(); return s.err }
 func (s *jsonSnapshot) ready() bool {
 	if s.closed && s.err == nil {
 		s.err = ErrClosed

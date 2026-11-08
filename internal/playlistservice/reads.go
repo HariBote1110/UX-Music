@@ -91,7 +91,10 @@ func (s *Service) cursor(c application.Caller, resource, revision, q string, off
 	return base64.RawURLEncoding.EncodeToString(raw) + "." + base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
 }
 func queryBinding(q pageQuery) string { return string(encoded([]any{q.Filter, q.Sort, q.Query})) }
-func (s *Service) page(c application.Caller, resource, revision string, q pageQuery, length int) (int, int, error) {
+
+// page checks snapshot against SnapshotRevision and binds cursors to revision, which
+// may be narrower than the snapshot (for example the playlists collection revision).
+func (s *Service) page(c application.Caller, resource, snapshot, revision string, q pageQuery, length int) (int, int, error) {
 	limit := 100
 	if q.Limit != nil {
 		limit = *q.Limit
@@ -102,8 +105,8 @@ func (s *Service) page(c application.Caller, resource, revision string, q pageQu
 	if q.Filter != nil && *q.Filter != "" || q.Sort != nil && *q.Sort != "" {
 		return 0, 0, apicore.InvalidRequest()
 	}
-	if q.SnapshotRevision != nil && *q.SnapshotRevision != revision {
-		return 0, 0, precondition(revision)
+	if q.SnapshotRevision != nil && *q.SnapshotRevision != snapshot {
+		return 0, 0, precondition(snapshot)
 	}
 	start := 0
 	if q.Cursor != nil {
@@ -162,7 +165,7 @@ func (s *Service) ListPlaylistEntries(ctx context.Context, c application.Caller,
 	}
 	resource := "playlists/" + p.Id + "/entries"
 	q := query(r.Query)
-	start, end, err := s.page(c, resource, p.Revision, q, len(entries))
+	start, end, err := s.page(c, resource, p.Revision, p.Revision, q, len(entries))
 	if err != nil {
 		return out, err
 	}
@@ -199,16 +202,17 @@ func (s *Service) ListPlaylists(ctx context.Context, c application.Caller, r api
 		}
 		return filtered[i].Id < filtered[j].Id
 	})
-	start, end, err := s.page(c, "playlists", snap.Revision(), q, len(filtered))
+	revision := snap.CollectionRevision(storage.Playlists)
+	start, end, err := s.page(c, "playlists", snap.Revision(), revision, q, len(filtered))
 	if err != nil {
 		return out, err
 	}
-	out = api.PlaylistPage{Items: []api.Playlist{}, Revision: snap.Revision(), EventWatermark: "0", SnapshotCursor: s.cursor(c, "playlists", snap.Revision(), queryBinding(q), start)}
+	out = api.PlaylistPage{Items: []api.Playlist{}, Revision: snap.Revision(), EventWatermark: "0", SnapshotCursor: s.cursor(c, "playlists", revision, queryBinding(q), start)}
 	for _, p := range filtered[start:end] {
 		out.Items = append(out.Items, s.project(c, p))
 	}
 	if end < len(filtered) {
-		out.NextCursor = pointer(s.cursor(c, "playlists", snap.Revision(), queryBinding(q), end))
+		out.NextCursor = pointer(s.cursor(c, "playlists", revision, queryBinding(q), end))
 	}
 	return out, nil
 }
