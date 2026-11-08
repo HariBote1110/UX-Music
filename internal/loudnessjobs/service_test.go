@@ -64,6 +64,13 @@ func (f encoderFunc) Encode(c context.Context, i, o string, g float64, p api.Dis
 	return f(c, i, o, g, p)
 }
 
+// keptFormatEncoder also supports profile-less encoding, which keeps each source format.
+type keptFormatEncoder struct{ encoderFunc }
+
+func (e keptFormatEncoder) EncodeKeptFormat(_ context.Context, i, o string, g float64, ext string) error {
+	return os.WriteFile(o, []byte(fmt.Sprintf("encoded:%s:%g", strings.TrimPrefix(ext, "."), g)), 0600)
+}
+
 type grants struct{ path string }
 
 func (g grants) ResolveGrant(context.Context, application.Caller, api.GrantId) ([]string, api.FileGrantKind, error) {
@@ -127,9 +134,9 @@ func setup(t *testing.T) *fixture {
 			return 0, apicore.PreconditionFailed()
 		}
 		return -20, nil
-	}), Encoder: encoderFunc(func(_ context.Context, i, o string, g float64, p api.DiscEncoding) error {
+	}), Encoder: keptFormatEncoder{encoderFunc(func(_ context.Context, i, o string, g float64, p api.DiscEncoding) error {
 		return os.WriteFile(o, []byte(fmt.Sprintf("encoded:%s:%g", p.Format, g)), 0600)
-	})})
+	})}})
 	b, e := os.ReadFile("../../api/fixtures/track-extra.json")
 	if e != nil {
 		t.Fatal(e)
@@ -242,9 +249,10 @@ func TestAnalyseMetrics(t *testing.T) {
 func normal(mode string, backup, hierarchy bool) api.NormaliseAudioRequest {
 	g := float64(3)
 	grant := "grant"
-	q := api.NormaliseAudioRequest{Body: api.NormalisationCreate{TrackIds: []string{"good"}, ExplicitGainDb: &g, OutputMode: api.NormalisationCreateOutputMode(mode), Backup: backup, PreserveRelativeHierarchy: hierarchy, Profile: api.DiscEncoding{Format: "flac"}}}
+	q := api.NormaliseAudioRequest{Body: api.NormalisationCreate{TrackIds: []string{"good"}, ExplicitGainDb: &g, OutputMode: api.NormalisationCreateOutputMode(mode), Backup: backup, PreserveRelativeHierarchy: hierarchy}}
 	if mode == "separate" {
 		q.Body.OutputGrantId = &grant
+		q.Body.Profile = &api.DiscEncoding{Format: "flac"}
 	}
 	return q
 }

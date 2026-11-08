@@ -1,0 +1,333 @@
+package loudnessjobs
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"sync"
+	"testing"
+
+	api "ux-music-sidecar/api/generated/go"
+	"ux-music-sidecar/internal/apicore"
+	"ux-music-sidecar/internal/application"
+)
+
+type grantEntry struct {
+	paths []string
+	kind  api.FileGrantKind
+}
+
+// grantTable resolves grant identifiers to the paths they stand for.
+type grantTable map[api.GrantId]grantEntry
+
+func (g grantTable) ResolveGrant(_ context.Context, _ application.Caller, id api.GrantId) ([]string, api.FileGrantKind, error) {
+	e, ok := g[id]
+	if !ok {
+		return nil, "", apicore.NotFound()
+	}
+	return e.paths, e.kind, nil
+}
+
+type recordedCall struct {
+	input, output string
+	gain          float64
+	extension     string
+	profile       *api.DiscEncoding
+}
+
+// recordingEncoder records every call, and writes a placeholder output file.
+type recordingEncoder struct {
+	mu    sync.Mutex
+	calls []recordedCall
+}
+
+func (e *recordingEncoder) record(c recordedCall) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.calls = append(e.calls, c)
+}
+func (e *recordingEncoder) Encode(_ context.Context, i, o string, g float64, p api.DiscEncoding) error {
+	e.record(recordedCall{input: i, output: o, gain: g, profile: &p})
+	return os.WriteFile(o, []byte("encoded"), 0600)
+}
+func (e *recordingEncoder) EncodeKeptFormat(_ context.Context, i, o string, g float64, ext string) error {
+	e.record(recordedCall{input: i, output: o, gain: g, extension: ext})
+	return os.WriteFile(o, []byte("kept"), 0600)
+}
+
+// measuring reports a fixed true peak and a constant value for every other metric.
+func measuring(truePeak float64) analyserFunc {
+	return func(_ context.Context, _ string, m api.LoudnessMeasurementMetric) (float64, error) {
+		if m == "truePeakDbtp" {
+			return truePeak, nil
+		}
+		return -20, nil
+	}
+}
+
+func (f *fixture) dropped(t *testing.T, rel string) string {
+	t.Helper()
+	p := filepath.Join(f.root, "dropped", rel)
+	if e := os.MkdirAll(filepath.Dir(p), 0700); e != nil {
+		t.Fatal(e)
+	}
+	if e := os.WriteFile(p, []byte("source:"+rel), 0600); e != nil {
+		t.Fatal(e)
+	}
+	return p
+}
+
+func gainPtr(v float64) *float64 { return &v }
+func boolPtr(v bool) *bool       { return &v }
+func profilePtr(f api.DiscEncodingFormat) *api.DiscEncoding {
+	return &api.DiscEncoding{Format: f}
+}
+
+func grantRequest(ids []api.GrantId, mode string, gain float64) api.NormaliseAudioRequest {
+	out := api.GrantId("grant")
+	q := api.NormaliseAudioRequest{Body: api.NormalisationCreate{GrantIds: ids, ExplicitGainDb: gainPtr(gain), OutputMode: api.NormalisationCreateOutputMode(mode), OutputGrantId: &out, Backup: false, PreserveRelativeHierarchy: false}}
+	return q
+}
+
+func TestNormaliseGrantFilesKeepFormat(t *testing.T) {
+	f := setup(t)
+	rec := &recordingEncoder{}
+	f.s.options.Encoder = rec
+	a := f.dropped(t, "a.flac")
+	b := f.dropped(t, "b.mp3")
+	f.s.options.Grants = grantTable{"grant": {[]string{f.out}, "directory"}, "ga": {[]string{a}, "file"}, "gb": {[]string{b}, "file"}}
+	j, e := f.s.NormaliseAudio(ctx, f.c, grantRequest([]api.GrantId{"ga", "gb"}, "separate", 3))
+	if e != nil {
+		t.Fatal(e)
+	}
+	valid(t, "Job", j)
+	if j = f.wait(t, j.JobId); j.Status != "succeeded" {
+		t.Fatalf("%+v", j)
+	}
+	items := f.items(t, j.JobId)
+	if len(items) != 2 {
+		t.Fatalf("%+v", items)
+	}
+	want := map[string]string{"ga": filepath.Join(f.out, "a.flac"), "gb": filepath.Join(f.out, "b.mp3")}
+	for _, item := range items {
+		r, e := item.Result.AsNormalisationItemResult()
+		if e != nil {
+			t.Fatal(e)
+		}
+		valid(t, "NormalisationItemResult", r)
+		if r.TrackId != nil || r.GrantId == nil {
+			t.Fatalf("grant item carries a track: %+v", r)
+		}
+		output, ok := want[string(*r.GrantId)]
+		if !ok || r.OutputPath != output || r.GainDb != 3 {
+			t.Fatalf("%+v", r)
+		}
+		if r.SourcePath != map[string]string{"ga": a, "gb": b}[string(*r.GrantId)] {
+			t.Fatalf("source path %q", r.SourcePath)
+		}
+		if _, e := os.Stat(output); e != nil {
+			t.Fatal(e)
+		}
+	}
+	if len(rec.calls) != 2 || rec.calls[0].extension != ".flac" || rec.calls[1].extension != ".mp3" || rec.calls[0].profile != nil {
+		t.Fatalf("%+v", rec.calls)
+	}
+}
+
+func TestNormaliseFolderGrantExpandsLegacyRule(t *testing.T) {
+	f := setup(t)
+	f.s.options.Encoder = &recordingEncoder{}
+	root := filepath.Join(f.root, "folder")
+	for _, rel := range []string{"b.mp3", "a/c.ogg", "a/F.FLAC", "a/.hidden.flac", ".dot/d.flac", "e.txt", "z.wav"} {
+		p := filepath.Join(root, rel)
+		os.MkdirAll(filepath.Dir(p), 0700)
+		os.WriteFile(p, []byte(rel), 0600)
+	}
+	empty := filepath.Join(f.root, "empty")
+	os.MkdirAll(empty, 0700)
+	f.s.options.Grants = grantTable{"grant": {[]string{f.out}, "directory"}, "dir": {[]string{root}, "directory"}, "none": {[]string{empty}, "directory"}}
+	j, e := f.s.NormaliseAudio(ctx, f.c, grantRequest([]api.GrantId{"dir", "none"}, "separate", 1))
+	if e != nil {
+		t.Fatal(e)
+	}
+	if j = f.wait(t, j.JobId); j.Status != "partiallySucceeded" {
+		t.Fatalf("%+v", j)
+	}
+	items := f.items(t, j.JobId)
+	if len(items) != 5 {
+		t.Fatalf("%d items: %+v", len(items), items)
+	}
+	expected := []string{filepath.Join(root, "a", "F.FLAC"), filepath.Join(root, "a", "c.ogg"), filepath.Join(root, "b.mp3"), filepath.Join(root, "z.wav")}
+	if !sort.StringsAreSorted(expected) {
+		t.Fatal("expected list not sorted")
+	}
+	for i, want := range expected {
+		r, e := items[i].Result.AsNormalisationItemResult()
+		if e != nil || r.SourcePath != want || items[i].Status != "succeeded" {
+			t.Fatalf("item %d: %+v %v", i, r, e)
+		}
+	}
+	last := items[4]
+	r, e := last.Result.AsNormalisationItemResult()
+	if e != nil || last.Status != "failed" || last.Error == nil || last.Error.Code != "precondition_failed" || r.GrantId == nil || string(*r.GrantId) != "none" || r.SourcePath != empty {
+		t.Fatalf("empty grant: %+v %+v", last, r)
+	}
+}
+
+func TestNormaliseRequestValidation(t *testing.T) {
+	f := setup(t)
+	f.s.options.Encoder = &recordingEncoder{}
+	f.s.options.Grants = grantTable{"grant": {[]string{f.out}, "directory"}, "ga": {[]string{f.dropped(t, "x.flac")}, "file"}}
+	both := grantRequest([]api.GrantId{"ga"}, "separate", 1)
+	both.Body.TrackIds = []string{"good"}
+	neither := grantRequest(nil, "separate", 1)
+	duplicate := grantRequest([]api.GrantId{"ga", "ga"}, "separate", 1)
+	samePath := grantRequest([]api.GrantId{"ga", "gb"}, "separate", 1)
+	f.s.options.Grants = grantTable{"grant": {[]string{f.out}, "directory"}, "ga": {[]string{f.dropped(t, "x.flac")}, "file"}, "gb": {[]string{f.dropped(t, "x.flac")}, "file"}}
+	overwriteProfile := normal("overwrite", false, false)
+	overwriteProfile.Body.Profile = profilePtr("flac")
+	for name, q := range map[string]api.NormaliseAudioRequest{"both": both, "neither": neither, "duplicate": duplicate, "samePath": samePath, "overwriteProfile": overwriteProfile} {
+		_, e := f.s.NormaliseAudio(ctx, f.c, q)
+		var a *apicore.APIError
+		if e == nil || !errors.As(e, &a) || a.Code != "invalid_request" {
+			t.Fatalf("%s: %v", name, e)
+		}
+	}
+}
+
+// keptFormatArguments must reproduce the legacy codec and picture rules.
+func TestKeptFormatArgumentsLegacyRules(t *testing.T) {
+	base := []string{"-nostdin", "-hide_banner", "-loglevel", "error", "-i", "in", "-af", "volume=-1.5dB", "-map", "0:a"}
+	pictures := []string{"-map", "0:v?", "-map", "-0:V?", "-c:v", "copy"}
+	mp4Pictures := []string{"-map", "0:v?", "-c:v", "copy"}
+	cases := map[string][]string{
+		".flac": append(append(append([]string{}, base...), pictures...), "-c:a", "flac", "-y", "out.flac"),
+		".wav":  append(append([]string{}, base...), "-c:a", "pcm_s16le", "-vn", "-y", "out.wav"),
+		".mp3":  append(append(append([]string{}, base...), pictures...), "-c:a", "libmp3lame", "-q:a", "2", "-y", "out.mp3"),
+		".m4a":  append(append(append([]string{}, base...), pictures...), "-c:a", "aac", "-b:a", "256k", "-y", "out.m4a"),
+		".mp4":  append(append(append([]string{}, base...), mp4Pictures...), "-c:a", "aac", "-b:a", "256k", "-y", "out.mp4"),
+		".ogg":  append(append([]string{}, base...), "-y", "out.ogg"),
+	}
+	for ext, want := range cases {
+		got, e := keptFormatArguments("in", "out"+ext, -1.5, ext)
+		if e != nil || strings.Join(got, "\x00") != strings.Join(want, "\x00") {
+			t.Fatalf("%s:\n got %q\nwant %q %v", ext, got, want, e)
+		}
+	}
+}
+
+func TestNormaliseKeptFormatExtensions(t *testing.T) {
+	f := setup(t)
+	rec := &recordingEncoder{}
+	f.s.options.Encoder = rec
+	m4a := f.dropped(t, "song.m4a")
+	flac := f.dropped(t, "same.flac")
+	f.s.options.Grants = grantTable{"grant": {[]string{f.out}, "directory"}, "m4a": {[]string{m4a}, "file"}, "flac": {[]string{flac}, "file"}}
+	j, e := f.s.NormaliseAudio(ctx, f.c, grantRequest([]api.GrantId{"m4a", "flac"}, "separate", 0))
+	if e != nil {
+		t.Fatal(e)
+	}
+	if j = f.wait(t, j.JobId); j.Status != "succeeded" {
+		t.Fatalf("%+v", j)
+	}
+	if _, e := os.Stat(filepath.Join(f.out, "song.flac")); e != nil {
+		t.Fatal("m4a not converted to flac in separate mode:", e)
+	}
+	if len(rec.calls) != 2 || rec.calls[0].extension != ".flac" || rec.calls[1].extension != ".flac" {
+		t.Fatalf("%+v", rec.calls)
+	}
+	// Overwrite keeps the source format: an m4a stays an m4a.
+	f.s.options.Grants = grantTable{"m4a": {[]string{m4a}, "file"}}
+	q := grantRequest([]api.GrantId{"m4a"}, "overwrite", 0)
+	q.Body.OutputGrantId = nil
+	j, e = f.s.NormaliseAudio(ctx, f.c, q)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if j = f.wait(t, j.JobId); j.Status != "succeeded" {
+		t.Fatalf("%+v", j)
+	}
+	if last := rec.calls[len(rec.calls)-1]; last.extension != ".m4a" || last.profile != nil {
+		t.Fatalf("%+v", last)
+	}
+}
+
+func TestPreventClipping(t *testing.T) {
+	if got := clippingSafeGain(3, -2); got != 2 {
+		t.Fatal(got)
+	}
+	if got := clippingSafeGain(-5, -2); got != -5 {
+		t.Fatal(got)
+	}
+	f := setup(t)
+	rec := &recordingEncoder{}
+	f.s.options.Encoder = rec
+	f.s.options.Analyser = measuring(-2)
+	src := f.dropped(t, "loud.flac")
+	srcMp3 := f.dropped(t, "loud.mp3")
+	f.s.options.Grants = grantTable{"grant": {[]string{f.out}, "directory"}, "flac": {[]string{src}, "file"}, "mp3": {[]string{srcMp3}, "file"}}
+	cases := []struct {
+		name    string
+		id      api.GrantId
+		profile *api.DiscEncoding
+		want    float64
+		ext     string
+	}{
+		{"profile flac lossless", "flac", profilePtr("flac"), 2, ""},
+		{"kept flac lossless", "flac", nil, 2, ".flac"},
+		{"profile mp3 lossy", "flac", profilePtr("mp3"), 3, ""},
+		{"kept mp3 lossy", "mp3", nil, 3, ".mp3"},
+	}
+	for _, c := range cases {
+		rec.calls = nil
+		out := t.TempDir()
+		f.s.options.Grants = grantTable{"grant": {[]string{out}, "directory"}, "flac": {[]string{src}, "file"}, "mp3": {[]string{srcMp3}, "file"}}
+		q := grantRequest([]api.GrantId{c.id}, "separate", 3)
+		q.Body.PreventClipping = boolPtr(true)
+		q.Body.Profile = c.profile
+		j, e := f.s.NormaliseAudio(ctx, f.c, q)
+		if e != nil {
+			t.Fatalf("%s: %v", c.name, e)
+		}
+		if j = f.wait(t, j.JobId); j.Status != "succeeded" {
+			t.Fatalf("%s: %+v", c.name, j)
+		}
+		if len(rec.calls) != 1 || rec.calls[0].gain != c.want || rec.calls[0].extension != c.ext {
+			t.Fatalf("%s: %+v", c.name, rec.calls)
+		}
+	}
+}
+
+func TestGrantHierarchyUsesCommonParent(t *testing.T) {
+	if got := commonParent([]string{"/a/b/x.flac", "/a/b/c/y.flac"}); got != "/a/b" {
+		t.Fatal(got)
+	}
+	if got := commonParent([]string{"/x/a.flac", "/y/b.flac"}); got != "/" {
+		t.Fatal(got)
+	}
+	if got := commonParent([]string{"/a/b/x.flac"}); got != "/a/b" {
+		t.Fatal(got)
+	}
+	f := setup(t)
+	f.s.options.Encoder = &recordingEncoder{}
+	x := f.dropped(t, "tree/a/x.flac")
+	y := f.dropped(t, "tree/a/sub/y.flac")
+	f.s.options.Grants = grantTable{"grant": {[]string{f.out}, "directory"}, "gx": {[]string{x}, "file"}, "gy": {[]string{y}, "file"}}
+	q := grantRequest([]api.GrantId{"gx", "gy"}, "separate", 0)
+	q.Body.PreserveRelativeHierarchy = true
+	j, e := f.s.NormaliseAudio(ctx, f.c, q)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if j = f.wait(t, j.JobId); j.Status != "succeeded" {
+		t.Fatalf("%+v", j)
+	}
+	for _, rel := range []string{"x.flac", filepath.Join("sub", "y.flac")} {
+		if _, e := os.Stat(filepath.Join(f.out, rel)); e != nil {
+			t.Fatal(rel, e)
+		}
+	}
+}
