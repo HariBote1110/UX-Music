@@ -33,6 +33,9 @@ struct MetadataDraft: Equatable, Sendable {
     func text(_ field: MetadataField) -> String { states[field]?.text ?? "" }
     func isMixed(_ field: MetadataField) -> Bool { states[field]?.original == nil }
 
+    /// Whether Go accepts `field` for every song in the sheet. The others are shown disabled.
+    func isWritable(_ field: MetadataField) -> Bool { entries.allSatisfy { $0.writableFields.contains(field) } }
+
     func isEdited(_ field: MetadataField) -> Bool {
         guard let state = states[field] else { return false }
         let value = Self.normalised(state.text, for: field)
@@ -92,10 +95,30 @@ struct MetadataDraft: Equatable, Sendable {
 
     // MARK: Request
 
-    func request(songIDs: [String]) -> SongMetadataUpdateRequest {
+    /// The save for `songIDs`. A year edit becomes one release date per song (see `releaseDate(year:keeping:)`); the year is
+    /// not in `fields`.
+    func request(songIDs: [String], expectedRevision: String) -> SongMetadataUpdateRequest {
         var fields: [String: String] = [:]
-        for field in editedFields { fields[field.rawValue] = Self.normalised(text(field), for: field) }
-        return SongMetadataUpdateRequest(songIDs: songIDs, fields: fields, artwork: artwork)
+        for field in editedFields where field != .year { fields[field.rawValue] = Self.normalised(text(field), for: field) }
+        var releaseDates: [String: ReleaseDateChange] = [:]
+        if isEdited(.year) {
+            let year = Self.normalised(text(.year), for: .year)
+            for entry in entries where songIDs.contains(entry.songID) {
+                releaseDates[entry.songID] = Self.releaseDate(year: year, keeping: entry.releaseDate)
+            }
+        }
+        return SongMetadataUpdateRequest(songIDs: songIDs, expectedRevision: expectedRevision, fields: fields,
+                                         releaseDates: releaseDates, artwork: artwork)
+    }
+
+    /// The release date a year edit gives one song. An empty year clears it. A song without a date gets the year alone; a
+    /// song with one keeps its precision, and the month and day that precision has.
+    static func releaseDate(year: String, keeping current: MetadataReleaseDate?) -> ReleaseDateChange {
+        guard let number = Int(year) else { return .clear }
+        guard let current else { return .set(MetadataReleaseDate(precision: "year", year: number)) }
+        return .set(MetadataReleaseDate(precision: current.precision, year: number,
+                                        month: current.precision == "year" ? nil : current.month,
+                                        day: current.precision == "day" ? current.day : nil))
     }
 
     // MARK: Notices
@@ -103,16 +126,6 @@ struct MetadataDraft: Equatable, Sendable {
     var libraryOnlyCount: Int { entries.filter { !$0.tagWritable }.count }
     var allLibraryOnly: Bool { !entries.isEmpty && libraryOnlyCount == entries.count }
     var totalCount: Int { entries.count }
-
-    /// M4A covers cannot be removed yet, unless Go says otherwise. Songs that never touch a file do not matter.
-    var artworkRemovalSupported: Bool {
-        entries.filter(\.tagWritable).allSatisfy { entry in
-            if let declared = entry.artworkRemovable { return declared }
-            let format = (entry.info.format ?? "").lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
-            let ext = ((entry.info.path ?? "") as NSString).pathExtension.lowercased()
-            return !(["m4a", "mp4", "aac", "alac"].contains(format) || ext == "m4a")
-        }
-    }
 
     /// Trimmed; a number without leading zeros ("03" is "3"). Anything that is not a number is kept as typed.
     static func normalised(_ text: String, for field: MetadataField) -> String {

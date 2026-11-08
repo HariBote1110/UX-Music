@@ -1,25 +1,6 @@
 import Foundation
 import Observation
 
-/// What Go does for 情報を編集. The app uses `CoreMetadataBackend`; tests and the debug harness stand in for it.
-@MainActor
-protocol MetadataEditBackend {
-    func snapshot(songIDs: [String]) async throws -> MetadataSnapshot
-    func update(_ request: SongMetadataUpdateRequest) async throws -> SongMetadataResult
-    func reloadTags(songIDs: [String]) async throws -> SongMetadataResult
-    /// The app's own open panel (Go's dialogs need the Wails window); nil when cancelled.
-    func chooseArtwork() -> String?
-}
-
-struct CoreMetadataBackend: MetadataEditBackend {
-    private let client = CoreClient()
-
-    func snapshot(songIDs: [String]) async throws -> MetadataSnapshot { try await client.getSongMetadata(songIDs) }
-    func update(_ request: SongMetadataUpdateRequest) async throws -> SongMetadataResult { try await client.updateSongMetadata(request) }
-    func reloadTags(songIDs: [String]) async throws -> SongMetadataResult { try await client.reloadSongTagsFromFile(songIDs) }
-    func chooseArtwork() -> String? { CDArtworkPicker.choose() }
-}
-
 /// The state of the 情報を編集 sheet. Go owns the library; the store holds the draft until 保存, sends only the changes and
 /// keeps the sheet open when some songs failed.
 @MainActor
@@ -32,22 +13,20 @@ final class MetadataEditStore {
     private(set) var phase = Phase.loading
     private(set) var entries: [SongMetadataEntry] = []
     var draft = MetadataDraft(entries: [])
-    private(set) var progress: MetadataProgress?
     private(set) var failures: [SongMetadataFailure] = []
     private(set) var errorMessage: String?
     private(set) var isConfirmingDiscard = false
     /// After a partial failure a new save goes to the songs that failed only.
     @ObservationIgnored private var pendingIDs: [String]
-    /// The library's cover of each song, for when Go's snapshot does not name one.
-    @ObservationIgnored private let artworkIDs: [String: String]
+    /// The library revision the sheet was read at, moved on by each save.
+    @ObservationIgnored private var revision = ""
 
     @ObservationIgnored private let backend: MetadataEditBackend
     @ObservationIgnored var onClose: (@MainActor () -> Void)?
     @ObservationIgnored var notify: (@MainActor (String) -> Void)?
 
-    init(songIDs: [String], title: String, artworkIDs: [String: String] = [:], backend: MetadataEditBackend) {
+    init(songIDs: [String], title: String, backend: MetadataEditBackend) {
         self.songIDs = songIDs
-        self.artworkIDs = artworkIDs
         self.title = title
         self.backend = backend
         pendingIDs = songIDs
@@ -71,8 +50,7 @@ final class MetadataEditStore {
     func load() async {
         phase = .loading
         do {
-            let snapshot = try await backend.snapshot(songIDs: songIDs)
-            apply(snapshot)
+            apply(try await backend.snapshot(songIDs: songIDs))
             phase = .ready
         } catch {
             phase = .failedToLoad(error.localizedDescription)
@@ -80,11 +58,8 @@ final class MetadataEditStore {
     }
 
     private func apply(_ snapshot: MetadataSnapshot) {
-        entries = snapshot.entries.map { entry in
-            var entry = entry
-            if entry.artworkID == nil { entry.artworkID = artworkIDs[entry.songID] }
-            return entry
-        }
+        revision = snapshot.revision
+        entries = snapshot.entries
         draft = MetadataDraft(entries: entries)
     }
 
@@ -93,12 +68,11 @@ final class MetadataEditStore {
     func save() async {
         guard canSave else { return }
         phase = .saving
-        progress = nil
         errorMessage = nil
-        let request = draft.request(songIDs: pendingIDs)
-        defer { progress = nil }
+        let request = draft.request(songIDs: pendingIDs, expectedRevision: revision)
         do {
             let result = try await backend.update(request)
+            if let revision = result.revision { self.revision = revision }
             failures = result.failed
             if result.failed.isEmpty {
                 notify?(MetadataEditWording.summary(result))
@@ -114,11 +88,6 @@ final class MetadataEditStore {
             notify?("情報を更新できませんでした: \(error.localizedDescription)")
             phase = .ready
         }
-    }
-
-    func handle(progress event: MetadataProgress) {
-        guard phase == .saving else { return }
-        progress = event
     }
 
     // MARK: Cancelling
@@ -139,17 +108,26 @@ final class MetadataEditStore {
 
     // MARK: Artwork
 
-    func chooseArtwork() {
-        if let path = backend.chooseArtwork() { draft.artwork = .replace(path: path) }
+    /// The system file choice, through Go. Cancelling changes nothing.
+    func chooseArtwork() async {
+        do {
+            if let grant = try await backend.chooseArtwork() { draft.artwork = .replace(grant) }
+        } catch {
+            notify?("画像を選べませんでした: \(error.localizedDescription)")
+        }
     }
 
     /// Takes the first image among the dropped files.
-    func dropArtwork(paths: [String]) {
+    func dropArtwork(paths: [String]) async {
         guard let path = paths.first(where: Self.isImage) else {
             notify?(MetadataEditWording.notAnImage)
             return
         }
-        draft.artwork = .replace(path: path)
+        do {
+            draft.artwork = .replace(try await backend.grantDroppedArtwork(path: path))
+        } catch {
+            notify?("画像を読み込めませんでした: \(error.localizedDescription)")
+        }
     }
 
     nonisolated static func isImage(_ path: String) -> Bool {

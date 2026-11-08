@@ -1,6 +1,6 @@
 import Foundation
 
-/// The editable tags. The raw values are the keys of `UpdateSongMetadata.fields` and of the snapshot's value maps.
+/// The editable tags. The raw values are the keys of `SongMetadataUpdateRequest.fields` and of the snapshot's value maps.
 enum MetadataField: String, CaseIterable, Sendable, Hashable {
     case title, artist, album, albumArtist, year, genre, trackNumber, trackTotal, discNumber, discTotal, composer
 
@@ -29,32 +29,52 @@ enum MetadataField: String, CaseIterable, Sendable, Hashable {
     }
 }
 
-/// The read-only facts of the 「ファイル」 tab.
+/// The file facts of the 「ファイル」 tab: Go's `originalTechnicalMetadata`, and the item's bitrate and duration.
 struct MetadataFileInfo: Equatable, Sendable {
     var format: String?
+    /// Kilobits per second.
     var bitrate: Int?
     var sampleRate: Int?
     var bitDepth: Int?
     var duration: Double?
-    var path: String?
     var fileSize: Int?
 }
 
-/// One song of `GetSongMetadata`: the library's values, the file's tag values when Go read them, and what can be written.
+/// A release date as Go holds it. The precision says which of the month and the day are real.
+struct MetadataReleaseDate: Equatable, Hashable, Sendable {
+    var precision: String
+    var year: Int
+    var month: Int? = nil
+    var day: Int? = nil
+}
+
+/// What a year edit does to one song's release date: a date, or none.
+enum ReleaseDateChange: Equatable, Hashable, Sendable {
+    case set(MetadataReleaseDate)
+    case clear
+}
+
+/// A cover image Go holds as a grant. The save imports it, and the import gives the artwork id.
+struct ArtworkGrant: Equatable, Sendable {
+    let id: String
+    let name: String
+}
+
+/// One song of the snapshot: the library's values, what Go accepts for it, and how it differs from its file.
 struct SongMetadataEntry: Equatable, Sendable, Identifiable {
     var songID: String
     var title: String
     /// The library's values: what the lists show, and what the sheet edits.
     var values: [MetadataField: String]
-    var fileValues: [MetadataField: String]?
+    /// The fields Go accepts for this song. The others are shown disabled.
+    var writableFields: Set<MetadataField>
     /// False for WAV and YouTube songs: only the library changes.
     var tagWritable: Bool
     var tagReason: String?
     /// Fields whose file tag differs from the library.
     var mismatch: Set<MetadataField>
-    /// Go's own word on whether the cover can be removed from this file; nil when it does not say.
-    var artworkRemovable: Bool?
     var artworkID: String?
+    var releaseDate: MetadataReleaseDate?
     var info: MetadataFileInfo
     /// The file has a cover and the library does not, or the other way round.
     var artworkMismatch = false
@@ -63,104 +83,47 @@ struct SongMetadataEntry: Equatable, Sendable, Identifiable {
     func value(_ field: MetadataField) -> String { values[field] ?? "" }
 }
 
+/// `getTrackMetadata`: the entries, and the library revision they were read at.
 struct MetadataSnapshot: Equatable, Sendable {
+    var revision: String
     var entries: [SongMetadataEntry]
 }
 
 /// What happens to the cover.
-enum ArtworkChange: Equatable, Sendable, Encodable {
-    case replace(path: String)
+enum ArtworkChange: Equatable, Sendable {
+    case replace(ArtworkGrant)
     case remove
-
-    private enum CodingKeys: String, CodingKey { case mode, path }
-
-    func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        switch self {
-        case .replace(let path):
-            try container.encode("replace", forKey: .mode)
-            try container.encode(path, forKey: .path)
-        case .remove:
-            try container.encode("remove", forKey: .mode)
-        }
-    }
 }
 
-/// The argument of `UpdateSongMetadata`: only the changed fields ("" clears, an absent key is left alone).
-struct SongMetadataUpdateRequest: Equatable, Sendable, Encodable {
+/// One save. Only the changed fields are present ("" clears, an absent key is left alone). `expectedRevision` is the
+/// library revision the sheet was read at.
+struct SongMetadataUpdateRequest: Equatable, Sendable {
     var songIDs: [String]
+    var expectedRevision: String
     var fields: [String: String]
+    /// Per song, for a year edit: a year alone keeps the song's month and day.
+    var releaseDates: [String: ReleaseDateChange]
     var artwork: ArtworkChange?
-
-    private enum CodingKeys: String, CodingKey { case songIDs = "songIds", fields, artwork }
-
-    func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(songIDs, forKey: .songIDs)
-        try container.encode(fields, forKey: .fields)
-        if let artwork { try container.encode(artwork, forKey: .artwork) } else { try container.encodeNil(forKey: .artwork) }
-    }
 }
 
-struct SongMetadataFailure: Equatable, Sendable, Decodable {
+struct SongMetadataFailure: Equatable, Sendable {
     var songID: String
     var title: String
     var error: String
-
-    private enum CodingKeys: String, CodingKey { case songID = "songId", title, error }
-
-    init(songID: String, title: String, error: String) {
-        self.songID = songID
-        self.title = title
-        self.error = error
-    }
-
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        songID = (try? container.decodeIfPresent(String.self, forKey: .songID)) ?? ""
-        title = (try? container.decodeIfPresent(String.self, forKey: .title)) ?? ""
-        error = (try? container.decodeIfPresent(String.self, forKey: .error)) ?? ""
-    }
 }
 
-/// `UpdateSongMetadata` / `ReloadSongTagsFromFile`: nulls (Go encodes an empty slice as `null`) read as empty.
-struct SongMetadataResult: Equatable, Sendable, Decodable {
+/// The outcome of a save or a reload. `revision` is the library revision after it, when it was read.
+struct SongMetadataResult: Equatable, Sendable {
     var updated: [String]
     var libraryOnly: [String]
     var failed: [SongMetadataFailure]
+    var revision: String?
 
-    init(updated: [String], libraryOnly: [String], failed: [SongMetadataFailure]) {
+    init(updated: [String], libraryOnly: [String], failed: [SongMetadataFailure], revision: String? = nil) {
         self.updated = updated
         self.libraryOnly = libraryOnly
         self.failed = failed
-    }
-
-    private enum CodingKeys: String, CodingKey { case updated, libraryOnly, failed }
-
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        updated = (try? container.decodeIfPresent([String].self, forKey: .updated)) ?? []
-        libraryOnly = (try? container.decodeIfPresent([String].self, forKey: .libraryOnly)) ?? []
-        failed = (try? container.decodeIfPresent([SongMetadataFailure].self, forKey: .failed)) ?? []
-    }
-}
-
-/// `song-metadata-progress`.
-struct MetadataProgress: Equatable, Sendable {
-    var current: Int
-    var total: Int
-    var title: String
-
-    static func parse(_ data: Data) -> MetadataProgress? {
-        guard case .object(let fields)? = try? JSONDecoder().decode(JSONValue.self, from: data) else { return nil }
-        func whole(_ key: String) -> Int? {
-            if case .number(let value)? = fields[key], value.isFinite { return Int(value) }
-            return nil
-        }
-        guard let current = whole("current"), let total = whole("total"), total > 0 else { return nil }
-        let title: String
-        if case .string(let text)? = fields["title"] { title = text } else { title = "" }
-        return MetadataProgress(current: current, total: total, title: title)
+        self.revision = revision
     }
 }
 

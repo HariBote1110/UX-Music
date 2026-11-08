@@ -61,10 +61,7 @@ struct CoreClient {
         .init(name: "CDApplyVocaDBMetadata", argumentCount: 1),
         .init(name: "CDStartRip", argumentCount: 1),
         .init(name: "CDCancelRip", argumentCount: 0),
-        .init(name: "CDEject", argumentCount: 0),
-        .init(name: "GetSongMetadata", argumentCount: 1),
-        .init(name: "UpdateSongMetadata", argumentCount: 1),
-        .init(name: "ReloadSongTagsFromFile", argumentCount: 1)
+        .init(name: "CDEject", argumentCount: 0)
     ]
     private let core: UXCore
     init(core: UXCore = .shared) { self.core = core }
@@ -226,20 +223,3 @@ private struct MTPDownloadPayload: Encodable { let storageId: UInt32; let source
 private struct MTPDeletePayload: Encodable { let storageId: UInt32; let files: [String] }
 private struct SyncTransferOptionsPayload: Encodable { let encodingMode: String }
 private struct PlaylistImportPayload: Encodable { let url: String }
-
-extension CoreClient {
-    // MARK: - 情報を編集 (Go emits `song-metadata-progress` while saving several songs and `song-metadata-changed` afterwards)
-
-    /// The sheet's initial values: library values, the file's tag values and whether the tags can be written.
-    func getSongMetadata(_ songIDs: [String]) async throws -> MetadataSnapshot {
-        MetadataSnapshot.parse(try await core.callAsync("GetSongMetadata", args: [songIDs], as: JSONValue.self))
-    }
-    /// Only the changed fields are in `request`; Go writes the files and the library, one song at a time.
-    func updateSongMetadata(_ request: SongMetadataUpdateRequest) async throws -> SongMetadataResult {
-        try await core.callAsync("UpdateSongMetadata", args: [request], as: SongMetadataResult.self)
-    }
-    /// Takes the file's tags into the library (the library followed the file only when its own value was empty).
-    func reloadSongTagsFromFile(_ songIDs: [String]) async throws -> SongMetadataResult {
-        try await core.callAsync("ReloadSongTagsFromFile", args: [songIDs], as: SongMetadataResult.self)
-    }
-}

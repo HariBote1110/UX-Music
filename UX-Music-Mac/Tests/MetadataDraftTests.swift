@@ -210,7 +210,7 @@ struct MetadataDraftTests {
 
     @Test func theYearEditKeepsTheMonthAndDayAndTheClearedYearClearsTheDate() {
         let dated = MetadataReleaseDate(precision: "day", year: 2001, month: 3, day: 4)
-        var draft = MetadataDraft(entries: [metadataEntry("a", releaseDate: dated)])
+        var draft = MetadataDraft(entries: [metadataEntry("a", values: [.year: "2001"], releaseDate: dated)])
         draft.setText("1999", for: .year)
         #expect(draft.request(songIDs: ["a"], expectedRevision: "7").releaseDates["a"] == .set(MetadataReleaseDate(precision: "day", year: 1999, month: 3, day: 4)))
         #expect(draft.request(songIDs: ["a"], expectedRevision: "7").fields["year"] == nil)

@@ -24,16 +24,14 @@ extension AppModel {
     func openMetadataEditor(songs: [Song], albumTitle: String? = nil) {
         let editable = MetadataEditTargets.editable(songs)
         guard !editable.isEmpty, !modals.isPresenting else { return }
-        let backend: MetadataEditBackend
+        let contract = ContractMetadataBackend(transport: UXCore.shared.transport, songs: editable)
         #if DEBUG
-        backend = debugMetadataBackend?(editable) ?? CoreMetadataBackend()
+        let backend: MetadataEditBackend = debugMetadataBackend?(editable) ?? contract
         #else
-        backend = CoreMetadataBackend()
+        let backend: MetadataEditBackend = contract
         #endif
-        var artworkIDs: [String: String] = [:]
-        for song in editable { if let id = song.artworkId, !id.isEmpty { artworkIDs[song.id] = id } }
         let store = MetadataEditStore(songIDs: editable.map(\.id), title: MetadataEditTargets.sheetTitle(for: editable, albumTitle: albumTitle),
-                                      artworkIDs: artworkIDs, backend: backend)
+                                      backend: backend)
         store.onClose = { [modals] in modals.closeMetadataEdit() }
         store.notify = { [toasts] message in toasts.show(message, duration: 4) }
         modals.present(MetadataEditRequest(store: store))

@@ -229,8 +229,8 @@ struct ContractMetadataBackendTests {
         do {
             _ = try await target.update(update(fields: ["title": "X"]))
             Issue.record("a failed job must throw")
-        } catch let failure as ContractFailure {
-            #expect(failure.message == "disk full")
+        } catch {
+            #expect(ContractError.failure(in: error)?.message == "disk full")
         }
     }
 

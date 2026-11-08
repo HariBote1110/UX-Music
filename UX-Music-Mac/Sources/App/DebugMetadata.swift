@@ -15,7 +15,7 @@ final class FakeMetadataBackend: MetadataEditBackend {
     }
 
     func snapshot(songIDs: [String]) async throws -> MetadataSnapshot {
-        MetadataSnapshot(entries: songs.enumerated().map { offset, song in
+        MetadataSnapshot(revision: "debug", entries: songs.enumerated().map { offset, song in
             var values: [MetadataField: String] = [
                 .title: song.title ?? "", .artist: song.artist ?? "", .album: song.album ?? "", .albumArtist: song.albumArtist ?? "",
                 .year: song.year.map(String.init) ?? "", .genre: song.genre ?? "",
@@ -27,11 +27,13 @@ final class FakeMetadataBackend: MetadataEditBackend {
             }
             let libraryOnly = scenario == "libraryonly" && offset == 0
             let ext = libraryOnly ? "wav" : "m4a"
-            return SongMetadataEntry(songID: song.id, title: song.title ?? "", values: values, fileValues: nil, tagWritable: !libraryOnly,
+            return SongMetadataEntry(songID: song.id, title: song.title ?? "", values: values, writableFields: Set(MetadataField.allCases),
+                                     tagWritable: !libraryOnly,
                                      tagReason: libraryOnly ? "この曲は UX Music の中だけで変更します。" : nil,
-                                     mismatch: scenario == "mismatch" && offset == 0 ? [.title, .year] : [], artworkRemovable: nil, artworkID: song.artworkId,
+                                     mismatch: scenario == "mismatch" && offset == 0 ? [.title, .year] : [], artworkID: song.artworkId,
+                                     releaseDate: nil,
                                      info: MetadataFileInfo(format: ext.uppercased(), bitrate: libraryOnly ? nil : 256, sampleRate: song.sampleRate ?? 44100,
-                                                            bitDepth: song.bitDepth ?? 16, duration: song.duration, path: song.path ?? "/music/\(song.id).\(ext)",
+                                                            bitDepth: song.bitDepth ?? 16, duration: song.duration,
                                                             fileSize: song.fileSize ?? 7_300_000))
         })
     }
@@ -43,13 +45,16 @@ final class FakeMetadataBackend: MetadataEditBackend {
         if scenario == "partial", request.songIDs.count > 1 {
             let failed = SongMetadataFailure(songID: request.songIDs[1], title: songs.first { $0.id == request.songIDs[1] }?.title ?? "",
                                              error: "ファイルを書き込めませんでした: 別の処理が使用中です。")
-            return SongMetadataResult(updated: [request.songIDs[0]] + request.songIDs.dropFirst(2), libraryOnly: [], failed: [failed])
+            return SongMetadataResult(updated: [request.songIDs[0]] + request.songIDs.dropFirst(2), libraryOnly: [], failed: [failed], revision: "debug")
         }
-        return SongMetadataResult(updated: request.songIDs, libraryOnly: [], failed: [])
+        return SongMetadataResult(updated: request.songIDs, libraryOnly: [], failed: [], revision: "debug")
     }
 
     func reloadTags(songIDs: [String]) async throws -> SongMetadataResult { SongMetadataResult(updated: songIDs, libraryOnly: [], failed: []) }
-    func chooseArtwork() -> String? { nil }
+    func chooseArtwork() async throws -> ArtworkGrant? { nil }
+    func grantDroppedArtwork(path: String) async throws -> ArtworkGrant {
+        ArtworkGrant(id: "debug", name: (path as NSString).lastPathComponent)
+    }
 }
 
 extension DebugLaunch {
@@ -87,7 +92,9 @@ extension DebugLaunch {
                     let parts = pair.split(separator: "=", maxSplits: 1).map(String.init)
                     if parts.count == 2, let field = MetadataField(rawValue: parts[0]) { store.draft.setText(parts[1], for: field) }
                 }
-                if let art = value(after: "--debug-metadata-artwork", in: arguments) { store.draft.artwork = art == "remove" ? .remove : .replace(path: art) }
+                if let art = value(after: "--debug-metadata-artwork", in: arguments) {
+                    store.draft.artwork = art == "remove" ? .remove : .replace(ArtworkGrant(id: "debug", name: (art as NSString).lastPathComponent))
+                }
                 if arguments.contains("--debug-metadata-save") {
                     await store.save()
                     FileHandle.standardError.write(Data("[metadata] saved: failures=\(store.failures.map { "\($0.title): \($0.error)" }) error=\(store.errorMessage ?? "-") toast=\(model.toasts.current?.message ?? "-")\n".utf8))

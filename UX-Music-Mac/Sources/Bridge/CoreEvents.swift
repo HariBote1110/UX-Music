@@ -32,7 +32,6 @@ struct CoreEvent: Sendable {
         guard let direction = mtpDirection(of: "preprocess"), let count = MTPPreprocess.count(from: data) else { return nil }
         return MTPPreprocessEvent(direction: direction, count: count)
     }
-    func metadataProgress() -> MetadataProgress? { name == "song-metadata-progress" ? MetadataProgress.parse(data) : nil }
     func cdRipProgress() -> CDRipProgressEvent? { name == "rip-progress" ? CDRipProgressEvent.parse(data) : nil }
     /// Either end-of-rip event means songs were written to the library.
     var isCDRipFinished: Bool { name == "cd-rip-finished" || name == "cd-rip-complete" }

@@ -292,7 +292,6 @@ final class AppModel {
         if event.name == "queue-state-changed" { return } // the contract session owns the queue now
         if embed.handle(event) { return }
         if handleMTP(event) { return }
-        if let progress = event.metadataProgress() { modals.metadataEdit?.store.handle(progress: progress); return }
         if let progress = event.cdRipProgress() { cdRip.handle(progress: progress); return }
         if event.isCDRipFinished { cdRip.libraryDidChange(); return }
         if handleSync(event) { return }

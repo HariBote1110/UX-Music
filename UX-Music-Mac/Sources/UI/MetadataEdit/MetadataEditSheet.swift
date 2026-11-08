@@ -195,12 +195,7 @@ private struct SavingStatus: View {
     var body: some View {
         HStack(spacing: 8) {
             ProgressView().controlSize(.small)
-            if let progress = store.progress {
-                Text("\(progress.current) / \(progress.total)\(progress.title.isEmpty ? "" : " — \(progress.title)")")
-                    .font(.system(size: 12)).foregroundStyle(Theme.textSecondaryRaised).lineLimit(1).truncationMode(.tail)
-            } else {
-                Text("保存しています…").font(.system(size: 12)).foregroundStyle(Theme.textSecondaryRaised)
-            }
+            Text("保存しています…").font(.system(size: 12)).foregroundStyle(Theme.textSecondaryRaised)
         }
         .accessibilityElement(children: .combine)
     }
@@ -282,6 +277,7 @@ private struct MetadataTextRow: View {
                 TextField(draft.isMixed(field) ? "複数の値" : "", text: Binding(get: { store.draft.text(field) }, set: { store.draft.setText($0, for: field) }))
                     .modifier(MetadataInput(isEdited: draft.isEdited(field), hasError: draft.errors[field] != nil))
                     .onSubmit { Task { await store.save() } }
+                    .disabled(!draft.isWritable(field))
                     .accessibilityLabel(field.label)
                 if draft.isMixed(field) && !draft.isEdited(field) {
                     Button { store.draft.clear(field) } label: {
@@ -328,6 +324,7 @@ private struct MetadataPairRow: View {
             .modifier(MetadataInput(isEdited: draft.isEdited(field), hasError: draft.errors[field] != nil))
             .multilineTextAlignment(.center)
             .onSubmit { Task { await store.save() } }
+            .disabled(!draft.isWritable(field))
             .accessibilityLabel(field.label)
     }
 }
@@ -348,16 +345,16 @@ private struct MetadataArtworkEditor: View {
                     .strokeBorder(isDropTargeted ? Theme.highlightPink : (draft.artwork != nil ? Theme.highlightBlue : Color.white.opacity(0.1)),
                                   style: StrokeStyle(lineWidth: isDropTargeted ? 2 : 1, dash: isDropTargeted ? [6, 4] : [])))
                 .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
-                    DroppedFiles.load(from: providers) { store.dropArtwork(paths: $0) }
+                    DroppedFiles.load(from: providers) { paths in Task { await store.dropArtwork(paths: paths) } }
                     return true
                 }
                 .help("画像をドロップして差し替えます")
                 .accessibilityLabel("ジャケット")
             HStack(spacing: 6) {
-                MetadataSheetButton(title: "選択...", primary: false, small: true) { store.chooseArtwork() }
+                MetadataSheetButton(title: "選択...", primary: false, small: true) { Task { await store.chooseArtwork() } }
                 if draft.artwork != nil {
                     MetadataSheetButton(title: "元に戻す", primary: false, small: true) { store.draft.artwork = nil }
-                } else if draft.artworkRemovalSupported {
+                } else {
                     MetadataSheetButton(title: "削除", primary: false, small: true) { store.draft.artwork = .remove }
                 }
             }
@@ -374,11 +371,10 @@ private struct MetadataArtworkEditor: View {
     @ViewBuilder
     private var artwork: some View {
         switch store.draft.artwork {
-        case .replace(let path):
-            if let image = NSImage(contentsOfFile: path) {
-                Image(nsImage: image).resizable().interpolation(.high).aspectRatio(contentMode: .fill)
-            } else {
-                ArtworkPlaceholder()
+        case .replace(let grant):
+            ZStack {
+                Theme.bgDark
+                Text(grant.name).font(.system(size: 12)).foregroundStyle(Theme.textSecondary).multilineTextAlignment(.center).lineLimit(3).padding(12)
             }
         case .remove:
             ZStack {
@@ -415,18 +411,7 @@ private struct MetadataFileTab: View {
                 .padding(.vertical, 7)
                 .overlay(alignment: .bottom) { Color.white.opacity(0.04).frame(height: 1) }
                 .accessibilityElement(children: .combine)
-            }
-            let paths = MetadataFileSummary.revealPaths(for: infos)
-            if !paths.isEmpty {
-                HStack {
-                    Spacer().frame(width: 146)
-                    MetadataSheetButton(title: "Finder で表示", primary: false, small: true) {
-                        NSWorkspace.shared.activateFileViewerSelecting(paths.map { URL(fileURLWithPath: $0) })
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(.top, 12)
-            }
+                        }
         }
     }
 }

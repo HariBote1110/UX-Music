@@ -27,13 +27,7 @@ enum MetadataFileSummary {
         let size = sizes.isEmpty ? unknown : (several ? "合計 " : "") + ByteCountFormatter.string(fromByteCount: Int64(sizes.reduce(0, +)), countStyle: .file)
         rows.append(Row(label: "長さ", value: duration))
         rows.append(Row(label: "ファイルサイズ", value: size))
-        rows.append(Row(label: "場所", value: several ? "\(infos.count) 個のファイル" : (infos[0].path ?? unknown)))
         return rows
-    }
-
-    /// Local files only: a YouTube song's "path" is a link.
-    static func revealPaths(for infos: [MetadataFileInfo]) -> [String] {
-        infos.compactMap(\.path).filter { $0.hasPrefix("/") }
     }
 
     /// `44.1 kHz`, `48 kHz` (one decimal at most).
