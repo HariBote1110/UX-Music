@@ -66,14 +66,4 @@ extension AppModel {
             return nil
         }
     }
-
-    /// Lyrics files (.lrc / .txt) dropped on the window (`handleLyricsDrop`); Go copies them into the
-    /// `Lyrics` folder and tells how many through `lyrics-added-notification`.
-    func importLyricsFiles(_ paths: [String]) {
-        guard !paths.isEmpty else { return }
-        Task {
-            do { try await client.handleLyricsDrop(paths) }
-            catch { toasts.show("歌詞ファイルを追加できませんでした: \(error.localizedDescription)", duration: 4) }
-        }
-    }
 }

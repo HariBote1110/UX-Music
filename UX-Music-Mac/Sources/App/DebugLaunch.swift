@@ -48,7 +48,7 @@ enum DebugLaunch {
         if arguments.contains("--debug-drop-overlay") { model.debugShowDropOverlay = true }
         if let folder = value("--debug-scan") {
             if DebugSafety.isFixtureData {
-                Task { _ = await model.library.scan([folder]) }
+                Task { _ = await model.library.scanFolder(folder) }
             } else {
                 FileHandle.standardError.write(Data("[debug] --debug-scan refused: UXM_USER_DATA_PATH is not a fixture-data directory\n".utf8))
             }

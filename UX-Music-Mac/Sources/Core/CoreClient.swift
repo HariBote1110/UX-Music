@@ -90,11 +90,9 @@ struct CoreClient {
     func getSettings() throws -> [String: JSONValue] { try core.call("GetSettings", args: [], as: [String: JSONValue].self) }
     /// Go merges `partial` into the saved settings (conditional sync: writes a small file).
     func saveSettings(_ partial: [String: JSONValue]) throws { let _: JSONValue = try core.call("SaveSettings", args: [partial], as: JSONValue.self) }
-    func scanLibrary(_ paths: [String]) async throws -> JSONValue { try await core.callAsync("ScanLibrary", args: [paths], as: JSONValue.self) }
-    func setLibraryPath() async throws -> String { try await core.callAsync("SetLibraryPath", args: [], as: String.self) }
     /// Asks Go to publish the play counts; they arrive as the `play-counts-updated` event.
 
-    // MARK: - Library operations (Go emits `playlists-updated`, `songs-deleted`, `album-order-saved`, `artwork-changed`)
+    // MARK: - Library operations (Go emits `playlists-updated`, `album-order-saved`, `artwork-changed`)
 
     func createPlaylist(_ name: String) async throws { let _: JSONValue = try await core.callAsync("CreatePlaylist", args: [name], as: JSONValue.self) }
     func renamePlaylist(from oldName: String, to newName: String) async throws {
@@ -105,10 +103,6 @@ struct CoreClient {
     func addSongsToPlaylist(_ payload: PlaylistAddPayload) async throws -> Int { try await core.callAsync("AddSongsToPlaylist", args: [payload], as: Int.self) }
     func addAlbumToPlaylist(_ payload: AlbumAddPayload) async throws -> Int {
         try await core.callAsync("AddAlbumToPlaylist", args: [payload], as: AlbumAddResult.self).addedCount
-    }
-    /// Removes the songs from the library. `deleteFiles` stays false in the app, as in the web UI.
-    func deleteSongs(paths: [String], deleteFiles: Bool) async throws -> [String] {
-        try await core.callAsync("DeleteSongs", args: [paths, deleteFiles], as: [String].self)
     }
     func saveAlbumSongOrder(albumKey: String, orderedSongIDs: [String]) async throws {
         let _: JSONValue = try await core.callAsync("SaveAlbumSongOrder", args: [albumKey, orderedSongIDs], as: JSONValue.self)
@@ -138,11 +132,6 @@ extension CoreClient {
     /// Writes `fileName` (`*.lrc`, `*.ja.lrc` or `*.ja.txt` only) into the `Lyrics` folder of the data directory.
     func saveLrcFile(fileName: String, content: String) async throws {
         let _: JSONValue = try await core.callAsync("SaveLrcFile", args: [fileName, content], as: JSONValue.self)
-    }
-
-    /// Copies dropped `.lrc` / `.txt` files into the `Lyrics` folder; Go then emits `lyrics-added-notification`.
-    func handleLyricsDrop(_ paths: [String]) async throws {
-        let _: JSONValue = try await core.callAsync("HandleLyricsDrop", args: [paths], as: JSONValue.self)
     }
 }
 

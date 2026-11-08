@@ -2,7 +2,7 @@ import Foundation
 
 /// The library operations of the web UI (playlists, deleting songs, album order and artwork, default
 /// shuffle, importing dropped files). Each one is a call into Go; the lists refresh from the events
-/// Go emits afterwards (`playlists-updated`, `songs-deleted`, `album-order-saved`, `artwork-changed`).
+/// Go emits afterwards (`playlists-updated`, `album-order-saved`, `artwork-changed`). Library writes go through the contract.
 extension AppModel {
     private var client: CoreClient { CoreClient() }
 
@@ -71,16 +71,15 @@ extension AppModel {
 
     /// Context-menu / Delete-key removal from the library. Never deletes the files (see `SongDeletionPrompt`).
     func confirmDelete(_ songs: [Song], fromKeyboard: Bool = false) {
-        let paths = SongActionTargets.paths(of: songs)
-        guard !paths.isEmpty else { return }
-        let message = fromKeyboard ? SongDeletionPrompt.keyboardMessage(count: paths.count) : SongDeletionPrompt.contextMenuMessage(count: paths.count)
-        let ids = Set(songs.map(\.id))
+        guard !songs.isEmpty else { return }
+        let message = fromKeyboard ? SongDeletionPrompt.keyboardMessage(count: songs.count) : SongDeletionPrompt.contextMenuMessage(count: songs.count)
+        let ids = songs.map(\.id)
         modals.present(InputModalRequest(title: SongDeletionPrompt.title, message: message, requiresInput: false,
                                          okText: SongDeletionPrompt.okText) { [self] _ in
             Task {
                 do {
-                    _ = try await client.deleteSongs(paths: paths, deleteFiles: SongDeletionPrompt.deleteFiles)
-                    selectedSongIDs.subtract(ids)
+                    try await library.deleteTracks(ids: ids, deleteFiles: SongDeletionPrompt.deleteFiles)
+                    selectedSongIDs.subtract(Set(ids))
                 } catch { fail("曲を削除できませんでした", error) }
             }
         })
@@ -146,14 +145,11 @@ extension AppModel {
 
     // MARK: - Import
 
-    /// Files and folders dropped on the window go to the library scan, as in the web UI. Lyrics files
-    /// (.lrc / .txt) go to `handleLyricsDrop`.
+    /// Files and folders dropped on the window go to the library (audio as tracks, folders scanned); lyrics files
+    /// (.lrc / .txt) are imported by name. All of it goes through the contract.
     func importDropped(_ paths: [String]) {
-        let split = DroppedPaths.split(paths)
-        importLyricsFiles(split.lyrics)
-        if split.music.isEmpty { return }
         Task {
-            if let failure = await library.scan(split.music) { toasts.show(failure, duration: 4) }
+            if let message = await library.importDropped(paths) { toasts.show(message, duration: 4) }
         }
     }
 }

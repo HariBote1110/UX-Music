@@ -20,7 +20,7 @@ extension AppModel {
         case .failure(let failure):
             toasts.show(failure.message, duration: 4)
         case .success(let path):
-            Task { if let failure = await library.scan([path]) { toasts.show(failure, duration: 4) } }
+            Task { if let failure = await library.scanFolder(path) { toasts.show(failure, duration: 4) } }
         }
     }
 

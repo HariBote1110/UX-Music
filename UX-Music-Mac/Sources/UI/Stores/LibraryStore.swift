@@ -20,9 +20,12 @@ final class LibraryStore {
     /// Play count by track id, from the contract's `Track.statistics.playCount`.
     private(set) var playCounts: [String: Int] = [:]
 
-    @ObservationIgnored private let client = CoreClient()
     /// Where the library is read from; set once the core has started.
     @ObservationIgnored var reader: (any LibraryReadSource)?
+    /// Where the library's writes go (`scanLibrary`, imports, `deleteTracks`); set once the core has started.
+    @ObservationIgnored var writer: (any LibraryWriteBackend)?
+    /// Library writes in flight; `isScanning` is true while any is.
+    @ObservationIgnored private var activeWrites = 0
     /// Where Go's album order comes from; set once the core has started.
     @ObservationIgnored var order: (any LibraryOrderAPI)?
     /// Go's order for each album (by the library's album key), read when the album page opens.
@@ -90,43 +93,90 @@ final class LibraryStore {
 
     func markFailed(_ message: String) { phase = .failed(message) }
 
-    /// 「+ ライブラリを管理」: Go shows the folder dialog through the bridge, then scans the chosen
-    /// folder. The library is refreshed when Go emits `scan-complete`.
+    /// 「+ ライブラリを管理」: the folder is chosen in a dialog Go opens; it becomes the library's root and is scanned.
     func manageLibrary() async {
-        guard !isScanning else { return }
-        do {
-            let path = try await client.setLibraryPath()
-            guard !path.isEmpty else { return }
-            _ = await scan([path])
-        } catch {
-            scanMessage = "スキャンに失敗しました: \(error.localizedDescription)"
+        _ = await writing(label: "スキャン中…", failure: "スキャンに失敗しました") { writer in
+            _ = try await writer.chooseLibraryFolder()
+            return nil
         }
     }
 
-    /// Scans files or folders (also what a drop on the window does). Returns the failure message, if any.
-    func scan(_ paths: [String]) async -> String? {
-        guard !isScanning else { return nil }
+    /// Scans the library's current roots again.
+    func rescan() async -> String? {
+        await writing(label: "スキャン中…", failure: "スキャンに失敗しました") { writer in
+            try await writer.rescanLibrary()
+            return nil
+        }
+    }
+
+    /// A folder typed in as a network path: granted the way a drop is, then scanned by its grant.
+    func scanFolder(_ path: String) async -> String? {
+        await writing(label: "スキャン中…", failure: "スキャンに失敗しました") { writer in
+            let grants = try await writer.grantPaths([path])
+            try await writer.scanFolders(grantIDs: grants.map(\.id))
+            return nil
+        }
+    }
+
+    /// Files and folders dropped on the window: audio files are imported as tracks and folders scanned, in one
+    /// `grantDroppedFiles` call; lyrics files are granted in a second call and imported. Returns the message to show, if any.
+    func importDropped(_ paths: [String]) async -> String? {
+        let split = DroppedPaths.split(paths)
+        var messages: [String] = []
+        if !split.music.isEmpty, let message = await writing(label: "スキャン中…", failure: "スキャンに失敗しました", { writer in
+            let grants = try await writer.grantPaths(split.music)
+            let files = grants.filter { !$0.isDirectory }.map(\.id)
+            let folders = grants.filter(\.isDirectory).map(\.id)
+            if !files.isEmpty { try await writer.importTracks(grantIDs: files) }
+            if !folders.isEmpty { try await writer.scanFolders(grantIDs: folders) }
+            return nil
+        }) { messages.append(message) }
+        if !split.lyrics.isEmpty, let message = await writing(label: "取り込み中…", failure: "歌詞を取り込めませんでした", { writer in
+            let grants = try await writer.grantPaths(split.lyrics)
+            let skipped = try await writer.importLyrics(grantIDs: grants.map(\.id))
+            return skipped == 0 ? "歌詞を取り込みました" : "歌詞を取り込みました（曲と対応しなかった \(skipped) 件は取り込めませんでした）"
+        }) { messages.append(message) }
+        return messages.isEmpty ? nil : messages.joined(separator: "\n")
+    }
+
+    /// Removes the tracks from the library; their files too when `deleteFiles`. The failure is thrown for the caller to show.
+    func deleteTracks(ids: [String], deleteFiles: Bool) async throws {
+        guard let writer else { return }
+        try await writer.deleteTracks(ids: ids, deleteFiles: deleteFiles)
+    }
+
+    /// Runs one library write with the scan state on. Returns what to show: the failure, or a notice from the write.
+    /// A cancelled write shows nothing.
+    private func writing(label: String, failure: String, _ work: (any LibraryWriteBackend) async throws -> String?) async -> String? {
+        guard let writer else { return nil }
+        activeWrites += 1
         isScanning = true
-        scanMessage = "スキャン中…"
-        defer { isScanning = false }
+        scanMessage = label
+        defer {
+            activeWrites -= 1
+            isScanning = activeWrites > 0
+        }
         do {
-            _ = try await client.scanLibrary(paths)
+            let notice = try await work(writer)
+            scanMessage = nil
+            return notice
+        } catch is CancellationError {
             scanMessage = nil
             return nil
         } catch {
-            let message = "スキャンに失敗しました: \(error.localizedDescription)"
+            let message = "\(failure): \(error.localizedDescription)"
             scanMessage = message
             return message
         }
     }
 
     /// Legacy write channels still report their completion here. Each one re-reads the contract, which holds the library now.
+    /// `scan-complete` is still sent by the legacy YouTube flows.
     func handle(_ event: CoreEvent) async {
         switch event.name {
         case "scan-complete":
-            isScanning = false
             await reload()
-        case "load-library", "songs-deleted", "album-order-saved", "artwork-changed", "song-metadata-changed", "playlists-updated":
+        case "load-library", "album-order-saved", "artwork-changed", "song-metadata-changed", "playlists-updated":
             await reload()
         default:
             break
