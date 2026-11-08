@@ -70,3 +70,45 @@
 - 830 件の replica 曲を一覧に出すかどうか。
 - Artworks を含めた複製で、artwork の F42・F43 が解消するか。
 - 旧 `local` 規則の修正前にすでに変換された複製（印つき）は再変換されない。開発中の複製は作り直すこと。
+
+## K7-1：旧 Lyrics フォルダの歌詞を一回限りの移行で取り込む（Go）
+
+### 変更内容
+- `internal/migration/legacy.go`：`readInputs` が `Lyrics/` 直下の `*.lrc` と `*.txt` を入力に加える（入力ダイジェストと backup に含まれる）。`Plan` が新しい `p.lyrics()` を呼ぶ。
+- `internal/migration/lyrics.go`（新規）：旧アプリと同じ突き合わせ規則を移植した。
+  - 候補名は曲のファイルのステム、次にタイトルの順。`_` は空白に置き換え、旧 `internal/lyrics` と同じく禁止文字を `_` にする。最初に当たった候補で止まる。
+  - 本体は `<base>.lrc` を優先し、なければ `<base>.txt`（`plain`）。本体が空白のみの場合は候補を飛ばす（旧 `findSongLyrics` と同じ）。
+  - 翻訳は `<base>.ja.lrc` を優先し、なければ `<base>.ja.txt`。空白のみの `.ja.lrc` は翻訳なしで探索を止める（旧 `attachJaTranslation` と同じ）。
+  - 1 曲につき 1 つの `storage.Lyrics` 文書を作る（`Available: true`、`Revision: "1"`、`Cues: []`）。同じファイルを複数の曲が使う場合は、それぞれに付く。
+  - どの曲にも使われなかった `Lyrics/` のファイルは、既存の issue 種別 `missing`、`field: "lyrics"`、`legacyValue: "Lyrics/<名前>"` で記録する。ファイル自体は backup に残る。
+- api/**・contract・生成型には触れていない。`internal/lyricsservice` などは変更していない。
+
+### コミット
+- `d9ea194a` test: 移行で歌詞ファイルを取り込む規則のテストを追加（`internal/migration/lyrics_test.go`、`server/apiruntime_legacy_migration_test.go`）
+- `522caccf` feat: 一度きりの移行で旧 Lyrics フォルダの歌詞を取り込む（`internal/migration/lyrics.go`、`internal/migration/legacy.go`）
+- 本レポートの docs コミット（`red-k7-1.txt` を含む）。
+
+### テスト（Red は `red-k7-1.txt` に保存）
+- 赤の確認：Lyrics テスト 5 件と server の `TestLegacyMigrationImportsLyricsForGetLyrics` が、歌詞が出ない理由で失敗することを確認した。
+- `go vet ./internal/migration ./server`：出力なし（問題なし）。
+- `go test -count=1 ./internal/migration -run Lyrics -v`：5 件すべて PASS。
+- `go test -count=1 ./internal/migration`：`ok ux-music-sidecar/internal/migration 5.176s`
+- `go test -count=1 ./server -run 'Migration|Legacy|Lyrics'`：`ok ux-music-sidecar/server 24.965s`
+- 要求された 6 件のうち、(1) パス stem と `.ja.lrc`、(2) タイトル照合、(3) `.lrc` 優先、(4) `.txt` は plain、(5) 未対応ファイルは issue のみで文書なし、(6) getLyrics が本文と翻訳を返す、を確認した。
+
+### 判断したこと・注意
+- テスト (2)「ファイル名の `_`」は、旧アプリの規則に合わせて解釈した。タイトルが `Under_Score` の曲は `Under Score.lrc` に当たる。ファイル名が `Under_Score.lrc` の場合は、旧アプリでも当たらない（候補の `_` が空白に変わるため）。
+- 旧アプリは macOS のファイルシステム上で大文字小文字を区別せず一致させていた可能性がある。ここでは完全一致のみ。`A.LRC` のような名前は取り込まれず、issue に残る。
+- `LyricsSync/` は、このリポジトリの旧アプリのコードには見当たらなかった。`lyrics-sync` は Swift のアライナ CLI と解釈できるもので、曲ごとの歌詞データではないと判断した。取り込んでいない。オーナーの実データで中身を確かめること。
+
+### クライアント（Mac Swift・Wails TS）が従う変更
+- なし。API の形は変えていない。ただし歌詞の `cues` は移行時に空になる（下記）。
+
+### 既知の制限（要対応）
+- `lrc` の時刻付き `cues` は作っていない。`parseLRC` が `internal/lyricsservice` 内の非公開関数で、この作業では同パッケージに手を入れられなかった。そのため、移行直後の `lrc` 歌詞は本文と翻訳は返るが、時刻による同期表示は効かない。歌詞を一度保存し直すと `cues` が入る。対応策は、lyricsservice に `parse` の公開ラッパーを作るか、移行側で cues を組み立てる（別ユニットで対応を決めること）。
+
+### 本番で確認すること（ホスト）
+- オーナーの実データにある約 246 件の歌詞が、移行後に `getLyrics` で返るかを数える。移行の issue（`field: "lyrics"`）の件数も見ること。
+- `LyricsSync/` の中身を確認する。
+- 大文字小文字の違うファイル名が残っていないかを確認する。
+- 移行後の `lrc` 歌詞で同期表示が効かないこと（上の既知の制限）を、UI で確認する。

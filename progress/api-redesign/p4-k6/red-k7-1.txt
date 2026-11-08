@@ -1,0 +1,23 @@
+== go test -count=1 ./internal/migration -run Lyrics
+--- FAIL: TestLyricsPathStemMatchesLRCAndJapaneseTranslation (0.00s)
+    lyrics_test.go:76: no lyrics document for path-stem match
+--- FAIL: TestLyricsTitleMatchTreatsUnderscoreAsSpace (0.00s)
+    lyrics_test.go:92: no lyrics document for title match
+--- FAIL: TestLyricsLRCIsPreferredOverTXT (0.00s)
+    lyrics_test.go:105: no lyrics document
+--- FAIL: TestLyricsTXTGivesPlainFormat (0.00s)
+    lyrics_test.go:119: no lyrics document for .txt
+--- FAIL: TestLyricsUnmatchedFileRaisesIssueAndNoDocument (0.00s)
+    lyrics_test.go:139: expected one lyrics issue, got 0: [{Field:F37 Kind:missing LegacyValue:0x140000375f0 Resolution:created deterministic local identity} {Field:F02 Kind:missing LegacyValue:0x140000376a0 Resolution:locator retained; local audio unavailable}]
+FAIL
+FAIL	ux-music-sidecar/internal/migration	0.211s
+FAIL
+== go test -count=1 ./server -run 'LegacyMigrationImportsLyrics'
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+2026/11/08 15:35:39 INFO legacy library migrated issues=3 already_applied=false
+--- FAIL: TestLegacyMigrationImportsLyricsForGetLyrics (1.69s)
+    apiruntime_legacy_migration_test.go:280: legacy-a text not served: {Available:false Cues:[] Format:<nil> Revision:0 Text:<nil> TrackId:legacy-a Translation:<nil>}
+FAIL
+FAIL	ux-music-sidecar/server	2.225s
+FAIL
