@@ -3,12 +3,13 @@ import Foundation
 
 /// Builders shared by the metadata-edit tests.
 func metadataEntry(_ id: String, title: String = "", values: [MetadataField: String] = [:], tagWritable: Bool = true,
-                   reason: String? = nil, mismatch: Set<MetadataField> = [], format: String = "mp3", artworkID: String? = nil) -> SongMetadataEntry {
+                   reason: String? = nil, mismatch: Set<MetadataField> = [], format: String = "mp3", artworkID: String? = nil,
+                   releaseDate: MetadataReleaseDate? = nil, writable: Set<MetadataField> = Set(MetadataField.allCases)) -> SongMetadataEntry {
     var all: [MetadataField: String] = [.title: title]
     for (field, value) in values { all[field] = value }
-    return SongMetadataEntry(songID: id, title: title, values: all, fileValues: nil, tagWritable: tagWritable, tagReason: reason,
-                             mismatch: mismatch, artworkRemovable: nil, artworkID: artworkID,
-                             info: MetadataFileInfo(format: format, bitrate: nil, sampleRate: nil, bitDepth: nil, duration: nil, path: "/music/\(id).\(format)", fileSize: nil))
+    return SongMetadataEntry(songID: id, title: title, values: all, writableFields: writable, tagWritable: tagWritable, tagReason: reason,
+                             mismatch: mismatch, artworkID: artworkID, releaseDate: releaseDate,
+                             info: MetadataFileInfo(format: format.uppercased(), bitrate: nil, sampleRate: nil, bitDepth: nil, duration: nil, fileSize: nil))
 }
 
 func metadataSong(_ id: String, remote: Bool = false, type: String? = nil) -> Song {

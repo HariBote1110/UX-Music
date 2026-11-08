@@ -46,7 +46,7 @@ struct MetadataDraftTests {
     @Test func onlyEditedFieldsAreSent() {
         var draft = single([.artist: "Band"])
         draft.setText("New title", for: .title)
-        let request = draft.request(songIDs: ["a"])
+        let request = draft.request(songIDs: ["a"], expectedRevision: "7")
         #expect(request.fields == ["title": "New title"])
         #expect(request.songIDs == ["a"])
         #expect(request.artwork == nil)
@@ -58,14 +58,14 @@ struct MetadataDraftTests {
         #expect(draft.isEdited(.title))
         draft.setText("Song", for: .title)
         #expect(!draft.isEdited(.title) && !draft.hasChanges)
-        #expect(draft.request(songIDs: ["a"]).fields.isEmpty)
+        #expect(draft.request(songIDs: ["a"], expectedRevision: "7").fields.isEmpty)
     }
 
     @Test func emptyingAFilledFieldSendsTheEmptyStringToClearIt() {
         var draft = single([.genre: "Rock"])
         draft.setText("", for: .genre)
         #expect(draft.isEdited(.genre))
-        #expect(draft.request(songIDs: ["a"]).fields == ["genre": ""])
+        #expect(draft.request(songIDs: ["a"], expectedRevision: "7").fields == ["genre": ""])
     }
 
     @Test func leavingAnEmptyFieldEmptyIsNotAChange() {
@@ -77,15 +77,15 @@ struct MetadataDraftTests {
     @Test func textIsTrimmedBeforeItIsSent() {
         var draft = single()
         draft.setText("  New  ", for: .title)
-        #expect(draft.request(songIDs: ["a"]).fields["title"] == "New")
+        #expect(draft.request(songIDs: ["a"], expectedRevision: "7").fields["title"] == "New")
     }
 
     @Test func aMixedFieldIsUntouchedUntilTyped() {
         var draft = pair([.artist: "A"], [.artist: "B"])
-        #expect(draft.request(songIDs: ["a", "b"]).fields.isEmpty)
+        #expect(draft.request(songIDs: ["a", "b"], expectedRevision: "7").fields.isEmpty)
         draft.setText("Both", for: .artist)
         #expect(draft.isEdited(.artist))
-        #expect(draft.request(songIDs: ["a", "b"]).fields == ["artist": "Both"])
+        #expect(draft.request(songIDs: ["a", "b"], expectedRevision: "7").fields == ["artist": "Both"])
     }
 
     @Test func typingThenEmptyingAMixedFieldGoesBackToUntouched() {
@@ -99,7 +99,7 @@ struct MetadataDraftTests {
         var draft = pair([.genre: "A"], [.genre: "B"])
         draft.clear(.genre)
         #expect(draft.isEdited(.genre))
-        #expect(draft.request(songIDs: ["a", "b"]).fields == ["genre": ""])
+        #expect(draft.request(songIDs: ["a", "b"], expectedRevision: "7").fields == ["genre": ""])
     }
 
     @Test func revertingAFieldRestoresItsOriginalState() {
@@ -118,7 +118,7 @@ struct MetadataDraftTests {
         draft.setText("05", for: .trackNumber)
         #expect(!draft.isEdited(.trackNumber))
         draft.setText("007", for: .discNumber)
-        #expect(draft.request(songIDs: ["a"]).fields == ["discNumber": "7"])
+        #expect(draft.request(songIDs: ["a"], expectedRevision: "7").fields == ["discNumber": "7"])
     }
 
     @Test func everyFieldKeyMatchesTheGoAPI() {
@@ -196,50 +196,43 @@ struct MetadataDraftTests {
 
     @Test func replacingArtworkAloneIsSavable() {
         var draft = single()
-        draft.artwork = .replace(path: "/tmp/cover.jpg")
+        draft.artwork = .replace(ArtworkGrant(id: "g1", name: "cover.jpg"))
         #expect(draft.hasChanges && draft.canSave)
-        #expect(draft.request(songIDs: ["a"]).artwork == .replace(path: "/tmp/cover.jpg"))
-        #expect(draft.request(songIDs: ["a"]).fields.isEmpty)
+        #expect(draft.request(songIDs: ["a"], expectedRevision: "7").artwork == .replace(ArtworkGrant(id: "g1", name: "cover.jpg")))
+        #expect(draft.request(songIDs: ["a"], expectedRevision: "7").fields.isEmpty)
     }
 
     @Test func removingArtworkIsSent() {
         var draft = single()
         draft.artwork = .remove
-        #expect(draft.request(songIDs: ["a"]).artwork == .remove)
+        #expect(draft.request(songIDs: ["a"], expectedRevision: "7").artwork == .remove)
     }
 
-    @Test func removalIsOfferedUnlessAWritableSongIsM4A() {
-        #expect(single(format: "mp3").artworkRemovalSupported)
-        #expect(!single(format: "m4a").artworkRemovalSupported)
-        #expect(!MetadataDraft(entries: [metadataEntry("a", format: "flac"), metadataEntry("b", format: "m4a")]).artworkRemovalSupported)
-        // A song that is only changed inside the library never touches a file.
-        #expect(MetadataDraft(entries: [metadataEntry("a", tagWritable: false, format: "m4a")]).artworkRemovalSupported)
+    @Test func theYearEditKeepsTheMonthAndDayAndTheClearedYearClearsTheDate() {
+        let dated = MetadataReleaseDate(precision: "day", year: 2001, month: 3, day: 4)
+        var draft = MetadataDraft(entries: [metadataEntry("a", releaseDate: dated)])
+        draft.setText("1999", for: .year)
+        #expect(draft.request(songIDs: ["a"], expectedRevision: "7").releaseDates["a"] == .set(MetadataReleaseDate(precision: "day", year: 1999, month: 3, day: 4)))
+        #expect(draft.request(songIDs: ["a"], expectedRevision: "7").fields["year"] == nil)
+        draft.clear(.year)
+        #expect(draft.request(songIDs: ["a"], expectedRevision: "7").releaseDates["a"] == .clear)
     }
 
-    @Test func theSnapshotCanSayRemovalIsUnsupportedItself() {
-        var entry = metadataEntry("a", format: "mp3")
-        entry.artworkRemovable = false
-        #expect(!MetadataDraft(entries: [entry]).artworkRemovalSupported)
-        var yes = metadataEntry("a", format: "m4a")
-        yes.artworkRemovable = true
-        #expect(MetadataDraft(entries: [yes]).artworkRemovalSupported)
+    @Test func aSongWithoutADateGetsAYearOnly() {
+        var draft = MetadataDraft(entries: [metadataEntry("a")])
+        draft.setText("1999", for: .year)
+        #expect(draft.request(songIDs: ["a"], expectedRevision: "7").releaseDates["a"] == .set(MetadataReleaseDate(precision: "year", year: 1999)))
     }
 
-    // MARK: Wire format
+    @Test func anAlbumEditIsAFieldOfItsOwn() {
+        var draft = MetadataDraft(entries: [metadataEntry("a")])
+        draft.setText("Live", for: .album)
+        #expect(draft.request(songIDs: ["a"], expectedRevision: "7").fields == ["album": "Live"])
+    }
 
-    @Test func theRequestEncodesToTheGoShape() throws {
-        var draft = single()
-        draft.setText("X", for: .title)
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        let plain = String(decoding: try encoder.encode(draft.request(songIDs: ["a"])), as: UTF8.self)
-        #expect(plain == #"{"artwork":null,"fields":{"title":"X"},"songIds":["a"]}"#)
-        draft.artwork = .replace(path: "/c.jpg")
-        let withArt = String(decoding: try encoder.encode(draft.request(songIDs: ["a"])), as: UTF8.self)
-        #expect(withArt == #"{"artwork":{"mode":"replace","path":"\/c.jpg"},"fields":{"title":"X"},"songIds":["a"]}"#)
-        draft.artwork = .remove
-        let removal = String(decoding: try encoder.encode(draft.request(songIDs: ["a"])), as: UTF8.self)
-        #expect(removal == #"{"artwork":{"mode":"remove"},"fields":{"title":"X"},"songIds":["a"]}"#)
+    @Test func aFieldGoDoesNotAcceptIsReadOnly() {
+        let draft = MetadataDraft(entries: [metadataEntry("a", writable: [.title])])
+        #expect(draft.isWritable(.title) && !draft.isWritable(.artist))
     }
 
     // MARK: Notices

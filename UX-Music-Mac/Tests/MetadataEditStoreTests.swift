@@ -4,11 +4,11 @@ import Testing
 
 @MainActor
 private final class FakeMetadataBackend: MetadataEditBackend {
-    var snapshotResult: Result<MetadataSnapshot, Error> = .success(MetadataSnapshot(entries: []))
+    var snapshotResult: Result<MetadataSnapshot, Error> = .success(MetadataSnapshot(revision: "7", entries: []))
     var updateResults: [Result<SongMetadataResult, Error>] = []
     var reloadResult: Result<SongMetadataResult, Error> = .success(SongMetadataResult(updated: [], libraryOnly: [], failed: []))
-    var artworkPath: String?
-    /// Runs inside `update`, before it returns: the place to deliver Go's progress events.
+    var artworkGrant: ArtworkGrant?
+    /// Runs inside `update`, before it returns: the place to change the sheet while a save is in flight.
     var duringUpdate: (@MainActor () -> Void)?
 
     private(set) var snapshotCalls: [[String]] = []
@@ -22,7 +22,10 @@ private final class FakeMetadataBackend: MetadataEditBackend {
         return try (updateResults.isEmpty ? .success(SongMetadataResult(updated: request.songIDs, libraryOnly: [], failed: [])) : updateResults.removeFirst()).get()
     }
     func reloadTags(songIDs: [String]) async throws -> SongMetadataResult { reloads.append(songIDs); return try reloadResult.get() }
-    func chooseArtwork() -> String? { artworkPath }
+    func chooseArtwork() async throws -> ArtworkGrant? { artworkGrant }
+    func grantDroppedArtwork(path: String) async throws -> ArtworkGrant {
+        ArtworkGrant(id: "d1", name: (path as NSString).lastPathComponent)
+    }
 }
 
 private struct Boom: LocalizedError {
@@ -39,7 +42,7 @@ private final class Outcomes {
 @MainActor
 private func makeStore(_ ids: [String] = ["a", "b"], entries: [SongMetadataEntry]? = nil) -> (MetadataEditStore, FakeMetadataBackend, Outcomes) {
     let backend = FakeMetadataBackend()
-    backend.snapshotResult = .success(MetadataSnapshot(entries: entries ?? ids.map { metadataEntry($0, title: "T\($0)", values: [.artist: "Band"]) }))
+    backend.snapshotResult = .success(MetadataSnapshot(revision: "7", entries: entries ?? ids.map { metadataEntry($0, title: "T\($0)", values: [.artist: "Band"]) }))
     let outcomes = Outcomes()
     let store = MetadataEditStore(songIDs: ids, title: "Sheet", backend: backend)
     store.onClose = { outcomes.closed += 1 }
@@ -75,6 +78,7 @@ struct MetadataEditStoreTests {
         await store.save()
         #expect(backend.updates.count == 1)
         #expect(backend.updates[0].songIDs == ["a", "b"])
+        #expect(backend.updates[0].expectedRevision == "7")
         #expect(backend.updates[0].fields == ["artist": "Group"])
         #expect(outcomes.closed == 1)
         #expect(outcomes.notices == ["2曲の情報を更新しました。"])
@@ -126,6 +130,17 @@ struct MetadataEditStoreTests {
         #expect(outcomes.closed == 1)
     }
 
+    @Test func aRetryQuotesTheRevisionTheLastSaveLeftBehind() async {
+        let (store, backend, _) = makeStore(["a", "b"])
+        await store.load()
+        store.draft.setText("X", for: .album)
+        backend.updateResults = [.success(SongMetadataResult(updated: ["a"], libraryOnly: [],
+                                                             failed: [SongMetadataFailure(songID: "b", title: "Tb", error: "busy")], revision: "8"))]
+        await store.save()
+        await store.save()
+        #expect(backend.updates.map(\.expectedRevision) == ["7", "8"])
+    }
+
     @Test func aTotalFailureKeepsEverythingAndSaysWhy() async {
         let (store, backend, outcomes) = makeStore(["a"])
         await store.load()
@@ -138,26 +153,14 @@ struct MetadataEditStoreTests {
         #expect(store.phase == .ready)
     }
 
-    @Test func progressIsShownWhileSavingSeveralSongs() async {
-        let (store, backend, _) = makeStore()
+    @Test func cancellingDuringASaveIsIgnored() async {
+        let (store, backend, outcomes) = makeStore()
         await store.load()
         store.draft.setText("X", for: .title)
-        var seen: [MetadataProgress?] = []
-        backend.duringUpdate = {
-            seen.append(store.progress)
-            store.handle(progress: MetadataProgress(current: 1, total: 2, title: "Ta"))
-            seen.append(store.progress)
-        }
+        backend.duringUpdate = { store.requestCancel() }
         await store.save()
-        #expect(seen == [nil, MetadataProgress(current: 1, total: 2, title: "Ta")])
-        #expect(store.progress == nil)
-    }
-
-    @Test func progressOutsideASaveIsIgnored() async {
-        let (store, _, _) = makeStore()
-        await store.load()
-        store.handle(progress: MetadataProgress(current: 1, total: 2, title: "x"))
-        #expect(store.progress == nil)
+        #expect(outcomes.closed == 1) // only the successful save closed it
+        #expect(!store.isConfirmingDiscard)
     }
 
     // MARK: Cancelling
@@ -190,43 +193,33 @@ struct MetadataEditStoreTests {
         #expect(store.isConfirmingDiscard)
     }
 
-    @Test func cancellingDuringASaveIsIgnored() async {
-        let (store, backend, outcomes) = makeStore()
-        await store.load()
-        store.draft.setText("X", for: .title)
-        backend.duringUpdate = { store.requestCancel() }
-        await store.save()
-        #expect(outcomes.closed == 1) // only the successful save closed it
-        #expect(!store.isConfirmingDiscard)
-    }
-
     // MARK: Artwork and file tags
 
     @Test func choosingArtworkSetsAReplacementAndCancellingChangesNothing() async {
         let (store, backend, _) = makeStore()
         await store.load()
-        store.chooseArtwork()
+        await store.chooseArtwork()
         #expect(store.draft.artwork == nil)
-        backend.artworkPath = "/tmp/new.png"
-        store.chooseArtwork()
-        #expect(store.draft.artwork == .replace(path: "/tmp/new.png"))
+        backend.artworkGrant = ArtworkGrant(id: "g1", name: "new.png")
+        await store.chooseArtwork()
+        #expect(store.draft.artwork == .replace(ArtworkGrant(id: "g1", name: "new.png")))
     }
 
-    @Test func aDroppedImageIsTakenButANonImageIsRefused() async {
+    @Test func aDroppedImageIsGrantedAndANonImageIsRefused() async {
         let (store, _, outcomes) = makeStore()
         await store.load()
-        store.dropArtwork(paths: ["/tmp/readme.txt"])
+        await store.dropArtwork(paths: ["/tmp/readme.txt"])
         #expect(store.draft.artwork == nil)
         #expect(outcomes.notices == ["画像ファイルをドロップしてください。"])
-        store.dropArtwork(paths: ["/tmp/a.txt", "/tmp/cover.JPG"])
-        #expect(store.draft.artwork == .replace(path: "/tmp/cover.JPG"))
+        await store.dropArtwork(paths: ["/tmp/a.txt", "/tmp/cover.JPG"])
+        #expect(store.draft.artwork == .replace(ArtworkGrant(id: "d1", name: "cover.JPG")))
     }
 
     @Test func reloadingTagsFromTheFileRefreshesTheSheet() async {
         let (store, backend, outcomes) = makeStore(["a"], entries: [metadataEntry("a", title: "Stale", mismatch: [.title])])
         await store.load()
         #expect(store.hasMismatch)
-        backend.snapshotResult = .success(MetadataSnapshot(entries: [metadataEntry("a", title: "Fresh")]))
+        backend.snapshotResult = .success(MetadataSnapshot(revision: "9", entries: [metadataEntry("a", title: "Fresh")]))
         backend.reloadResult = .success(SongMetadataResult(updated: ["a"], libraryOnly: [], failed: []))
         await store.reloadFromFile()
         #expect(backend.reloads == [["a"]])
