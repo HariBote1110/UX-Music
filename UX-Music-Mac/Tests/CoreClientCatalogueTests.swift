@@ -61,3 +61,10 @@ struct LegacyYouTubeChannelTests {
         }
     }
 }
+
+// P4-K6-M8: album artwork goes through the contract; the legacy `SelectAndChangeAlbumArtwork` channel is gone.
+struct LegacyAlbumArtworkChannelTests {
+    @Test func theAlbumArtworkChannelIsNotInTheCatalogue() {
+        #expect(!CoreClient.methodNames.map(\.name).contains("SelectAndChangeAlbumArtwork"))
+    }
+}

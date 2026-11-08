@@ -304,7 +304,7 @@ struct ContractLibraryFieldTests {
 
 // MARK: - Library writes (P4-K6-M3a)
 
-private let writeJobOperations: Set<String> = ["scanLibrary", "importLocalFiles", "importLyrics", "deleteTracks"]
+private let writeJobOperations: Set<String> = ["scanLibrary", "importLocalFiles", "importLyrics", "deleteTracks", "setAlbumArtwork"]
 
 private func jobJSON(_ operation: String, status: String = "succeeded", error: String? = nil) -> String {
     let errorPart = error.map { #","error":{"code":"internal_error","message":"\#($0)","retryable":false}"# } ?? ""
@@ -662,5 +662,105 @@ struct ContractCollectionWriteTests {
         #expect(body?["collectionId"] as? String == "pl9")
         #expect(body?["shuffle"] as? String == "off")
         #expect(body?["expectedRevision"] as? String == "9")
+    }
+}
+
+// MARK: - Album artwork (P4-K6-M8)
+
+private let imageGrant = #"{"grantId":"i1","displayName":"cover.png","kind":"file","expiresAt":"2026-11-09T00:00:00Z"}"#
+
+/// The items of an artwork import: one `artworkImportItemResult` with the given id.
+private func artworkItems(_ artworkID: String) -> String {
+    #"{"items":[{"itemId":"art","status":"succeeded","result":{"kind":"artworkImportItemResult","artworkId":"\#(artworkID)","assetId":"0123456789abcdef0123456789abcdef","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","byteSize":"10","mediaType":"image/png"}}],"revision":"1","snapshotCursor":"c","eventWatermark":"0"}"#
+}
+
+private let emptyItems = #"{"items":[],"revision":"1","snapshotCursor":"c","eventWatermark":"0"}"#
+
+struct ContractAlbumArtworkWriteTests {
+    @Test func aChosenImageIsImportedThenSetOnTheAlbumWithTheAlbumRevisionAndItsArtworkId() async throws {
+        let invoker = FakeInvoker()
+        let writer = libraryWriter(invoker) { operation, _ in
+            switch operation {
+            case "selectLocalFiles": return selection([imageGrant])
+            case "listJobItems": return artworkItems("art1")
+            case "getAlbum": return albumJSON("alb1", revision: "4")
+            default: return nil
+            }
+        }
+        #expect(try await writer.changeAlbumArtwork(albumID: "alb1") == "art1")
+        #expect(sentOperations(invoker) == ["selectLocalFiles", "importLocalFiles", "getAlbum", "setAlbumArtwork"])
+        let chosen = sentBody(invoker, "selectLocalFiles")
+        #expect(chosen?["purpose"] as? String == "artwork")
+        #expect(chosen?["kind"] as? String == "file")
+        #expect(sentBody(invoker, "importLocalFiles")?["grantIds"] as? [String] == ["i1"])
+        #expect(sentBody(invoker, "importLocalFiles")?["purpose"] as? String == "artwork")
+        #expect(sentPathID(invoker, "setAlbumArtwork") == "alb1")
+        #expect(sentBodies(invoker, "setAlbumArtwork").first?["expectedRevision"] as? String == "4")
+        let artwork = sentBodies(invoker, "setAlbumArtwork").first?["artworkId"] as? [String: Any]
+        #expect(artwork?["kind"] as? String == "set")
+        #expect(artwork?["value"] as? String == "art1")
+    }
+
+    @Test func aCancelledChoiceChangesNothing() async throws {
+        let invoker = FakeInvoker()
+        let writer = libraryWriter(invoker) { operation, _ in
+            operation == "selectLocalFiles" ? selection([], status: "cancelled") : nil
+        }
+        #expect(try await writer.changeAlbumArtwork(albumID: "alb1") == nil)
+        #expect(sentOperations(invoker) == ["selectLocalFiles"])
+    }
+
+    @Test func aStaleRevisionReadsTheAlbumOnceAndSetsTheArtworkAgain() async throws {
+        let invoker = FakeInvoker()
+        let sets = CallCounter()
+        let reads = CallCounter()
+        let writer = libraryWriter(invoker) { operation, _ in
+            switch operation {
+            case "selectLocalFiles": return selection([imageGrant])
+            case "listJobItems": return artworkItems("art1")
+            case "getAlbum": return albumJSON("alb1", revision: reads.next() == 1 ? "4" : "5")
+            case "setAlbumArtwork": return sets.next() == 1 ? "!revision_conflict" : nil
+            default: return nil
+            }
+        }
+        #expect(try await writer.changeAlbumArtwork(albumID: "alb1") == "art1")
+        #expect(sentOperations(invoker) == ["selectLocalFiles", "importLocalFiles", "getAlbum", "setAlbumArtwork", "getAlbum", "setAlbumArtwork"])
+        #expect(sentBodies(invoker, "setAlbumArtwork").compactMap { $0["expectedRevision"] as? String } == ["4", "5"])
+        // The image is imported once; the retry sends the same artwork id.
+        #expect(sentOperations(invoker).filter { $0 == "importLocalFiles" }.count == 1)
+    }
+
+    @Test func aSecondRevisionConflictIsShownNotRetriedAgain() async throws {
+        let invoker = FakeInvoker()
+        let writer = libraryWriter(invoker) { operation, _ in
+            switch operation {
+            case "selectLocalFiles": return selection([imageGrant])
+            case "listJobItems": return artworkItems("art1")
+            case "getAlbum": return albumJSON("alb1", revision: "4")
+            case "setAlbumArtwork": return "!revision_conflict"
+            default: return nil
+            }
+        }
+        do {
+            _ = try await writer.changeAlbumArtwork(albumID: "alb1")
+            Issue.record("a second conflict must throw")
+        } catch {
+            #expect(ContractError.failure(in: error)?.isRevisionConflict == true)
+        }
+        #expect(sentOperations(invoker) == ["selectLocalFiles", "importLocalFiles", "getAlbum", "setAlbumArtwork", "getAlbum", "setAlbumArtwork"])
+    }
+
+    @Test func aFailedImportThrowsAndSetsNothing() async throws {
+        let invoker = FakeInvoker()
+        let writer = libraryWriter(invoker) { operation, _ in
+            switch operation {
+            case "selectLocalFiles": return selection([imageGrant])
+            case "getJob": return jobJSON("importLocalFiles", status: "failed", error: "bad image")
+            case "listJobItems": return emptyItems
+            default: return nil
+            }
+        }
+        await #expect(throws: ContractFailure.self) { try await writer.changeAlbumArtwork(albumID: "alb1") }
+        #expect(sentOperations(invoker) == ["selectLocalFiles", "importLocalFiles"])
     }
 }

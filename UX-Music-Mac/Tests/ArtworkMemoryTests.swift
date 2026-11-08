@@ -385,3 +385,18 @@ struct ContractArtworkBackendTests {
         #expect(backend is ContractArtworkBackend)
     }
 }
+
+// P4-K6-M8: a changed album's old artwork leaves the cache, so the next view asks the contract again.
+@MainActor
+struct ArtworkInvalidationTests {
+    @Test func invalidatingAnArtworkDropsEverySizeOfIt() async throws {
+        let backend = FakeArtworkBackend(images: ["art": pngData(side: 512)])
+        let store = ArtworkStore(backend: backend)
+        _ = await store.image(for: "art", bucket: .row)
+        #expect(backend.fetchedIDs == ["art"])
+        store.invalidate(artworkId: "art")
+        #expect(store.cachedImage(for: "art", bucket: .row) == nil)
+        _ = await store.image(for: "art", bucket: .row)
+        #expect(backend.fetchedIDs == ["art", "art"])
+    }
+}
