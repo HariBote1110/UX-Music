@@ -36,6 +36,17 @@ func (p *planner) library(ctx context.Context) error {
 			return err
 		}
 	}
+	// The legacy app hid a remote catalogue track whose match key equals a local
+	// library song, and kept only the first remote track per key. The first local
+	// track in library order wins a shared key.
+	localKeys := map[string]string{}
+	for _, id := range p.trackOrder {
+		key := legacyMatchKey(p.songs[id])
+		if _, exists := localKeys[key]; !exists {
+			localKeys[key] = id
+		}
+	}
+	remoteKeys := map[string]string{}
 	for _, deviceID := range sortedKeys(p.root("sync-remote-catalog")) {
 		catalog, ok := p.root("sync-remote-catalog")[deviceID].(map[string]any)
 		if !ok {
@@ -63,9 +74,24 @@ func (p *planner) library(ctx context.Context) error {
 				p.remoteCounts(ids[0], song, 0, false)
 				continue
 			}
+			// The legacy rule matches on the path base name for untitled songs, so the
+			// key is computed before the path is removed.
+			key := legacyMatchKey(song)
+			if id, ok := localKeys[key]; ok {
+				p.remoteCounts(id, song, 0, false)
+				continue
+			}
+			if id, ok := remoteKeys[key]; ok {
+				p.remoteCounts(id, song, 0, false)
+				continue
+			}
 			delete(song, "path")
+			before := len(p.trackOrder)
 			if err := p.track(ctx, song, fmt.Sprintf("sync-remote-catalog:%s:%d", deviceID, i)); err != nil {
 				return err
+			}
+			if len(p.trackOrder) > before {
+				remoteKeys[key] = p.trackOrder[before]
 			}
 		}
 	}
