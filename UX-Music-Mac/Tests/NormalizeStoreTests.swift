@@ -2,289 +2,242 @@ import Foundation
 import Testing
 @testable import UX_Music
 
+/// Stands in for the contract. Preview items come from `previewItems` (so a target change can give other values);
+/// apply items are fixed. With `holdJobs` a job runs until `cancelJob` (or the caller's task is cancelled).
 @MainActor
 private final class FakeNormalizeBackend: NormalizeBackend {
-    var ffmpeg: Result<NormalizeFFmpegStatus, Error> = .success(NormalizeFFmpegStatus(available: true, path: "/opt/homebrew/bin/ffmpeg"))
-    var chosenFiles: [String] = []
-    var chosenFolder: [String] = []
-    var outputFolder: String?
-    var library: [String] = []
-    var stored = NormalizeStoredLoudness.empty
-    var loudness: [String: Double] = [:]
-    var startError: Error?
-    private(set) var started: [(kind: NormalizeJobKind, files: [NormalizeJobFile], options: NormalizeStartOptions)] = []
-    private(set) var cancelCount = 0
+    var ffmpeg = true
+    var files: [NormalizeGrant] = []
+    var folders: [NormalizeGrant] = []
+    var outputFolder: NormalizeGrant?
+    var dropGrants: [NormalizeGrant] = []
+    var previewItems: (NormalizeRequest) -> [NormalizeItem] = { _ in [] }
+    var applyItems: [NormalizeItem] = []
+    var holdJobs = false
+    private(set) var dropped: [[String]] = []
+    private(set) var previews: [NormalizeRequest] = []
+    private(set) var applies: [NormalizeRequest] = []
+    private(set) var cancelled: [String] = []
+    private var requests: [String: NormalizeRequest] = [:]
+    private var counter = 0
 
-    func ffmpegStatus() async throws -> NormalizeFFmpegStatus { try ffmpeg.get() }
-    func selectFiles() async throws -> [String] { chosenFiles }
-    func selectFolder() async throws -> [String] { chosenFolder }
-    func selectOutputFolder() async throws -> String? { outputFolder }
-    func libraryPaths() async throws -> [String] { library }
-    func storedLoudness() async throws -> NormalizeStoredLoudness { stored }
-    func loudnessValue(path: String) async throws -> Double? { loudness[path] }
-    func start(kind: NormalizeJobKind, files: [NormalizeJobFile], options: NormalizeStartOptions) async throws {
-        if let startError { throw startError }
-        started.append((kind, files, options))
+    func ffmpegAvailable() async throws -> Bool { ffmpeg }
+    func chooseFiles() async throws -> [NormalizeGrant] { files }
+    func chooseFolders() async throws -> [NormalizeGrant] { folders }
+    func chooseOutputFolder() async throws -> NormalizeGrant? { outputFolder }
+    func grantDroppedFiles(paths: [String]) async throws -> [NormalizeGrant] {
+        dropped.append(paths)
+        return dropGrants
     }
-    func cancel() async throws { cancelCount += 1 }
+    func startPreview(_ request: NormalizeRequest) async throws -> String {
+        previews.append(request)
+        return register(request, prefix: "preview")
+    }
+    func startApply(_ request: NormalizeRequest) async throws -> String {
+        applies.append(request)
+        return register(request, prefix: "apply")
+    }
+    private func register(_ request: NormalizeRequest, prefix: String) -> String {
+        counter += 1
+        let id = "\(prefix)-\(counter)"
+        requests[id] = request
+        return id
+    }
+    func watchJob(_ id: String, onItemChange: @escaping @MainActor () -> Void) async throws -> NormalizeJobEnd {
+        while holdJobs, !cancelled.contains(id) { try await Task.sleep(for: .milliseconds(2)) }
+        return NormalizeJobEnd(status: cancelled.contains(id) ? "cancelled" : "succeeded")
+    }
+    func items(job id: String) async throws -> [NormalizeItem] {
+        guard let request = requests[id] else { return [] }
+        return id.hasPrefix("preview") ? previewItems(request) : applyItems
+    }
+    func cancelJob(_ id: String) async throws { cancelled.append(id) }
 }
-
-private struct Boom: LocalizedError { var errorDescription: String? { "boom" } }
 
 @MainActor
-private func makeStore(_ backend: FakeNormalizeBackend = FakeNormalizeBackend()) -> (NormalizeStore, FakeNormalizeBackend, Box) {
-    let store = NormalizeStore(backend: backend)
-    let box = Box()
-    store.notify = { message, _ in box.messages.append(message) }
-    return (store, backend, box)
+private final class Messages { var texts: [String] = [] }
+
+@MainActor
+private func makeStore(_ backend: FakeNormalizeBackend = FakeNormalizeBackend()) -> (NormalizeStore, FakeNormalizeBackend, Messages) {
+    let store = NormalizeStore(backend: backend, previewDelay: .zero)
+    let messages = Messages()
+    store.notify = { text, _ in messages.texts.append(text) }
+    return (store, backend, messages)
 }
 
-@MainActor private final class Box { var messages: [String] = [] }
+@MainActor
+private func waitUntil(_ condition: () -> Bool) async {
+    for _ in 0..<500 where !condition() { try? await Task.sleep(for: .milliseconds(2)) }
+}
 
-private func result(_ kind: NormalizeWorkerResult.Kind, id: String, path: String, success: Bool = true,
-                    loudness: Double? = nil, truePeak: Double? = nil, error: String? = nil) -> NormalizeWorkerResult {
-    NormalizeWorkerResult(kind: kind, id: id, path: path,
-                          outcome: NormalizeOutcome(success: success, loudness: loudness, truePeak: truePeak, outputPath: nil, error: error))
+private func file(_ id: String) -> NormalizeGrant { NormalizeGrant(id: id, name: "\(id).flac", isFolder: false) }
+
+private func preview(_ sourceID: String, _ path: String, measured: Double = -23, gain: Double = 5,
+                     clips: Bool = false, lossy: Bool = false) -> NormalizeItem {
+    NormalizeItem(sourceID: sourceID, sourcePath: path, outputPath: path, measuredValue: measured, appliedGainDb: gain,
+                  clips: clips, reencodesLossy: lossy)
 }
 
 @MainActor
 struct NormalizeStoreTests {
-    @Test func loadingTheLibraryShowsStoredValuesAsAnalysed() async throws {
+    @Test func addingSourcesRunsAPreviewAndBuildsEntriesFromItsItems() async throws {
         let (store, backend, _) = makeStore()
-        backend.library = ["/m/a.flac", "/m/b.flac"]
-        backend.stored = .parse(.object(["/m/a.flac": .object(["loudness": .number(-20), "truePeak": .number(-3)])]))
-        await store.addLibrary()
-        #expect(store.list.rows.count == 2)
-        #expect(store.list.rows[0].status == .analysed && store.list.rows[0].loudness == -20)
-        #expect(store.list.rows[1].status == .pending)
-    }
-
-    @Test func cancellingTheFileDialogAddsNothingAndSaysNothing() async {
-        let (store, _, box) = makeStore()
+        backend.files = [file("g-a")]
+        backend.previewItems = { _ in [preview("g-a", "/m/a.flac", measured: -21, gain: 3)] }
         await store.addFiles()
-        await store.addFolder()
-        #expect(store.list.rows.isEmpty)
-        #expect(box.messages.isEmpty)
+        await store.waitForPreview()
+        #expect(backend.previews.count == 1)
+        #expect(backend.previews[0].grantIDs == ["g-a"])
+        #expect(store.entries.count == 1)
+        #expect(store.entries[0].name == "a.flac")
+        #expect(store.entries[0].loudness == -21)
+        #expect(store.entries[0].gainDb == 3)
+        #expect(store.lastPreview == backend.previews[0])
     }
 
-    @Test func chosenFilesAreAddedWithStoredValues() async {
+    @Test func changingTheTargetReRunsThePreviewAndDropsTheStaleOne() async throws {
         let (store, backend, _) = makeStore()
-        backend.chosenFiles = ["/m/x.mp3"]
-        backend.stored = .parse(.object(["/m/x.mp3": .number(-15)]))
+        backend.files = [file("g-a")]
+        backend.holdJobs = true
+        backend.previewItems = { request in [preview("g-a", "/m/a.flac", gain: request.targetLUFS == -14 ? 9 : 5)] }
         await store.addFiles()
-        #expect(store.list.rows.first?.loudness == -15)
+        await waitUntil { backend.previews.count == 1 }
+        backend.holdJobs = false
+        store.setTarget(-14)
+        await store.waitForPreview()
+        #expect(backend.cancelled == ["preview-1"])
+        #expect(backend.previews.count == 2)
+        #expect(backend.previews[1].targetLUFS == -14)
+        #expect(store.entries.count == 1)
+        #expect(store.entries[0].gainDb == 9)
+        #expect(store.lastPreview == backend.previews[1])
     }
 
-    @Test func droppedFilesAndFoldersAreExpandedAndFiltered() async throws {
-        let (store, _, _) = makeStore()
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("norm-drop-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: root) }
-        try FileManager.default.createDirectory(at: root.appendingPathComponent("d"), withIntermediateDirectories: true)
-        FileManager.default.createFile(atPath: root.appendingPathComponent("d/a.flac").path, contents: Data())
-        FileManager.default.createFile(atPath: root.appendingPathComponent("d/readme.txt").path, contents: Data())
-        await store.add(urls: [root.appendingPathComponent("d")])
-        #expect(store.list.rows.map(\.name) == ["a.flac"])
-    }
-
-    @Test func droppingNothingSupportedTellsTheUser() async {
-        let (store, _, box) = makeStore()
-        await store.add(urls: [URL(fileURLWithPath: "/nonexistent/readme.txt")])
-        #expect(store.list.rows.isEmpty)
-        #expect(box.messages == [NormalizeWording.nothingToAdd])
-    }
-
-    @Test func analysingSendsTheSelectedPendingRowsAndTracksProgress() async {
+    @Test func confirmationsComeFromTheClipsAndReencodesLossyOfTheLatestPreview() async throws {
         let (store, backend, _) = makeStore()
-        backend.chosenFiles = ["/m/a.flac", "/m/b.flac", "/m/c.flac"]
+        backend.files = [file("g-a"), file("g-b")]
+        backend.previewItems = { _ in [preview("g-a", "/m/a.wav", clips: true), preview("g-b", "/m/b.mp3", lossy: true)] }
         await store.addFiles()
-        store.setSelected(store.list.rows[2].id, false)
-        await store.analyse()
-        #expect(backend.started.count == 1)
-        #expect(backend.started[0].kind == .analyse)
-        #expect(backend.started[0].files.map(\.path) == ["/m/a.flac", "/m/b.flac"])
-        #expect(store.list.rows[0].busy == .analysing && store.list.rows[2].busy == nil)
-        #expect(store.progress?.label == "解析中 (0 / 2)")
-        #expect(store.isRunning)
+        await store.waitForPreview()
+        #expect(store.clippingCount == 1)
+        #expect(store.needsLossyWarning)
 
-        await store.handle(result: result(.analysis, id: store.list.rows[0].id, path: "/m/a.flac", loudness: -21, truePeak: -2))
-        #expect(store.progress?.label == "解析中 (1 / 2)")
-        #expect(store.list.rows[0].status == .analysed && store.list.rows[0].busy == nil)
-        await store.handle(result: result(.analysis, id: store.list.rows[1].id, path: "/m/b.flac", success: false, error: "ffmpeg failed"))
-        #expect(store.progress?.label == "解析中 (2 / 2)") // stays until the job-finished event
-        #expect(store.list.rows[1].message == "ffmpeg failed")
-
-        store.handle(finished: NormalizeJobFinished(jobType: "analyze", scheduled: 2, cancelled: false, rejected: false, error: nil))
-        #expect(store.progress == nil && !store.isRunning)
+        backend.outputFolder = NormalizeGrant(id: "out", name: "Out", isFolder: true)
+        await store.chooseOutputFolder()
+        store.setMode(.folder)
+        await store.waitForPreview()
+        #expect(store.clippingCount == 1)
+        #expect(!store.needsLossyWarning)
     }
 
-    @Test func missingFFmpegBlocksEverything() async {
-        let (store, backend, box) = makeStore()
-        backend.ffmpeg = .success(NormalizeFFmpegStatus(available: false, path: ""))
-        backend.chosenFiles = ["/m/a.flac"]
-        await store.refreshFFmpeg()
-        await store.addFiles()
-        #expect(store.ffmpeg == .missing)
-        #expect(!store.canAnalyse)
-        await store.analyse()
-        #expect(backend.started.isEmpty)
-        #expect(box.messages.last == NormalizeWording.ffmpegMissing)
-    }
-
-    @Test func aFailedFFmpegCheckDoesNotBlockAndSaysSo() async {
-        let (store, backend, box) = makeStore()
-        backend.ffmpeg = .failure(Boom())
-        backend.chosenFiles = ["/m/a.flac"]
-        await store.refreshFFmpeg()
-        await store.addFiles()
-        #expect(store.ffmpeg == .unknown)
-        #expect(store.canAnalyse)
-        #expect(box.messages.count == 1)
-    }
-
-    @Test func aFailureToStartClearsTheBusyRowsAndTellsTheUser() async {
-        let (store, backend, box) = makeStore()
-        backend.chosenFiles = ["/m/a.flac"]
-        backend.startError = Boom()
-        await store.addFiles()
-        await store.analyse()
-        #expect(store.list.rows[0].busy == nil && store.progress == nil && !store.isRunning)
-        #expect(box.messages.last?.contains("boom") == true)
-    }
-
-    @Test func aRejectedStartClearsTheBusyRowsAndShowsGosReason() async {
-        let (store, backend, box) = makeStore()
-        backend.chosenFiles = ["/m/a.flac"]
-        await store.addFiles()
-        await store.analyse()
-        store.handle(finished: NormalizeJobFinished(jobType: "analyze", scheduled: 0, cancelled: false, rejected: true, error: "別の処理が実行中です"))
-        #expect(store.list.rows[0].busy == nil && !store.isRunning)
-        #expect(box.messages.last?.contains("別の処理が実行中です") == true)
-    }
-
-    @Test func aSecondStartIsRefusedWhileRunning() async {
+    @Test func aSeparateFolderPreviewWaitsForAnOutputFolder() async throws {
         let (store, backend, _) = makeStore()
-        backend.chosenFiles = ["/m/a.flac", "/m/b.flac"]
+        backend.files = [file("g-a")]
         await store.addFiles()
-        store.setSelected(store.list.rows[1].id, false)
-        await store.analyse()
-        store.setSelected(store.list.rows[1].id, true)
-        await store.analyse()
-        #expect(backend.started.count == 1)
-    }
-
-    @Test func cancellingAsksGoAndTheFinishRestoresTheRows() async {
-        let (store, backend, box) = makeStore()
-        backend.chosenFiles = ["/m/a.flac", "/m/b.flac"]
-        await store.addFiles()
-        await store.analyse()
-        await store.cancel()
-        #expect(backend.cancelCount == 1)
-        #expect(store.isCancelling)
-        let cancelled = NormalizeWording.cancelledError
-        await store.handle(result: result(.analysis, id: store.list.rows[0].id, path: "/m/a.flac", success: false, error: cancelled))
-        store.handle(finished: NormalizeJobFinished(jobType: "analyze", scheduled: 2, cancelled: true, rejected: false, error: nil))
-        #expect(store.list.rows.allSatisfy { $0.status == .pending && $0.busy == nil && $0.message == nil })
-        #expect(!store.isCancelling && !store.isRunning)
-        #expect(box.messages.last == NormalizeWording.cancelledNotice)
-    }
-
-    @Test func reanalysingTakesTheRowsThatAlreadyHaveAValue() async {
-        let (store, backend, _) = makeStore()
-        backend.chosenFiles = ["/m/a.flac", "/m/b.flac"]
-        backend.stored = .parse(.object(["/m/a.flac": .number(-20)]))
-        await store.addFiles()
-        #expect(store.canReanalyse)
-        await store.reanalyse()
-        #expect(backend.started[0].files.map(\.path) == ["/m/a.flac"])
-    }
-
-    @Test func applyingSendsGainsAndOptionsWithTheCommonBase() async {
-        let (store, backend, _) = makeStore()
-        backend.chosenFiles = ["/m/A/x/1.flac", "/m/B/2.flac"]
-        backend.stored = .parse(.object(["/m/A/x/1.flac": .number(-23), "/m/B/2.flac": .number(-12)]))
-        await store.addFiles()
-        store.setTarget(-18)
-        store.backup = true
-        let assessment = store.assessment()
-        await store.apply(assessment, preventClipping: false)
-        let call = backend.started[0]
-        #expect(call.kind == .apply)
-        #expect(call.files.map(\.gain) == [5, -6])
-        #expect(call.options == NormalizeStartOptions(backup: true, mode: .overwrite, outputPath: "", basePath: "/m"))
-        #expect(store.list.rows.allSatisfy { $0.busy == .applying })
-        #expect(store.progress?.label == "適用中 (0 / 2)")
-    }
-
-    @Test func folderModeNeedsAnOutputFolderBeforeApplying() async {
-        let (store, backend, _) = makeStore()
-        backend.chosenFiles = ["/m/a.flac"]
-        backend.stored = .parse(.object(["/m/a.flac": .number(-23)]))
-        await store.addFiles()
-        store.mode = .folder
+        store.setMode(.folder)
+        await store.waitForPreview()
+        #expect(backend.previews.allSatisfy { $0.mode == .overwrite })
+        #expect(store.entries.isEmpty)
         #expect(!store.canApply)
-        backend.outputFolder = "/out"
-        await store.chooseOutputFolder()
-        #expect(store.outputPath == "/out")
-        #expect(store.canApply)
-        await store.chooseOutputFolder() // cancelled in the panel: keeps the old choice
-        backend.outputFolder = nil
-        await store.chooseOutputFolder()
-        #expect(store.outputPath == "/out")
     }
 
-    @Test func anInPlaceApplyReadsTheStoredValueBack() async {
+    @Test func applySendsTheSameBodyAsTheLatestPreview() async throws {
         let (store, backend, _) = makeStore()
-        backend.chosenFiles = ["/m/a.flac"]
-        backend.stored = .parse(.object(["/m/a.flac": .number(-23)]))
+        backend.files = [file("g-a")]
+        backend.previewItems = { _ in [preview("g-a", "/m/a.flac")] }
+        backend.applyItems = [NormalizeItem(sourceID: "g-a", sourcePath: "/m/a.flac", outputPath: "/m/a.flac", appliedGainDb: 5)]
         await store.addFiles()
-        await store.apply(store.assessment(), preventClipping: false)
-        backend.loudness["/m/a.flac"] = -18.1
-        await store.handle(result: result(.normalisation, id: store.list.rows[0].id, path: "/m/a.flac"))
-        #expect(store.list.rows[0].loudness == -18.1)
-        #expect(store.list.rows[0].status == .analysed)
-        #expect(store.list.rows[0].message == NormalizeWording.appliedNote(gain: 5))
+        await store.waitForPreview()
+        await store.apply()
+        #expect(backend.applies.count == 1)
+        #expect(backend.applies[0] == backend.previews[0])
     }
 
-    @Test func aResultForAnUnknownFileIsIgnored() async {
-        let (store, _, _) = makeStore()
-        await store.handle(result: result(.analysis, id: "zzz", path: "/nope", loudness: -20, truePeak: -1))
-        #expect(store.list.rows.isEmpty && store.progress == nil)
-    }
-
-    @Test func theFinishSummarisesSuccessesAndFailures() async {
-        let (store, backend, box) = makeStore()
-        backend.chosenFiles = ["/m/a.flac", "/m/b.flac"]
-        await store.addFiles()
-        await store.analyse()
-        await store.handle(result: result(.analysis, id: store.list.rows[0].id, path: "/m/a.flac", loudness: -21, truePeak: -2))
-        await store.handle(result: result(.analysis, id: store.list.rows[1].id, path: "/m/b.flac", success: false, error: "x"))
-        store.handle(finished: NormalizeJobFinished(jobType: "analyze", scheduled: 2, cancelled: false, rejected: false, error: nil))
-        #expect(box.messages.last == NormalizeWording.finishedNotice(kind: .analyse, succeeded: 1, failed: 1))
-    }
-
-    @Test func clearingTheListIsRefusedWhileRunning() async {
+    @Test func tracksAndGrantsGoInOneRequest() async throws {
         let (store, backend, _) = makeStore()
-        backend.chosenFiles = ["/m/a.flac"]
+        backend.files = [file("g-a")]
+        store.addLibrary(trackIDs: ["t-1", "t-2"])
         await store.addFiles()
-        await store.analyse()
-        store.clearList()
-        #expect(store.list.rows.count == 1)
-        store.handle(finished: NormalizeJobFinished(jobType: "analyze", scheduled: 1, cancelled: false, rejected: false, error: nil))
-        store.clearList()
-        #expect(store.list.rows.isEmpty)
+        await store.waitForPreview()
+        #expect(backend.previews.last?.trackIDs == ["t-1", "t-2"])
+        #expect(backend.previews.last?.grantIDs == ["g-a"])
+        #expect(store.sources.count == 3)
     }
 
-    @Test func theTargetIsClampedToTheSlidersRange() {
-        let (store, _, _) = makeStore()
-        #expect(store.target == -18)
-        store.setTarget(-3)
-        #expect(store.target == -6)
-    }
-}
+    @Test func removingAFolderGrantEntryRemovesTheWholeGrant() async throws {
+        let (store, backend, _) = makeStore()
+        backend.folders = [NormalizeGrant(id: "g-dir", name: "Album", isFolder: true)]
+        backend.previewItems = { request in
+            request.trackIDs.map { preview($0, "/lib/\($0).flac") }
+                + request.grantIDs.flatMap { id in
+                    id == "g-dir" ? [preview(id, "/m/Album/1.flac"), preview(id, "/m/Album/2.flac")] : [preview(id, "/m/single.flac")]
+                }
+        }
+        store.addLibrary(trackIDs: ["t-1"])
+        await store.addFolder()
+        await store.waitForPreview()
+        #expect(store.entries.count == 3)
 
-struct NormalizeNoticeWordingTests {
-    @Test func finishNotices() {
-        #expect(NormalizeWording.finishedNotice(kind: .analyse, succeeded: 3, failed: 0) == "解析が完了しました（3件）")
-        #expect(NormalizeWording.finishedNotice(kind: .apply, succeeded: 2, failed: 1) == "適用が完了しました（成功 2件、失敗 1件）")
+        let folderEntry = try #require(store.entries.first { $0.sourcePath == "/m/Album/1.flac" })
+        store.removeEntry(id: folderEntry.id)
+        await store.waitForPreview()
+        #expect(store.entries.map(\.sourceID) == ["t-1"])
+        #expect(store.sources.map(\.id) == ["t-1"])
+        #expect(backend.previews.last?.grantIDs == [])
+    }
+
+    @Test func droppedFilesAreGrantedThroughGrantDroppedFiles() async throws {
+        let (store, backend, _) = makeStore()
+        backend.dropGrants = [file("g-drop")]
+        backend.previewItems = { _ in [preview("g-drop", "/m/drop.flac")] }
+        await store.addDropped(urls: [URL(fileURLWithPath: "/m/drop.flac")])
+        await store.waitForPreview()
+        #expect(backend.dropped == [["/m/drop.flac"]])
+        #expect(backend.previews.last?.grantIDs == ["g-drop"])
+        #expect(store.entries.map(\.name) == ["drop.flac"])
+    }
+
+    @Test func preventingClippingReRunsThePreviewWithThatFlag() async throws {
+        let (store, backend, _) = makeStore()
+        backend.files = [file("g-a")]
+        backend.previewItems = { request in
+            [preview("g-a", "/m/a.flac", gain: request.preventClipping ? 1 : 5, clips: !request.preventClipping)]
+        }
+        await store.addFiles()
+        await store.waitForPreview()
+        #expect(store.clippingCount == 1)
+        await store.setPreventClipping(true)
+        #expect(store.clippingCount == 0)
+        #expect(backend.previews.last?.preventClipping == true)
+        #expect(store.entries[0].gainDb == 1)
+    }
+
+    @Test func cancellingTheApplyCallsCancelJob() async throws {
+        let (store, backend, messages) = makeStore()
+        backend.files = [file("g-a")]
+        backend.previewItems = { _ in [preview("g-a", "/m/a.flac")] }
+        await store.addFiles()
+        await store.waitForPreview()
+        backend.holdJobs = true
+        let applying = Task { await store.apply() }
+        await waitUntil { store.isRunning }
+        await store.cancel()
+        await applying.value
+        #expect(backend.cancelled == ["apply-2"])
+        #expect(!store.isRunning)
+        #expect(!store.isCancelling)
+        #expect(messages.texts.contains(NormalizeWording.cancelledNotice))
+    }
+
+    @Test func aMissingFFmpegBlocksApply() async throws {
+        let (store, backend, _) = makeStore()
+        backend.ffmpeg = false
+        backend.files = [file("g-a")]
+        backend.previewItems = { _ in [preview("g-a", "/m/a.flac")] }
+        await store.refreshFFmpeg()
+        await store.addFiles()
+        await store.waitForPreview()
+        #expect(store.ffmpeg == .missing)
+        #expect(!store.canApply)
     }
 }
