@@ -3,6 +3,7 @@ package loudnessjobs
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -361,13 +362,19 @@ func TestPreviewRequestValidation(t *testing.T) {
 	f.s.options.Analyser = &countingAnalyser{truePeak: -2}
 	f.s.options.Encoder = &recordingEncoder{}
 	f.s.options.Grants = grantTable{"out": {[]string{f.out}, "directory"}, "ga": {[]string{f.dropped(t, "x.flac")}, "file"}}
-	both := previewRequest([]api.GrantId{"ga"}, "separate", "out")
-	both.Body.TrackIds = &[]string{"good"}
 	neither := previewRequest(nil, "separate", "out")
 	duplicate := previewRequest([]api.GrantId{"ga", "ga"}, "separate", "out")
 	overwriteProfile := previewRequest([]api.GrantId{"ga"}, "overwrite", "")
 	overwriteProfile.Body.Profile = profilePtr("flac")
-	for name, q := range map[string]api.PreviewNormalisationRequest{"both": both, "neither": neither, "duplicate": duplicate, "overwriteProfile": overwriteProfile} {
+	tooMany := previewRequest(nil, "separate", "out")
+	trackIDs := make([]string, 3000)
+	tooMany.Body.TrackIds = &trackIDs
+	grantIDs := make([]api.GrantId, 2001)
+	for i := range grantIDs {
+		grantIDs[i] = api.GrantId(fmt.Sprintf("g%d", i))
+	}
+	tooMany.Body.GrantIds = &grantIDs
+	for name, q := range map[string]api.PreviewNormalisationRequest{"neither": neither, "duplicate": duplicate, "overwriteProfile": overwriteProfile, "tooMany": tooMany} {
 		_, e := f.s.PreviewNormalisation(ctx, f.c, q)
 		var a *apicore.APIError
 		if e == nil || !errors.As(e, &a) || a.Code != "invalid_request" {
@@ -411,5 +418,41 @@ func TestPreviewExplicitGainHasNoMeasuredValue(t *testing.T) {
 	r, e := items[0].Result.AsNormalisationPreviewItemResult()
 	if e != nil || r.MeasuredValue != nil || r.PlannedGainDb != -3 || r.AppliedGainDb != -3 || r.TruePeakDbtp == nil {
 		t.Fatalf("%+v %v", r, e)
+	}
+}
+
+// Preview plans library tracks and grant items together, in the same order as
+// the normalisation, and writes nothing.
+func TestPreviewMixedTracksAndGrants(t *testing.T) {
+	f := setup(t)
+	f.s.options.Analyser = &countingAnalyser{truePeak: -2}
+	f.s.options.Encoder = &recordingEncoder{}
+	out := t.TempDir()
+	x := f.dropped(t, "x.flac")
+	f.s.options.Grants = grantTable{"out": {[]string{out}, "directory"}, "gx": {[]string{x}, "file"}}
+	q := previewRequest([]api.GrantId{"gx"}, "separate", "out")
+	q.Body.TrackIds = &[]string{"good"}
+	_, items := previewAndWait(t, f, "mixed", q)
+	if len(items) != 2 {
+		t.Fatalf("%+v", items)
+	}
+	first, e := items[0].Result.AsNormalisationPreviewItemResult()
+	if e != nil {
+		t.Fatal(e)
+	}
+	valid(t, "NormalisationPreviewItemResult", first)
+	if items[0].Status != "succeeded" || first.TrackId == nil || string(*first.TrackId) != "good" || first.GrantId != nil {
+		t.Fatalf("track item: %+v %+v", items[0], first)
+	}
+	second, e := items[1].Result.AsNormalisationPreviewItemResult()
+	if e != nil {
+		t.Fatal(e)
+	}
+	valid(t, "NormalisationPreviewItemResult", second)
+	if items[1].Status != "succeeded" || second.TrackId != nil || second.GrantId == nil || second.SourcePath != x {
+		t.Fatalf("grant item: %+v %+v", items[1], second)
+	}
+	if entries, _ := os.ReadDir(out); len(entries) != 0 {
+		t.Fatalf("preview wrote %d files", len(entries))
 	}
 }

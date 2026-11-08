@@ -3,6 +3,7 @@ package loudnessjobs
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
@@ -182,14 +183,22 @@ func TestNormaliseRequestValidation(t *testing.T) {
 	f := setup(t)
 	f.s.options.Encoder = &recordingEncoder{}
 	f.s.options.Grants = grantTable{"grant": {[]string{f.out}, "directory"}, "ga": {[]string{f.dropped(t, "x.flac")}, "file"}}
-	both := grantRequest([]api.GrantId{"ga"}, "separate", 1)
-	both.Body.TrackIds = &[]string{"good"}
 	neither := grantRequest(nil, "separate", 1)
+	emptyBoth := grantRequest([]api.GrantId{}, "separate", 1)
+	emptyBoth.Body.TrackIds = &[]string{}
 	duplicate := grantRequest([]api.GrantId{"ga", "ga"}, "separate", 1)
+	tooMany := grantRequest(nil, "separate", 1)
+	trackIDs := make([]string, 3000)
+	tooMany.Body.TrackIds = &trackIDs
+	grantIDs := make([]api.GrantId, 2001)
+	for i := range grantIDs {
+		grantIDs[i] = api.GrantId(fmt.Sprintf("g%d", i))
+	}
+	tooMany.Body.GrantIds = &grantIDs
 	f.s.options.Grants = grantTable{"grant": {[]string{f.out}, "directory"}, "ga": {[]string{f.dropped(t, "x.flac")}, "file"}, "gb": {[]string{f.dropped(t, "x.flac")}, "file"}}
 	overwriteProfile := normal("overwrite", false, false)
 	overwriteProfile.Body.Profile = profilePtr("flac")
-	for name, q := range map[string]api.NormaliseAudioRequest{"both": both, "neither": neither, "duplicate": duplicate, "overwriteProfile": overwriteProfile} {
+	for name, q := range map[string]api.NormaliseAudioRequest{"neither": neither, "emptyBoth": emptyBoth, "tooMany": tooMany, "duplicate": duplicate, "overwriteProfile": overwriteProfile} {
 		_, e := f.s.NormaliseAudio(ctx, f.c, q)
 		var a *apicore.APIError
 		if e == nil || !errors.As(e, &a) || a.Code != "invalid_request" {
@@ -342,6 +351,87 @@ func TestNormaliseSameFileTwiceFailsItem(t *testing.T) {
 	shared := f.dropped(t, "x.flac")
 	f.s.options.Grants = grantTable{"grant": {[]string{f.out}, "directory"}, "ga": {[]string{shared}, "file"}, "gb": {[]string{shared}, "file"}}
 	j, e := f.s.NormaliseAudio(ctx, f.c, grantRequest([]api.GrantId{"ga", "gb"}, "separate", 1))
+	if e != nil {
+		t.Fatal(e)
+	}
+	if j = f.wait(t, j.JobId); j.Status != "partiallySucceeded" {
+		t.Fatalf("%+v", j)
+	}
+	items := f.items(t, j.JobId)
+	if len(items) != 2 || items[0].Status != "succeeded" || items[1].Status != "failed" || items[1].Error == nil || items[1].Error.Code != "invalid_request" {
+		t.Fatalf("%+v", items)
+	}
+}
+
+// Library tracks and grant items may be given in one request. Items run in
+// order: the track ids first, then the grant items in grant order.
+func TestNormaliseMixedTracksAndGrants(t *testing.T) {
+	f := setup(t)
+	rec := &recordingEncoder{}
+	f.s.options.Encoder = rec
+	dir := filepath.Join(f.root, "folder")
+	for _, rel := range []string{"b.mp3", "a.flac"} {
+		os.MkdirAll(dir, 0700)
+		os.WriteFile(filepath.Join(dir, rel), []byte(rel), 0600)
+	}
+	x := f.dropped(t, "x.flac")
+	f.s.options.Grants = grantTable{"grant": {[]string{f.out}, "directory"}, "gx": {[]string{x}, "file"}, "gdir": {[]string{dir}, "directory"}}
+	q := grantRequest([]api.GrantId{"gx", "gdir"}, "separate", 1)
+	q.Body.TrackIds = &[]string{"good"}
+	j, e := f.s.NormaliseAudio(ctx, f.c, q)
+	if e != nil {
+		t.Fatal(e)
+	}
+	valid(t, "Job", j)
+	if j = f.wait(t, j.JobId); j.Status != "succeeded" {
+		t.Fatalf("%+v", j)
+	}
+	items := f.items(t, j.JobId)
+	wantSources := []string{filepath.Join(f.root, "album", "good.flac"), x, filepath.Join(dir, "a.flac"), filepath.Join(dir, "b.mp3")}
+	if len(items) != len(wantSources) {
+		t.Fatalf("%d items: %+v", len(items), items)
+	}
+	for i, item := range items {
+		r, e := item.Result.AsNormalisationItemResult()
+		if e != nil {
+			t.Fatal(e)
+		}
+		valid(t, "NormalisationItemResult", r)
+		if item.Status != "succeeded" || r.SourcePath != wantSources[i] {
+			t.Fatalf("item %d: %+v %+v", i, item, r)
+		}
+		if i == 0 && (r.TrackId == nil || string(*r.TrackId) != "good" || r.GrantId != nil) {
+			t.Fatalf("track item: %+v", r)
+		}
+		if i > 0 && (r.TrackId != nil || r.GrantId == nil) {
+			t.Fatalf("grant item %d: %+v", i, r)
+		}
+	}
+	for _, name := range []string{"good.flac", "x.flac", "a.flac", "b.mp3"} {
+		if _, e := os.Stat(filepath.Join(f.out, name)); e != nil {
+			t.Fatal(name, e)
+		}
+	}
+	if b, _ := os.ReadFile(filepath.Join(f.root, "album", "good.flac")); string(b) != "original:good" {
+		t.Fatal("separate mode changed the library file")
+	}
+}
+
+// A library track whose file is also named by a grant: the grant item fails
+// with invalid_request, the track item succeeds. The grant names the file
+// through a symlink, so the comparison must use resolved paths.
+func TestNormaliseTrackFileAlsoInGrantFailsItem(t *testing.T) {
+	f := setup(t)
+	f.s.options.Encoder = &recordingEncoder{}
+	track := filepath.Join(f.root, "album", "good.flac")
+	alias := filepath.Join(t.TempDir(), "alias.flac")
+	if e := os.Symlink(track, alias); e != nil {
+		t.Fatal(e)
+	}
+	f.s.options.Grants = grantTable{"grant": {[]string{f.out}, "directory"}, "gt": {[]string{alias}, "file"}}
+	q := grantRequest([]api.GrantId{"gt"}, "separate", 1)
+	q.Body.TrackIds = &[]string{"good"}
+	j, e := f.s.NormaliseAudio(ctx, f.c, q)
 	if e != nil {
 		t.Fatal(e)
 	}

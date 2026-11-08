@@ -1,0 +1,9 @@
+--- FAIL: TestNormaliseMixedTracksAndGrants (0.25s)
+    normalise_grants_test.go:383: invalid_request: invalid request
+--- FAIL: TestNormaliseTrackFileAlsoInGrantFailsItem (0.25s)
+    normalise_grants_test.go:436: invalid_request: invalid request
+--- FAIL: TestPreviewMixedTracksAndGrants (0.25s)
+    preview_test.go:435: mixed: invalid_request: invalid request
+FAIL
+FAIL	ux-music-sidecar/internal/loudnessjobs	1.579s
+FAIL
