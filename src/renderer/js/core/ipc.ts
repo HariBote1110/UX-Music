@@ -23,25 +23,6 @@ export function initIPC(callbacks) {
     console.log('[IPC] initIPC called');
     logPerf("initIPC called.");
 
-    // 再生の待ち合わせはしない（ラウドネスは Go が session の directive に載せる）。結果の記録だけ行う。
-    electronAPI.on('loudness-analysis-result', (rawResult) => {
-        const result = rawResult as Record<string, unknown>;
-        const filePath = typeof result?.filePath === 'string' ? result.filePath : '';
-        const fileName = filePath ? filePath.split(/[/\\]/).pop() : 'Unknown';
-        const loudness = Number(result?.loudness);
-
-        if (result.success) {
-            const loudnessText = Number.isFinite(loudness) ? loudness.toFixed(2) : 'N/A';
-            console.log(`%c[ラウドネス解析完了]%c ${fileName} -> %c${loudnessText} LUFS`,
-                'color: green; font-weight: bold;',
-                'color: inherit;',
-                'color: blue; font-weight: bold;'
-            );
-        } else {
-            console.error(`[ラウドネス解析失敗] ${fileName}: ${result.error as string}`);
-        }
-    });
-
     electronAPI.on('lyrics-added-notification', (count) => {
         showNotification(`${count}個の歌詞ファイルが追加されました。`, 3000);
     });
