@@ -1,39 +1,5 @@
 import Foundation
 
-/// Body of `AddSongsToPlaylist`: Go reads every field of every song, so none may be missing.
-struct PlaylistAddPayload: Encodable, Equatable {
-    struct Item: Encodable, Equatable {
-        let path: String
-        let duration: Double
-        let artist: String
-        let title: String
-    }
-
-    let playlistName: String
-    let songs: [Item]
-
-    init(playlistName: String, songs: [Song]) {
-        self.playlistName = playlistName
-        self.songs = songs.compactMap { song in
-            guard let path = song.path, !path.isEmpty else { return nil }
-            return Item(path: path, duration: song.duration ?? 0, artist: song.artist ?? "", title: song.title ?? "")
-        }
-    }
-
-    var isEmpty: Bool { songs.isEmpty }
-}
-
-/// Body of `AddAlbumToPlaylist`: Go looks the songs up by path.
-struct AlbumAddPayload: Encodable, Equatable {
-    let playlistName: String
-    let songPaths: [String]
-
-    init(playlistName: String, songs: [Song]) {
-        self.playlistName = playlistName
-        songPaths = SongActionTargets.paths(of: songs)
-    }
-}
-
 /// The toast texts of `addSongsToPlaylistFromMenu` and of the album menu (`grid-renderer.ts`).
 enum PlaylistAddMessage {
     static let nothingToAdd = "プレイリストへ追加できる曲がありません。"

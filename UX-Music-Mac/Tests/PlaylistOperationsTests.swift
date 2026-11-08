@@ -2,46 +2,6 @@ import Foundation
 import Testing
 @testable import UX_Music
 
-private func song(_ id: String, path: String? = nil, title: String? = nil, artist: String? = nil, duration: Double? = nil) -> Song {
-    var object: [String: Any] = ["id": id]
-    if let path { object["path"] = path }
-    if let title { object["title"] = title }
-    if let artist { object["artist"] = artist }
-    if let duration { object["duration"] = duration }
-    // swiftlint:disable:next force_try
-    return try! JSONDecoder().decode(Song.self, from: JSONSerialization.data(withJSONObject: object))
-}
-
-/// `playlistAddPayloadForSongs`（list-renderer.ts）: Go の `AddSongsToPlaylist` は全項目を必須とする。
-struct PlaylistAddPayloadTests {
-    @Test func keepsPathDurationArtistAndTitle() throws {
-        let payload = PlaylistAddPayload(playlistName: "好き", songs: [song("a", path: "/m/a.flac", title: "T", artist: "A", duration: 12.5)])
-        #expect(payload.playlistName == "好き")
-        #expect(payload.songs == [.init(path: "/m/a.flac", duration: 12.5, artist: "A", title: "T")])
-    }
-
-    @Test func fillsMissingFieldsAndDropsSongsWithoutAPath() {
-        let payload = PlaylistAddPayload(playlistName: "x", songs: [song("a", path: "/m/a.flac"), song("b"), song("c", path: "")])
-        #expect(payload.songs == [.init(path: "/m/a.flac", duration: 0, artist: "", title: "")])
-        #expect(PlaylistAddPayload(playlistName: "x", songs: [song("b")]).isEmpty)
-    }
-
-    @Test func encodesTheKeysGoReads() throws {
-        let payload = PlaylistAddPayload(playlistName: "p", songs: [song("a", path: "/m/a.flac")])
-        let object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(payload)) as? [String: Any])
-        #expect(object["playlistName"] as? String == "p")
-        let first = try #require((object["songs"] as? [[String: Any]])?.first)
-        #expect(Set(first.keys) == ["path", "duration", "artist", "title"])
-    }
-
-    @Test func theAlbumPayloadUsesSongPaths() throws {
-        let payload = AlbumAddPayload(playlistName: "p", songs: [song("a", path: "/m/a.flac"), song("b")])
-        #expect(payload.songPaths == ["/m/a.flac"])
-        let object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(payload)) as? [String: Any])
-        #expect(Set(object.keys) == ["playlistName", "songPaths"])
-    }
-}
-
 struct PlaylistAddMessageTests {
     @Test func songsMessages() {
         #expect(PlaylistAddMessage.songs(added: 3, playlist: "好き") == "3曲をプレイリスト「好き」に追加しました。")

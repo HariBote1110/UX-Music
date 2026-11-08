@@ -13,11 +13,6 @@ enum SongActionTargets {
         list.filter { selection.contains($0.id) }
     }
 
-    /// File paths Go needs; songs without a local file are left out.
-    static func paths(of songs: [Song]) -> [String] {
-        songs.compactMap { $0.path }.filter { !$0.isEmpty }
-    }
-
     static func deleteMenuTitle(count: Int) -> String {
         count > 1 ? "ライブラリから削除 (\(count)曲)" : "ライブラリから削除"
     }

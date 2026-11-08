@@ -31,11 +31,6 @@ struct SongActionTargetsTests {
         #expect(SongActionTargets.selectedSongs(selection: ["c", "zzz", "a"], in: list).map(\.id) == ["a", "c"])
     }
 
-    @Test func pathsDropSongsWithoutAFile() {
-        let songs = [song("a", path: "/m/a.flac"), song("y"), song("e", path: "")]
-        #expect(SongActionTargets.paths(of: songs) == ["/m/a.flac"])
-    }
-
     @Test func theDeleteMenuLabelShowsTheCountOnlyForSeveralSongs() {
         #expect(SongActionTargets.deleteMenuTitle(count: 1) == "ライブラリから削除")
         #expect(SongActionTargets.deleteMenuTitle(count: 3) == "ライブラリから削除 (3曲)")
