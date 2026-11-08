@@ -5756,7 +5756,7 @@ paths:
       x-call-class: job
       x-gui-only: false
       x-request-schema: PreviewNormalisationRequest
-      x-response-schema: PreviewNormalisationResponse
+      x-response-schema: Job
       responses:
         '400':
           $ref: '#/components/responses/Failure400'
