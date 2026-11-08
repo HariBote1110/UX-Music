@@ -172,6 +172,10 @@ func (p *planner) track(ctx context.Context, song map[string]any, key string) er
 			kind = "file"
 		}
 	}
+	// The legacy renderer names local files "local"; they are file sources.
+	if kind == "local" {
+		kind = "file"
+	}
 	if kind != "file" && kind != "youtube" {
 		p.issue("F22", "invalid", song["type"], "track quarantined; no source kind inferred")
 		return nil
