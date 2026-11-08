@@ -1,0 +1,6 @@
+# ux-music-sidecar/server [ux-music-sidecar/server.test]
+server/apiruntime_wails_dialogs_test.go:45:43: undefined: wailsDialogPresenter
+server/apiruntime_wails_dialogs_test.go:46:9: undefined: wailsDialogPresenter
+server/apiruntime_wails_dialogs_test.go:138:30: undefined: wailsDialogPresenter
+FAIL	ux-music-sidecar/server [build failed]
+FAIL
