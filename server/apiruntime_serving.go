@@ -60,6 +60,9 @@ func wailsBindings(ctx context.Context, app *App) []interface{} {
 	if app.apiRuntime == nil && ctx.Err() == nil {
 		app.initialiseGUIAudio()
 	}
+	if app.apiDialogs == nil {
+		app.apiDialogs = newWailsDialogPresenter(app)
+	}
 	app.startAPIRuntime(ctx)
 	bindings := []interface{}{app}
 	if app.apiRuntime == nil {
