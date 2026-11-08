@@ -60,6 +60,14 @@ enum ContractRoutes {
         "beginEmbedSession": .init(method: "POST", template: "/v1/local/embed-sessions"),
         "reportEmbedEngine": .init(method: "POST", template: "/v1/local/embed-sessions/{id}/reports"),
         "endEmbedSession": .init(method: "DELETE", template: "/v1/local/embed-sessions/{id}"),
+        "selectLocalFiles": .init(method: "POST", template: "/v1/local/file-selections"),
+        "grantDroppedFiles": .init(method: "POST", template: "/v1/local/dropped-files"),
+        "getDependencies": .init(method: "GET", template: "/v1/local/dependencies"),
+        "previewNormalisation": .init(method: "POST", template: "/v1/local/normalisation-previews"),
+        "normaliseAudio": .init(method: "POST", template: "/v1/local/normalisations"),
+        "getJob": .init(method: "GET", template: "/v1/jobs/{id}"),
+        "listJobItems": .init(method: "GET", template: "/v1/jobs/{id}/items"),
+        "cancelJob": .init(method: "POST", template: "/v1/jobs/{id}/cancel"),
     ]
 
     /// Every operation the table knows (the route test checks each against `api/openapi.yaml`).

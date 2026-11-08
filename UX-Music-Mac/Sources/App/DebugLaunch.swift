@@ -88,9 +88,9 @@ enum DebugLaunch {
             model.openNormalize()
             // `--debug-normalize-files a.flac,b.mp3` (comma-separated) and `--debug-normalize-library` fill the list like the add buttons do.
             if let files = value("--debug-normalize-files") {
-                Task { await model.normalize.add(urls: files.split(separator: ",").map { URL(fileURLWithPath: String($0)) }) }
+                Task { await model.normalize.addDropped(urls: files.split(separator: ",").map { URL(fileURLWithPath: String($0)) }) }
             }
-            if arguments.contains("--debug-normalize-library") { Task { await model.normalize.addLibrary() } }
+            if arguments.contains("--debug-normalize-library") { model.normalize.addLibrary(trackIDs: NormalizeLibrarySource.trackIDs(in: index.songs)) }
         case "lyrics": model.rightPaneTab = .lyrics
         case "queue": model.rightPaneTab = .queue
         case "eq": model.rightPaneTab = .equaliser

@@ -235,3 +235,20 @@ enum NormalizeWording {
     static func appliedNote(gain: Double) -> String { "適用済み (\(NormalizeGain.gainText(gain)))" }
     static func savedNote(path: String) -> String { "保存先: \(path)" }
 }
+
+/// What 適用 and 解析 send to Go: the sources, the target and the output choice. The same value is the body of the preview
+/// and of the apply, so the list on screen and the job Go runs never disagree.
+struct NormalizeRequest: Equatable, Sendable {
+    let trackIDs: [String]
+    let grantIDs: [String]
+    let preventClipping: Bool
+    let targetLUFS: Double
+    let mode: NormalizeOutputMode
+    let backup: Bool
+    let outputGrantID: String?
+}
+
+extension NormalizeProgress {
+    /// The job's own count of finished items, read from `listJobItems`.
+    mutating func set(completed value: Int) { completed = min(total, max(0, value)) }
+}

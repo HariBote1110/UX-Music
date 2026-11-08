@@ -285,7 +285,6 @@ final class AppModel {
         if event.name == "queue-state-changed" { return } // the contract session owns the queue now
         if embed.handle(event) { return }
         if handleMTP(event) { return }
-        if await handleNormalize(event) { return }
         if let progress = event.metadataProgress() { modals.metadataEdit?.store.handle(progress: progress); return }
         if let progress = event.cdRipProgress() { cdRip.handle(progress: progress); return }
         if event.isCDRipFinished { cdRip.libraryDidChange(); return }
@@ -365,19 +364,6 @@ extension AppModel {
 }
 
 extension AppModel {
-    /// 音量をノーマライズ: one result per file and the end of the job.
-    func handleNormalize(_ event: CoreEvent) async -> Bool {
-        if let result = event.normalizeResult() {
-            await normalize.handle(result: result)
-            return true
-        }
-        if let finished = event.normalizeFinished() {
-            normalize.handle(finished: finished)
-            return true
-        }
-        return false
-    }
-
     /// 「音量をノーマライズ」 in the library popup.
     func openNormalize() {
         isLibraryPopupOpen = false
@@ -392,25 +378,28 @@ extension AppModel {
         Task { await cdRip.enter() }
     }
 
-    /// 適用: the clipping warning first (OK adjusts the gain, キャンセル stops), then the MP3 warning when overwriting.
+    /// 適用: the clipping confirmation first (OK measures the list with clipping prevented, キャンセル stops), then the
+    /// lossy re-encoding warning when that applies. Both conditions come from the latest preview's items.
     func requestNormalizeApply() {
         guard normalize.canApply else { return }
-        let assessment = normalize.assessment()
-        let proceed: @MainActor (Bool) -> Void = { [self] prevent in
-            guard assessment.needsMP3Warning else {
-                Task { await normalize.apply(assessment, preventClipping: prevent) }
+        let confirmLossy: @MainActor () -> Void = { [self] in
+            guard normalize.needsLossyWarning else {
+                Task { await normalize.apply() }
                 return
             }
-            modals.present(InputModalRequest(title: NormalizeWording.mp3Title, message: NormalizeWording.mp3Message, requiresInput: false,
+            modals.present(InputModalRequest(title: NormalizeWording.lossyTitle, message: NormalizeWording.lossyMessage, requiresInput: false,
                                              okText: "続行") { _ in
-                Task { await self.normalize.apply(assessment, preventClipping: prevent) }
+                Task { await self.normalize.apply() }
             })
         }
-        if assessment.clippingCount > 0 {
-            modals.present(InputModalRequest(title: NormalizeWording.clippingTitle, message: NormalizeWording.clippingMessage(count: assessment.clippingCount),
-                                             requiresInput: false, okText: "OK") { _ in proceed(true) })
+        let clipping = normalize.clippingCount
+        if clipping > 0 {
+            modals.present(InputModalRequest(title: NormalizeWording.clippingTitle, message: NormalizeWording.clippingMessage(count: clipping),
+                                             requiresInput: false, okText: "OK") { _ in
+                Task { await self.normalize.setPreventClipping(true); confirmLossy() }
+            })
         } else {
-            proceed(false)
+            confirmLossy()
         }
     }
 }

@@ -223,6 +223,9 @@ struct NormalizeStoreTests {
         await waitUntil { store.isRunning }
         await store.cancel()
         await applying.value
+        // The list is measured again after the apply; let that preview run free.
+        backend.holdJobs = false
+        await store.waitForPreview()
         #expect(backend.cancelled == ["apply-2"])
         #expect(!store.isRunning)
         #expect(!store.isCancelling)
