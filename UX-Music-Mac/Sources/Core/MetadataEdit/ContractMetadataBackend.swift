@@ -19,7 +19,6 @@ protocol MetadataEditBackend: Sendable {
 struct ContractMetadataBackend: MetadataEditBackend {
     /// `getTrackMetadata` takes at most this many tracks per call.
     private static let snapshotChunk = 200
-    private static let imageFilters = ["jpg", "jpeg", "png", "gif", "bmp", "tif", "tiff", "webp", "heic"]
 
     private let client: Client
     private let transport: ContractTransport
@@ -64,7 +63,7 @@ struct ContractMetadataBackend: MetadataEditBackend {
                                                                   patch: try Self.patch(fields: request.fields, releaseDate: group.date),
                                                                   artworkId: artworkID, writeTags: true)
                 let job = try await client.updateTrackMetadata(.init(body: .json(body))).accepted.body.json.result
-                let outcome = Self.outcome(of: try await finish(job), songs: songs)
+                let outcome = Self.outcome(of: try await waiter.finish(job), songs: songs)
                 total.updated += outcome.updated
                 total.libraryOnly += outcome.libraryOnly
                 total.failed += outcome.failed
@@ -79,7 +78,7 @@ struct ContractMetadataBackend: MetadataEditBackend {
         try await contractCall {
             let body = Components.Schemas.TrackSelection(trackIds: songIDs)
             let job = try await client.reloadTrackTags(.init(body: .json(body))).accepted.body.json.result
-            return Self.outcome(of: try await finish(job), songs: songs)
+            return Self.outcome(of: try await waiter.finish(job), songs: songs)
         }
     }
 
@@ -87,7 +86,7 @@ struct ContractMetadataBackend: MetadataEditBackend {
 
     func chooseArtwork() async throws -> ArtworkGrant? {
         try await contractCall {
-            let request = Components.Schemas.FileSelectionRequest(kind: .file, purpose: .artwork, filters: Self.imageFilters, timeoutMilliseconds: nil)
+            let request = Components.Schemas.FileSelectionRequest(kind: .file, purpose: .artwork, filters: ContractArtwork.imageFilters, timeoutMilliseconds: nil)
             let selection = try await client.selectLocalFiles(.init(body: .json(request))).ok.body.json.result
             return selection.grants.first.map { ArtworkGrant(id: $0.grantId, name: $0.displayName) }
         }
@@ -108,34 +107,11 @@ struct ContractMetadataBackend: MetadataEditBackend {
         switch artwork {
         case nil: nil
         case .remove: .clear(.init(kind: .clear))
-        case .replace(let grant): .set(.init(kind: .set, value: try await importArtwork(grantID: grant.id)))
+        case .replace(let grant): .set(.init(kind: .set, value: try await waiter.importArtwork(grantID: grant.id)))
         }
-    }
-
-    private func importArtwork(grantID: String) async throws -> String {
-        let body = Components.Schemas.LocalFileImport(grantIds: [grantID], purpose: .artwork)
-        let job = try await client.importLocalFiles(.init(body: .json(body))).accepted.body.json.result
-        let items = try await finish(job)
-        for item in items where item.status.rawValue == "succeeded" {
-            if case .artworkImportItemResult(let imported)? = item.result { return imported.artworkId }
-        }
-        throw ContractFailure(code: "internal_error", message: items.first?.error?.message ?? "画像を読み込めませんでした", retryable: false)
     }
 
     // MARK: Jobs
-
-    /// Waits for a job and returns its items. A job that failed or was cancelled with no items throws its error; with items,
-    /// the items say which songs failed.
-    private func finish(_ job: Components.Schemas.Job) async throws -> [Components.Schemas.JobItem] {
-        let ended = try await waiter.wait(job.jobId)
-        let items = try await waiter.items(of: job.jobId)
-        if items.isEmpty, ["failed", "cancelled", "interrupted"].contains(ended.status.rawValue) {
-            throw ContractFailure(code: ended.error?.code.rawValue ?? ended.status.rawValue,
-                                  message: ended.error?.message ?? "処理に失敗しました",
-                                  retryable: ended.error?.retryable ?? false)
-        }
-        return items
-    }
 
     /// The library revision now, read through one of the songs.
     private func currentRevision(of songID: String) async throws -> String {
