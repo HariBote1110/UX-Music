@@ -347,6 +347,7 @@ describe('createNormalizeController', () => {
         const controller = controllerFor(host);
         await controller.addFolder();
         const [first] = controller.getView().rows;
+        const previewsBefore = host.calls.filter((c) => c.op === 'previewNormalisation').length;
 
         await controller.removeRow(first.sourcePath);
 
@@ -354,7 +355,8 @@ describe('createNormalizeController', () => {
         expect(view.grants).toEqual([]);
         expect(view.rows).toEqual([]);
         expect(view.notice).toContain('フォルダ全体');
-        expect(host.lastPreviewBody()).toBeUndefined();
+        // Nothing is left to preview, so no new preview is asked for.
+        expect(host.calls.filter((c) => c.op === 'previewNormalisation')).toHaveLength(previewsBefore);
     });
 
     it('apply submits the job and cancel sends cancelJob with the job revision', async () => {
