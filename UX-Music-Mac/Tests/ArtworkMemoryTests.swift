@@ -228,3 +228,160 @@ struct ArtworkStoreTests {
         #expect(backend.fetchedIDs == ["none", "none"])
     }
 }
+
+// MARK: - Artwork over the contract: resolveMedia, then uxm_read_media (P4-K6-M2b)
+
+private let artworkLeaseURL = "/v1/assets/asset-7f3a/renditions/original?lease=Qz9kT3vN_ab-CD12eF34gH56iJ78kL90mN12"
+
+/// A `MediaResolution` of kind `ready`, as `resolveMedia` answers it: the lease URL is the one Go issues.
+private let mediaReadyJSON = #"""
+{"kind":"ready","assetId":"asset-7f3a","renditionId":"original","contentType":"image/jpeg","byteSize":3,"sha256":"ab12","lease":{"leaseId":"lease-1","expiresAt":"2026-11-08T00:05:00Z","ttlSeconds":300,"url":"\#(artworkLeaseURL)","renewable":true},"etag":"\"ab12\"","profile":"original","seekable":true}
+"""#
+
+/// Answers `readMedia` with fixed bytes or a failure, and keeps the requests it was given.
+private final class FakeMediaReader: MediaByteReading, @unchecked Sendable {
+    private let lock = NSLock()
+    private let answer: Result<Data, any Error>
+    private var received: [Data] = []
+
+    init(answer: Result<Data, any Error>) { self.answer = answer }
+
+    var requests: [Data] { lock.withLock { received } }
+
+    func readMedia(request: Data) throws -> Data {
+        lock.withLock { received.append(request) }
+        return try answer.get()
+    }
+}
+
+/// Records the buffer capacities a fake bridge call was given.
+private final class CapacityLog: @unchecked Sendable {
+    private let lock = NSLock()
+    private var values: [UInt64] = []
+
+    func record(_ capacity: UInt64) { lock.withLock { values.append(capacity) } }
+    var capacities: [UInt64] { lock.withLock { values } }
+}
+
+/// A leasing over a fake `uxm_invoke`: every `resolveMedia` is answered by `answer`.
+private func leasing(answer: @escaping @Sendable (_ requestID: String) -> Data) -> (ContractArtworkLeasing, FakeInvoker) {
+    let invoker = FakeInvoker()
+    let transport = ContractTransport(invoker: invoker)
+    invoker.respond = { request, handle in
+        let requestID = request["requestId"] as? String ?? ""
+        transport.deliver(completion: ContractCompletion(handle: handle, status: 0, json: answer(requestID)))
+    }
+    return (ContractArtworkLeasing(transport: transport), invoker)
+}
+
+private func resolved(_ mediaResolution: String) -> @Sendable (String) -> Data {
+    { requestID in successCompletion(requestID, operation: "resolveMedia", result: mediaResolution) }
+}
+
+private func failedResolve(_ code: String) -> @Sendable (String) -> Data {
+    { requestID in
+        contractJSON(#"{"requestId":"\#(requestID)","ok":false,"status":404,"error":{"code":"\#(code)","message":"\#(code)","retryable":false}}"#)
+    }
+}
+
+struct ContractArtworkBackendTests {
+    @Test func theLeaseTokenIsTheLeaseQueryOfTheMediaLeaseURL() {
+        #expect(ArtworkLease.token(fromURL: artworkLeaseURL) == "Qz9kT3vN_ab-CD12eF34gH56iJ78kL90mN12")
+        #expect(ArtworkLease.token(fromURL: "/v1/assets/asset-7f3a/renditions/original") == nil)
+        #expect(ArtworkLease.token(fromURL: "/v1/assets/asset-7f3a/renditions/original?lease=") == nil)
+    }
+
+    @Test func theReadRequestNamesOnlyTheRenditionPathAndTheLease() throws {
+        let lease = ArtworkLease(assetID: "asset-7f3a", renditionID: "original", token: "tok")
+        let object = try JSONSerialization.jsonObject(with: lease.readRequest) as? [String: Any]
+        #expect(object?.count == 2)
+        #expect(object?["path"] as? [String: String] == ["id": "asset-7f3a", "renditionId": "original"])
+        #expect(object?["query"] as? [String: String] == ["lease": "tok"])
+    }
+
+    @Test func aHitResolvesTheArtworkAndReadsItsBytesWithTheLease() async throws {
+        let (leasing, invoker) = leasing(answer: resolved(mediaReadyJSON))
+        let reader = FakeMediaReader(answer: .success(Data([1, 2, 3])))
+        let data = try await ContractArtworkBackend(leasing: leasing, reader: reader).imageData(artworkId: "art1")
+        #expect(data == Data([1, 2, 3]))
+
+        let resolve = try #require(invoker.sent.first?.request)
+        #expect(resolve["operationId"] as? String == "resolveMedia")
+        let body = (resolve["input"] as? [String: Any])?["body"] as? [String: Any]
+        #expect(body?["purpose"] as? String == "artwork")
+        #expect(body?["acceptedProfiles"] as? [String] == ["original"])
+        #expect(body?["resource"] as? [String: String] == ["kind": "artwork", "artworkId": "art1"])
+
+        #expect(reader.requests.count == 1)
+        let read = try #require(reader.requests.first)
+        let readObject = try JSONSerialization.jsonObject(with: read) as? [String: Any]
+        #expect(readObject?["path"] as? [String: String] == ["id": "asset-7f3a", "renditionId": "original"])
+        #expect(readObject?["query"] as? [String: String] == ["lease": "Qz9kT3vN_ab-CD12eF34gH56iJ78kL90mN12"])
+    }
+
+    @Test func anArtworkTheLibraryDoesNotHoldIsAPlaceholderAndReadsNothing() async throws {
+        let (leasing, _) = leasing(answer: failedResolve("not_found"))
+        let reader = FakeMediaReader(answer: .success(Data()))
+        #expect(try await ContractArtworkBackend(leasing: leasing, reader: reader).imageData(artworkId: "none") == nil)
+        #expect(reader.requests.isEmpty)
+    }
+
+    @Test func anUnavailableMediaIsAPlaceholder() async throws {
+        let (leasing, _) = leasing(answer: resolved(#"{"kind":"unavailable","reason":"missing"}"#))
+        let reader = FakeMediaReader(answer: .success(Data()))
+        #expect(try await ContractArtworkBackend(leasing: leasing, reader: reader).imageData(artworkId: "art1") == nil)
+        #expect(reader.requests.isEmpty)
+    }
+
+    @Test func aReadMediaNotFoundIsAPlaceholder() async throws {
+        let (leasing, _) = leasing(answer: resolved(mediaReadyJSON))
+        let reader = FakeMediaReader(answer: .failure(ContractError.failure(ContractFailure(code: "not_found", message: "gone", retryable: false))))
+        #expect(try await ContractArtworkBackend(leasing: leasing, reader: reader).imageData(artworkId: "art1") == nil)
+    }
+
+    @Test func otherFailuresAreThrownSoTheStoreAsksAgain() async throws {
+        let (leasing, _) = leasing(answer: resolved(mediaReadyJSON))
+        let reader = FakeMediaReader(answer: .failure(ContractError.failure(ContractFailure(code: "payload_too_large", message: "big", retryable: false))))
+        await #expect(throws: ContractError.self) {
+            _ = try await ContractArtworkBackend(leasing: leasing, reader: reader).imageData(artworkId: "art1")
+        }
+    }
+
+    @Test func aReadThatNeedsMoreRoomIsRetriedWithTheRequiredCapacity() throws {
+        let log = CapacityLog()
+        let reader = NativeMediaReader(call: { _, buffer in
+            log.record(buffer.pointee.capacity)
+            guard buffer.pointee.capacity >= 1000 else {
+                buffer.pointee.length = 1000
+                return NativeABI.bufferTooSmall
+            }
+            let payload = [UInt8](repeating: 7, count: 1000)
+            payload.withUnsafeBufferPointer { buffer.pointee.data.update(from: $0.baseAddress!, count: 1000) }
+            buffer.pointee.length = 1000
+            return NativeABI.ok
+        })
+        let bytes = try reader.readMedia(request: Data("{}".utf8))
+        #expect(bytes.count == 1000)
+        #expect(log.capacities.count == 2)
+    }
+
+    @Test func aFailedReadCarriesTheApiErrorOfTheBridge() {
+        let reader = NativeMediaReader(call: { _, buffer in
+            let body = [UInt8](#"{"error":{"code":"not_found","message":"no such rendition","retryable":false}}"#.utf8)
+            body.withUnsafeBufferPointer { buffer.pointee.data.update(from: $0.baseAddress!, count: body.count) }
+            buffer.pointee.length = UInt64(body.count)
+            return 1
+        })
+        do {
+            _ = try reader.readMedia(request: Data("{}".utf8))
+            Issue.record("a failed read must throw")
+        } catch {
+            #expect(ContractError.failure(in: error)?.code == "not_found")
+        }
+    }
+
+    @MainActor @Test func theProductionArtworkStoreReadsThroughTheContract() {
+        let backend = ArtworkStore.productionBackend(transport: ContractTransport(invoker: FakeInvoker()))
+        #expect(backend is ContractArtworkBackend)
+    }
+}
