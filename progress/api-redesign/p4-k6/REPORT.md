@@ -112,3 +112,64 @@
 - `LyricsSync/` の中身を確認する。
 - 大文字小文字の違うファイル名が残っていないかを確認する。
 - 移行後の `lrc` 歌詞で同期表示が効かないこと（上の既知の制限）を、UI で確認する。
+
+## K7-2：歌詞の翻訳形式とアルバム名の変更（契約・Go）
+
+### 変更内容
+- 契約：`LyricsDocument` と `LyricsUpdate` に任意の `translationFormat`（`lrc` / `plain`）を追加。`TrackMetadataPatch` に `albumTitle`（StringPatch）を追加。`TrackMetadataPatch` の説明に、`albumId` と `albumTitle` を同時に送れないことを書いた。
+- 歌詞（`internal/lyricsservice`）
+  - `putLyrics` は `translationFormat` を保存する。省略時は保存済みの値を保つ。翻訳を形式なしで設定したときは `plain`。翻訳を消したときは形式も消す。
+  - `importLyrics` は翻訳ファイルの拡張子から形式を決める。`.ja.lrc` は `lrc`、それ以外（`.ja.txt` を含む）は `plain`。
+  - `getLyrics` は形式を返す。翻訳がなければ項目は出ない。
+- 曲（`internal/librarymetadata`）
+  - `albumTitle` の `set` は `reloadAlbum` と同じ規則で、タイトルと作者（AlbumArtistText、なければ ArtistText）からアルバムを探す。なければ作る。曲をそのアルバムへ付け、ALBUM タグへ書く。
+  - `albumTitle` の `clear` は `albumId` の clear と同じく、アルバムを外す。
+  - `albumId` と `albumTitle` を同時に送ると `invalid_request`（受付の時点で判定する）。
+  - `GetTrackMetadata` の `writableFields` に `albumTitle` を加えた。
+
+### コミット
+- `5c85297f` test: 歌詞の翻訳形式と曲のアルバム名変更の失敗するテストを追加（`internal/lyricsservice/service_test.go`、`internal/librarymetadata/service_test.go`、`red-k7-2.txt`）
+- `4d2f65ef` feat: 歌詞の翻訳形式（translationFormat）と曲のアルバム名変更（albumTitle）を契約・実装へ追加（`api/openapi.yaml`、`api/generated/**`、両パッケージの実装）
+- 本レポートの docs コミット（このセクションだけを追加）。
+- リファクタのコミットはなし。
+
+### テスト
+Red（`red-k7-2.txt` に保存）：
+- `internal/lyricsservice`：新しいフィールドが無いためビルドに失敗（`undefined: api.LyricsUpdateTranslationFormat` など）。
+- `internal/librarymetadata`：`albumTitle` の 4 件がすべて失敗（アルバムが変わらない、タグが書かれない、`invalid_request` にならない）。
+
+Green（最後の実行）：
+- 生成器を二回実行。二回目で `api/` に差分なし（`.build` を除く）。
+  - 実行：`npm_config_offline=true go run -C tools/apigen . generate`（二回）
+- `go test -C tools/apigen -count=1 ./...`
+  - 末尾：`ok  	ux-music/tools/apigen	11.449s`
+- `go vet ./internal/... ./server`：終了コード 0、出力なし。
+- `go test -count=1 ./internal/lyricsservice ./internal/librarymetadata`
+  - 末尾：`ok  	ux-music-sidecar/internal/lyricsservice	3.974s` / `ok  	ux-music-sidecar/internal/librarymetadata	10.780s`（gofmt 後の再実行）
+- `go test -count=1 ./internal/lyricsservice ./internal/librarymetadata ./internal/contracttest ./api/...`
+  - 末尾：`ok  	ux-music-sidecar/internal/contracttest	348.956s` / `ok  	ux-music-sidecar/api/fixtures	0.380s`。`api/generated/go` と `api/generated/registry` はテストファイルなし。
+- 生成器の fixture は追加しなかった。生成器と contracttest の要求を満たしていた。
+
+### 判断したこと・注意
+- 翻訳が `.ja.srt` や `.ja.vtt` のとき、形式は `plain` にした。契約の列挙は `lrc` と `plain` だけで、翻訳は位置で合わせるため。
+- `translationFormat` だけを送り、翻訳が無い（または消した）ときは無視した。エラーにはしていない。
+- `albumTitle` の `set` で値が空文字のときは `clear` と同じ扱い（`reloadAlbum` の規則と同じ）。
+- 既存アルバムは、大文字小文字や前後の空白を除いて一致したものを使う。そのためタグには、依頼の文字列ではなく保存済みアルバムのタイトルを書く。GetTrackMetadata の比較が食い違わないようにするため。
+- `albumTitle` と `WriteTags: false`（またはファイルなし）のときは、ライブラリだけ更新し、タグは書かない。既存の albumId と同じ。
+- 実装のコミットで、テストに二点の修正を入れた。
+  - fixture の `t2` は書けないトラック（`Writable: i != 2`）なので、「既存アルバムの再利用」のテストは書けるトラック `t1` で行うよう直した。
+  - patch ごとに一意な RequestID を使うようにした。同じ本文の patch が前の receipt と衝突していたため。
+  - いずれも Red のテストの前提の誤りを直したもの。振る舞いの期待値は変えていない。
+- `internal/migration/**`、`UX-Music-Mac/**`、`src/renderer/**`、`UX-Music-Mobile/**`、`go.mod`、`go.sum`、`p4-k6/decisions.tsv`、`p4-a1/wails-generation-data/` には触れていない。
+
+### クライアント（Mac Swift・Wails TS）が従う変更
+- `LyricsDocument.translationFormat`（任意、`lrc` / `plain`）と `LyricsUpdate.translationFormat`（任意）が増えた。翻訳を時刻で合わせるか位置で合わせるかは、この値で決める。
+- `TrackMetadataPatch.albumTitle`（任意、StringPatch）が増えた。`albumId` と同時に送ってはいけない（`invalid_request`）。
+- `writableFields` に `albumTitle` が加わった。
+- 生成型は `api/generated/go`、`api/generated/ts`、`api/generated/swift` に入っている。Swift と TS のビルドは、この作業では実行していない。
+
+### 本番で確認すること（ホスト）
+- 実際の `.ja.lrc` と `.ja.txt` を取り込み、Mac の歌詞表示で翻訳が時刻どおり（lrc）、または行の位置どおり（plain）に合うかを確認する。
+- 実際のファイル（FLAC、MP3、M4A）に `albumTitle` を設定し、ALBUM タグが書かれ、再読み込みで同じ値に戻るかを確認する。
+- 既存のアルバムと大文字小文字だけ違うタイトルを設定したとき、アルバムが増えず、タグが保存済みのタイトルになることを確認する。
+- Mac の Swift と TS の生成型が、この契約の変更でビルドできることを確認する。
