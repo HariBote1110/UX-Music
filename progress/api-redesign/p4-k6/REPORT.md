@@ -340,3 +340,48 @@ ABI の規約：成功は `UXM_OK` で result に本文。失敗は `UXM_FAILED`
 - スキャナ（`internal/scanner`）は descriptor を作らない。descriptor を作るのは `importLocalFiles(artwork)` と移行だけ。スキャンだけで取り込んだアートワークは `not_found` になる。
 - `api/abi/uxm_abi.h` は編集許可リストに無いが、生成ヘッダの元そのもの（generator が `api/abi` から `api/generated/c` へ写す）。`tools/apigen` に ABI テンプレートは無いため、ここを編集した。
 - Mac worker の歌詞コミット（`951e8e0e`、`733f7595`）が同じブランチに入った。本作業の pathspec コミットには含めていない。`UX-Music-Mac/**` には触れていない。
+
+## K8-3：移行の descriptor キーと、スキャンの埋め込みカバー保存
+
+### 結論
+- 移行は ArtworkDescriptors を ArtworkId キーで書くようになった。共有する asset と descriptor は一度だけ書く。media の走査フォールバックは削除し、鍵引きのみ。
+- ライブラリのスキャン（scanLibrary・importLocalFiles(track)）は、埋め込みカバーを artwork として保存し、トラックとアルバムから参照する。カバーの無いトラックは artwork を持たない。
+- UX-Music-Mac/** と api/openapi.yaml には触れていない。
+
+### 1. 移行の descriptor キー（Red → Green）
+- コミット：`a7534561` test（Red、raw 出力は `progress/api-redesign/p4-k6/red-k8-3a.txt`）、`71beb59f` fix（Green）。
+- `internal/migration/identities.go`：`ArtworkDescriptors` を `artworkID` で書く。Assets と descriptor は `addOnce` で一度だけ書く（同じ画像を共有するトラックで重複エンティティを出さない）。
+- `internal/migration/legacy.go`：planner に `written` と `addOnce` を追加。
+- `internal/media/service.go`：`artworkAsset` は `ArtworkDescriptors` を鍵で引くだけ。`scanArtworkDescriptor`（走査）を削除。
+- `internal/media/artwork_test.go`：移行データの fixture を、移行と同じ ArtworkId キーに直した。
+- テスト `internal/migration/artwork_key_test.go`：descriptor の鍵と ArtworkId の一致、重複なし、`ArtworkDescriptors` の List を一度も呼ばずに ResolveMedia → Open でバイト列が原本と一致すること（`listCounter` で検証）。
+
+### 2. スキャンの埋め込みカバー保存（Red → Green）
+- コミット：`6570dd41` test（Red、`red-k8-3b.txt`。現段階では `Options.Artwork` が無いためコンパイル失敗）、`c0f66874` feat（Green）。
+- `internal/scanner/cover.go`（新規）：最初の埋め込み picture のうち復号できるものだけを対象にする。`coverHash`、`EmbeddedCover(path, hash)`（再読込して hash を検証）。
+- `internal/scanner/scanner.go`：`Song.ArtworkHash`（JSON 非出力）。`parseFile` が記録する。バイト列は保持しない（大きなカバーをメモリに溜めない）。
+- `internal/libraryjobs/covers.go`（新規）：`ArtworkStore`（Put のみ）。`stageCovers` はバッチ前に、ジョブ内で画像ごとに一度だけ store へ書く（内容アドレスのため再書き込みは無害）。`attachCover` は `build` 内で、トラックの ArtworkId を設定し、ArtworkAssociations を書く。アルバムは ArtworkId が無い場合のみ設定する。asset と descriptor は ArtworkId キーで、既存なら書かない。
+- `internal/libraryjobs/runner.go`・`service.go`：`Options.Artwork` と runner の `staged`、`commitBatch` の先頭で staging、`build` で attach を呼ぶ。
+- テスト `internal/libraryjobs/scan_artwork_test.go`：ffmpeg で埋め込みカバー付き MP3 を二つ（同一カバー）と無しの MP3 を一つ生成し、ProductionScanner で実スキャン。descriptor は一つ、asset は一つ、二つのトラックとアルバムが同じ ArtworkId を参照、無しのトラックは参照なし。resolveMedia と Open で保存バイト列が一致。ffmpeg が無ければスキップする（この Mac では実行された）。
+
+### 逸脱（要確認）
+- `internal/phase3adapters/composition.go:207` に `Artwork: artworkStore{c}` を 1 行追加した。編集許可の一覧に無いが、これが無いと本番の libraryjobs に artwork store が渡らず、スキャンのカバー保存が動かないため。文言の変更はこの 1 行のみ。
+- ProductionScanner のコメントを、画像を抽出しない記述から、カバーの hash を記録する記述に直した。
+
+### 制約
+- 埋め込み画像は最初に復号できる picture のみ。前面カバーの種別は優先しない（dhowden の Picture は最初のもの）。webp カバーは復号できないため保存しない（インポートと同じ）。
+- アルバムの参照は、そのジョブで最初に ArtworkId を得たトラックのもの。既にアルバムに artwork があれば変えない。
+- 内容アドレスの書き込みは、コミットが失敗しても残るが無害。
+
+### テストコマンドと出力の末尾
+- `go vet ./internal/... ./server ./cmd/...` → `VET_OK`
+- `go test -count=1 ./internal/migration ./internal/media ./internal/scanner ./internal/libraryjobs ./internal/nativebridge`
+  ```
+  ok  ux-music-sidecar/internal/migration 7.596s
+  ok  ux-music-sidecar/internal/media 5.249s
+  ok  ux-music-sidecar/internal/scanner 0.306s
+  ok  ux-music-sidecar/internal/libraryjobs 10.621s
+  ok  ux-music-sidecar/internal/nativebridge 1.766s
+  ```
+- `go test -count=1 ./server -run 'Migration|Legacy|Scan|Artwork'` → `ok  ux-music-sidecar/server 25.866s`
+- `gofmt -l` は対象パッケージで出力なし。
