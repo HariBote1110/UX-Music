@@ -256,7 +256,7 @@ private struct ContentRouter: View {
         switch route {
         case .album(let key): AlbumDetailView(albumKey: key)
         case .artist(let name): ArtistDetailView(artistName: name)
-        case .playlist(let name): PlaylistDetailView(playlistName: name)
+        case .playlist(let id): PlaylistDetailView(playlistID: id)
         case .situation(let key): SituationDetailView(key: key)
         case .mtpTransfer: MTPTransferView()
         case .mtpBrowser: MTPBrowserView()

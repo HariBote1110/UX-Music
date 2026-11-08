@@ -81,8 +81,9 @@ struct CoreClient {
     private let core: UXCore
     init(core: UXCore = .shared) { self.core = core }
     func ping() throws -> String { try core.call("Ping", args: [], as: String.self) }
+    // LEGACY(P4-K6-M1): the library read is the contract now; this stays for the debug input script only.
     func getLibrarySongs() async throws -> [Song] { try await core.callAsync("GetLibrarySongs", args: [], as: [Song].self) }
-    func getLibraryCollections() async throws -> LibraryCollections { try await core.callAsync("GetLibraryCollections", args: [], as: LibraryCollections.self) }
+    // LEGACY(P4-K6-M1): the library read is the contract now; this stays for the debug input script only.
     func getPlaylistSummaries() async throws -> [PlaylistSummary] { try await core.callAsync("GetPlaylistSummaries", args: [], as: [PlaylistSummary].self) }
     func getArtworkFilePath(_ id: String) async throws -> String { try await core.callAsync("GetArtworkFilePath", args: [id], as: String.self) }
     func getSongLyrics(_ id: String) async throws -> SongLyrics { try await core.callAsync("GetSongLyrics", args: [id], as: SongLyrics.self) }
@@ -92,7 +93,6 @@ struct CoreClient {
     func scanLibrary(_ paths: [String]) async throws -> JSONValue { try await core.callAsync("ScanLibrary", args: [paths], as: JSONValue.self) }
     func setLibraryPath() async throws -> String { try await core.callAsync("SetLibraryPath", args: [], as: String.self) }
     /// Asks Go to publish the play counts; they arrive as the `play-counts-updated` event.
-    func loadPlayCounts() async throws { let _: JSONValue = try await core.callAsync("LoadPlayCounts", args: [], as: JSONValue.self) }
 
     // MARK: - Library operations (Go emits `playlists-updated`, `songs-deleted`, `album-order-saved`, `artwork-changed`)
 

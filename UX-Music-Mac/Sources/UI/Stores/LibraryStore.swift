@@ -2,45 +2,77 @@ import Foundation
 import Observation
 
 /// Mirrors the library as Go returns it (songs, albums/artists, playlists). Holds no ordering or
-/// grouping logic of its own.
+/// grouping logic of its own. The contract is the source: reads go through `reader`, and the
+/// library's `library.*` events say when to read again.
 @MainActor
 @Observable
 final class LibraryStore {
     enum Phase: Equatable { case loading, loaded, failed(String) }
 
     private(set) var index = LibraryIndex.empty
-    /// The songs in the order Go lists them (`listTracks`). Songs Go did not list follow in the library's own order.
+    /// The songs in the order Go lists them (`listTracks`).
     private(set) var orderedSongs: [Song] = []
     /// Bumped by every reload, so album pages know their order has to be read again.
     private(set) var generation = 0
     private(set) var phase = Phase.loading
     private(set) var isScanning = false
     private(set) var scanMessage: String?
-    /// Play count per file path, from Go's `play-counts-updated` event.
+    /// Play count by track id, from the contract's `Track.statistics.playCount`.
     private(set) var playCounts: [String: Int] = [:]
 
     @ObservationIgnored private let client = CoreClient()
-    /// Where Go's order comes from; set once the core has started.
+    /// Where the library is read from; set once the core has started.
+    @ObservationIgnored var reader: (any LibraryReadSource)?
+    /// Where Go's album order comes from; set once the core has started.
     @ObservationIgnored var order: (any LibraryOrderAPI)?
     /// Go's order for each album (by the library's album key), read when the album page opens.
     @ObservationIgnored private var albumOrders: [String: [String]] = [:]
+    @ObservationIgnored private var contractWatch: Task<Void, Never>?
 
     func reload() async {
+        guard let reader else { return }
         do {
-            async let songs = client.getLibrarySongs()
-            async let collections = client.getLibraryCollections()
-            async let playlists = client.getPlaylistSummaries()
-            index = LibraryIndex(songs: try await songs, collections: try await collections, playlists: try await playlists)
+            let model = try await reader.read()
+            index = LibraryIndex(songs: model.songs, collections: model.collections, playlists: model.playlists)
             albumOrders = [:]
-            let songOrder = (try? await order?.trackOrder()) ?? []
-            orderedSongs = GoOrder.apply(songOrder, to: index.songs)
+            orderedSongs = model.songs
+            playCounts = model.playCounts
             generation += 1
             phase = .loaded
-            try? await client.loadPlayCounts()
         } catch is CancellationError {
             return
         } catch {
             phase = .failed(error.localizedDescription)
+        }
+    }
+
+    /// Reads what a contract change touched: everything for a library change, the counts alone for a statistics change.
+    func react(to change: ContractLibraryChange) async {
+        switch change {
+        case .statistics:
+            if let counts = try? await reader?.readPlayCounts() { playCounts = counts }
+        case .library, .tracks, .deleted, .playlist:
+            await reload()
+        }
+    }
+
+    /// Subscribes to the contract's `library` topic and reads again on each change. A closed subscription is re-opened
+    /// after a second, with a full read so nothing missed while it was closed stays hidden.
+    func watchContractChanges(_ transport: ContractTransport) {
+        contractWatch?.cancel()
+        contractWatch = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let subscription = try? await transport.subscribe(topics: ["library"]) else {
+                    try? await Task.sleep(for: .seconds(1))
+                    continue
+                }
+                for await frame in subscription.frames {
+                    guard case .data(let data) = frame, let change = ContractLibraryChange.parse(data) else { continue }
+                    await self?.react(to: change)
+                }
+                try? await Task.sleep(for: .seconds(1))
+                await self?.reload()
+            }
         }
     }
 
@@ -57,11 +89,6 @@ final class LibraryStore {
     }
 
     func markFailed(_ message: String) { phase = .failed(message) }
-
-    func reloadPlaylists() async {
-        guard let playlists = try? await client.getPlaylistSummaries() else { return }
-        index = LibraryIndex(songs: index.songs, collections: index.collections, playlists: playlists)
-    }
 
     /// 「+ ライブラリを管理」: Go shows the folder dialog through the bridge, then scans the chosen
     /// folder. The library is refreshed when Go emits `scan-complete`.
@@ -93,15 +120,14 @@ final class LibraryStore {
         }
     }
 
+    /// Legacy write channels still report their completion here. Each one re-reads the contract, which holds the library now.
     func handle(_ event: CoreEvent) async {
         switch event.name {
-        case "scan-complete", "load-library", "songs-deleted", "album-order-saved", "artwork-changed", "song-metadata-changed":
+        case "scan-complete":
             isScanning = false
             await reload()
-        case "play-counts-updated":
-            if let counts = event.playCounts() { playCounts = counts }
-        case "playlists-updated":
-            await reloadPlaylists()
+        case "load-library", "songs-deleted", "album-order-saved", "artwork-changed", "song-metadata-changed", "playlists-updated":
+            await reload()
         default:
             break
         }

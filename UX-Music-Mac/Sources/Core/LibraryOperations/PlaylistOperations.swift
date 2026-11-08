@@ -66,8 +66,9 @@ enum PlaylistNaming {
 
 /// ⌘V (`init-listeners.ts`): copied songs go into the playlist page that is open.
 enum SongPaste {
+    /// The id of the open playlist, when the route is one.
     static func targetPlaylist(copied: [String], route: Route) -> String? {
-        guard !copied.isEmpty, case .playlist(let name) = route else { return nil }
-        return name
+        guard !copied.isEmpty, case .playlist(let id) = route else { return nil }
+        return id
     }
 }

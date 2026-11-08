@@ -67,7 +67,33 @@ struct SyncPlayCount: Codable, Sendable, Equatable {
 struct LibraryAlbum: Codable, Sendable { let key: String; let title: String; let artist: String; let artworkId: String; let songIds: [String] }
 struct LibraryArtist: Codable, Sendable { let name: String; let artworkId: String; let songIds: [String]; let albumKeys: [String] }
 struct LibraryCollections: Codable, Sendable { let albums: [LibraryAlbum]; let artists: [LibraryArtist] }
-struct PlaylistSummary: Codable, Sendable { let name: String; let songIds: [String]; let pathsNotInLibrary: [String]? }
+/// A playlist as the contract lists it. `id` (the contract's `Playlist.id`) is the key every playlist link uses; titles are not unique.
+struct PlaylistSummary: Codable, Sendable, Identifiable {
+    var id: String
+    /// The contract's revision, for the writes that must name it.
+    var revision: String?
+    let name: String
+    let songIds: [String]
+    let pathsNotInLibrary: [String]?
+
+    init(id: String = "", revision: String? = nil, name: String, songIds: [String], pathsNotInLibrary: [String]?) {
+        self.id = id
+        self.revision = revision
+        self.name = name
+        self.songIds = songIds
+        self.pathsNotInLibrary = pathsNotInLibrary
+    }
+
+    // The legacy channel's entries carry no id; decoding them keeps the id empty rather than failing.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decodeIfPresent(String.self, forKey: .id) ?? ""
+        revision = try container.decodeIfPresent(String.self, forKey: .revision)
+        name = try container.decode(String.self, forKey: .name)
+        songIds = try container.decode([String].self, forKey: .songIds)
+        pathsNotInLibrary = try container.decodeIfPresent([String].self, forKey: .pathsNotInLibrary)
+    }
+}
 struct QueueItem: Codable, Sendable {
     let id: String; let type: String; let path: String; let title: String; let artist: String; let album: String; let artworkId: String
     /// The library's length of the track in seconds; shown only while the position anchor reports none.

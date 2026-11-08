@@ -98,27 +98,27 @@ struct ArtistDetailView: View {
 }
 
 struct PlaylistDetailView: View {
-    let playlistName: String
+    let playlistID: String
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let index = model.library.index
-        if let playlist = index.playlist(named: playlistName) {
+        if let playlist = index.playlist(id: playlistID) {
             let songs = index.songs(for: playlist.songIds)
             let ids = songs.map(\.id)
             let missing = playlist.pathsNotInLibrary?.count ?? 0
             DetailPage {
                 CollectionDetailHeader(title: playlist.name,
                                        lines: [CollectionSummary.text(for: songs) + (missing > 0 ? " · ライブラリにない曲 \(missing)件" : "")],
-                                       onPlay: { model.player.play(songIDs: ids, startIndex: 0, collection: CollectionRef(kind: .playlist, key: playlist.name)) },
-                                       shuffleRef: CollectionRef(kind: .playlist, key: playlist.name)) {
+                                       onPlay: { model.player.play(songIDs: ids, startIndex: 0, collection: CollectionRef(kind: .playlist, key: playlist.id)) },
+                                       shuffleRef: CollectionRef(kind: .playlist, key: playlist.id)) {
                     PlaylistArtworkView(layout: PlaylistCollage.layout(for: songs), pointSize: 200, cornerRadius: 8)
                 }
             } content: {
                 if songs.isEmpty {
                     EmptyStateView(title: "このプレイリストに曲はありません")
                 } else {
-                    SongList(songs: songs, kind: "playlist", key: playlist.name).padding(.horizontal, Theme.Metrics.contentPadding)
+                    SongList(songs: songs, kind: "playlist", key: playlist.id).padding(.horizontal, Theme.Metrics.contentPadding)
                 }
             }
         } else {

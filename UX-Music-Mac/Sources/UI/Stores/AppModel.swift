@@ -31,7 +31,7 @@ enum Route: Hashable {
     case section(SidebarSection)
     case album(key: String)
     case artist(name: String)
-    case playlist(name: String)
+    case playlist(id: String)
     /// A For You card's page.
     case situation(key: String)
     /// The MTP device's transfer page and storage browser (sidebar 「デバイス」).
@@ -257,6 +257,8 @@ final class AppModel {
             self.library.order = library
             player.collectionResolver = library
         }
+        self.library.reader = ContractLibraryReader(backend: GeneratedLibraryBackend(transport: UXCore.shared.transport))
+        self.library.watchContractChanges(UXCore.shared.transport)
         if let embedAPI = UXCore.shared.embedAPI, let playback = UXCore.shared.playbackAPI {
             embed.connect(api: embedAPI, deviceID: { try await playback.hostDeviceID() })
         }

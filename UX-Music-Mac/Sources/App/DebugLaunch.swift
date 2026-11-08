@@ -83,7 +83,7 @@ enum DebugLaunch {
             }
         case "playlist-detail":
             model.select(.playlists)
-            if let playlist = index.playlists.first(where: { !$0.songIds.isEmpty }) { model.open(.playlist(name: playlist.name)) }
+            if let playlist = index.playlists.first(where: { !$0.songIds.isEmpty }) { model.open(.playlist(id: playlist.id)) }
         case "normalize":
             model.openNormalize()
             // `--debug-normalize-files a.flac,b.mp3` (comma-separated) and `--debug-normalize-library` fill the list like the add buttons do.

@@ -55,7 +55,7 @@ struct LibraryIndex {
     func song(forID id: String) -> Song? { songOffsetsByID[id].map { songs[$0] } }
     func album(forKey key: String) -> LibraryAlbum? { albumOffsetsByKey[key].map { collections.albums[$0] } }
     func artist(named name: String) -> LibraryArtist? { artistOffsetsByName[name].map { collections.artists[$0] } }
-    func playlist(named name: String) -> PlaylistSummary? { playlists.first { $0.name == name } }
+    func playlist(id: String) -> PlaylistSummary? { playlists.first { $0.id == id } }
     func albums(for artist: LibraryArtist) -> [LibraryAlbum] { artist.albumKeys.compactMap { album(forKey: $0) } }
 }
 

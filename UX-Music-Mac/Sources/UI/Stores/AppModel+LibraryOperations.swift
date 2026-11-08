@@ -26,7 +26,6 @@ extension AppModel {
             Task {
                 do {
                     try await client.renamePlaylist(from: playlist.name, to: newName)
-                    if case .playlist(let open) = route, open == playlist.name { replaceRoute(.playlist(name: newName)) }
                 } catch { fail("名前を変更できませんでした", error) }
             }
         })
@@ -99,7 +98,8 @@ extension AppModel {
 
     /// ⌘V: adds the copied songs to the playlist page that is open.
     func pasteIntoOpenPlaylist() {
-        guard let name = SongPaste.targetPlaylist(copied: copiedSongIDs, route: route) else { return }
+        guard let id = SongPaste.targetPlaylist(copied: copiedSongIDs, route: route),
+              let name = library.index.playlist(id: id)?.name else { return }
         addSongs(library.index.songs(for: copiedSongIDs), toPlaylist: name)
     }
 

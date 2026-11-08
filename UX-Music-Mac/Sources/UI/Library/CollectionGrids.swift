@@ -159,7 +159,6 @@ private struct CollectionRowHeight: PreferenceKey {
 
 extension LibraryAlbum: Identifiable { var id: String { key } }
 extension LibraryArtist: Identifiable { var id: String { name } }
-extension PlaylistSummary: Identifiable { var id: String { name } }
 
 struct AlbumsView: View {
     @Environment(AppModel.self) private var model
@@ -258,13 +257,13 @@ struct PlaylistsView: View {
             } else {
                 CollectionGrid(items: playlists, scrollKey: "playlists") { playlist, _ in
                     CollectionCard(title: playlist.name) {
-                        model.open(.playlist(name: playlist.name))
+                        model.open(.playlist(id: playlist.id))
                     } artwork: {
                         PlaylistArtworkView(layout: PlaylistCollage.layout(for: index.songs(for: playlist.songIds)))
                     }
                     .contextMenu {
                         Button("名前を変更") { model.promptRenamePlaylist(playlist) }
-                        Menu("既定のシャッフル") { ShufflePreferencePicker(ref: CollectionRef(kind: .playlist, key: playlist.name)) }
+                        Menu("既定のシャッフル") { ShufflePreferencePicker(ref: CollectionRef(kind: .playlist, key: playlist.id)) }
                         Button("削除") { model.promptDeletePlaylist(playlist) }
                     }
                 }

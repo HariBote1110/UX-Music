@@ -80,8 +80,8 @@ struct PlaylistNamingTests {
 /// ⌘V (`init-listeners.ts`): コピー済みの曲があり、プレイリスト詳細を開いているときだけ貼り付ける。
 struct SongPasteTests {
     @Test func pastesOnlyIntoAnOpenPlaylist() {
-        #expect(SongPaste.targetPlaylist(copied: ["a"], route: .playlist(name: "夜")) == "夜")
-        #expect(SongPaste.targetPlaylist(copied: [], route: .playlist(name: "夜")) == nil)
+        #expect(SongPaste.targetPlaylist(copied: ["a"], route: .playlist(id: "夜")) == "夜")
+        #expect(SongPaste.targetPlaylist(copied: [], route: .playlist(id: "夜")) == nil)
         #expect(SongPaste.targetPlaylist(copied: ["a"], route: .album(key: "k")) == nil)
         #expect(SongPaste.targetPlaylist(copied: ["a"], route: .section(.playlists)) == nil)
     }
