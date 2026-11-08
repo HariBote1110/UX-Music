@@ -53,38 +53,6 @@ window.electronAPI = window.electronAPI || {
                 }
             } else if (channel === 'cd-start-rip') {
                 app.CDStartRip?.(args[0]);
-            } else if (channel === 'start-normalize-job') {
-                const data = readRecord(args[0]);
-                app.NormalizeStartJob?.(
-                    String(data.jobType ?? ''),
-                    (Array.isArray(data.files) ? data.files : []) as unknown[],
-                    data.options ?? {}
-                );
-            } else if (channel === 'request-loudness-analysis') {
-                const filePath = args[0];
-                if (app.NormalizeAnalyze && filePath) {
-                    app.NormalizeAnalyze(filePath as string)
-                        .then((result) => {
-                            if (window.runtime?.EventsEmit) {
-                                window.runtime.EventsEmit('loudness-analysis-result', {
-                                    ...result,
-                                    filePath
-                                });
-                            }
-                        })
-                        .catch((error: unknown) => {
-                            console.error('[Wails-Mock] request-loudness-analysis failed:', error);
-                            if (window.runtime?.EventsEmit) {
-                                window.runtime.EventsEmit('loudness-analysis-result', {
-                                    success: false,
-                                    error: errorMessage(error),
-                                    filePath
-                                });
-                            }
-                        });
-                }
-            } else if (channel === 'normalize-worker-finished-file') {
-                // Worker-pool signalling is Electron-specific. Wails side runs with goroutine semaphore.
             }
         }
     },
@@ -172,36 +140,6 @@ window.electronAPI = window.electronAPI || {
                     if (app?.GetLoudnessValue) {
                         return await app.GetLoudnessValue(path);
                     }
-                },
-                'get-all-loudness-data': async () => {
-                    if (app?.GetAllLoudnessData) {
-                        return await app.GetAllLoudnessData();
-                    }
-                    return {};
-                },
-                'get-library-for-normalize': async () => {
-                    if (app?.GetLibraryForNormalize) {
-                        return await app.GetLibraryForNormalize();
-                    }
-                    return [];
-                },
-                'select-files-for-normalize': async () => {
-                    if (app?.SelectFilesForNormalize) {
-                        return await app.SelectFilesForNormalize();
-                    }
-                    return [];
-                },
-                'select-folder-for-normalize': async () => {
-                    if (app?.SelectFolderForNormalize) {
-                        return await app.SelectFolderForNormalize();
-                    }
-                    return [];
-                },
-                'select-normalize-output-folder': async () => {
-                    if (app?.SelectNormalizeOutputFolder) {
-                        return await app.SelectNormalizeOutputFolder();
-                    }
-                    return null;
                 },
                 'get-lyrics': async (song) => {
                     if (!app?.GetLyrics) return null;
@@ -399,15 +337,6 @@ window.electronAPI = window.electronAPI || {
                 'mtp-dispose': async () => {
                     return await app.MTPDispose?.();
                 },
-                // --- Normalize ---
-                'start-normalize-job': async (data) => {
-                    // data: { jobType, files, options }
-                    if (app?.NormalizeStartJob) {
-                        // NormalizeStartJob(jobType string, files []interface{}, options OutputSettings)
-                        // data.jobType, data.files, data.options
-                        return await app.NormalizeStartJob(data.jobType, data.files, data.options);
-                    }
-                }
             };
 
             if (dispatch[channel]) {

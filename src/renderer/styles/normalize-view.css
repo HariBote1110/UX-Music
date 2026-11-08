@@ -131,10 +131,6 @@
     border: none;
     cursor: pointer;
 }
-#normalize-analyze-btn {
-    background-color: var(--bg-light);
-    color: var(--text-primary);
-}
 #normalize-apply-btn {
     background: linear-gradient(90deg, var(--highlight-pink), var(--highlight-blue));
     color: var(--text-primary);
