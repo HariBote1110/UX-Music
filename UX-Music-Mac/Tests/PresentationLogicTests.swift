@@ -39,11 +39,9 @@ struct GridDensityTests {
 
 struct VolumeLevelTests {
     @Test func readsAndClampsTheSavedVolume() {
-        #expect(VolumeLevel.initial(from: ["volume": .number(0.4)]) == 0.4)
-        #expect(VolumeLevel.initial(from: ["volume": .number(3)]) == 1)
-        #expect(VolumeLevel.initial(from: ["volume": .number(-1)]) == 0)
-        #expect(VolumeLevel.initial(from: ["volume": .string("loud")]) == nil)
-        #expect(VolumeLevel.initial(from: [:]) == nil)
+        #expect(VolumeLevel.initial(defaultVolume: 0.4) == 0.4)
+        #expect(VolumeLevel.initial(defaultVolume: 3) == 1)
+        #expect(VolumeLevel.initial(defaultVolume: -1) == 0)
     }
 
     @Test func picksTheWebVolumeGlyph() {
