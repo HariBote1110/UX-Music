@@ -130,7 +130,7 @@ func TestWailsDialogPresenterHonoursRequestCancellation(t *testing.T) {
 }
 
 func TestWailsStartPathInstallsDialogPresenter(t *testing.T) {
-	t.Setenv("UXM_USER_DATA_PATH", t.TempDir())
+	runtimeData(t)
 	app := &App{}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
@@ -141,7 +141,7 @@ func TestWailsStartPathInstallsDialogPresenter(t *testing.T) {
 }
 
 func TestHeadlessStartPathLeavesDialogPresenterUnset(t *testing.T) {
-	t.Setenv("UXM_USER_DATA_PATH", t.TempDir())
+	runtimeData(t)
 	previous := CurrentServerMode()
 	SetServerMode(ModeHeadless)
 	t.Cleanup(func() { SetServerMode(previous) })
