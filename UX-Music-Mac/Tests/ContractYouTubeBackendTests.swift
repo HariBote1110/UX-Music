@@ -75,7 +75,12 @@ struct ContractYouTubeBackendTests {
         let invoker = FakeInvoker()
         let failed = #"{"jobId":"j1","operationId":"resolveYouTube","ownerDeviceId":"dev_1","status":"failed","revision":"1","progress":{"stage":"completed","itemsDone":0},"resumeCapability":"none","error":{"code":"internal_error","message":"動画が見つかりません","retryable":false}}"#
         let target = backend(invoker, reply: { operation, _ in operation == "getJob" ? failed : nil }, jobResult: nil)
-        await #expect(throws: ContractFailure.self) { try await target.add(url: "https://youtu.be/AAAAAAAAAAA") }
+        do {
+            _ = try await target.add(url: "https://youtu.be/AAAAAAAAAAA")
+            Issue.record("a failed resolution must throw")
+        } catch {
+            #expect(ContractError.failure(in: error)?.message == "動画が見つかりません")
+        }
         #expect(!invoker.sent.contains { ($0.request["operationId"] as? String) == "registerYouTube" })
     }
 
