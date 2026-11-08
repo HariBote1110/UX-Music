@@ -17,8 +17,8 @@ import (
 	apitypes "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/internal/apicore"
 	"ux-music-sidecar/internal/repository"
-	"ux-music-sidecar/internal/store"
 	"ux-music-sidecar/internal/storage"
+	"ux-music-sidecar/internal/store"
 )
 
 var legacyFixtureIDs = []string{"legacy-a", "legacy-b", "legacy-c"}
