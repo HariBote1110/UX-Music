@@ -66,6 +66,10 @@ func migrateEqualiserPreamp(ctx context.Context, repo repository.Repository) err
 // contract equaliser has no bands, so a second start finds nothing to do, as migrateEqualiserPreamp does. A malformed
 // legacy value is logged and skipped; it never fails start-up.
 func migrateLegacyEqualiser(ctx context.Context, repo repository.Repository) error {
+	// A completed legacy migration owns the equaliser; importing again could overwrite its value.
+	if marked, err := hasMigrationMarker(ctx, repo); err != nil || marked {
+		return err
+	}
 	for {
 		snap, err := repo.Snapshot(ctx)
 		if err != nil {

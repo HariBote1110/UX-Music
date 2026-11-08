@@ -134,6 +134,13 @@ func NewAPIRuntime(ctx context.Context, o APIRuntimeOptions) (_ *APIRuntime, err
 	if repo == nil {
 		return nil, errors.New("repository decorator returned nil")
 	}
+	clock := o.Clock
+	if clock == nil {
+		clock = time.Now
+	}
+	if err = migrateLegacyLibrary(ctx, repo, root, clock); err != nil {
+		return nil, err
+	}
 	if err = migrateEqualiserPreamp(ctx, repo); err != nil {
 		return nil, err
 	}
