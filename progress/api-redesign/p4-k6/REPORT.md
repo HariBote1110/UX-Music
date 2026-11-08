@@ -385,3 +385,66 @@ ABI の規約：成功は `UXM_OK` で result に本文。失敗は `UXM_FAILED`
   ```
 - `go test -count=1 ./server -run 'Migration|Legacy|Scan|Artwork'` → `ok  ux-music-sidecar/server 25.866s`
 - `gofmt -l` は対象パッケージで出力なし。
+
+## K9-1: 一覧カーソルを無関係な書き込みで失効させない
+
+### 原因と方針
+- `internal/librarycatalog/reads.go` の `bounds` は、カーソルをグローバルリビジョン（`snapshot.Revision()`）と照合していたため、どのコミットでも全一覧のカーソルが失効した（再生・観測・出力の書き込みで必ず失効）。
+- `change_log` は呼び出し側が渡す任意の記録で、エンティティ書き込みごとには書かれない。コレクションごとの最終変更の根拠にはできないため、新しい表 `collection_revisions` を追加し、コミットで書き込んだコレクションへ新リビジョンを記録する。`CREATE TABLE IF NOT EXISTS` のため既存 DB にも自動で作られる（既存データは 0 扱い、以後の変更で値が進む）。
+- `Snapshot.CollectionRevision(collections...)` を追加（sqlite と JSON 候補の両方）。主キー参照のみでログを走査しないため、インデックスの追加は不要。
+- カーソルは、読むコレクションの最大リビジョンに紐づける。対応表 `libraryCollections`（reads.go）は一箇所だけに置き、発行と検証の両方で同じ関数を使う。
+
+### 変更
+- `internal/repository`: `repository.go`（Snapshot に CollectionRevision）、`sqlite.go`（表と commit での記録）、`sqlite_snapshot.go`、`json_candidate.go`、`json_snapshot_candidate.go`。
+- `internal/librarycatalog`: `reads.go`（trackCollections、libraryCollections、libraryRevision、bounds、page、pageRef、projectArtist）、`catalog.go`（GetAlbum、GetArtist）、`writes.go`（アルバム画像変更の pageRefAt）。
+- `internal/playlistservice`: `reads.go`（page で snapshot と revision を分離、ListPlaylists は playlists のリビジョン）、`recommendations.go`（呼び出しの追従）。
+- テスト：各パッケージに `cursor_scope_test.go`、repository に `collection_revision_test.go`（sqlite と JSON 候補の両方）。`catalog_test.go` の TestCatalogReads 末尾を変更（下記）。
+
+### 判断（要確認）
+- snapshotRevision の照合はグローバルリビジョンのまま。クライアントが送る値は応答の revision と同じ全体値のため、collection 単位で照合すると正しい値を送るクライアントも常に失効する。結果として、snapshotRevision を送るクライアントは無関係な書き込み後も従来どおり失効する。応答の revision も全体値のまま。
+- TestCatalogReads 末尾は、空の commit で cursor_expired を期待していた（グローバル規則の固定）。空の commit はどのコレクションも変えないため、tracks の削除に変更し、tracks 変更で失効することを検証する形にした。
+- アルバム画像変更（writes.go）は、この commit が albums を書くため album/<id> のリビジョンは next と一致する。そこで pageRefAt(next, next) を使う。
+- tracks のカーソルは、トラック投影が読むコレクション（fileLocators、assets、cacheEntries、replicaProvenance、playlistEntries、playlists、migrationIdMappings）の変更でも失効する。投影の一貫性のための意図的な依存。ダウンロードやキャッシュ書き込みの最中は、tracks のカーソルが失効し得る。
+- playlist entries は既に per-playlist の p.Revision で動いており、無関係な書き込みで失効していなかった。テストは最初から緑。
+- 項目内の availability.revision は従来どおり全体リビジョン（投影値のため変更せず）。
+
+### コミット
+- `6c1f413f` test: 別コレクションの書き込みで一覧カーソルが失効しない失敗するテストを追加（赤、`red-k9-1.txt`）
+- `1c5f0ae2` feat: 一覧カーソルを無関係なコミットから切り離し、コレクション単位のリビジョンに紐づける（緑）
+- リファクタは不要のため無し。
+- 同じブランチに他の担当者の Mac 専用コミット `b51d6efc` が間に入った。こちらは pathspec のみでコミットしたため巻き込みは無い。
+
+### 赤の結果（red-k9-1.txt）
+- ListTracks の 2 ページ目：`cursor_expired`（失敗）。ListPlaylists の 2 ページ目も同様に失敗。repository は `CollectionRevision` 未定義でビルド失敗。
+- 既に緑だったもの：tracks 変更での失効、playlist entries の無関係な書き込み後の継続。
+
+### テストコマンドと出力の末尾
+- `go vet ./internal/...` → 出力なし（エラーなし）
+- `go test -count=1 ./internal/repository ./internal/librarycatalog ./internal/playlistservice`
+  ```
+  ok  ux-music-sidecar/internal/repository 2.565s
+  ok  ux-music-sidecar/internal/librarycatalog 6.303s
+  ok  ux-music-sidecar/internal/playlistservice 2.738s
+  ```
+- `go test -count=1 -tags repository_bench_candidates ./internal/repository`
+  ```
+  ok  ux-music-sidecar/internal/repository 3.141s
+  ```
+- `go test -count=1 ./internal/contracttest -run 'Library|Playlist|Cursor'`
+  ```
+  ok  ux-music-sidecar/internal/contracttest 13.019s
+  ```
+- `go test -count=1 ./internal/contracttest`（全体、一回）
+  ```
+  ok  ux-music-sidecar/internal/contracttest 392.778s
+  ```
+
+### 生成型への影響
+- `api/**` は変更なし。契約と生成物は変わらないため、Mac Swift と Wails TS の対応は不要。生成器も実行していない。
+- cursor は不透明文字列のまま。値が紐づく対象が変わるだけで、クライアント側の変更は不要。
+
+### 実機（host）で確認すること
+- Mac で 1820 曲の listTracks を連続ページ取得し、再生中に cursor_expired にならないこと。
+- ダウンロード（cacheEntries の更新）中は tracks のカーソルが失効し得る。失効するなら、その頻度と影響を確認すること。
+- 再生中の playbackSessions 更新で一覧が途切れないこと。
+- snapshotRevision を送る経路は従来どおり失効すること（仕様どおりかの確認）。

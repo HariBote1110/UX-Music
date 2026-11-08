@@ -1,0 +1,22 @@
+=== RUN   TestCatalogReads
+--- PASS: TestCatalogReads (1.54s)
+=== RUN   TestListTracksCursorSurvivesUnrelatedWrite
+    cursor_scope_test.go:23: page 2 after unrelated write: cursor_expired: cursor expired
+--- FAIL: TestListTracksCursorSurvivesUnrelatedWrite (0.07s)
+=== RUN   TestListTracksCursorExpiresOnTrackWrite
+--- PASS: TestListTracksCursorExpiresOnTrackWrite (0.15s)
+FAIL
+FAIL	ux-music-sidecar/internal/librarycatalog	2.150s
+FAIL
+=== RUN   TestListPlaylistsCursorScope
+    cursor_scope_test.go:30: page 2 after unrelated write: cursor_expired: cursor expired
+--- FAIL: TestListPlaylistsCursorScope (0.19s)
+=== RUN   TestListPlaylistEntriesCursorSurvivesUnrelatedWrite
+--- PASS: TestListPlaylistEntriesCursorSurvivesUnrelatedWrite (0.08s)
+FAIL
+FAIL	ux-music-sidecar/internal/playlistservice	0.724s
+FAIL
+# ux-music-sidecar/internal/repository [ux-music-sidecar/internal/repository.test]
+internal/repository/collection_revision_test.go:28:14: s.CollectionRevision undefined (type Snapshot has no field or method CollectionRevision)
+FAIL	ux-music-sidecar/internal/repository [build failed]
+FAIL
