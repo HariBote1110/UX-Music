@@ -429,3 +429,81 @@ func TestExportReceiptLifetime(t *testing.T) {
 		t.Fatalf("receipt expiry %s exceeds lease expiry %s", expires, out.Lease.ExpiresAt)
 	}
 }
+
+func clearText() *api.StringPatch {
+	var p api.StringPatch
+	_ = p.FromClearValue(api.ClearValue{Kind: "clear"})
+	return &p
+}
+
+func TestTranslationFormat(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	put := func(id, rev string, translation *api.StringPatch, format *api.LyricsUpdateTranslationFormat) api.LyricsDocument {
+		t.Helper()
+		f.c.RequestID = "translation-format-" + id
+		v, e := f.s.PutLyrics(ctx, f.c, api.PutLyricsRequest{Path: api.PutLyricsPath{Id: "track"}, Body: api.LyricsUpdate{ExpectedRevision: rev, Format: "plain", Text: set("Hello"), Translation: translation, TranslationFormat: format}})
+		if e != nil {
+			t.Fatal(e)
+		}
+		valid(t, "LyricsDocument", v)
+		return v
+	}
+	lrc := api.LyricsUpdateTranslationFormat("lrc")
+	v := put("a", "0", set("翻訳"), &lrc)
+	if v.TranslationFormat == nil || *v.TranslationFormat != "lrc" {
+		t.Fatalf("put: %+v", v)
+	}
+	got, e := f.s.GetLyrics(ctx, f.c, api.GetLyricsRequest{Path: api.GetLyricsPath{Id: "track"}})
+	if e != nil || got.TranslationFormat == nil || *got.TranslationFormat != "lrc" {
+		t.Fatalf("get: %+v %v", got, e)
+	}
+	v = put("b", v.Revision, nil, nil)
+	if v.TranslationFormat == nil || *v.TranslationFormat != "lrc" {
+		t.Fatalf("absent translationFormat must keep the stored format: %+v", v)
+	}
+	v = put("c", v.Revision, set("新しい翻訳"), nil)
+	if v.TranslationFormat == nil || *v.TranslationFormat != "plain" {
+		t.Fatalf("translation without a format must store plain: %+v", v)
+	}
+	v = put("d", v.Revision, clearText(), nil)
+	if v.Translation != nil || v.TranslationFormat != nil {
+		t.Fatalf("cleared translation must drop its format: %+v", v)
+	}
+}
+
+func importTranslation(t *testing.T, f *fixture, name, text string) api.LyricsDocument {
+	t.Helper()
+	ctx := context.Background()
+	f.files.files["main"] = ImportFile{Name: "Song.txt", Text: []byte("Hello")}
+	f.files.files["translation"] = ImportFile{Name: name, Text: []byte(text)}
+	ids := []string{"main", "translation"}
+	f.c.RequestID = "import-" + name
+	j, e := f.s.ImportLyrics(ctx, f.c, api.ImportLyricsRequest{Body: api.LyricsImport{Mappings: []api.LyricsTrackMapping{}, GrantIds: &ids}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	if done := f.wait(t, j.JobId); done.Status != "succeeded" {
+		t.Fatalf("job=%+v", done)
+	}
+	d, e := f.s.GetLyrics(ctx, f.c, api.GetLyricsRequest{Path: api.GetLyricsPath{Id: "track"}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	valid(t, "LyricsDocument", d)
+	return d
+}
+
+func TestImportTranslationFormat(t *testing.T) {
+	for _, tc := range []struct {
+		name, text string
+		want       api.LyricsDocumentTranslationFormat
+	}{{"Song.ja.lrc", "[00:01.00]翻訳", "lrc"}, {"Song.ja.txt", "翻訳", "plain"}} {
+		t.Run(tc.name, func(t *testing.T) {
+			d := importTranslation(t, setup(t), tc.name, tc.text)
+			if d.TranslationFormat == nil || *d.TranslationFormat != tc.want {
+				t.Fatalf("translationFormat=%v want %s", d.TranslationFormat, tc.want)
+			}
+		})
+	}
+}

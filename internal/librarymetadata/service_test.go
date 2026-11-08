@@ -88,6 +88,9 @@ func (f *fakeTags) Write(ctx context.Context, path string, w TagWrite) error {
 	}
 	d.Title = tr.Title
 	d.Metadata = tr.Metadata
+	if w.Album != nil {
+		d.Album = *w.Album
+	}
 	if w.Artwork != nil {
 		d.HasArtwork = len(*w.Artwork) > 0
 	}
@@ -454,4 +457,91 @@ func TestReloadAndIdempotency(t *testing.T) {
 		t.Fatal(e)
 	}
 	valid(t, "ApiError", a.ErrorDTO())
+}
+
+func (f *fixture) album(t *testing.T, id string) api.Album {
+	t.Helper()
+	s, e := f.r.Snapshot(testCtx)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer s.Close()
+	b, ok := s.Get(storage.Albums, id)
+	if !ok {
+		t.Fatalf("album %s missing", id)
+	}
+	return decode[api.Album](t, string(b))
+}
+func (f *fixture) patch(t *testing.T, ids []string, body string) (api.Job, error) {
+	t.Helper()
+	f.c.RequestID = t.Name() + "/" + ids[0] + "/" + body
+	q := api.UpdateTrackMetadataRequest{Body: api.TrackMetadataUpdate{ExpectedRevision: f.revision(t), TrackIds: ids, WriteTags: true, Patch: decode[api.TrackMetadataPatch](t, body)}}
+	return f.s.UpdateTrackMetadata(testCtx, f.c, q)
+}
+func (f *fixture) applyAlbumPatch(t *testing.T, id, body string) {
+	t.Helper()
+	j, e := f.patch(t, []string{id}, body)
+	if e != nil {
+		t.Fatal(e)
+	}
+	items := f.wait(t, j)
+	if len(items) != 1 || items[0].Status != "succeeded" {
+		t.Fatal(items)
+	}
+}
+func albumTag(t *testing.T, f *fixture, id string) string {
+	t.Helper()
+	d, e := f.tags.Read(testCtx, filepath.Join(f.dir, id+".flac"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	return d.Album
+}
+
+func TestAlbumTitlePatch(t *testing.T) {
+	t.Run("set creates an album and writes the tag", func(t *testing.T) {
+		f := setup(t)
+		f.applyAlbumPatch(t, "t1", `{"albumTitle":{"kind":"set","value":"Fresh"}}`)
+		id := f.track(t, "t1").AlbumId
+		if id == nil || *id == "a1" {
+			t.Fatalf("albumId=%v", id)
+		}
+		if a := f.album(t, *id); a.Title != "Fresh" {
+			t.Fatalf("album=%+v", a)
+		}
+		if got := albumTag(t, f, "t1"); got != "Fresh" {
+			t.Fatalf("ALBUM tag=%q", got)
+		}
+		noCopies(t, f.dir)
+	})
+	t.Run("set to an existing title and artist reuses the album", func(t *testing.T) {
+		f := setup(t)
+		f.applyAlbumPatch(t, "t1", `{"albumTitle":{"kind":"set","value":"Fresh"}}`)
+		f.applyAlbumPatch(t, "t2", `{"albumTitle":{"kind":"set","value":"Fresh"}}`)
+		first, second := f.track(t, "t1").AlbumId, f.track(t, "t2").AlbumId
+		if first == nil || second == nil || *first != *second {
+			t.Fatalf("t1=%v t2=%v", first, second)
+		}
+		if got := albumTag(t, f, "t2"); got != "Fresh" {
+			t.Fatalf("ALBUM tag=%q", got)
+		}
+	})
+	t.Run("clear removes the album and the tag", func(t *testing.T) {
+		f := setup(t)
+		f.applyAlbumPatch(t, "t1", `{"albumTitle":{"kind":"clear"}}`)
+		if id := f.track(t, "t1").AlbumId; id != nil {
+			t.Fatalf("albumId=%v", *id)
+		}
+		if got := albumTag(t, f, "t1"); got != "" {
+			t.Fatalf("ALBUM tag=%q", got)
+		}
+	})
+	t.Run("albumId with albumTitle is invalid_request", func(t *testing.T) {
+		f := setup(t)
+		_, e := f.patch(t, []string{"t1"}, `{"albumId":{"kind":"clear"},"albumTitle":{"kind":"set","value":"Fresh"}}`)
+		var a *apicore.APIError
+		if !errors.As(e, &a) || a.Code != "invalid_request" {
+			t.Fatal(e)
+		}
+	})
 }

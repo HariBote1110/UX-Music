@@ -1,0 +1,25 @@
+# ux-music-sidecar/internal/lyricsservice [ux-music-sidecar/internal/lyricsservice.test]
+internal/lyricsservice/service_test.go:442:72: undefined: api.LyricsUpdateTranslationFormat
+internal/lyricsservice/service_test.go:445:203: unknown field TranslationFormat in struct literal of type apitypes.LyricsUpdate
+internal/lyricsservice/service_test.go:452:13: undefined: api.LyricsUpdateTranslationFormat
+internal/lyricsservice/service_test.go:454:7: v.TranslationFormat undefined (type apitypes.LyricsDocument has no field or method TranslationFormat)
+internal/lyricsservice/service_test.go:458:21: got.TranslationFormat undefined (type apitypes.LyricsDocument has no field or method TranslationFormat)
+internal/lyricsservice/service_test.go:462:7: v.TranslationFormat undefined (type apitypes.LyricsDocument has no field or method TranslationFormat)
+internal/lyricsservice/service_test.go:466:7: v.TranslationFormat undefined (type apitypes.LyricsDocument has no field or method TranslationFormat)
+internal/lyricsservice/service_test.go:470:31: v.TranslationFormat undefined (type apitypes.LyricsDocument has no field or method TranslationFormat)
+internal/lyricsservice/service_test.go:500:18: undefined: api.LyricsDocumentTranslationFormat
+internal/lyricsservice/service_test.go:504:9: d.TranslationFormat undefined (type apitypes.LyricsDocument has no field or method TranslationFormat)
+internal/lyricsservice/service_test.go:504:9: too many errors
+FAIL	ux-music-sidecar/internal/lyricsservice [build failed]
+--- FAIL: TestAlbumTitlePatch (1.31s)
+    --- FAIL: TestAlbumTitlePatch/set_creates_an_album_and_writes_the_tag (0.35s)
+        service_test.go:507: albumId=0x14000d57b10
+    --- FAIL: TestAlbumTitlePatch/set_to_an_existing_title_and_artist_reuses_the_album (0.38s)
+        service_test.go:526: ALBUM tag=""
+    --- FAIL: TestAlbumTitlePatch/clear_removes_the_album_and_the_tag (0.30s)
+        service_test.go:533: albumId=a1
+    --- FAIL: TestAlbumTitlePatch/albumId_with_albumTitle_is_invalid_request (0.28s)
+        service_test.go:544: <nil>
+FAIL
+FAIL	ux-music-sidecar/internal/librarymetadata	11.800s
+FAIL
