@@ -249,7 +249,7 @@ func TestAnalyseMetrics(t *testing.T) {
 func normal(mode string, backup, hierarchy bool) api.NormaliseAudioRequest {
 	g := float64(3)
 	grant := "grant"
-	q := api.NormaliseAudioRequest{Body: api.NormalisationCreate{TrackIds: []string{"good"}, ExplicitGainDb: &g, OutputMode: api.NormalisationCreateOutputMode(mode), Backup: backup, PreserveRelativeHierarchy: hierarchy}}
+	q := api.NormaliseAudioRequest{Body: api.NormalisationCreate{TrackIds: &[]string{"good"}, ExplicitGainDb: &g, OutputMode: api.NormalisationCreateOutputMode(mode), Backup: backup, PreserveRelativeHierarchy: hierarchy}}
 	if mode == "separate" {
 		q.Body.OutputGrantId = &grant
 		q.Body.Profile = &api.DiscEncoding{Format: "flac"}
@@ -411,7 +411,7 @@ func TestTargetGainAndPartialFailure(t *testing.T) {
 	q.Body.ExplicitGainDb = nil
 	q.Body.TargetMetric = &metric
 	q.Body.TargetValue = &target
-	q.Body.TrackIds = []string{"good", "bad"}
+	q.Body.TrackIds = &[]string{"good", "bad"}
 	j, e := f.s.NormaliseAudio(ctx, f.c, q)
 	if e != nil {
 		t.Fatal(e)

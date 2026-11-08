@@ -88,7 +88,7 @@ func profilePtr(f api.DiscEncodingFormat) *api.DiscEncoding {
 
 func grantRequest(ids []api.GrantId, mode string, gain float64) api.NormaliseAudioRequest {
 	out := api.GrantId("grant")
-	q := api.NormaliseAudioRequest{Body: api.NormalisationCreate{GrantIds: ids, ExplicitGainDb: gainPtr(gain), OutputMode: api.NormalisationCreateOutputMode(mode), OutputGrantId: &out, Backup: false, PreserveRelativeHierarchy: false}}
+	q := api.NormaliseAudioRequest{Body: api.NormalisationCreate{GrantIds: &ids, ExplicitGainDb: gainPtr(gain), OutputMode: api.NormalisationCreateOutputMode(mode), OutputGrantId: &out, Backup: false, PreserveRelativeHierarchy: false}}
 	return q
 }
 
@@ -111,7 +111,8 @@ func TestNormaliseGrantFilesKeepFormat(t *testing.T) {
 	if len(items) != 2 {
 		t.Fatalf("%+v", items)
 	}
-	want := map[string]string{"ga": filepath.Join(f.out, "a.flac"), "gb": filepath.Join(f.out, "b.mp3")}
+	resolved, _ := filepath.EvalSymlinks(f.out)
+	want := map[string]string{"ga": filepath.Join(resolved, "a.flac"), "gb": filepath.Join(resolved, "b.mp3")}
 	for _, item := range items {
 		r, e := item.Result.AsNormalisationItemResult()
 		if e != nil {
@@ -182,7 +183,7 @@ func TestNormaliseRequestValidation(t *testing.T) {
 	f.s.options.Encoder = &recordingEncoder{}
 	f.s.options.Grants = grantTable{"grant": {[]string{f.out}, "directory"}, "ga": {[]string{f.dropped(t, "x.flac")}, "file"}}
 	both := grantRequest([]api.GrantId{"ga"}, "separate", 1)
-	both.Body.TrackIds = []string{"good"}
+	both.Body.TrackIds = &[]string{"good"}
 	neither := grantRequest(nil, "separate", 1)
 	duplicate := grantRequest([]api.GrantId{"ga", "ga"}, "separate", 1)
 	samePath := grantRequest([]api.GrantId{"ga", "gb"}, "separate", 1)
@@ -240,6 +241,7 @@ func TestNormaliseKeptFormatExtensions(t *testing.T) {
 		t.Fatalf("%+v", rec.calls)
 	}
 	// Overwrite keeps the source format: an m4a stays an m4a.
+	f.c.RequestID = "overwrite"
 	f.s.options.Grants = grantTable{"m4a": {[]string{m4a}, "file"}}
 	q := grantRequest([]api.GrantId{"m4a"}, "overwrite", 0)
 	q.Body.OutputGrantId = nil
@@ -283,6 +285,7 @@ func TestPreventClipping(t *testing.T) {
 	}
 	for _, c := range cases {
 		rec.calls = nil
+		f.c.RequestID = c.name
 		out := t.TempDir()
 		f.s.options.Grants = grantTable{"grant": {[]string{out}, "directory"}, "flac": {[]string{src}, "file"}, "mp3": {[]string{srcMp3}, "file"}}
 		q := grantRequest([]api.GrantId{c.id}, "separate", 3)
