@@ -51,3 +51,13 @@ struct CoreErrorDescriptionTests {
         #expect(CoreError(code: "x", message: "playlist already exists").localizedDescription == "playlist already exists")
     }
 }
+
+// P4-K6-M7: the YouTube and For You legacy channels are gone; nothing on the Mac calls them.
+struct LegacyYouTubeChannelTests {
+    @Test func theYouTubeAndForYouChannelsAreNotInTheCatalogue() {
+        let names = Set(CoreClient.methodNames.map(\.name))
+        for legacy in ["GetYouTubeInfo", "AddYouTubeLink", "ImportYouTubePlaylist", "GetSituationPlaylists"] {
+            #expect(!names.contains(legacy))
+        }
+    }
+}

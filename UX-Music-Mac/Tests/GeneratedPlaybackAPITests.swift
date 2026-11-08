@@ -102,6 +102,17 @@ struct GeneratedPlaybackAPITests {
         #expect(source["id"] as? String == "pl1")
     }
 
+    @Test func aRecommendationIsSentAsACollectionRefWithItsSelectionVersion() async throws {
+        let invoker = FakeInvoker()
+        let receipt = #"{"sessionId":"s1","queueRevision":"5","policy":{"shuffle":false,"repeat":"off","analysed":false},"totalEntries":2,"firstPageRef":{"resource":"r","cursor":"c","snapshotRevision":"5"}}"#
+        try await api(invoker) { _ in receipt }.replaceQueue(sessionID: "s1", expectedRevision: "3",
+                                                              source: .collection(PlaybackCollection(kind: .recommendation, id: "rb", revision: "v4")), startIndex: 1)
+        let source = try #require(((invoker.sent.first?.request["input"] as? [String: Any])?["body"] as? [String: Any])?["source"] as? [String: Any])
+        #expect(source["kind"] as? String == "recommendation")
+        #expect(source["id"] as? String == "rb")
+        #expect(source["revision"] as? String == "v4")
+    }
+
     @Test func inlineTracksStillGoAsInlineTrackIds() async throws {
         let invoker = FakeInvoker()
         let receipt = #"{"sessionId":"s1","queueRevision":"5","policy":{"shuffle":false,"repeat":"off","analysed":false},"totalEntries":2,"firstPageRef":{"resource":"r","cursor":"c","snapshotRevision":"5"}}"#
