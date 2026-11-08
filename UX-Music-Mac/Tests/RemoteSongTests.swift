@@ -72,8 +72,8 @@ struct RemoteSongPresentationTests {
         let remote = song(#"{"id":"r","syncAvailability":"remote","syncPlayCount":{"count":4}}"#)
         #expect(PlayCounts.value(for: remote, in: [:]) == 4)
         let local = song(#"{"id":"l","path":"/l.flac","syncPlayCount":{"count":9}}"#)
-        #expect(PlayCounts.value(for: local, in: ["/l.flac": 2]) == 2)
-        #expect(PlayCounts.value(for: local, in: ["/l.flac": 0]) == 0) // an explicit local zero is still the local value
+        #expect(PlayCounts.value(for: local, in: ["l": 2]) == 2)
+        #expect(PlayCounts.value(for: local, in: ["l": 0]) == 0) // an explicit local zero is still the local value
         #expect(PlayCounts.value(for: local, in: [:]) == 9)
         #expect(PlayCounts.value(for: song(#"{"id":"n"}"#), in: [:]) == 0)
     }
