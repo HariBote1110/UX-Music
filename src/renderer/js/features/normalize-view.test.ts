@@ -7,14 +7,15 @@ import { getNormalizeViewHtml } from './normalize-view-html.js';
 // 重複しているのは意図的で、HTML が消費側の必要とする ID を落としたら
 // このテストが落ちるのが狙い。
 // 内訳:
-//  - 直接の getElementById(...) リテラル 14 件
-//  - bind(id, ...) ヘルパー経由（内部で getElementById する）4 件
+//  - 直接の getElementById(...) リテラル（byId・文字列指定を含む）
+//  - on(...) ヘルパー経由で getElementById する要素
 const IDS_LOOKED_UP_BY_NORMALIZE_VIEW = [
     // 直接 getElementById するもの
     'normalize-file-list',
-    'normalize-select-all',
-    'normalize-analyze-btn',
     'normalize-apply-btn',
+    'normalize-cancel-btn',
+    'normalize-notice',
+    'normalize-source-summary',
     'target-lufs-slider',
     'target-lufs-value',
     'normalize-progress-bar',
@@ -25,7 +26,7 @@ const IDS_LOOKED_UP_BY_NORMALIZE_VIEW = [
     'output-folder-path',
     'backup-container',
     'backup-toggle',
-    // bind() ヘルパー経由で getElementById するもの
+    // on() / byId() 経由で getElementById するもの
     'normalize-add-files-btn',
     'normalize-add-folder-btn',
     'normalize-load-library-btn',
@@ -35,7 +36,7 @@ const IDS_LOOKED_UP_BY_NORMALIZE_VIEW = [
 describe('getNormalizeViewHtml', () => {
     it('normalize-view.ts が参照する要素 ID をすべて含む', () => {
         // ループが空回りして無条件に通ることを防ぐガード
-        expect(IDS_LOOKED_UP_BY_NORMALIZE_VIEW.length).toBe(18);
+        expect(IDS_LOOKED_UP_BY_NORMALIZE_VIEW.length).toBe(19);
 
         const html = getNormalizeViewHtml();
         for (const id of IDS_LOOKED_UP_BY_NORMALIZE_VIEW) {

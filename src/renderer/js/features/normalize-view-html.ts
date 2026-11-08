@@ -1,7 +1,8 @@
 /** ノーマライズ画面の必須要素 ID（テスト・契約用） */
 export const NORMALIZE_VIEW_REQUIRED_ELEMENT_IDS = [
-    'normalize-drop-zone', 'normalize-file-list', 'normalize-analyze-btn', 'normalize-apply-btn',
-    'target-lufs-slider', 'normalize-select-all', 'normalize-progress-container', 'normalize-progress-bar',
+    'normalize-drop-zone', 'normalize-add-files-btn', 'normalize-add-folder-btn', 'normalize-load-library-btn',
+    'normalize-source-summary', 'normalize-file-list', 'normalize-apply-btn', 'normalize-cancel-btn',
+    'normalize-notice', 'target-lufs-slider', 'normalize-progress-container', 'normalize-progress-bar',
 ];
 
 /**
@@ -18,8 +19,9 @@ export function getNormalizeViewHtml() {
             <div class="normalize-buttons-primary">
                 <button id="normalize-add-files-btn" type="button">ファイルを追加</button>
                 <button id="normalize-add-folder-btn" type="button">フォルダを追加</button>
-                <button id="normalize-load-library-btn" type="button">ライブラリから読み込む</button>
+                <button id="normalize-load-library-btn" type="button">ライブラリから追加</button>
             </div>
+            <p id="normalize-source-summary">まだ追加されていません</p>
         </div>
         <div class="normalize-settings">
             <div class="setting-item">
@@ -46,7 +48,7 @@ export function getNormalizeViewHtml() {
                 <label>保存先:</label>
                 <div class="radio-group-horizontal">
                     <label><input type="radio" name="output-mode" value="overwrite" checked> 上書き</label>
-                    <label><input type="radio" name="output-mode" value="folder"> 別のフォルダ</label>
+                    <label><input type="radio" name="output-mode" value="separate"> 別のフォルダ</label>
                 </div>
             </div>
             <div class="setting-item hidden" id="output-folder-container">
@@ -61,9 +63,10 @@ export function getNormalizeViewHtml() {
             </div>
         </div>
         <div class="normalize-actions">
-            <button id="normalize-analyze-btn" type="button" disabled>解析</button>
             <button id="normalize-apply-btn" type="button" disabled>ノーマライズを適用</button>
+            <button id="normalize-cancel-btn" type="button" class="hidden" disabled>キャンセル</button>
         </div>
+        <p id="normalize-notice" class="hidden"></p>
         <div id="normalize-progress-container" class="hidden">
             <p id="normalize-progress-label">処理中...</p>
             <progress id="normalize-progress-bar" value="0" max="100"></progress>
@@ -74,11 +77,12 @@ export function getNormalizeViewHtml() {
             <table>
                 <thead>
                     <tr>
-                        <th><input type="checkbox" id="normalize-select-all"></th>
                         <th>ファイル名</th>
                         <th>現在の音量</th>
                         <th>調整値</th>
+                        <th>音割れ</th>
                         <th>ステータス</th>
+                        <th></th>
                     </tr>
                 </thead>
                 <tbody id="normalize-file-list">
