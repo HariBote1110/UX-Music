@@ -124,3 +124,20 @@ K4 のあとに残る不足：
 | Mac | event の購読が切れて再接続（`.resync`）しても、出力先の一覧を読み直さない | 次の `outputs.changed` まで古いまま |
 | K4-4 | 観測の記録はメモリにしか持たないので、再起動のあとに `outputs.changed` が一度余分に出る | 害はないので受け入れる |
 | Wails | 旧 `audio-default-device-changed` を待っている | Wails の移行で `outputs.changed` に移す |
+
+K5（2026-11-08）で normalise（D003〜D007）を契約に移し、Mac と Wails の画面を契約経路に載せ替えた。設計は [p4-k5/DESIGN.md](p4-k5/DESIGN.md)、結果は [p4-k5/REPORT.md](p4-k5/REPORT.md)・[p4-b1/REPORT-k5.md](p4-b1/REPORT-k5.md)・[p4-b3/REPORT-k5.md](p4-b3/REPORT-k5.md)。
+
+- ライブラリ外のファイルも扱う（ユーザーの決定）。`grantDroppedFiles` でドロップしたパスにも grant を出す。
+- `normaliseAudio` は trackIds と grantIds を一緒に受ける。profile を省くと元の形式のまま書き出す。`preventClipping` を足した。
+- `previewNormalisation` が項目ごとに gain・音割れ・不可逆の再エンコードを返し、画面はそれを表示するだけになった。測定値はファイル内容のハッシュで再利用する。
+- Wails にも dialog の presenter を入れ、`selectLocalFiles` が使えるようになった（上の表の「Wails には dialog の presenter がない」は解決）。
+
+K5 のあとに残るもの：
+
+| 見つけた単位 | 不足 | いまの扱い |
+|---|---|---|
+| K5（Mac・Wails） | 解析ボタン・行の選択がなくなり、フォルダから来た行は grant ごとにしか外せない | 仕様として受け入れる。実機で使い勝手を見る |
+| K5（Mac） | grant は絶対パスを返さないので、保存先はフォルダ名だけを表示する | 受け入れる |
+| K5（Go） | `jobs.progress` に normalise 用の payload がなく、進捗は項目の event で数える | 受け入れる |
+| K5（Go） | 旧 `server/app_normalize.go` が `loudness-analysis-result` などの旧 event を出し続けている | 旧 App と一緒に Phase 5 で消す |
+| K5（Mac・Wails） | ライブラリへのドロップ取り込みはまだ旧 scan のまま（`grantDroppedFiles` ＋ `importLocalFiles` に移せる） | 次の単位で扱う |
