@@ -252,3 +252,21 @@ func playbackAnchorRoundTrip(_ name: String) throws {
     let value = try decoder().decode(Components.Schemas.PlaybackTransitioned.self, from: data)
     #expect(try equal(data, encoder().encode(value)))
 }
+
+@Test func p4K5NormalisationCreateRoundTrip() throws {
+    let data = try fixture("p4-k5-normalisation-create")
+    let value = try decoder().decode(Components.Schemas.NormalisationCreate.self, from: data)
+    #expect(try equal(data, encoder().encode(value)))
+}
+
+@Test func p4K5NormalisationItemGrantRoundTrip() throws {
+    let data = try fixture("p4-k5-normalisation-item-grant")
+    let value = try decoder().decode(Components.Schemas.NormalisationItemResult.self, from: data)
+    #expect(try equal(data, encoder().encode(value)))
+}
+
+@Test func p4K5NormalisationItemTrackRoundTrip() throws {
+    let data = try fixture("p4-k5-normalisation-item-track")
+    let value = try decoder().decode(Components.Schemas.NormalisationItemResult.self, from: data)
+    #expect(try equal(data, encoder().encode(value)))
+}

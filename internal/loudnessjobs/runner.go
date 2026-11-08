@@ -15,20 +15,22 @@ import (
 )
 
 type runner struct {
-	s      *Service
-	id     string
-	ids    []string
-	metric string
-	normal *api.NormalisationCreate
-	output string
+	s       *Service
+	id      string
+	targets []target
+	metric  string
+	normal  *api.NormalisationCreate
+	output  string
+	base    string
 }
 
 func (r *runner) Run(ctx context.Context, h jobs.JobHandle) error {
 	r.s.filesMu.Lock()
 	defer r.s.filesMu.Unlock()
+	r.base = grantBase(r.targets)
 	failed := 0
 	var failure *api.ApiError
-	for start := 0; start < len(r.ids); start += 200 {
+	for start := 0; start < len(r.targets); start += 200 {
 		if ctx.Err() != nil {
 			return apicore.Cancelled()
 		}
@@ -36,12 +38,12 @@ func (r *runner) Run(ctx context.Context, h jobs.JobHandle) error {
 		if e != nil {
 			return publicError(e)
 		}
-		batch := make([]prepared, 0, min(200, len(r.ids)-start))
-		for _, id := range r.ids[start:min(start+200, len(r.ids))] {
+		batch := make([]prepared, 0, min(200, len(r.targets)-start))
+		for _, t := range r.targets[start:min(start+200, len(r.targets))] {
 			if ctx.Err() != nil {
 				break
 			}
-			batch = append(batch, r.prepare(ctx, snap, id))
+			batch = append(batch, r.prepare(ctx, snap, t))
 		}
 		readErr := snap.Err()
 		snap.Close()
@@ -118,7 +120,7 @@ func (r *runner) Run(ctx context.Context, h jobs.JobHandle) error {
 	status := api.JobStatus("succeeded")
 	if failed > 0 {
 		status = "partiallySucceeded"
-		if failed == len(r.ids) {
+		if failed == len(r.targets) {
 			status = "failed"
 		}
 	}
@@ -238,16 +240,16 @@ func (r *runner) prepareCommit(snap repository.Snapshot, start int, batch []prep
 		item := api.JobItem{ItemId: fmt.Sprintf("loudness_%020d", start+i), Status: "succeeded"}
 		e = p.err
 		var tr api.Track
-		if e == nil {
+		if e == nil && p.grantID == "" {
 			tr, e = read[api.Track](snap, storage.Tracks, p.id)
-		}
-		if e == nil {
-			var loc api.FileLocator
-			loc, e = read[api.FileLocator](snap, storage.FileLocators, p.id)
 			if e == nil {
-				resolved, err := resolvedPath(loc.Path)
-				if err != nil || resolved != p.path {
-					e = apicore.PreconditionFailed()
+				var loc api.FileLocator
+				loc, e = read[api.FileLocator](snap, storage.FileLocators, p.id)
+				if e == nil {
+					resolved, err := resolvedPath(loc.Path)
+					if err != nil || resolved != p.path {
+						e = apicore.PreconditionFailed()
+					}
 				}
 			}
 		}
@@ -263,6 +265,14 @@ func (r *runner) prepareCommit(snap repository.Snapshot, start int, batch []prep
 			item.Status = "failed"
 			item.Error = &a
 			bad++
+			if r.normal != nil {
+				// Failed normalisation items keep their identity, so a client can name them.
+				result := api.JobItemResult{}
+				if e = result.FromNormalisationItemResult(r.itemResult(p)); e != nil {
+					return commit, 0, e
+				}
+				item.Result = &result
+			}
 			items = append(items, item)
 			continue
 		}
@@ -287,17 +297,20 @@ func (r *runner) prepareCommit(snap repository.Snapshot, start int, batch []prep
 				return commit, 0, e
 			}
 		} else {
-			assetID := "ast_" + p.newHash[:32]
-			assets[assetID] = api.Asset{AssetId: assetID, ByteSize: strconv.FormatInt(p.size, 10), ContentType: contentType(r.normal.Profile), Sha256: p.newHash}
-			if r.normal.OutputMode == "overwrite" {
-				tr.Loudness = nil
-				tr.Revision = rev
-				tr.Availability.AssetId = &assetID
-				tr.Availability.Revision = rev
-				tracks[p.id] = tr
-				locators[p.id] = api.FileLocator{Path: p.path}
+			// Grant items have no Track or Asset to update.
+			if p.grantID == "" {
+				assetID := "ast_" + p.newHash[:32]
+				assets[assetID] = api.Asset{AssetId: assetID, ByteSize: strconv.FormatInt(p.size, 10), ContentType: contentType(p.extension), Sha256: p.newHash}
+				if r.normal.OutputMode == "overwrite" {
+					tr.Loudness = nil
+					tr.Revision = rev
+					tr.Availability.AssetId = &assetID
+					tr.Availability.Revision = rev
+					tracks[p.id] = tr
+					locators[p.id] = api.FileLocator{Path: p.path}
+				}
 			}
-			if e = result.FromNormalisationItemResult(api.NormalisationItemResult{Kind: "normalisationItemResult", TrackId: p.id, GainDb: p.gain}); e != nil {
+			if e = result.FromNormalisationItemResult(r.itemResult(p)); e != nil {
 				return commit, 0, e
 			}
 		}
@@ -326,14 +339,34 @@ func (r *runner) prepareCommit(snap repository.Snapshot, start int, batch []prep
 	commit.Receipts = []repository.Receipt{{Key: key, Response: jsonBytes(map[string]int{"items": len(batch), "failed": bad})}}
 	return commit, bad, nil
 }
-func contentType(p api.DiscEncoding) string {
-	switch p.Format {
-	case "flac":
+// itemResult describes a normalisation item. Its outputPath is the planned
+// destination, or the source path when none was planned (or for overwrite).
+func (r *runner) itemResult(p *prepared) api.NormalisationItemResult {
+	out := api.NormalisationItemResult{Kind: "normalisationItemResult", GainDb: p.gain, SourcePath: p.source, OutputPath: p.dest}
+	if p.dest == "" || r.normal.OutputMode == "overwrite" {
+		out.OutputPath = p.source
+	}
+	if p.grantID != "" {
+		grant := api.GrantId(p.grantID)
+		out.GrantId = &grant
+	} else {
+		track := p.id
+		out.TrackId = &track
+	}
+	return out
+}
+
+// contentType describes an asset by its output extension.
+func contentType(extension string) string {
+	switch extension {
+	case ".flac":
 		return "audio/flac"
-	case "wav":
+	case ".wav":
 		return "audio/wav"
-	case "mp3":
+	case ".mp3":
 		return "audio/mpeg"
+	case ".ogg":
+		return "audio/ogg"
 	default:
 		return "audio/mp4"
 	}

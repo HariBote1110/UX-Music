@@ -1,0 +1,12 @@
+{
+  "backup": false,
+  "explicitGainDb": -1.5,
+  "grantIds": [
+    "grant_dropped_a",
+    "grant_dropped_b"
+  ],
+  "outputGrantId": "grant_dropped_a",
+  "outputMode": "separate",
+  "preserveRelativeHierarchy": true,
+  "preventClipping": true
+}

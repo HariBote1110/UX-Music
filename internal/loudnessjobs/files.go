@@ -110,34 +110,68 @@ func hierarchy(snap repository.Snapshot, path string) (string, error) {
 }
 
 type prepared struct {
-	id, path, originalHash             string
-	measurement                        *api.LoudnessMeasurement
-	gain                               float64
-	err                                error
-	temp, dest, stash, backup, newHash string
-	size                               int64
-	keepRecovery                       bool
-	installed                          bool
-	backupMade                         bool
+	id, grantID, source, path, originalHash string
+	measurement                             *api.LoudnessMeasurement
+	gain                                    float64
+	err                                     error
+	temp, dest, stash, backup, newHash      string
+	extension                               string
+	size                                    int64
+	keepRecovery                            bool
+	installed                               bool
+	backupMade                              bool
 }
 
-func (r *runner) prepare(ctx context.Context, snap repository.Snapshot, id string) (p prepared) {
-	p.id = id
-	tr, e := read[api.Track](snap, storage.Tracks, id)
-	if e != nil {
-		p.err = e
+// outputExtension is the extension written. Without a profile the source format
+// is kept, except that separate mode turns m4a and mp4 into flac (legacy rule).
+func (r *runner) outputExtension(source string) string {
+	if r.normal.Profile != nil {
+		return extension(*r.normal.Profile)
+	}
+	ext := strings.ToLower(filepath.Ext(source))
+	if r.normal.OutputMode == "separate" && (ext == ".m4a" || ext == ".mp4") {
+		return ".flac"
+	}
+	return ext
+}
+
+// lossless reports whether the output keeps every sample.
+func lossless(profile *api.DiscEncoding, extension string) bool {
+	if profile != nil {
+		return profile.Format == "flac" || profile.Format == "wav" || profile.Format == "alac"
+	}
+	return extension == ".flac" || extension == ".wav"
+}
+
+func (r *runner) prepare(ctx context.Context, snap repository.Snapshot, t target) (p prepared) {
+	p.id, p.grantID = t.trackID, t.grantID
+	if t.err != nil {
+		p.source, p.err = t.path, t.err
 		return
 	}
-	loc, e := read[api.FileLocator](snap, storage.FileLocators, id)
-	if e != nil {
-		p.err = e
-		return
+	var tr api.Track
+	var loc api.FileLocator
+	var e error
+	source := t.path
+	if t.grantID == "" {
+		tr, e = read[api.Track](snap, storage.Tracks, t.trackID)
+		if e != nil {
+			p.err = e
+			return
+		}
+		loc, e = read[api.FileLocator](snap, storage.FileLocators, t.trackID)
+		if e != nil {
+			p.err = e
+			return
+		}
+		source = loc.Path
 	}
-	if !filepath.IsAbs(loc.Path) {
+	p.source = source
+	if !filepath.IsAbs(source) {
 		p.err = apicore.PreconditionFailed()
 		return
 	}
-	p.path, e = filepath.EvalSymlinks(loc.Path)
+	p.path, e = filepath.EvalSymlinks(source)
 	if e != nil {
 		p.err = apicore.PreconditionFailed()
 		return
@@ -176,7 +210,7 @@ func (r *runner) prepare(ctx context.Context, snap repository.Snapshot, id strin
 		}
 	}
 	if r.normal == nil {
-		p.measurement = &api.LoudnessMeasurement{TrackId: id, Metric: api.LoudnessMeasurementMetric(metric), Value: measured, AlgorithmVersion: "loudnessjobs-v1", AssetHash: p.originalHash}
+		p.measurement = &api.LoudnessMeasurement{TrackId: t.trackID, Metric: api.LoudnessMeasurementMetric(metric), Value: measured, AlgorithmVersion: "loudnessjobs-v1", AssetHash: p.originalHash}
 		return
 	}
 	n := r.normal
@@ -190,17 +224,37 @@ func (r *runner) prepare(ctx context.Context, snap repository.Snapshot, id strin
 		}
 		p.gain = *g
 	}
+	p.extension = r.outputExtension(source)
+	if n.PreventClipping != nil && *n.PreventClipping && lossless(n.Profile, p.extension) {
+		truePeak, e := r.s.options.Analyser.Measure(ctx, p.path, "truePeakDbtp")
+		if e != nil {
+			p.err = publicError(e)
+			return
+		}
+		if !finite(truePeak) {
+			p.err = apicore.PreconditionFailed()
+			return
+		}
+		p.gain = clippingSafeGain(p.gain, truePeak)
+	}
 	p.dest = p.path
 	if n.OutputMode == "separate" {
 		relative := filepath.Base(p.path)
+		if p.grantID != "" {
+			relative = filepath.Base(source)
+		}
 		if n.PreserveRelativeHierarchy {
-			relative, e = hierarchy(snap, loc.Path)
+			if p.grantID == "" {
+				relative, e = hierarchy(snap, loc.Path)
+			} else {
+				relative, e = filepath.Rel(r.base, source)
+			}
 			if e != nil {
 				p.err = e
 				return
 			}
 		}
-		relative = strings.TrimSuffix(relative, filepath.Ext(relative)) + extension(n.Profile)
+		relative = strings.TrimSuffix(relative, filepath.Ext(relative)) + p.extension
 		p.dest, e = secureDestination(r.output, relative)
 		if e != nil {
 			p.err = publicError(e)
@@ -215,7 +269,7 @@ func (r *runner) prepare(ctx context.Context, snap repository.Snapshot, id strin
 			return
 		}
 	}
-	f, e := os.CreateTemp(filepath.Dir(p.dest), ".loudness-*"+extension(n.Profile))
+	f, e := os.CreateTemp(filepath.Dir(p.dest), ".loudness-*"+p.extension)
 	if e != nil {
 		p.err = publicError(e)
 		return
@@ -225,7 +279,14 @@ func (r *runner) prepare(ctx context.Context, snap repository.Snapshot, id strin
 		p.err = publicError(e)
 		return
 	}
-	if e = r.s.options.Encoder.Encode(ctx, p.path, p.temp, p.gain, n.Profile); e != nil {
+	if n.Profile != nil {
+		e = r.s.options.Encoder.Encode(ctx, p.path, p.temp, p.gain, *n.Profile)
+	} else if kept, ok := r.s.options.Encoder.(KeptFormatEncoder); ok {
+		e = kept.EncodeKeptFormat(ctx, p.path, p.temp, p.gain, p.extension)
+	} else {
+		e = apicore.DependencyUnavailable()
+	}
+	if e != nil {
 		p.err = publicError(e)
 		return
 	}

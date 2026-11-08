@@ -293,7 +293,7 @@ func generate(root, out string) error {
 	for _, file := range extraFixtures {
 		fixtureFiles = append(fixtureFiles, filepath.Base(file))
 	}
-	fixtureFiles = append(fixtureFiles, "p4-k3-plan.json", "p4-k3-state.json", "p4-k3-transition.json", "p4-k3-action.json", "p4-k3-revision.json", "p4-k3-insert.json", "p4-k3-move.json", "p4-k3-remove.json", "p4-k3-edit-insert.json", "p4-k3-edit-append.json", "p4-k3-edit-move.json", "p4-k3-edit-remove.json", "p4-k3-path.json", "p4-k3-request.json", "p4-k3-response.json", "p4-k3-operation.json", "p4-k4-transitioned-set-output.json", "p4-k4-transitioned-no-playable.json")
+	fixtureFiles = append(fixtureFiles, "p4-k3-plan.json", "p4-k3-state.json", "p4-k3-transition.json", "p4-k3-action.json", "p4-k3-revision.json", "p4-k3-insert.json", "p4-k3-move.json", "p4-k3-remove.json", "p4-k3-edit-insert.json", "p4-k3-edit-append.json", "p4-k3-edit-move.json", "p4-k3-edit-remove.json", "p4-k3-path.json", "p4-k3-request.json", "p4-k3-response.json", "p4-k3-operation.json", "p4-k4-transitioned-set-output.json", "p4-k4-transitioned-no-playable.json", "p4-k5-normalisation-create.json", "p4-k5-normalisation-item-grant.json", "p4-k5-normalisation-item-track.json")
 	for _, name := range fixtureFiles {
 		b, e := os.ReadFile(filepath.Join(root, "api/fixtures", name))
 		if e != nil {

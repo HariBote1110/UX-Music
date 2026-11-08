@@ -135,3 +135,49 @@ func encodingArguments(input, output string, gain float64, profile api.DiscEncod
 	}
 	return append(args, "-f", mux, output), nil
 }
+
+// EncodeKeptFormat writes a profile-less output in the format of extension.
+func (a FFmpegAdapter) EncodeKeptFormat(ctx context.Context, input, output string, gain float64, extension string) error {
+	binary, e := a.executable()
+	if e != nil {
+		return e
+	}
+	args, e := keptFormatArguments(input, output, gain, extension)
+	if e != nil {
+		return e
+	}
+	cmd := exec.CommandContext(ctx, binary, args...)
+	if e = cmd.Run(); e != nil {
+		if ctx.Err() != nil {
+			return publicError(ctx.Err())
+		}
+		return apicore.PreconditionFailed()
+	}
+	return nil
+}
+
+// keptFormatArguments follows the legacy normaliser: attached pictures are kept
+// where the container can store them, and the codec follows the extension.
+func keptFormatArguments(input, output string, gain float64, extension string) ([]string, error) {
+	if !finite(gain) {
+		return nil, apicore.InvalidRequest()
+	}
+	args := []string{"-nostdin", "-hide_banner", "-loglevel", "error", "-i", input, "-af", "volume=" + strconv.FormatFloat(gain, 'f', -1, 64) + "dB", "-map", "0:a"}
+	switch extension {
+	case ".mp4":
+		args = append(args, "-map", "0:v?", "-c:v", "copy")
+	case ".mp3", ".flac", ".m4a":
+		args = append(args, "-map", "0:v?", "-map", "-0:V?", "-c:v", "copy")
+	}
+	switch extension {
+	case ".flac":
+		args = append(args, "-c:a", "flac")
+	case ".wav":
+		args = append(args, "-c:a", "pcm_s16le", "-vn")
+	case ".m4a", ".mp4":
+		args = append(args, "-c:a", "aac", "-b:a", "256k")
+	case ".mp3":
+		args = append(args, "-c:a", "libmp3lame", "-q:a", "2")
+	}
+	return append(args, "-y", output), nil
+}

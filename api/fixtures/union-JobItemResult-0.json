@@ -1,5 +1,7 @@
 {
   "kind": "normalisationItemResult",
   "trackId": "x",
+  "sourcePath": "/Users/fixture/Library/x.mp3",
+  "outputPath": "/Users/fixture/Library/x.mp3",
   "gainDb": 0
 }

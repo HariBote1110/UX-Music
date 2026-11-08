@@ -71,6 +71,10 @@ func model(t *testing.T, name string) any {
 		return &apitypes.OfflineState{}
 	case "OfflineTransition":
 		return &apitypes.OfflineTransition{}
+	case "NormalisationCreate":
+		return &apitypes.NormalisationCreate{}
+	case "NormalisationItemResult":
+		return &apitypes.NormalisationItemResult{}
 	case "ReviseOfflinePlaybackPlanPath":
 		return &apitypes.ReviseOfflinePlaybackPlanPath{}
 	case "ReviseOfflinePlaybackPlanRequest":

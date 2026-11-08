@@ -1429,5 +1429,20 @@
     "file": "p4-k4-transitioned-no-playable.json",
     "schema": "PlaybackTransitioned",
     "expectation": "accept"
+  },
+  {
+    "file": "p4-k5-normalisation-create.json",
+    "schema": "NormalisationCreate",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-k5-normalisation-item-grant.json",
+    "schema": "NormalisationItemResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-k5-normalisation-item-track.json",
+    "schema": "NormalisationItemResult",
+    "expectation": "accept"
   }
 ]

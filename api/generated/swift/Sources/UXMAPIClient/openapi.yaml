@@ -14998,12 +14998,24 @@ components:
       - metric
     NormalisationCreate:
       type: object
+      description: Exactly one of trackIds or grantIds must be present and non-empty; otherwise the request is
+        invalid_request. A directory grant expands recursively to audio files (mp3, flac, wav, m4a, ogg; names
+        starting with a dot are skipped; sorted by path), and each file is one item. Without profile, each file keeps
+        its own format (in separate mode m4a and mp4 become flac). profile is invalid with outputMode overwrite.
+        preventClipping caps the gain at minus the true peak when the output is lossless; it has no effect on lossy output.
       properties:
         trackIds:
           type: array
           items:
             $ref: '#/components/schemas/TrackId'
           maxItems: 5000
+        grantIds:
+          type: array
+          items:
+            $ref: '#/components/schemas/GrantId'
+          maxItems: 5000
+        preventClipping:
+          type: boolean
         targetMetric:
           type: string
           enum:
@@ -15031,11 +15043,9 @@ components:
         profile:
           $ref: '#/components/schemas/DiscEncoding'
       required:
-      - trackIds
       - backup
       - outputMode
       - preserveRelativeHierarchy
-      - profile
     YouTubeResolve:
       type: object
       properties:
@@ -16152,6 +16162,9 @@ components:
           mtpDeletionResult: '#/components/schemas/MtpDeletionResult'
     NormalisationItemResult:
       type: object
+      description: Each item has exactly one of trackId (a library track) or grantId (a file or a file expanded from
+        a directory grant). sourcePath is the file read; outputPath is the file written, which equals sourcePath for
+        overwrite. For a failed item, outputPath is the planned destination, or sourcePath when none was planned.
       properties:
         kind:
           type: string
@@ -16159,13 +16172,20 @@ components:
           - normalisationItemResult
         trackId:
           $ref: '#/components/schemas/TrackId'
+        grantId:
+          $ref: '#/components/schemas/GrantId'
+        sourcePath:
+          type: string
+        outputPath:
+          type: string
         gainDb:
           type: number
           format: double
       required:
       - kind
-      - trackId
       - gainDb
+      - sourcePath
+      - outputPath
     LoudnessAnalysisItemResult:
       type: object
       properties:

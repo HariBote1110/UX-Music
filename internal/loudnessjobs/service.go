@@ -31,6 +31,12 @@ type Analyser interface {
 type Encoder interface {
 	Encode(context.Context, string, string, float64, api.DiscEncoding) error
 }
+
+// KeptFormatEncoder encodes without a profile: the output keeps the format
+// named by extension, using the legacy codec and picture rules.
+type KeptFormatEncoder interface {
+	EncodeKeptFormat(ctx context.Context, input, output string, gain float64, extension string) error
+}
 type GrantResolver interface {
 	ResolveGrant(ctx context.Context, caller application.Caller, id api.GrantId) (paths []string, kind api.FileGrantKind, err error)
 }
@@ -150,7 +156,7 @@ func (s *Service) AnalyseLoudness(ctx context.Context, c application.Caller, q a
 	if s.options.Analyser == nil {
 		return api.Job{}, apicore.DependencyUnavailable()
 	}
-	return s.accept(ctx, c, "analyseLoudness", q, q.Body.TrackIds, string(q.Body.Metric), nil)
+	return s.accept(ctx, c, "analyseLoudness", q, trackTargets(q.Body.TrackIds), string(q.Body.Metric), nil)
 }
 func (s *Service) NormaliseAudio(ctx context.Context, c application.Caller, q api.NormaliseAudioRequest) (api.Job, error) {
 	if e := s.validate("NormaliseAudioRequest", q); e != nil {
@@ -158,20 +164,41 @@ func (s *Service) NormaliseAudio(ctx context.Context, c application.Caller, q ap
 	}
 	b := q.Body
 	explicit := b.ExplicitGainDb != nil
-	target := b.TargetMetric != nil && b.TargetValue != nil
-	if explicit == target || (!target && (b.TargetMetric != nil || b.TargetValue != nil)) {
+	withTarget := b.TargetMetric != nil && b.TargetValue != nil
+	if explicit == withTarget || (!withTarget && (b.TargetMetric != nil || b.TargetValue != nil)) {
 		return api.Job{}, apicore.InvalidRequest()
 	}
 	if b.OutputMode == "separate" && b.OutputGrantId == nil || b.OutputMode == "overwrite" && b.OutputGrantId != nil {
 		return api.Job{}, apicore.InvalidRequest()
 	}
+	if b.OutputMode == "overwrite" && b.Profile != nil {
+		return api.Job{}, apicore.InvalidRequest()
+	}
+	tracks := b.TrackIds != nil && len(*b.TrackIds) > 0
+	grantsGiven := b.GrantIds != nil && len(*b.GrantIds) > 0
+	if tracks == grantsGiven {
+		return api.Job{}, apicore.InvalidRequest()
+	}
+	preventClipping := b.PreventClipping != nil && *b.PreventClipping
 	if c.Principal.Kind != apicore.Local {
 		return api.Job{}, apicore.PermissionDenied()
 	}
-	if s.options.Encoder == nil || (!explicit && s.options.Analyser == nil) {
+	if s.options.Encoder == nil || (!explicit && s.options.Analyser == nil) || (preventClipping && s.options.Analyser == nil) {
 		return api.Job{}, apicore.DependencyUnavailable()
 	}
-	return s.accept(ctx, c, "normaliseAudio", q, b.TrackIds, "", &b)
+	if _, ok := s.options.Encoder.(KeptFormatEncoder); b.Profile == nil && !ok {
+		return api.Job{}, apicore.DependencyUnavailable()
+	}
+	var targets []target
+	if tracks {
+		targets = trackTargets(*b.TrackIds)
+	} else {
+		var e error
+		if targets, e = s.grantTargets(ctx, c, *b.GrantIds); e != nil {
+			return api.Job{}, e
+		}
+	}
+	return s.accept(ctx, c, "normaliseAudio", q, targets, "", &b)
 }
 
 type acceptedInput struct {
@@ -184,13 +211,13 @@ type acceptedReceipt struct {
 	Job  api.Job `json:"job"`
 }
 
-func (s *Service) accept(ctx context.Context, c application.Caller, op string, q any, ids []string, metric string, n *api.NormalisationCreate) (api.Job, error) {
+func (s *Service) accept(ctx context.Context, c application.Caller, op string, q any, targets []target, metric string, n *api.NormalisationCreate) (api.Job, error) {
 	seen := map[string]bool{}
-	for _, id := range ids {
-		if seen[id] {
+	for _, t := range targets {
+		if seen[t.key()] {
 			return api.Job{}, apicore.InvalidRequest()
 		}
-		seen[id] = true
+		seen[t.key()] = true
 	}
 	if c.RequestID == "" {
 		return api.Job{}, apicore.InvalidRequest()
@@ -240,7 +267,7 @@ func (s *Service) accept(ctx context.Context, c application.Caller, op string, q
 							if e != nil {
 								return initial, e
 							}
-							return initial, s.startJob(initial, ids, metric, n, output)
+							return initial, s.startJob(initial, targets, metric, n, output)
 						}
 						return initial, nil
 					}
@@ -287,7 +314,7 @@ func (s *Service) accept(ctx context.Context, c application.Caller, op string, q
 		if e != nil {
 			return j, publicError(e)
 		}
-		return j, s.startJob(j, ids, metric, n, output)
+		return j, s.startJob(j, targets, metric, n, output)
 	}
 	return api.Job{}, apicore.ResourceBusy()
 }
@@ -310,8 +337,8 @@ func (s *Service) outputPath(ctx context.Context, c application.Caller, n *api.N
 	}
 	return paths[0], nil
 }
-func (s *Service) startJob(j api.Job, ids []string, metric string, n *api.NormalisationCreate, output string) error {
-	ids = append([]string(nil), ids...)
+func (s *Service) startJob(j api.Job, targets []target, metric string, n *api.NormalisationCreate, output string) error {
+	targets = append([]target(nil), targets...)
 	if n != nil {
 		var owned api.NormalisationCreate
 		if json.Unmarshal(jsonBytes(n), &owned) != nil {
@@ -319,7 +346,7 @@ func (s *Service) startJob(j api.Job, ids []string, metric string, n *api.Normal
 		}
 		n = &owned
 	}
-	return publicError(s.options.Jobs.Start(j.JobId, &runner{s: s, id: j.JobId, ids: ids, metric: metric, normal: n, output: output}))
+	return publicError(s.options.Jobs.Start(j.JobId, &runner{s: s, id: j.JobId, targets: targets, metric: metric, normal: n, output: output}))
 }
 func (s *Service) PlaybackGainDiagnostics(ctx context.Context, _ application.Caller) (PlaybackDiagnostics, error) {
 	var d PlaybackDiagnostics
