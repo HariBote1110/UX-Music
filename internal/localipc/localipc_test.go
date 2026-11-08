@@ -134,3 +134,100 @@ func TestLocalHTTPBridge(t *testing.T) {
 		t.Fatal("IPC server leaked")
 	}
 }
+
+// shortSocketDir keeps socket paths under Darwin's roughly 104-byte limit,
+// which t.TempDir can exceed for long test names.
+func shortSocketDir(t *testing.T) string {
+	t.Helper()
+	dir, e := os.MkdirTemp("/tmp", "ipc-")
+	if e != nil {
+		t.Fatal(e)
+	}
+	t.Cleanup(func() { os.RemoveAll(dir) })
+	return dir
+}
+
+func TestListenReplacesStaleSocket(t *testing.T) {
+	path := filepath.Join(shortSocketDir(t), "ipc", "api.sock")
+	if e := os.MkdirAll(filepath.Dir(path), 0700); e != nil {
+		t.Fatal(e)
+	}
+	stale, e := net.ListenUnix("unix", &net.UnixAddr{Name: path, Net: "unix"})
+	if e != nil {
+		t.Fatal(e)
+	}
+	// Simulate a process killed by SIGTERM: the socket file survives with no listener.
+	stale.SetUnlinkOnClose(false)
+	stale.Close()
+	if _, e := os.Lstat(path); e != nil {
+		t.Fatalf("stale socket file missing: %v", e)
+	}
+	l, e := Listen(path)
+	if e != nil {
+		t.Fatalf("stale socket was not replaced: %v", e)
+	}
+	defer l.Close()
+	c, e := net.Dial("unix", path)
+	if e != nil {
+		t.Fatalf("replacement listener unreachable: %v", e)
+	}
+	c.Close()
+}
+
+func TestListenDoesNotStealLiveSocket(t *testing.T) {
+	path := filepath.Join(shortSocketDir(t), "ipc", "api.sock")
+	live, e := Listen(path)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer live.Close()
+	if second, e := Listen(path); e == nil {
+		second.Close()
+		t.Fatal("second listener replaced a live socket")
+	}
+	accepted := make(chan error, 1)
+	go func() {
+		c, e := live.Accept()
+		if e == nil {
+			c.Close()
+		}
+		accepted <- e
+	}()
+	c, e := net.Dial("unix", path)
+	if e != nil {
+		t.Fatalf("live listener no longer reachable: %v", e)
+	}
+	c.Close()
+	if e := <-accepted; e != nil {
+		t.Fatal(e)
+	}
+}
+
+func TestListenLeavesRegularFileAlone(t *testing.T) {
+	path := filepath.Join(shortSocketDir(t), "api.sock")
+	if e := os.WriteFile(path, []byte("not a socket"), 0600); e != nil {
+		t.Fatal(e)
+	}
+	if l, e := Listen(path); e == nil {
+		l.Close()
+		t.Fatal("Listen accepted a regular file at the socket path")
+	}
+	got, e := os.ReadFile(path)
+	if e != nil || string(got) != "not a socket" {
+		t.Fatalf("regular file was modified or removed: %q %v", got, e)
+	}
+}
+
+func TestListenRemovesSocketOnClose(t *testing.T) {
+	path := filepath.Join(shortSocketDir(t), "ipc", "api.sock")
+	l, e := Listen(path)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if e := l.Close(); e != nil {
+		t.Fatal(e)
+	}
+	if _, e := os.Lstat(path); !os.IsNotExist(e) {
+		t.Fatalf("socket left behind after clean shutdown: %v", e)
+	}
+}

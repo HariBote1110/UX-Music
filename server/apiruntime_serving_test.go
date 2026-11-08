@@ -200,3 +200,37 @@ func TestProductionWailsAndIPCNilRuntime(t *testing.T) {
 		t.Fatal("nil runtime opened IPC")
 	}
 }
+
+func TestProductionLocalIPCReplacesStaleSocket(t *testing.T) {
+	// A short /tmp path keeps the socket under Darwin's length limit.
+	dir, err := os.MkdirTemp("/tmp", "ipc-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(dir) })
+	runtimeData(t)
+	r := runtimeFor(t, APIRuntimeOptions{DataDir: dir})
+	path := filepath.Join(dir, "ipc", "api.sock")
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		t.Fatal(err)
+	}
+	stale, err := net.ListenUnix("unix", &net.UnixAddr{Name: path, Net: "unix"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stale.SetUnlinkOnClose(false)
+	stale.Close()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	app := &App{apiRuntime: r}
+	done := app.startLocalIPC(ctx)
+	if done == nil {
+		t.Fatal("IPC did not start over a stale socket")
+	}
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("IPC did not stop")
+	}
+}
