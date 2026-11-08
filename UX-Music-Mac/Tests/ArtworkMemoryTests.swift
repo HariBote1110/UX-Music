@@ -235,7 +235,7 @@ private let artworkLeaseURL = "/v1/assets/asset-7f3a/renditions/original?lease=Q
 
 /// A `MediaResolution` of kind `ready`, as `resolveMedia` answers it: the lease URL is the one Go issues.
 private let mediaReadyJSON = #"""
-{"kind":"ready","assetId":"asset-7f3a","renditionId":"original","contentType":"image/jpeg","byteSize":3,"sha256":"ab12","lease":{"leaseId":"lease-1","expiresAt":"2026-11-08T00:05:00Z","ttlSeconds":300,"url":"\#(artworkLeaseURL)","renewable":true},"etag":"\"ab12\"","profile":"original","seekable":true}
+{"kind":"ready","assetId":"asset-7f3a","renditionId":"original","contentType":"image/jpeg","byteSize":"3","sha256":"ab12","lease":{"leaseId":"lease-1","assetId":"asset-7f3a","renditionId":"original","subjectDeviceId":"dev-1","credentialGeneration":"0","etag":"sha-ab12","expiresAt":"2026-11-08T00:05:00Z","ttlSeconds":300,"url":"\#(artworkLeaseURL)","renewable":true},"etag":"\"ab12\"","profile":"original","seekable":true}
 """#
 
 /// Answers `readMedia` with fixed bytes or a failure, and keeps the requests it was given.

@@ -1,6 +1,8 @@
 import AppKit
 import ImageIO
 import SwiftUI
+import UXMAPIClient
+import UXMAPITypes
 
 private struct ArtworkVisibility: EnvironmentKey {
     static let defaultValue = true
@@ -14,22 +16,77 @@ extension EnvironmentValues {
 }
 
 /// Where artwork bytes come from. The contract resolves artwork with `resolveMedia` (purpose `artwork`), whose
-/// answer is a lease, and the bytes come from `readMedia`; the in-process transport cannot carry those yet.
+/// answer is a lease, and `uxm_read_media` reads the bytes the lease names. No file path is involved.
 protocol ArtworkBackend: Sendable {
     /// The encoded image of `artworkId`, or nil when the library holds none. Throws when the fetch fails.
     func imageData(artworkId: String) async throws -> Data?
 }
 
-/// Reads the artwork file the legacy core names. The ids are the ones the migrated contract data keeps.
-// LEGACY(P4-K6-artwork-bytes): remove once the Mac transport can read `readMedia` bytes; until then the bytes stay here.
-struct LegacyArtworkBackend: ArtworkBackend {
-    let client: CoreClient
+/// The lease `resolveMedia` gave for one artwork's original rendition: what `readMedia` needs.
+struct ArtworkLease: Equatable, Sendable {
+    let assetID: String
+    let renditionID: String
+    /// The `lease` query value of `MediaLease.url`. The secret lives only in that query.
+    let token: String
+
+    /// The `ReadMediaRequest` JSON: the rendition's path and the lease. No headers, so the whole rendition is read.
+    var readRequest: Data {
+        let object: [String: Any] = ["path": ["id": assetID, "renditionId": renditionID], "query": ["lease": token]]
+        return (try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])) ?? Data()
+    }
+
+    /// The `lease` query value of an origin-relative lease URL such as `/v1/assets/{id}/renditions/original?lease=…`.
+    static func token(fromURL url: String) -> String? {
+        guard let item = URLComponents(string: "contract://host" + url)?.queryItems?.first(where: { $0.name == "lease" }),
+              let value = item.value, !value.isEmpty else { return nil }
+        return value
+    }
+}
+
+/// Asks Go for an artwork's lease (`resolveMedia`). `nil` when there is nothing to read: no such artwork, or the media is not ready.
+protocol ArtworkLeasing: Sendable {
+    func lease(forArtworkID artworkID: String) async throws -> ArtworkLease?
+}
+
+struct ContractArtworkLeasing: ArtworkLeasing {
+    let client: Client
+
+    init(transport: ContractTransport) { client = ContractClient.make(transport: transport) }
+
+    func lease(forArtworkID artworkID: String) async throws -> ArtworkLease? {
+        do {
+            let body = Components.Schemas.MediaResolve(resource: .artwork(.init(kind: .artwork, artworkId: artworkID)),
+                                                       acceptedProfiles: [.original], purpose: .artwork)
+            let resolution = try await contractCall { try await client.resolveMedia(.init(body: .json(body))).ok.body.json.result }
+            switch resolution {
+            case .ready(let ready):
+                guard let token = ArtworkLease.token(fromURL: ready.lease.url) else {
+                    throw ContractError.malformed("resolveMedia answered ready without a lease token")
+                }
+                return ArtworkLease(assetID: ready.assetId, renditionID: ready.renditionId ?? "original", token: token)
+            default:
+                return nil
+            }
+        } catch let error where ContractError.failure(in: error)?.code == "not_found" {
+            return nil
+        }
+    }
+}
+
+/// Artwork bytes through the contract: `resolveMedia` gives the lease, then `readMedia` reads it off the main thread.
+struct ContractArtworkBackend: ArtworkBackend {
+    let leasing: any ArtworkLeasing
+    let reader: any MediaByteReading
 
     func imageData(artworkId: String) async throws -> Data? {
-        // LEGACY(P4-K6-M2): `GetArtworkFilePath` names the file; an empty path means there is no file.
-        let path = try await client.getArtworkFilePath(artworkId)
-        guard !path.isEmpty else { return nil }
-        return try await Task.detached(priority: .utility) { try Data(contentsOf: URL(fileURLWithPath: path)) }.value
+        guard let lease = try await leasing.lease(forArtworkID: artworkId) else { return nil }
+        let request = lease.readRequest
+        let reader = self.reader
+        do {
+            return try await Task.detached(priority: .utility) { try reader.readMedia(request: request) }.value
+        } catch let error where ContractError.failure(in: error)?.code == "not_found" {
+            return nil
+        }
     }
 }
 
@@ -38,7 +95,12 @@ struct LegacyArtworkBackend: ArtworkBackend {
 /// not cached, so the next appearance asks again.
 @MainActor
 final class ArtworkStore {
-    static let shared = ArtworkStore(backend: LegacyArtworkBackend(client: CoreClient()))
+    static let shared = ArtworkStore(backend: ArtworkStore.productionBackend(transport: UXCore.shared.transport))
+
+    /// The app's backend: artwork through the contract, over the running core's transport.
+    static func productionBackend(transport: ContractTransport) -> any ArtworkBackend {
+        ContractArtworkBackend(leasing: ContractArtworkLeasing(transport: transport), reader: NativeMediaReader())
+    }
 
     typealias Bucket = ArtworkSizing.Bucket
 

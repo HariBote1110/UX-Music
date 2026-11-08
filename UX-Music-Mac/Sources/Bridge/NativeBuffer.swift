@@ -13,6 +13,13 @@ enum NativeBuffer {
     /// Calls `fill` with a buffer of `initialCapacity` bytes, and once more with the capacity it asked for when that
     /// was too small. `nil` when the call fails.
     static func read(initialCapacity: Int = 512, _ fill: (UnsafeMutablePointer<uxm_buffer_t>) -> Int32) -> Data? {
+        guard let reply = reply(initialCapacity: initialCapacity, fill), reply.status == NativeABI.ok else { return nil }
+        return reply.body
+    }
+
+    /// Like `read`, but answers the status with the body: the bytes of a success, or the error JSON of a failure.
+    /// `nil` only when the buffer is still too small after the retry.
+    static func reply(initialCapacity: Int = 512, _ fill: (UnsafeMutablePointer<uxm_buffer_t>) -> Int32) -> (status: Int32, body: Data)? {
         var capacity = initialCapacity
         for _ in 0..<2 {
             var storage = [UInt8](repeating: 0, count: max(capacity, 1))
@@ -31,10 +38,45 @@ enum NativeBuffer {
                 capacity = Int(length)
                 continue
             }
-            guard status == NativeABI.ok, Int(length) <= storage.count else { return nil }
-            return Data(storage.prefix(Int(length)))
+            guard Int(length) <= storage.count else { return nil }
+            return (status, Data(storage.prefix(Int(length))))
         }
         return nil
+    }
+}
+
+/// The bytes of a media rendition, read by a `ReadMediaRequest` (`path`, `query.lease`, `headers`).
+protocol MediaByteReading: Sendable {
+    /// The bytes the request names. Throws a `ContractError.failure` when Go refuses it (`not_found`, and so on).
+    func readMedia(request: Data) throws -> Data
+}
+
+/// `uxm_read_media`, the synchronous readMedia of the native ABI. It blocks until the bytes are read, so call it off the main thread.
+struct NativeMediaReader: MediaByteReading {
+    typealias Call = @Sendable (_ request: Data, _ result: UnsafeMutablePointer<uxm_buffer_t>) -> Int32
+
+    private let call: Call
+
+    init(call: @escaping Call = NativeMediaReader.nativeCall) {
+        self.call = call
+    }
+
+    func readMedia(request: Data) throws -> Data {
+        guard let reply = NativeBuffer.reply({ buffer in call(request, buffer) }) else {
+            throw ContractError.malformed("readMedia needs a larger buffer than it asked for")
+        }
+        guard reply.status == NativeABI.ok else {
+            // A failure's body is the ApiError JSON, the same shape as a failed contract completion.
+            if let failure = ContractTransport.parseFailureResponse(reply.body) { throw ContractError.failure(failure) }
+            throw ContractError.malformed("readMedia failed with status \(reply.status)")
+        }
+        return reply.body
+    }
+
+    private static let nativeCall: Call = { request, result in
+        request.withUnsafeBytes { raw in
+            uxm_read_media(raw.bindMemory(to: UInt8.self).baseAddress, UInt64(request.count), result)
+        }
     }
 }
 

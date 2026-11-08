@@ -87,6 +87,7 @@ enum ContractRoutes {
         "setAlbumTrackOrder": .init(method: "PUT", template: "/v1/albums/{id}/track-order"),
         "getCollectionPreferences": .init(method: "GET", template: "/v1/collection-preferences"),
         "setCollectionPreferences": .init(method: "PUT", template: "/v1/collection-preferences"),
+        "resolveMedia": .init(method: "POST", template: "/v1/media-resolutions"),
     ]
 
     /// Every operation the table knows (the route test checks each against `api/openapi.yaml`).
