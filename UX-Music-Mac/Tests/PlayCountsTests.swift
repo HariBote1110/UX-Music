@@ -3,25 +3,23 @@ import Testing
 @testable import UX_Music
 
 struct PlayCountsTests {
-    @Test func readsTheCountPerPathFromTheEventPayload() {
-        let payload = Data(#"{"/a.flac":{"count":9,"history":["2026-02-08T16:11:10+09:00"],"totalDuration":225.0},"/b.flac":{"count":1}}"#.utf8)
-        #expect(PlayCounts.parse(payload) == ["/a.flac": 9, "/b.flac": 1])
+    private func song(_ id: String, syncCount: Int? = nil) throws -> Song {
+        var json = #"{"id":"\#(id)""#
+        if let syncCount { json += #","syncPlayCount":{"count":\#(syncCount)}"# }
+        json += "}"
+        return try JSONDecoder().decode(Song.self, from: Data(json.utf8))
     }
 
-    @Test func ignoresEntriesWithoutACount() {
-        let payload = Data(#"{"/a.flac":{"history":[]},"/b.flac":{"count":2},"/c.flac":null}"#.utf8)
-        #expect(PlayCounts.parse(payload) == ["/b.flac": 2])
+    @Test func aSongCountsItsPlaysByTrackId() throws {
+        #expect(PlayCounts.value(for: try song("t1"), in: ["t1": 3]) == 3)
     }
 
-    @Test func malformedPayloadsGiveNoCounts() {
-        #expect(PlayCounts.parse(Data("[]".utf8)).isEmpty)
-        #expect(PlayCounts.parse(Data("broken".utf8)).isEmpty)
-        #expect(PlayCounts.parse(Data("null".utf8)).isEmpty)
+    @Test func aSongWithoutAnEntryCountsZero() throws {
+        #expect(PlayCounts.value(for: try song("missing"), in: ["t1": 3]) == 0)
     }
 
-    @Test func aSongWithoutAPathOrEntryCountsZero() {
-        #expect(PlayCounts.value(forPath: nil, in: ["/a": 3]) == 0)
-        #expect(PlayCounts.value(forPath: "/missing", in: ["/a": 3]) == 0)
-        #expect(PlayCounts.value(forPath: "/a", in: ["/a": 3]) == 3)
+    @Test func aRemoteSongFallsBackToTheCountOtherDevicesReported() throws {
+        #expect(PlayCounts.value(for: try song("r1", syncCount: 7), in: [:]) == 7)
+        #expect(PlayCounts.value(for: try song("r1", syncCount: 7), in: ["r1": 2]) == 2)
     }
 }
