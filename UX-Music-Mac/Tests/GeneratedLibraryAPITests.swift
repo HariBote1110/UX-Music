@@ -271,3 +271,33 @@ struct LibraryStoreContractReadTests {
         #expect(store.playCounts == ["t1": 9])
     }
 }
+
+// MARK: - Year, artwork ids and the format from the contract fields (P4-K6-M2)
+
+struct ContractLibraryFieldTests {
+    @Test func theYearAndTheArtworkIdsComeFromTheContractFields() throws {
+        let track = contractValue(Components.Schemas.Track.self, #"{"id":"t9","revision":"1","title":"Nine","artists":[],"albumId":"alb9","artworkId":"art-track","metadata":{"artistText":"","albumArtistText":"","genreText":"","composerText":"","releaseDate":{"precision":"year","year":1999},"genres":[],"composers":[],"originalTechnicalMetadata":{"format":"flac","formatLabel":"FLAC"}},"source":{"kind":"file"},"availability":{"state":"local","localAudio":true,"remoteDeviceIds":[],"playable":true,"revision":"1"},"statistics":{"playCount":"0"}}"#)
+        let album = contractValue(Components.Schemas.Album.self, #"{"id":"alb9","revision":"1","title":"Album Nine","artists":[],"trackOrder":["t9"],"trackCount":1,"tracksPageRef":{"resource":"r","cursor":"c","snapshotRevision":"1"},"artworkId":"art-album"}"#)
+        let model = ContractLibraryMapping.readModel(tracks: [track], albums: [album], artists: [], playlists: [], entries: [:])
+        let song = try #require(model.songs.first)
+        #expect(song.year == 1999)
+        #expect(song.artworkId == "art-track")
+        #expect(model.collections.albums.first?.artworkId == "art-album")
+    }
+
+    @Test func aTrackWithoutADateOrArtworkHasNeitherYearNorArtworkId() throws {
+        let track = libraryTrack("t1", album: nil, artistID: "ar", count: "0")
+        let model = ContractLibraryMapping.readModel(tracks: [track], albums: [], artists: [], playlists: [], entries: [:])
+        let song = try #require(model.songs.first)
+        #expect(song.year == nil)
+        #expect(song.artworkId == nil)
+    }
+
+    @Test func theFormatShownComesFromTheTechnicalMetadataNotThePath() throws {
+        let track = contractValue(Components.Schemas.Track.self, #"{"id":"t5","revision":"1","title":"Five","artists":[],"metadata":{"artistText":"","albumArtistText":"","genreText":"","composerText":"","genres":[],"composers":[],"originalTechnicalMetadata":{"format":"m4a","formatLabel":"AAC"}},"source":{"kind":"file"},"availability":{"state":"local","localAudio":true,"remoteDeviceIds":[],"playable":true,"revision":"1"},"statistics":{"playCount":"0"}}"#)
+        let model = ContractLibraryMapping.readModel(tracks: [track], albums: [], artists: [], playlists: [], entries: [:])
+        let song = try #require(model.songs.first)
+        #expect(song.path == nil)
+        #expect(AudioInfo(song: song).format == "M4A")
+    }
+}

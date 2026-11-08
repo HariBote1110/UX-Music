@@ -37,9 +37,10 @@ struct NormalizeProgressTests {
 }
 
 struct NormalizeLibrarySourceTests {
-    @Test func onlyLocalSongsAreNormalised() throws {
+    /// The file source (with its audio on this Mac) is chosen by the contract's source kind, never by the path.
+    @Test func onlyLocalFileTracksWithAudioHereAreNormalised() throws {
         let songs = try JSONDecoder().decode([Song].self, from: Data(#"""
-        [{"id":"t-1","path":"/m/a.flac"},{"id":"t-2","path":"https://www.youtube.com/watch?v=x"},{"id":"t-3"}]
+        [{"id":"t-1","sourceType":"local","hasLocalAudio":true},{"id":"t-2","sourceType":"youtube","hasLocalAudio":true},{"id":"t-3","sourceType":"local","hasLocalAudio":false},{"id":"t-4"}]
         """#.utf8))
         #expect(NormalizeLibrarySource.trackIDs(in: songs) == ["t-1"])
     }

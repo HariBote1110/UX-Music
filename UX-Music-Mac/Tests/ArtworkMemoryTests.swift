@@ -1,4 +1,5 @@
 import AppKit
+import ImageIO
 import Testing
 @testable import UX_Music
 
@@ -131,5 +132,100 @@ struct CollectionToolTipTests {
         #expect(view.toolTip == "Next album — Next artist")
         view.update(text: "")
         #expect(view.toolTip == nil)
+    }
+}
+
+// MARK: - ArtworkStore over an ArtworkBackend (P4-K6-M2)
+
+private enum FakeArtworkError: Error { case unavailable }
+
+/// Serves encoded images by artwork id, counts the fetches, and can fail the first `failures` of them.
+private final class FakeArtworkBackend: ArtworkBackend, @unchecked Sendable {
+    private let lock = NSLock()
+    private let images: [String: Data]
+    private let delay: Duration
+    private var failuresLeft: Int
+    private var fetched: [String] = []
+
+    init(images: [String: Data], failures: Int = 0, delay: Duration = .zero) {
+        self.images = images
+        self.failuresLeft = failures
+        self.delay = delay
+    }
+
+    var fetchedIDs: [String] { lock.withLock { fetched } }
+
+    func imageData(artworkId: String) async throws -> Data? {
+        let fails = lock.withLock { () -> Bool in
+            fetched.append(artworkId)
+            guard failuresLeft > 0 else { return false }
+            failuresLeft -= 1
+            return true
+        }
+        if delay > .zero { try await Task.sleep(for: delay) }
+        if fails { throw FakeArtworkError.unavailable }
+        return images[artworkId]
+    }
+}
+
+private func pngData(side: Int) -> Data {
+    let context = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0,
+                            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    context.setFillColor(red: 0.9, green: 0.2, blue: 0.4, alpha: 1)
+    context.fill(CGRect(x: 0, y: 0, width: side, height: side))
+    let output = NSMutableData()
+    let destination = CGImageDestinationCreateWithData(output, "public.png" as CFString, 1, nil)!
+    CGImageDestinationAddImage(destination, context.makeImage()!, nil)
+    CGImageDestinationFinalize(destination)
+    return output as Data
+}
+
+private func pixelWidth(_ image: NSImage?) -> Int? {
+    image?.cgImage(forProposedRect: nil, context: nil, hints: nil)?.width
+}
+
+@MainActor
+struct ArtworkStoreTests {
+    @Test func aCellAndALargeViewOfOneArtworkShareOneFetchAndDecodeAtTheirOwnSizes() async throws {
+        let backend = FakeArtworkBackend(images: ["art": pngData(side: 512)], delay: .milliseconds(30))
+        let store = ArtworkStore(backend: backend)
+        async let cell = store.image(for: "art", bucket: .row)
+        async let large = store.image(for: "art", bucket: .full)
+        let (cellImage, largeImage) = await (cell, large)
+        #expect(backend.fetchedIDs == ["art"])
+        #expect(pixelWidth(cellImage) == 96)
+        // The original is 512 pixels: the large view decodes it at its own size and never upscales it.
+        #expect(pixelWidth(largeImage) == 512)
+    }
+
+    @Test func twoConcurrentRequestsForOneIDCauseOneFetch() async throws {
+        let backend = FakeArtworkBackend(images: ["art": pngData(side: 256)], delay: .milliseconds(30))
+        let store = ArtworkStore(backend: backend)
+        async let first = store.image(for: "art", bucket: .compact)
+        async let second = store.image(for: "art", bucket: .compact)
+        let (a, b) = await (first, second)
+        #expect(backend.fetchedIDs.count == 1)
+        #expect(pixelWidth(a) == 256)
+        #expect(pixelWidth(b) == 256)
+    }
+
+    @Test func aFailedFetchShowsNoImageAndIsRetriedNotCachedAsSuccess() async throws {
+        let backend = FakeArtworkBackend(images: ["art": pngData(side: 64)], failures: 1)
+        let store = ArtworkStore(backend: backend)
+        #expect(await store.image(for: "art", bucket: .row) == nil)
+        #expect(store.cachedImage(for: "art", bucket: .row) == nil)
+        let retried = await store.image(for: "art", bucket: .row)
+        #expect(pixelWidth(retried) == 64)
+        #expect(backend.fetchedIDs.count == 2)
+    }
+
+    @Test func aMissingArtworkIsNotCachedAndAnEmptyIDNeverFetches() async throws {
+        let backend = FakeArtworkBackend(images: [:])
+        let store = ArtworkStore(backend: backend)
+        #expect(await store.image(for: "", bucket: .row) == nil)
+        #expect(backend.fetchedIDs.isEmpty)
+        #expect(await store.image(for: "none", bucket: .row) == nil)
+        #expect(await store.image(for: "none", bucket: .row) == nil)
+        #expect(backend.fetchedIDs == ["none", "none"])
     }
 }

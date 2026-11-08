@@ -31,13 +31,16 @@ struct AudioInfoTests {
         #expect(AudioInfo(song: song(depth: nil)).bitDepth == "-")
     }
 
-    @Test func formatIsTheUppercasedFileTypeWithoutALeadingDotOrThePathExtension() {
+    @Test func formatIsTheUppercasedFileTypeWithoutALeadingDot() {
         #expect(AudioInfo(song: song(type: ".flac")).format == "FLAC")
         #expect(AudioInfo(song: song(type: " mp3 ")).format == "MP3")
-        #expect(AudioInfo(song: song(type: "", path: "/music/a/b.m4a")).format == "M4A")
-        #expect(AudioInfo(song: song(type: nil, path: "/music/noextension")).format == "-")
         #expect(AudioInfo(song: song(type: nil, path: nil)).format == "-")
-        #expect(AudioInfo(song: song(path: "/music/trailingdot.")).format == "-")
+    }
+
+    /// The contract's technical metadata is the only source; a song's path is never read for its format.
+    @Test func formatNeverComesFromThePath() {
+        #expect(AudioInfo(song: song(type: "", path: "/music/a/b.m4a")).format == "-")
+        #expect(AudioInfo(song: song(type: nil, path: "/music/a/b.m4a")).format == "-")
     }
 
     @Test func hiResNeedsALosslessFormatAndEitherTheRateOrTheDepth() {
