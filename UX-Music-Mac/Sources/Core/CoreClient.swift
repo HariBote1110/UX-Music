@@ -8,7 +8,6 @@ struct CoreClient {
         .init(name: "GetLibrarySongs", argumentCount: 0),
         .init(name: "GetLibraryCollections", argumentCount: 0),
         .init(name: "GetPlaylistSummaries", argumentCount: 0),
-        .init(name: "GetArtworkFilePath", argumentCount: 1),
         .init(name: "AudioPause", argumentCount: 0),
         .init(name: "AudioResume", argumentCount: 0),
         .init(name: "AudioStop", argumentCount: 0),
@@ -74,7 +73,6 @@ struct CoreClient {
     func getLibrarySongs() async throws -> [Song] { try await core.callAsync("GetLibrarySongs", args: [], as: [Song].self) }
     // LEGACY(P4-K6-M1): the library read is the contract now; this stays for the debug input script only.
     func getPlaylistSummaries() async throws -> [PlaylistSummary] { try await core.callAsync("GetPlaylistSummaries", args: [], as: [PlaylistSummary].self) }
-    func getArtworkFilePath(_ id: String) async throws -> String { try await core.callAsync("GetArtworkFilePath", args: [id], as: String.self) }
     // LEGACY(P4-K6-M5-sync): only the sync keys still use the legacy settings blob; the rest of the settings are the contract's.
     func getSettings() throws -> [String: JSONValue] { try core.call("GetSettings", args: [], as: [String: JSONValue].self) }
     /// Go merges `partial` into the saved settings (conditional sync: writes a small file).
