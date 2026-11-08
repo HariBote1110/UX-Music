@@ -268,9 +268,9 @@ final class SyncStore {
     // MARK: - 保存
 
     func loadStorageSettings() {
-        guard let settings else { return }
-        settings.reload()
-        let stored = UXSyncSettings.StorageSettings(saved: settings.raw)
+        // LEGACY(P4-K6-M5-sync): the sync keys are not in the contract's settings (sync is deferred), so they are read from the legacy blob.
+        guard let saved = try? client.getSettings() else { return }
+        let stored = UXSyncSettings.StorageSettings(saved: saved)
         minFreeSpaceText = Self.format(stored.minFreeSpaceGB)
         cachePolicy = stored.cachePolicy
         preferredFormat = stored.preferredFormat
@@ -281,8 +281,8 @@ final class SyncStore {
         let value = UXSyncSettings.normaliseMinFreeSpaceGB(minFreeSpaceText)
         minFreeSpaceText = Self.format(value)
         do {
+            // LEGACY(P4-K6-M5-sync): the sync keys are written through the legacy channel until sync moves to the contract.
             try client.saveSettings(UXSyncSettings.storagePatch(minFreeSpaceGB: value, cachePolicy: cachePolicy, preferredFormat: preferredFormat))
-            settings?.reload()
             storageStatus = UXSyncSettings.freeSpaceSafetyStatus(value)
         } catch {
             storageStatus = "設定の保存に失敗しました: \(error.localizedDescription)"

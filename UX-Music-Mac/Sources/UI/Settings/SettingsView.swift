@@ -173,9 +173,8 @@ private struct SettingsItemView: View {
         case "gridDensity": GridDensityPicker().padding(.top, 0)
         case "audioDevices": AudioDeviceManagement()
         case "equaliser": EqualiserView(layout: .settings, windowHeight: 800).padding(.top, 15)
-        case "importMode": RadioGroup(options: item.options, selection: settings.importMode) { model.settings.save("importMode", .string($0)) }
-        case "cdRipMode": RadioGroup(options: item.options, selection: settings.cdRipMode) { model.settings.save("cdRipMode", .string($0)) }
-        case "visualiserMode": RadioGroup(options: item.options, selection: settings.visualizerMode) { model.settings.save("visualizerMode", .string($0)) }
+        case "cdRipMode": RadioGroup(options: item.options, selection: settings.cdRipMode) { model.settings.apply(.cdRipMode($0)) }
+        case "visualiserMode": RadioGroup(options: item.options, selection: settings.visualiserMode) { model.settings.setVisualiserMode($0) }
         case "mobilePairing": MobilePairingView()
         case "uxSync": UXSyncEntryView()
         case "licences": LicenceListView()
@@ -260,36 +259,21 @@ struct ToggleRow: View {
     }
 }
 
-/// 一般 > その他: Analysed Queue (with its period slider) and the easter egg switch.
+/// 一般 > その他: the analysed queue and the easter egg switch.
 private struct OtherSettings: View {
     let item: SettingsItem
     @Environment(AppModel.self) private var model
-    @State private var sliderValue: Double = 2
 
     var body: some View {
         let settings = model.settings.values
         VStack(spacing: 0) {
             ToggleRow(title: item.options[0].title, detail: item.options[0].detail, isOn: settings.analysedQueueEnabled, showsDivider: false) { enabled in
-                model.settings.save(AppSettings.analysedQueuePatch(enabled: enabled, sliderIndex: Int(sliderValue)))
-            }
-            if settings.analysedQueueEnabled {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("スコアの有効期間: \(AppSettings.decayLabels[Int(sliderValue)])").font(.system(size: 12)).foregroundStyle(Theme.textSecondaryRaised)
-                    Slider(value: $sliderValue, in: 0...4, step: 1) { editing in
-                        if !editing { model.settings.save(AppSettings.analysedQueuePatch(enabled: true, sliderIndex: Int(sliderValue))) }
-                    }
-                    .accessibilityLabel("スコアの有効期間")
-                    .accessibilityValue(AppSettings.decayLabels[Int(sliderValue)])
-                }
-                .padding(.leading, 16).padding(.vertical, 8)
-                .overlay(alignment: .leading) { Theme.bgLight.frame(width: 2) }
-                .padding(.vertical, 4)
+                model.settings.apply(.analysedQueue(enabled))
             }
             ToggleRow(title: item.options[1].title, detail: item.options[1].detail, isOn: settings.enableEasterEggs, showsDivider: true) { value in
-                model.settings.save("enableEasterEggs", .bool(value))
+                model.settings.setEnableEasterEggs(value)
             }
         }
-        .onAppear { sliderValue = Double(settings.decaySliderIndex) }
     }
 }
 
@@ -345,7 +329,7 @@ private struct DeviceCheckRow: View {
             Toggle(row.title, isOn: Binding(get: { row.isVisible }, set: { visible in
                 let hidden = OutputDeviceList.hiddenIDs(settingVisible: visible, id: row.id, devices: model.devices.devices,
                                                         currentHidden: model.settings.values.hiddenDeviceIds)
-                model.settings.save("hiddenDeviceIds", .array(hidden.map { .string($0) }))
+                model.settings.apply(.hiddenOutputIds(hidden))
             }))
             .toggleStyle(.switch)
             .labelsHidden()

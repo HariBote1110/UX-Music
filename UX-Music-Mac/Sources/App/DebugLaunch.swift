@@ -59,7 +59,7 @@ enum DebugLaunch {
         }
         if arguments.contains("--debug-pane-collapsed") { model.isRightPaneCollapsed = true }
         if arguments.contains("--debug-library-popup") { model.isLibraryPopupOpen = true }
-        if let density = value("--debug-density") { model.settings.save("gridDensity", .string(density)) }
+        if let density = value("--debug-density") { model.settings.setGridDensity(GridDensity(storedValue: density)) }
         if let search = value("--debug-search") { model.searchText = search }
         if let query = value("--debug-settings-query") { model.settingsQuery = query }
         if arguments.contains("--debug-audio-info") { AudioInfoBadge.debugForceHover = true }

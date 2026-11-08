@@ -142,7 +142,7 @@ final class AppModel {
     func openSettings(section: SettingsSection? = nil) {
         if let section { settingsSection = section }
         isSettingsOpen = true
-        settings.reload()
+        Task { await settings.reload() }
     }
     func closeSettings() {
         sync.closeSheet()
@@ -275,7 +275,8 @@ final class AppModel {
         Task { await mtp.restore() }
         lyrics.sync(to: player.currentItem)
         await shuffle.reload()
-        settings.reload()
+        await settings.reload()
+        settings.watchContractChanges(UXCore.shared.transport)
         await equaliser.load { try await player.loadEqualiser() }
         await library.reload()
         player.rebuildQueueItems()

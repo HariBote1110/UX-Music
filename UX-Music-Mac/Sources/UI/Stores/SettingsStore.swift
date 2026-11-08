@@ -1,30 +1,120 @@
 import Foundation
 import Observation
 
-/// Mirrors Go's saved settings (`GetSettings`). Every change is a small patch sent through
-/// `SaveSettings` (Go merges it), after which the mirror is re-read from Go: Go stays the source of truth.
+/// The settings page's state. Go's settings come from the contract (`getSettings`); every change is one
+/// `updateSettings` on the revision last read, so Go stays the source of truth. The Mac's own display preferences
+/// live in `DisplayPreferences`.
 @MainActor
 @Observable
 final class SettingsStore {
-    private(set) var values = AppSettings()
-    private(set) var raw: [String: JSONValue] = [:]
-    @ObservationIgnored private let client = CoreClient()
+    private(set) var values: AppSettings
+    @ObservationIgnored private let backend: any SettingsBackend
+    @ObservationIgnored private let preferences: DisplayPreferences
+    /// Go's settings as last read or returned: the revision every write names.
+    @ObservationIgnored private var contract: ContractSettings?
+    /// The writes queued so far; each runs after the one before, so the last change is the one Go ends up with.
+    @ObservationIgnored private var tail: Task<Void, Never>?
+    @ObservationIgnored private var watch: Task<Void, Never>?
     @ObservationIgnored var errorReporter: (@MainActor (String) -> Void)?
 
-    func reload() {
-        guard let saved = try? client.getSettings() else { return }
-        raw = saved
-        values = AppSettings(saved: saved)
+    init(backend: any SettingsBackend = GeneratedSettingsBackend(transport: UXCore.shared.transport),
+         preferences: DisplayPreferences = .standard) {
+        self.backend = backend
+        self.preferences = preferences
+        values = AppSettings(display: preferences)
     }
 
-    func save(_ patch: [String: JSONValue]) {
-        do {
-            try client.saveSettings(patch)
-        } catch {
-            errorReporter?("設定を保存できませんでした: \(error.localizedDescription)")
+    func reload() async {
+        guard let settings = try? await backend.load() else { return }
+        adopt(settings)
+    }
+
+    /// Queues one change to Go's settings and returns the task that applies it.
+    @discardableResult
+    func apply(_ change: SettingsChange) -> Task<Void, Never> {
+        let previous = tail
+        let task = Task { [weak self] in
+            await previous?.value
+            await self?.perform(change)
         }
-        reload()
+        tail = task
+        return task
     }
 
-    func save(_ key: String, _ value: JSONValue) { save([key: value]) }
+    func setVisualiserMode(_ mode: String) {
+        preferences.visualiserMode = mode
+        refreshDisplay()
+    }
+
+    func setEnableEasterEggs(_ enabled: Bool) {
+        preferences.enableEasterEggs = enabled
+        refreshDisplay()
+    }
+
+    func setGridDensity(_ density: GridDensity) {
+        preferences.gridDensity = density
+        refreshDisplay()
+    }
+
+    /// Re-reads the settings when Go announces a change (`local.settings.changed`).
+    func handleEvent(_ data: Data) async {
+        guard ContractSettingsEvent.isSettingsChanged(data) else { return }
+        await reload()
+    }
+
+    /// Keeps the settings in step with Go: the subscription is reopened if Go closes it.
+    func watchContractChanges(_ transport: ContractTransport) {
+        watch?.cancel()
+        watch = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let subscription = try? await transport.subscribe(topics: ["local"]) else {
+                    try? await Task.sleep(for: .seconds(1))
+                    continue
+                }
+                for await frame in subscription.frames {
+                    guard case .data(let data) = frame else { continue }
+                    await self?.handleEvent(data)
+                }
+                try? await Task.sleep(for: .seconds(1))
+                await self?.reload()
+            }
+        }
+    }
+
+    private func perform(_ change: SettingsChange) async {
+        do {
+            let current = try await currentContract()
+            adopt(try await backend.apply(change, expectedRevision: current.revision))
+        } catch {
+            guard ContractError.failure(in: error)?.isRevisionConflict == true else { return report(error) }
+            // Another write moved the revision on: read once more and make the same change once more.
+            await reload()
+            do {
+                guard let current = contract else { return }
+                adopt(try await backend.apply(change, expectedRevision: current.revision))
+            } catch {
+                report(error)
+            }
+        }
+    }
+
+    private func currentContract() async throws -> ContractSettings {
+        if let contract { return contract }
+        let loaded = try await backend.load()
+        adopt(loaded)
+        return loaded
+    }
+
+    private func adopt(_ settings: ContractSettings) {
+        contract = settings
+        refreshDisplay()
+    }
+
+    private func refreshDisplay() {
+        values = AppSettings(contract: contract, display: preferences)
+    }
+
+    private func report(_ error: any Error) {
+        errorReporter?("設定を保存できませんでした: \(error.localizedDescription)")
+    }
 }

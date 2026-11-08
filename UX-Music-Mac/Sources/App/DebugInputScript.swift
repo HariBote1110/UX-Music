@@ -164,17 +164,13 @@ final class DebugInputScript {
     /// Go-side state of the wave 2 features: the saved settings keys, the equaliser, the output devices and For You.
     private func state(_ label: String) async {
         let client = CoreClient()
-        let saved = (try? client.getSettings()) ?? [:]
-        func json(_ key: String) -> String {
-            guard let value = saved[key], let data = try? JSONEncoder().encode(value) else { return "-" }
-            return String(decoding: data, as: UTF8.self)
-        }
+        let saved = model.settings.values
         let devices = ((try? await model.player.listOutputs()) ?? []).map { "\($0.id):\($0.name)\($0.isDefault ? "*" : "")" }
         let current = model.player.outputID ?? "-"
         let situations = ((try? await client.getSituationPlaylists()) ?? []).map { "\($0.key)=\($0.songIDs.count)" }
-        emit("state \(label): saved{hiddenDeviceIds=\(json("hiddenDeviceIds")) " +
-             "visualizerMode=\(json("visualizerMode")) gridDensity=\(json("gridDensity")) analysedQueue=\(json("analysedQueue")) importMode=\(json("importMode")) " +
-             "cdRipMode=\(json("cdRipMode")) enableEasterEggs=\(json("enableEasterEggs")) youtubePlaybackMode=\(json("youtubePlaybackMode")) volume=\(json("volume"))} " +
+        emit("state \(label): settings{hiddenDeviceIds=\(saved.hiddenDeviceIds) " +
+             "visualiserMode=\(saved.visualiserMode) gridDensity=\(saved.gridDensity.rawValue) analysedQueue=\(saved.analysedQueueEnabled) " +
+             "cdRipMode=\(saved.cdRipMode) enableEasterEggs=\(saved.enableEasterEggs)} " +
              "goCurrentDevice=\(current) devices=[\(devices.joined(separator: ", "))] forYou=[\(situations.joined(separator: ", "))] " +
              "eqStore(active=\(model.equaliser.settings.active) preamp=\(model.equaliser.settings.preamp) bands=\(model.equaliser.settings.bands) preset=\(model.equaliser.matchedPreset ?? "custom")) " +
              "devicePopup=\(model.isDevicePopupOpen) settingsOpen=\(model.isSettingsOpen) visualiserPolls=\(VisualiserBarsView.totalPolls) windowVisible=\(window?.isVisible ?? false) occlusionVisible=\(window?.occlusionState.contains(.visible) ?? false)")
@@ -210,6 +206,21 @@ final class DebugInputScript {
         }
     }
 
+    /// `setting key json`: the settings page's changes for the harness; a key the page does not change is reported.
+    private func debugSetting(_ key: String, _ value: JSONValue) {
+        switch (key, value) {
+        case ("analysedQueue", .object(let object)):
+            if case .bool(let enabled)? = object["enabled"] { model.settings.apply(.analysedQueue(enabled)) }
+        case ("cdRipMode", .string(let mode)): model.settings.apply(.cdRipMode(mode))
+        case ("hiddenDeviceIds", .array(let ids)):
+            model.settings.apply(.hiddenOutputIds(ids.compactMap { if case .string(let id) = $0 { id } else { nil } }))
+        case ("visualiserMode", .string(let mode)): model.settings.setVisualiserMode(mode)
+        case ("gridDensity", .string(let raw)): model.settings.setGridDensity(GridDensity(storedValue: raw))
+        case ("enableEasterEggs", .bool(let enabled)): model.settings.setEnableEasterEggs(enabled)
+        default: emit("setting: \(key) is not a settings key the Mac changes")
+        }
+    }
+
     private func directCall(_ args: [String]) async {
         guard let name = args.first else { return }
         let rest = Array(args.dropFirst())
@@ -221,7 +232,7 @@ final class DebugInputScript {
         case "eq-reset": model.equaliser.reset()
         case "setting":
             if rest.count >= 2, let data = rest.dropFirst().joined(separator: " ").data(using: .utf8),
-               let value = try? JSONDecoder().decode(JSONValue.self, from: data) { model.settings.save(rest[0], value) }
+               let value = try? JSONDecoder().decode(JSONValue.self, from: data) { debugSetting(rest[0], value) }
         case "select-device": if let id = rest.first { model.selectOutputDevice(id) }
         case "hide-device": if let id = rest.first { model.hideOutputDevice(id) }
         case "open-settings": model.openSettings(section: rest.first.flatMap(SettingsSection.init(rawValue:)))

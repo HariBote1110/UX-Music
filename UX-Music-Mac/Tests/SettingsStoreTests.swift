@@ -106,7 +106,7 @@ struct SettingsStoreTests {
         #expect(store.values.analysedQueueEnabled == true)
         #expect(store.values.cdRipMode == "burst")
         #expect(errors.messages.isEmpty)
-        #expect(backend.loads == 3) // the first read, the conflict's re-read, and the reload after the change
+        #expect(backend.loads == 2) // the first read, then the one re-read after the conflict
     }
 
     @Test func aSecondConflictIsReportedAndNotRetriedAgain() async {

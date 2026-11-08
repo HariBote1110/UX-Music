@@ -300,7 +300,7 @@ private struct PlayingIndicator: View {
 
     var body: some View {
         VisualiserBars(isPlaying: model.player.isPlaying,
-                       mode: VisualiserPolicy.Mode(setting: model.settings.values.visualizerMode),
+                       mode: VisualiserPolicy.Mode(setting: model.settings.values.visualiserMode),
                        eco: eco, colours: colours)
             .frame(width: VisualiserBars.size.width, height: VisualiserBars.size.height)
             .accessibilityLabel("再生中")

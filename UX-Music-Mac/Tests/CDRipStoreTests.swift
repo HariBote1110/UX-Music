@@ -484,7 +484,7 @@ struct CDRipStoreRipTests {
     @Test func theFormatIsRestoredAndPersistedLikeTheWeb() async {
         let (store, backend, _) = makeStore()
         backend.saved = .alac
-        store.restoreSavedFormat()
+        await store.restoreSavedFormat()
         #expect(store.format == .alac)
         store.setFormat(.wav)
         #expect(backend.savedFormats == [.wav])

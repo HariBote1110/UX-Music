@@ -4,7 +4,7 @@ import Foundation
 enum VisualiserPolicy {
     enum Mode: Equatable, Sendable {
         case active, `static`
-        /// The saved `visualizerMode`; anything but "static" is active, as in the web UI.
+        /// The `visualiserMode` preference; anything but "static" is active, as in the web UI.
         init(setting: String) { self = setting == "static" ? .static : .active }
     }
 

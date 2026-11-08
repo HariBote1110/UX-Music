@@ -65,7 +65,7 @@ struct GridDensityPicker: View {
     var body: some View {
         Picker("グリッド表示密度", selection: Binding(
             get: { model.settings.values.gridDensity },
-            set: { model.settings.save("gridDensity", .string($0.rawValue)) }
+            set: { model.settings.setGridDensity($0) }
         )) {
             ForEach(GridDensity.allCases) { density in
                 Text(density.label).tag(density)

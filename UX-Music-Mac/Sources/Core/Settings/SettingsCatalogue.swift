@@ -51,7 +51,7 @@ enum SettingsCatalogue {
                            detail: "再生傾向を分析し、スキップされがちな曲をキューに入りにくくします。"),
             SettingsOption(value: "enableEasterEggs", title: "イースターエッグを有効にする",
                            detail: "特別なプレイリストなど、隠し機能をお楽しみいただけます。")
-        ], extraText: ["スコアの有効期間:"]),
+        ]),
         SettingsItem(id: "gridDensity", section: .general, title: "グリッド表示密度",
                      description: "アルバム/アーティスト/プレイリストのグリッド表示のアイテムサイズを選択します。",
                      extraText: ["小", "標準", "大"]),
@@ -63,14 +63,9 @@ enum SettingsCatalogue {
                      description: "各周波数帯のゲインを細かく調整します。",
                      extraText: ["カスタム"] + EqualiserMaths.presets.map(\.name) + ["リセット"]),
 
-        SettingsItem(id: "importMode", section: .library, title: "インポートモード",
-                     description: "楽曲のインポート時のCPU使用率を選択します。", options: [
-            SettingsOption(value: "balanced", title: "バランスモード (推奨)", detail: "他の作業への影響を抑えつつ、効率的にインポートします。"),
-            SettingsOption(value: "performance", title: "パフォーマンスモード", detail: "CPUを最大限活用して最速でインポートします。PCが重くなる場合があります。")
-        ]),
         SettingsItem(id: "cdRipMode", section: .library, title: "CDリッピングモード (Beta)",
                      description: "CD読み取りの精度と速度のバランスを設定します。", options: [
-            SettingsOption(value: "paranoia", title: "高品質 (推奨)", detail: "読み取りエラーを徹底的に訂正します。時間はかかりますが最も正確です。"),
+            SettingsOption(value: "secure", title: "高品質 (推奨)", detail: "読み取りエラーを徹底的に訂正します。時間はかかりますが最も正確です。"),
             SettingsOption(value: "burst", title: "高速 (バースト)", detail: "エラー訂正を省略して高速に読み取ります。傷の少ないディスクにおすすめです。")
         ]),
 

@@ -16,12 +16,13 @@ protocol CDRipBackend {
     func eject() async throws
     /// The app's own open panel (Go's dialog needs the Wails window); nil when cancelled.
     func chooseArtwork() -> String?
-    func savedFormat() -> CDRipFormat?
+    func savedFormat() async -> CDRipFormat?
     func saveFormat(_ format: CDRipFormat)
 }
 
 struct CoreCDRipBackend: CDRipBackend {
     private let client = CoreClient()
+    private let settings = GeneratedSettingsBackend(transport: UXCore.shared.transport)
 
     func scan() async throws -> [CDTrack] { try await client.cdScan() }
     func searchTOC(_ tracks: [CDTrack]) async throws -> [CDCandidate] { try await client.cdSearchTOC(tracks) }
@@ -37,11 +38,14 @@ struct CoreCDRipBackend: CDRipBackend {
     func cancelRip() async throws { try await client.cdCancelRip() }
     func eject() async throws { try await client.cdEject() }
     func chooseArtwork() -> String? { CDArtworkPicker.choose() }
-    func savedFormat() -> CDRipFormat? {
-        guard case .string(let saved)? = (try? client.getSettings())?["cdRipFormat"] else { return nil }
-        return CDRipFormat(saved: saved)
+    /// The disc format is Go's `import.discEncoding.format`, read and written through the contract.
+    func savedFormat() async -> CDRipFormat? { try? await settings.load().discFormat }
+    func saveFormat(_ format: CDRipFormat) {
+        Task {
+            guard let current = try? await settings.load() else { return }
+            _ = try? await settings.apply(.cdRipFormat(format), expectedRevision: current.revision)
+        }
     }
-    func saveFormat(_ format: CDRipFormat) { try? client.saveSettings(["cdRipFormat": .string(format.rawValue)]) }
 }
 
 /// A message for the toast; `revealPath` adds the 「Finder で表示」 action.
@@ -137,7 +141,7 @@ final class CDRipStore {
 
     /// Opening the page: the first time (or after "no disc") the drive is read; later visits keep the tracks and edits.
     func enter() async {
-        restoreSavedFormat()
+        await restoreSavedFormat()
         guard !isRipping else { return }
         switch scan {
         case .notScanned, .unavailable: await scanDisc()
@@ -146,10 +150,10 @@ final class CDRipStore {
         }
     }
 
-    func restoreSavedFormat() {
+    func restoreSavedFormat() async {
         guard !didRestoreFormat else { return }
         didRestoreFormat = true
-        if let saved = backend.savedFormat() { format = saved }
+        if let saved = await backend.savedFormat() { format = saved }
     }
 
     /// 再読込: read the drive, then look the disc up by its table of contents.

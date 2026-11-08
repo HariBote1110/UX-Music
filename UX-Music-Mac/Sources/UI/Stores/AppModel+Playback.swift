@@ -23,6 +23,6 @@ extension AppModel {
     /// 「このデバイスを非表示にする」.
     func hideOutputDevice(_ id: String) {
         let hidden = OutputDeviceList.hiding(id, in: settings.values.hiddenDeviceIds)
-        settings.save("hiddenDeviceIds", .array(hidden.map { .string($0) }))
+        settings.apply(.hiddenOutputIds(hidden))
     }
 }

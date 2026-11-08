@@ -39,10 +39,9 @@ enum SeekBarMath {
 
 
 enum VolumeLevel {
-    /// The saved master volume (`GetSettings().volume`), clamped to 0...1; `nil` when absent.
-    static func initial(from settings: [String: JSONValue]) -> Double? {
-        guard case .number(let value)? = settings["volume"] else { return nil }
-        return min(1, max(0, value))
+    /// The contract's `playback.defaultVolume`, clamped to 0...1.
+    static func initial(defaultVolume: Double) -> Double {
+        min(1, max(0, defaultVolume))
     }
 
     /// The web UI's volume icon (`player-ui.ts`): mute at 0, the small speaker below 0.5, else the big one.

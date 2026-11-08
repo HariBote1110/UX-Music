@@ -34,10 +34,10 @@ struct SettingsCatalogueTests {
 
     @Test func radioGroupsCarryTheWebWording() {
         let library = SettingsCatalogue.items(in: .library)
-        #expect(library[0].options.map(\.value) == ["balanced", "performance"])
-        #expect(library[0].options[0].title == "バランスモード (推奨)")
+        #expect(library.count == 1) // インポートモード is gone: Go never used it
         #expect(library[0].options.map(\.value) == ["secure", "burst"])
-        #expect(library[1].options[1].title == "高速 (バースト)")
+        #expect(library[0].options[0].title == "高品質 (推奨)")
+        #expect(library[0].options[1].title == "高速 (バースト)")
         let visualiser = SettingsCatalogue.items(in: .appearance)[0]
         #expect(visualiser.options.map(\.value) == ["active", "static"])
         #expect(visualiser.options[0].title == "アクティブ (推奨)")
