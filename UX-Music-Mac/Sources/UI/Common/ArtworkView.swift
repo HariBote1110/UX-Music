@@ -133,6 +133,11 @@ final class ArtworkStore {
         cache.object(forKey: Self.key(artworkId, bucket))
     }
 
+    /// Drops every size of one artwork from the cache, so the next view of it asks the backend again.
+    func invalidate(artworkId: String) {
+        for bucket in Bucket.allCases { cache.removeObject(forKey: Self.key(artworkId, bucket)) }
+    }
+
     func image(for artworkId: String, bucket: Bucket) async -> NSImage? {
         guard !artworkId.isEmpty else { return nil }
         let key = Self.key(artworkId, bucket)

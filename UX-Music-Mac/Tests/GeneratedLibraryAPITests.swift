@@ -760,7 +760,12 @@ struct ContractAlbumArtworkWriteTests {
             default: return nil
             }
         }
-        await #expect(throws: ContractFailure.self) { try await writer.changeAlbumArtwork(albumID: "alb1") }
+        do {
+            _ = try await writer.changeAlbumArtwork(albumID: "alb1")
+            Issue.record("a failed import must throw")
+        } catch {
+            #expect(ContractError.failure(in: error)?.message == "bad image")
+        }
         #expect(sentOperations(invoker) == ["selectLocalFiles", "importLocalFiles"])
     }
 }

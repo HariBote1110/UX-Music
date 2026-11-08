@@ -89,6 +89,7 @@ enum ContractRoutes {
         "updatePlaylist": .init(method: "PATCH", template: "/v1/playlists/{id}"),
         "deletePlaylist": .init(method: "DELETE", template: "/v1/playlists/{id}"),
         "addPlaylistEntries": .init(method: "POST", template: "/v1/playlists/{id}/entries"),
+        "setAlbumArtwork": .init(method: "PUT", template: "/v1/albums/{id}/artwork"),
         "setAlbumTrackOrder": .init(method: "PUT", template: "/v1/albums/{id}/track-order"),
         "getCollectionPreferences": .init(method: "GET", template: "/v1/collection-preferences"),
         "setCollectionPreferences": .init(method: "PUT", template: "/v1/collection-preferences"),

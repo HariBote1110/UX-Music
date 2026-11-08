@@ -446,6 +446,9 @@ protocol LibraryCollectionBackend: Sendable {
     func shufflePreferences() async throws -> [String: ShufflePreference]
     /// Sets one collection's default shuffle. `.unset` is sent as `inherit`.
     func setShufflePreference(_ preference: ShufflePreference, collectionID: String) async throws
+    /// Changes the album's artwork: `selectLocalFiles` (artwork), `importLocalFiles`, then `setAlbumArtwork` with the album's
+    /// revision. Returns the new artwork id, or nil when the user cancelled the choice.
+    func changeAlbumArtwork(albumID: String) async throws -> String?
 }
 
 extension ContractLibraryWriter: LibraryCollectionBackend {
@@ -494,6 +497,17 @@ extension ContractLibraryWriter: LibraryCollectionBackend {
         }
     }
 
+    func changeAlbumArtwork(albumID: String) async throws -> String? {
+        try await call {
+            let request = Components.Schemas.FileSelectionRequest(kind: .file, purpose: .artwork, filters: ContractArtwork.imageFilters, timeoutMilliseconds: nil)
+            let selection = try await client.selectLocalFiles(.init(body: .json(request))).ok.body.json.result
+            guard let grant = selection.grants.first else { return nil }
+            let artworkID = try await waiter.importArtwork(grantID: grant.grantId)
+            try await setAlbumArtwork(albumID: albumID, artworkID: artworkID)
+            return artworkID
+        }
+    }
+
     func shufflePreferences() async throws -> [String: ShufflePreference] {
         try await call {
             let current = try await collectionPreferences()
@@ -530,6 +544,23 @@ extension ContractLibraryWriter: LibraryCollectionBackend {
             let fresh = try await client.getPlaylist(.init(path: .init(id: playlistID))).ok.body.json.result
             try await write(fresh.revision)
         }
+    }
+
+    /// Sets the album's artwork with its current revision. A revision conflict reads the album once and sets it again.
+    private func setAlbumArtwork(albumID: String, artworkID: String) async throws {
+        let revision = try await client.getAlbum(.init(path: .init(id: albumID))).ok.body.json.result.revision
+        do {
+            try await sendAlbumArtwork(albumID: albumID, revision: revision, artworkID: artworkID)
+        } catch let error where ContractError.failure(in: error)?.isRevisionConflict == true {
+            let fresh = try await client.getAlbum(.init(path: .init(id: albumID))).ok.body.json.result.revision
+            try await sendAlbumArtwork(albumID: albumID, revision: fresh, artworkID: artworkID)
+        }
+    }
+
+    private func sendAlbumArtwork(albumID: String, revision: String, artworkID: String) async throws {
+        let body = Components.Schemas.ArtworkAssignment(expectedRevision: revision, artworkId: .set(.init(kind: .set, value: artworkID)))
+        let job = try await client.setAlbumArtwork(.init(path: .init(id: albumID), body: .json(body))).accepted.body.json.result
+        _ = try await waiter.finish(job)
     }
 
     /// Adds `source` to the playlist and returns how many entries it gained. The count is the entry count before and after the

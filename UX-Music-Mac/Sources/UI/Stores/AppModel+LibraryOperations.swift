@@ -4,8 +4,6 @@ import Foundation
 /// shuffle, importing dropped files). Playlists, album order and default shuffle are written through the
 /// contract (`library.collections`); the lists refresh from the contract's `library.*` events. Artwork is still a legacy call.
 extension AppModel {
-    private var client: CoreClient { CoreClient() }
-
     private func fail(_ prefix: String, _ error: Error) {
         guard !(error is CancellationError) else { return }
         toasts.show("\(prefix): \(error.localizedDescription)", duration: 4)
@@ -128,10 +126,16 @@ extension AppModel {
         }
     }
 
+    /// 「アルバムの画像を変更」 through the contract. A cancelled choice does nothing; on success the old artwork leaves the
+    /// cache and the library is read again, so the album shows the new image.
     func changeArtwork(of album: LibraryAlbum) {
+        guard let collections = library.collections else { return }
         Task {
-            do { try await client.selectAndChangeAlbumArtwork(albumKey: album.key) }
-            catch { toasts.show("アートワークの変更に失敗しました: \(error.localizedDescription)", duration: 4) }
+            do {
+                guard try await collections.changeAlbumArtwork(albumID: album.key) != nil else { return }
+                ArtworkStore.shared.invalidate(artworkId: album.artworkId)
+                await library.reload()
+            } catch { toasts.show("アートワークの変更に失敗しました: \(error.localizedDescription)", duration: 4) }
         }
     }
 

@@ -41,3 +41,34 @@ struct ContractJobWaiter {
         return items
     }
 }
+
+/// The image types a cover may be chosen as, shared by the track and album covers.
+enum ContractArtwork {
+    static let imageFilters = ["jpg", "jpeg", "png", "gif", "bmp", "tif", "tiff", "webp", "heic"]
+}
+
+extension ContractJobWaiter {
+    /// Waits for a job and returns its items. A job that failed or was cancelled with no items throws its error; with items,
+    /// the items say which entries failed.
+    func finish(_ job: Components.Schemas.Job) async throws -> [Components.Schemas.JobItem] {
+        let ended = try await wait(job.jobId)
+        let collected = try await self.items(of: job.jobId)
+        if collected.isEmpty, ["failed", "cancelled", "interrupted"].contains(ended.status.rawValue) {
+            throw ContractFailure(code: ended.error?.code.rawValue ?? ended.status.rawValue,
+                                  message: ended.error?.message ?? "処理に失敗しました",
+                                  retryable: ended.error?.retryable ?? false)
+        }
+        return collected
+    }
+
+    /// Imports one image grant as artwork (`importLocalFiles`, purpose artwork) and returns the artwork id Go gives it.
+    func importArtwork(grantID: String) async throws -> String {
+        let body = Components.Schemas.LocalFileImport(grantIds: [grantID], purpose: .artwork)
+        let job = try await client.importLocalFiles(.init(body: .json(body))).accepted.body.json.result
+        let imported = try await finish(job)
+        for item in imported where item.status.rawValue == "succeeded" {
+            if case .artworkImportItemResult(let result)? = item.result { return result.artworkId }
+        }
+        throw ContractFailure(code: "internal_error", message: imported.first?.error?.message ?? "画像を読み込めませんでした", retryable: false)
+    }
+}
