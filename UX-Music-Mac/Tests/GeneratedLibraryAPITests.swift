@@ -301,3 +301,166 @@ struct ContractLibraryFieldTests {
         #expect(AudioInfo(song: song).format == "AAC")
     }
 }
+
+// MARK: - Library writes (P4-K6-M3a)
+
+private let writeJobOperations: Set<String> = ["scanLibrary", "importLocalFiles", "importLyrics", "deleteTracks"]
+
+private func jobJSON(_ operation: String, status: String = "succeeded", error: String? = nil) -> String {
+    let errorPart = error.map { #","error":{"code":"internal_error","message":"\#($0)","retryable":false}"# } ?? ""
+    return #"{"jobId":"j1","operationId":"\#(operation)","ownerDeviceId":"dev_1","status":"\#(status)","revision":"1","progress":{"stage":"completed","itemsDone":0},"resumeCapability":"none"\#(errorPart)}"#
+}
+
+/// Answers the writer over a fake `uxm_invoke`. `reply` answers first; otherwise a job operation succeeds and the
+/// event subscription and job reads get their usual answers.
+private func libraryWriter(_ invoker: FakeInvoker, _ reply: @escaping @Sendable (_ operation: String, _ request: [String: Any]) -> String?) -> ContractLibraryWriter {
+    let transport = ContractTransport(invoker: invoker)
+    invoker.respond = { request, handle in
+        let id = request["requestId"] as? String ?? ""
+        let operation = request["operationId"] as? String ?? ""
+        let result: String
+        if let answer = reply(operation, request) {
+            result = answer
+        } else if operation == "subscribeEvents" {
+            result = "{}"
+        } else if operation == "getJob" || writeJobOperations.contains(operation) {
+            result = jobJSON(writeJobOperations.contains(operation) ? operation : "scanLibrary")
+        } else {
+            result = "{}"
+        }
+        transport.deliver(completion: ContractCompletion(handle: handle, status: 0, json: successCompletion(id, operation: operation, result: result)))
+    }
+    return ContractLibraryWriter(transport: transport)
+}
+
+private let folderGrant = #"{"grantId":"g1","displayName":"Music","kind":"directory","expiresAt":"2026-11-09T00:00:00Z"}"#
+private let fileGrant = #"{"grantId":"f1","displayName":"a.flac","kind":"file","expiresAt":"2026-11-09T00:00:00Z"}"#
+
+private func selection(_ grants: [String], status: String = "selected") -> String {
+    #"{"grants":[\#(grants.joined(separator: ","))],"status":"\#(status)"}"#
+}
+
+private func rootsJSON(_ rootIDs: [String], revision: String) -> String {
+    let roots = rootIDs.map { #"{"rootId":"\#($0)","grantId":"g1","displayName":"Music","available":true}"# }
+    return #"{"revision":"\#(revision)","roots":[\#(roots.joined(separator: ","))]}"#
+}
+
+/// The operations sent, without the event subscription and the job reads the writer makes around them.
+private func sentOperations(_ invoker: FakeInvoker) -> [String] {
+    invoker.sent.compactMap { $0.request["operationId"] as? String }.filter { $0 != "subscribeEvents" && $0 != "getJob" && $0 != "listJobItems" }
+}
+
+private func sentBody(_ invoker: FakeInvoker, _ operation: String) -> [String: Any]? {
+    let request = invoker.sent.first { ($0.request["operationId"] as? String) == operation }?.request
+    return (request?["input"] as? [String: Any])?["body"] as? [String: Any]
+}
+
+struct ContractLibraryWriteTests {
+    @Test func choosingAFolderMakesItTheOnlyRootAndScansIt() async throws {
+        let invoker = FakeInvoker()
+        let writer = libraryWriter(invoker) { (operation: String, _: [String: Any]) -> String? in
+            switch operation {
+            case "selectLocalFiles": return selection([folderGrant])
+            case "getLibraryRoots": return rootsJSON([], revision: "7")
+            case "setLibraryRoots": return rootsJSON(["r1"], revision: "8")
+            default: return nil
+            }
+        }
+        #expect(try await writer.chooseLibraryFolder())
+        #expect(sentOperations(invoker) == ["selectLocalFiles", "getLibraryRoots", "setLibraryRoots", "scanLibrary"])
+        #expect(sentBody(invoker, "selectLocalFiles")?["kind"] as? String == "folder")
+        #expect(sentBody(invoker, "selectLocalFiles")?["purpose"] as? String == "libraryRoot")
+        #expect(sentBody(invoker, "setLibraryRoots")?["expectedRevision"] as? String == "7")
+        #expect(sentBody(invoker, "setLibraryRoots")?["grantIds"] as? [String] == ["g1"])
+        #expect(sentBody(invoker, "scanLibrary")?["rootIds"] as? [String] == ["r1"])
+    }
+
+    @Test func aCancelledFolderChoiceChangesNothing() async throws {
+        let invoker = FakeInvoker()
+        let writer = libraryWriter(invoker) { operation, _ in
+            operation == "selectLocalFiles" ? selection([], status: "cancelled") : nil
+        }
+        #expect(try await writer.chooseLibraryFolder() == false)
+        #expect(sentOperations(invoker) == ["selectLocalFiles"])
+    }
+
+    @Test func aRescanScansTheCurrentRoots() async throws {
+        let invoker = FakeInvoker()
+        let writer = libraryWriter(invoker) { operation, _ in
+            operation == "getLibraryRoots" ? rootsJSON(["r1", "r2"], revision: "7") : nil
+        }
+        try await writer.rescanLibrary()
+        #expect(sentOperations(invoker) == ["getLibraryRoots", "scanLibrary"])
+        #expect(sentBody(invoker, "scanLibrary")?["rootIds"] as? [String] == ["r1", "r2"])
+        #expect(sentBody(invoker, "scanLibrary")?["grantIds"] == nil)
+    }
+
+    @Test func droppedAndTypedPathsAreGrantedByGoAndKeepTheirKind() async throws {
+        let invoker = FakeInvoker()
+        let writer = libraryWriter(invoker) { operation, _ in
+            operation == "grantDroppedFiles" ? selection([folderGrant, fileGrant]) : nil
+        }
+        let grants = try await writer.grantPaths(["/m/Album", "/m/a.flac"])
+        #expect(grants == [LibraryGrant(id: "g1", isDirectory: true), LibraryGrant(id: "f1", isDirectory: false)])
+        #expect(sentBody(invoker, "grantDroppedFiles")?["paths"] as? [String] == ["/m/Album", "/m/a.flac"])
+
+        // A typed network folder is granted the same way, then scanned by its grant.
+        _ = try await writer.grantPaths(["/Volumes/share/Album"])
+        #expect(sentBody(invoker, "grantDroppedFiles")?["paths"] as? [String] == ["/Volumes/share/Album"])
+    }
+
+    @Test func fileGrantsAreImportedAsTracksAndFolderGrantsAreScanned() async throws {
+        let invoker = FakeInvoker()
+        let writer = libraryWriter(invoker) { (_: String, _: [String: Any]) -> String? in nil }
+        try await writer.importTracks(grantIDs: ["f1"])
+        try await writer.scanFolders(grantIDs: ["g1"])
+        #expect(sentOperations(invoker) == ["importLocalFiles", "scanLibrary"])
+        #expect(sentBody(invoker, "importLocalFiles")?["grantIds"] as? [String] == ["f1"])
+        #expect(sentBody(invoker, "importLocalFiles")?["purpose"] as? String == "track")
+        #expect(sentBody(invoker, "scanLibrary")?["grantIds"] as? [String] == ["g1"])
+        #expect(sentBody(invoker, "scanLibrary")?["rootIds"] == nil)
+    }
+
+    @Test func lyricsAreImportedByGrantAndUnmatchedFilesAreCounted() async throws {
+        let invoker = FakeInvoker()
+        let skipped = #"{"itemId":"i1","status":"skipped"}"#
+        let succeeded = #"{"itemId":"i2","status":"succeeded"}"#
+        // The job items come back from `listJobItems`: one skipped (no matching track) and one imported.
+        let writer = libraryWriter(invoker) { operation, _ in
+            operation == "listJobItems" ? #"{"items":[\#(skipped),\#(succeeded)],"revision":"1","snapshotCursor":"c","eventWatermark":"0"}"# : nil
+        }
+        #expect(try await writer.importLyrics(grantIDs: ["l1"]) == 1)
+        #expect(sentOperations(invoker) == ["importLyrics"])
+        let body = sentBody(invoker, "importLyrics")
+        #expect((body?["mappings"] as? [Any])?.isEmpty == true)
+        #expect(body?["grantIds"] as? [String] == ["l1"])
+    }
+
+    @Test func deletionSendsTheSelectedIdsWithTheLibraryRevisionAndTheMode() async throws {
+        let invoker = FakeInvoker()
+        let writer = libraryWriter(invoker) { operation, _ in
+            operation == "listTracks" ? #"{"items":[],"revision":"9","snapshotCursor":"c","eventWatermark":"0"}"# : nil
+        }
+        try await writer.deleteTracks(ids: ["t1", "t2"], deleteFiles: false)
+        #expect(sentOperations(invoker) == ["listTracks", "deleteTracks"])
+        #expect(sentBody(invoker, "deleteTracks")?["trackIds"] as? [String] == ["t1", "t2"])
+        #expect(sentBody(invoker, "deleteTracks")?["mode"] as? String == "removeMembership")
+        #expect(sentBody(invoker, "deleteTracks")?["expectedRevision"] as? String == "9")
+
+        try await writer.deleteTracks(ids: ["t1"], deleteFiles: true)
+        #expect(sentBody(invoker, "deleteTracks")?["mode"] as? String == "trashLocalFile")
+    }
+
+    @Test func aFailedJobSurfacesItsError() async throws {
+        let invoker = FakeInvoker()
+        let writer = libraryWriter(invoker) { operation, _ in
+            operation == "getJob" ? jobJSON("scanLibrary", status: "failed", error: "disk full") : nil
+        }
+        do {
+            try await writer.scanFolders(grantIDs: ["g1"])
+            Issue.record("a failed scan must throw")
+        } catch {
+            #expect(ContractError.failure(in: error)?.message == "disk full")
+        }
+    }
+}
