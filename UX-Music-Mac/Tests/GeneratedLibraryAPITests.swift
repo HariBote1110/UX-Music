@@ -294,10 +294,10 @@ struct ContractLibraryFieldTests {
     }
 
     @Test func theFormatShownComesFromTheTechnicalMetadataNotThePath() throws {
-        let track = contractValue(Components.Schemas.Track.self, #"{"id":"t5","revision":"1","title":"Five","artists":[],"metadata":{"artistText":"","albumArtistText":"","genreText":"","composerText":"","genres":[],"composers":[],"originalTechnicalMetadata":{"format":"m4a","formatLabel":"AAC"}},"source":{"kind":"file"},"availability":{"state":"local","localAudio":true,"remoteDeviceIds":[],"playable":true,"revision":"1"},"statistics":{"playCount":"0"}}"#)
+        let track = contractValue(Components.Schemas.Track.self, #"{"id":"t5","revision":"1","title":"Five","artists":[],"metadata":{"artistText":"","albumArtistText":"","genreText":"","composerText":"","genres":[],"composers":[],"originalTechnicalMetadata":{"format":"aac","formatLabel":"AAC"}},"source":{"kind":"file"},"availability":{"state":"local","localAudio":true,"remoteDeviceIds":[],"playable":true,"revision":"1"},"statistics":{"playCount":"0"}}"#)
         let model = ContractLibraryMapping.readModel(tracks: [track], albums: [], artists: [], playlists: [], entries: [:])
         let song = try #require(model.songs.first)
         #expect(song.path == nil)
-        #expect(AudioInfo(song: song).format == "M4A")
+        #expect(AudioInfo(song: song).format == "AAC")
     }
 }
