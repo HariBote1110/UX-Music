@@ -13,22 +13,46 @@ extension EnvironmentValues {
     }
 }
 
-/// Loads artwork files named by `GetArtworkFilePath` and keeps decoded thumbnails in memory.
-/// Decoding happens off the main thread; the cache key is artwork id + size bucket.
+/// Where artwork bytes come from. The contract resolves artwork with `resolveMedia` (purpose `artwork`), whose
+/// answer is a lease, and the bytes come from `readMedia`; the in-process transport cannot carry those yet.
+protocol ArtworkBackend: Sendable {
+    /// The encoded image of `artworkId`, or nil when the library holds none. Throws when the fetch fails.
+    func imageData(artworkId: String) async throws -> Data?
+}
+
+/// Reads the artwork file the legacy core names. The ids are the ones the migrated contract data keeps.
+// LEGACY(P4-K6-artwork-bytes): remove once the Mac transport can read `readMedia` bytes; until then the bytes stay here.
+struct LegacyArtworkBackend: ArtworkBackend {
+    let client: CoreClient
+
+    func imageData(artworkId: String) async throws -> Data? {
+        // LEGACY(P4-K6-M2): `GetArtworkFilePath` names the file; an empty path means there is no file.
+        let path = try await client.getArtworkFilePath(artworkId)
+        guard !path.isEmpty else { return nil }
+        return try await Task.detached(priority: .utility) { try Data(contentsOf: URL(fileURLWithPath: path)) }.value
+    }
+}
+
+/// Loads artwork through an `ArtworkBackend` and keeps decoded thumbnails in memory.
+/// Decoding happens off the main thread; the cache key is artwork id + size bucket. A failed or missing fetch is
+/// not cached, so the next appearance asks again.
 @MainActor
 final class ArtworkStore {
-    static let shared = ArtworkStore()
+    static let shared = ArtworkStore(backend: LegacyArtworkBackend(client: CoreClient()))
 
     typealias Bucket = ArtworkSizing.Bucket
 
+    private let backend: any ArtworkBackend
     private let cache = NSCache<NSString, NSImage>()
-    private var paths: [String: String] = [:]
+    /// Decodes in flight, by artwork id and size bucket: concurrent requests for one key share one decode.
     private var inFlight: [String: Task<NSImage?, Never>] = [:]
-    private let client = CoreClient()
+    /// Byte fetches in flight, by artwork id: a cell and a large view of one artwork share one fetch.
+    private var fetches: [String: Task<Data?, any Error>] = [:]
     private var memoryPressureSource: (any DispatchSourceMemoryPressure)?
     private var cacheGeneration = 0
 
-    private init() {
+    init(backend: any ArtworkBackend) {
+        self.backend = backend
         cache.countLimit = ArtworkSizing.cacheCountLimit
         cache.totalCostLimit = ArtworkSizing.cacheByteLimit
         let source = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .main)
@@ -53,17 +77,10 @@ final class ArtworkStore {
         if let image = cache.object(forKey: key) { return image }
         if let task = inFlight[key as String] { return await task.value }
         let generation = cacheGeneration
-        let task = Task<NSImage?, Never> { [client] in
-            let path: String
-            if let known = paths[artworkId] {
-                path = known
-            } else {
-                path = (try? await client.getArtworkFilePath(artworkId)) ?? ""
-                paths[artworkId] = path
-            }
-            guard !path.isEmpty else { return nil }
+        let task = Task<NSImage?, Never> {
+            guard let data = try? await self.bytes(for: artworkId) else { return nil }
             let maxPixels = bucket.rawValue
-            let decoded = await Task.detached(priority: .utility) { DecodedImage.load(path: path, maxPixels: maxPixels) }.value
+            let decoded = await Task.detached(priority: .utility) { DecodedImage.load(data: data, maxPixels: maxPixels) }.value
             guard let decoded else { return nil }
             return NSImage(cgImage: decoded.image, size: NSSize(width: decoded.image.width, height: decoded.image.height))
         }
@@ -78,6 +95,16 @@ final class ArtworkStore {
         return image
     }
 
+    /// The encoded bytes of one artwork; concurrent callers for the same id wait for one fetch.
+    private func bytes(for artworkId: String) async throws -> Data? {
+        if let pending = fetches[artworkId] { return try await pending.value }
+        let backend = self.backend
+        let task = Task<Data?, any Error> { try await backend.imageData(artworkId: artworkId) }
+        fetches[artworkId] = task
+        defer { fetches[artworkId] = nil }
+        return try await task.value
+    }
+
     private static func key(_ artworkId: String, _ bucket: Bucket) -> NSString { "\(artworkId)#\(bucket.rawValue)" as NSString }
 }
 
@@ -85,8 +112,8 @@ final class ArtworkStore {
 private struct DecodedImage: @unchecked Sendable {
     let image: CGImage
 
-    static func load(path: String, maxPixels: Int) -> DecodedImage? {
-        guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil) else { return nil }
+    static func load(data: Data, maxPixels: Int) -> DecodedImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
