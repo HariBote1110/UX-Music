@@ -246,28 +246,6 @@ extension CoreClient {
 }
 
 extension CoreClient {
-    // MARK: - 音量をノーマライズ (Go emits `normalize-worker-result` per file and `normalize-job-finished`)
-
-    func normalizeGetFFmpegStatus() async throws -> JSONValue { try await core.callAsync("NormalizeGetFFmpegStatus", args: [], as: JSONValue.self) }
-    /// Go's own dialogs reach the app's open panel; cancelling answers null.
-    func selectFilesForNormalize() async throws -> [String] { try await core.callAsync("SelectFilesForNormalize", args: [], as: [String]?.self) ?? [] }
-    func selectFolderForNormalize() async throws -> [String] { try await core.callAsync("SelectFolderForNormalize", args: [], as: [String]?.self) ?? [] }
-    func selectNormalizeOutputFolder() async throws -> String? {
-        let path = try await core.callAsync("SelectNormalizeOutputFolder", args: [], as: String?.self)
-        return path?.isEmpty == false ? path : nil
-    }
-    func getLibraryForNormalize() async throws -> JSONValue { try await core.callAsync("GetLibraryForNormalize", args: [], as: JSONValue.self) }
-    func getAllLoudnessData() async throws -> JSONValue { try await core.callAsync("GetAllLoudnessData", args: [], as: JSONValue.self) }
-    /// The stored loudness as a plain number; nil when none is stored.
-    func getLoudnessValue(path: String) async throws -> Double? { try await core.callAsync("GetLoudnessValue", args: [path], as: Double?.self) }
-    /// Returns at once; Go refuses a second job with `normalize-job-finished {rejected: true}`.
-    func normalizeStartJob(kind: NormalizeJobKind, files: [NormalizeJobFile], options: NormalizeStartOptions) async throws {
-        let _: JSONValue = try await core.callAsync("NormalizeStartJob", args: [kind.jobType, files, options], as: JSONValue.self)
-    }
-    func normalizeCancelJob() async throws { let _: JSONValue = try await core.callAsync("NormalizeCancelJob", args: [], as: JSONValue.self) }
-}
-
-extension CoreClient {
     // MARK: - CDからインポート (Go emits `rip-progress` per track, `cd-rip-complete` with the new songs and `cd-rip-finished`)
 
     /// A disc-less drive is an error (「CD が見つかりません。…」), not an empty list.

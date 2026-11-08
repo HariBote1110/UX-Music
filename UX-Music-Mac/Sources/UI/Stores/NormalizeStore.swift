@@ -430,7 +430,7 @@ final class NormalizeStore {
         applyMode = request.mode
         applyCounts = (0, 0)
         isCancelling = false
-        progress = NormalizeProgress(kind: .apply, total: entries.count)
+        progress = NormalizeProgress(total: entries.count)
         setBusy(true)
         do {
             let jobID = try await backend.startApply(request)
@@ -491,7 +491,7 @@ final class NormalizeStore {
         if end.cancelled {
             say(NormalizeWording.cancelledNotice, 3)
         } else if end.succeeded {
-            say(NormalizeWording.finishedNotice(kind: .apply, succeeded: applyCounts.succeeded, failed: applyCounts.failed), 4)
+            say(NormalizeWording.finishedNotice(succeeded: applyCounts.succeeded, failed: applyCounts.failed), 4)
         } else {
             say(NormalizeWording.jobFailed(end.status))
         }
