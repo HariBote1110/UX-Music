@@ -101,7 +101,6 @@ struct QueueItem: Codable, Sendable {
 }
 enum QueueLoopMode: String, Codable, Sendable, CaseIterable { case off, all, one }
 struct QueueState: Codable, Sendable { let items: [QueueItem]; let index: Int; let shuffled: Bool; let loopMode: QueueLoopMode; let active: Bool }
-struct SongLyrics: Codable, Sendable { let found: Bool; let type: String?; let content: String?; let translationContent: String?; let translationFormat: String?; let lyricsFileBase: String? }
 struct CoreError: Error, Codable, Sendable { let code: String; let message: String }
 /// Go's message is what a toast should show; without this `localizedDescription` reads "CoreError エラー1".
 extension CoreError: LocalizedError { var errorDescription: String? { message } }

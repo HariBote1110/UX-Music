@@ -78,7 +78,6 @@ struct CoreClient {
     // LEGACY(P4-K6-M1): the library read is the contract now; this stays for the debug input script only.
     func getPlaylistSummaries() async throws -> [PlaylistSummary] { try await core.callAsync("GetPlaylistSummaries", args: [], as: [PlaylistSummary].self) }
     func getArtworkFilePath(_ id: String) async throws -> String { try await core.callAsync("GetArtworkFilePath", args: [id], as: String.self) }
-    func getSongLyrics(_ id: String) async throws -> SongLyrics { try await core.callAsync("GetSongLyrics", args: [id], as: SongLyrics.self) }
     func getSettings() throws -> [String: JSONValue] { try core.call("GetSettings", args: [], as: [String: JSONValue].self) }
     /// Go merges `partial` into the saved settings (conditional sync: writes a small file).
     func saveSettings(_ partial: [String: JSONValue]) throws { let _: JSONValue = try core.call("SaveSettings", args: [partial], as: JSONValue.self) }

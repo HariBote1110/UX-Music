@@ -76,6 +76,8 @@ enum ContractRoutes {
         "setLibraryRoots": .init(method: "PUT", template: "/v1/local/library-roots"),
         "scanLibrary": .init(method: "POST", template: "/v1/local/scans"),
         "importLocalFiles": .init(method: "POST", template: "/v1/local/file-imports"),
+        "getLyrics": .init(method: "GET", template: "/v1/tracks/{id}/lyrics"),
+        "putLyrics": .init(method: "PUT", template: "/v1/tracks/{id}/lyrics"),
         "importLyrics": .init(method: "POST", template: "/v1/lyrics/imports"),
         "deleteTracks": .init(method: "POST", template: "/v1/track-deletions"),
         "createPlaylist": .init(method: "POST", template: "/v1/playlists"),

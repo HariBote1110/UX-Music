@@ -71,7 +71,7 @@ struct GeneratedLibraryAPI: LibraryOrderAPI, CollectionResolving {
 }
 
 /// Unwraps the generated client's `ClientError` so callers see `ContractError` / `ContractFailure`.
-private func contractCall<Value>(_ work: () async throws -> Value) async throws -> Value {
+func contractCall<Value>(_ work: () async throws -> Value) async throws -> Value {
     do {
         return try await work()
     } catch {

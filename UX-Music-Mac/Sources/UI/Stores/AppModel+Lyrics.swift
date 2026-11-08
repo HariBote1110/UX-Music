@@ -3,8 +3,6 @@ import Foundation
 
 /// The lyrics actions of the web UI: the context menu's items, the translation prompt and paste, the editor.
 extension AppModel {
-    private var client: CoreClient { CoreClient() }
-
     /// 「同期歌詞の作成/編集」: opens the editor for the playing song.
     func openLrcEditor() {
         guard let item = player.currentItem else { return }
@@ -36,28 +34,27 @@ extension AppModel {
         case .failure(let reason):
             return reason
         case .lines(let translated):
-            let base = context.fileBase.isEmpty
-                ? LyricsTranslation.deriveFileBase(path: player.currentItem?.path, title: player.currentItem?.title)
-                : context.fileBase
-            guard !base.isEmpty else {
-                toasts.show("歌詞ファイル名を決められません（曲のパスまたはタイトルが必要です）")
-                return nil
-            }
-            let fileName: String, content: String
+            // A timed translation pairs by timestamp (`lrc`); plain text pairs by line (`plain`).
+            let text: String, format: String
             if context.kind == .lrc, !context.timedLines.isEmpty {
-                fileName = "\(base).ja.lrc"
-                content = LyricsTranslation.buildJaLrcFileContent(english: context.timedLines, jaLines: translated)
+                format = "lrc"
+                text = LyricsTranslation.buildJaLrcFileContent(english: context.timedLines, jaLines: translated)
             } else if context.kind == .txt {
-                fileName = "\(base).ja.txt"
-                content = LyricsTranslation.buildJaTxtFileContent(jaLines: translated, englishLines: context.promptLines)
+                format = "plain"
+                text = LyricsTranslation.buildJaTxtFileContent(jaLines: translated, englishLines: context.promptLines)
             } else {
                 toasts.show("歌詞の種類を判定できません")
                 return nil
             }
             do {
-                try await client.saveLrcFile(fileName: fileName, content: content)
+                try await lyrics.saveTranslation(text: text, format: format)
             } catch {
-                toasts.show(error.localizedDescription.isEmpty ? "和訳の保存に失敗しました" : error.localizedDescription)
+                // A conflict is not retried: the lyrics changed under the paste, so the user reloads and pastes again.
+                if ContractError.failure(in: error)?.isRevisionConflict == true {
+                    toasts.show("歌詞が別の場所で更新されました。再読み込みしてからもう一度お試しください。")
+                } else {
+                    toasts.show(error.localizedDescription.isEmpty ? "和訳の保存に失敗しました" : error.localizedDescription)
+                }
                 return nil
             }
             toasts.show("和訳を保存し、再読み込みしました")

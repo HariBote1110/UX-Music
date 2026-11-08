@@ -1,10 +1,25 @@
 import Foundation
 
 // The state `lyrics-manager.ts` keeps about the loaded lyrics (`currentLyricsType`, `currentLyrics`,
-// `cachedTranslationPromptLines`, `cachedLyricsFileBase`) and the context menu built from it.
+// `cachedTranslationPromptLines`) and the context menu built from it.
 
-/// What the lyrics of the playing song allow: the kind, the timed lines and the lines of the
-/// translation prompt, the base name the lyrics files are saved under.
+/// One track's lyrics as the contract returns them (`LyricsDocument`), shaped for the views.
+struct SongLyrics: Equatable, Sendable {
+    /// The revision a save quotes. Go refuses the save when the lyrics changed since.
+    var revision: String
+    /// `available`: whether the track has lyrics.
+    var found: Bool
+    /// `lrc` for a synced document, `txt` for the others (srt and vtt show as plain text); nil when not found.
+    var type: String? = nil
+    /// The stored format as the contract names it (`plain`, `lrc`, `srt` or `vtt`). A save sends it back.
+    var format: String? = nil
+    var content: String? = nil
+    var translationContent: String? = nil
+    /// `lrc` or `plain`: how the translation lines up with the main text.
+    var translationFormat: String? = nil
+}
+
+/// What the lyrics of the playing song allow: the kind, the timed lines and the lines of the translation prompt.
 struct LyricsContext: Equatable {
     enum Kind: Equatable { case lrc, txt }
 
@@ -13,17 +28,15 @@ struct LyricsContext: Equatable {
     var timedLines: [WebLrcLine] = []
     /// `cachedTranslationPromptLines`: the English lines the prompt numbers.
     var promptLines: [String] = []
-    var fileBase = ""
 
     static let none = LyricsContext()
 
     init() {}
 
     /// `loadLyricsForSong`: a synced file that yields no timed line counts as no lyrics at all.
-    init(lyrics: SongLyrics?, path: String?, title: String?) {
+    init(lyrics: SongLyrics?) {
         guard let lyrics, lyrics.found, let content = lyrics.content else { return }
         let translation = lyrics.translationContent?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let base = LyricsTranslation.fileBase(goBase: lyrics.lyricsFileBase, path: path, title: title)
         switch lyrics.type {
         case "lrc":
             let parsed = LyricsTranslation.parseLRC(content)
@@ -31,13 +44,11 @@ struct LyricsContext: Equatable {
             kind = .lrc
             timedLines = parsed
             promptLines = parsed.map(\.text)
-            fileBase = base
         case "txt":
             kind = .txt
             promptLines = translation.isEmpty
                 ? content.components(separatedBy: "\n")
                 : LyricsTranslationMerger.mergePlainWithJaTxt(primaryText: content, translationText: translation).map(\.text)
-            fileBase = base
         default:
             return
         }
@@ -81,13 +92,4 @@ enum LyricsGuidance {
     static let noLyricsLines = ["曲名と同じ名前の", ".lrc または .txt ファイルが見つかりませんでした。"]
     /// `#lyrics-view` before a song is loaded, and the fullscreen view's `.fs-no-lyrics`.
     static let noSong = "歌詞はありません"
-}
-
-/// Feedback for lyrics files dropped on the window (`lyrics-added-notification`).
-enum LyricsDropFeedback {
-    static func message(count: Int) -> String { "\(count)個の歌詞ファイルが追加されました。" }
-    /// The event's payload is the number of files copied.
-    static func count(from payload: Data) -> Int? {
-        (try? JSONDecoder().decode(Int.self, from: payload)).flatMap { $0 >= 0 ? $0 : nil }
-    }
 }

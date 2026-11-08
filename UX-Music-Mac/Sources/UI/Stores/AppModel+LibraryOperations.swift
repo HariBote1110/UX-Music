@@ -151,6 +151,8 @@ extension AppModel {
     func importDropped(_ paths: [String]) {
         Task {
             if let message = await library.importDropped(paths) { toasts.show(message, duration: 4) }
+            // Dropped lyrics files change the lyrics of the playing song; Go no longer announces them.
+            if !DroppedPaths.split(paths).lyrics.isEmpty { lyrics.reload() }
         }
     }
 }

@@ -238,8 +238,8 @@ final class DebugInputScript {
             emit("freq: count=\(data.count) max=\(data.max() ?? 0) sum=\(data.reduce(0) { $0 + Int($1) })")
         case "route-foryou": model.select(.forYou)
         case "lyrics-go":
-            guard let id = model.player.currentItem?.id, let lyrics = try? await CoreClient().getSongLyrics(id) else { emit("lyrics-go: none"); break }
-            emit("lyrics-go: found=\(lyrics.found) type=\(lyrics.type ?? "-") base=\(lyrics.lyricsFileBase ?? "-") translationFormat=\(lyrics.translationFormat ?? "-")\n--content--\n\(lyrics.content ?? "")\n--translation--\n\(lyrics.translationContent ?? "")")
+            guard let id = model.player.currentItem?.id, let lyrics = try? await ContractLyricsBackend(transport: UXCore.shared.transport).lyrics(trackID: id) else { emit("lyrics-go: none"); break }
+            emit("lyrics-go: found=\(lyrics.found) type=\(lyrics.type ?? "-") format=\(lyrics.format ?? "-") revision=\(lyrics.revision) translationFormat=\(lyrics.translationFormat ?? "-")\n--content--\n\(lyrics.content ?? "")\n--translation--\n\(lyrics.translationContent ?? "")")
         case "lyrics-files":
             let dir = (ProcessInfo.processInfo.environment["UXM_USER_DATA_PATH"] ?? "") + "/Lyrics"
             emit("lyrics-files: \(((try? FileManager.default.contentsOfDirectory(atPath: dir)) ?? []).sorted().joined(separator: " | "))")

@@ -25,7 +25,6 @@ struct CoreClientCatalogueTests {
         #expect(try decoder.decode(LibraryCollections.self, from: fixture("library-collections")).albums.count == 1)
         #expect(try decoder.decode([PlaylistSummary].self, from: fixture("playlist-summaries")).count == 1)
         #expect(try decoder.decode(QueueState.self, from: fixture("queue-state")).loopMode == .off)
-        #expect(try decoder.decode(SongLyrics.self, from: fixture("song-lyrics")).found == false)
     }
 
     @Test func envelopes() throws {

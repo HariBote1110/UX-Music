@@ -304,11 +304,6 @@ final class AppModel {
             if !isImportingPlaylist && Date() >= notificationsHeldUntil { toasts.show(message, duration: 4) }
             return
         }
-        if let count = event.lyricsAddedCount() {
-            toasts.show(LyricsDropFeedback.message(count: count), duration: 3)
-            lyrics.reload()
-            return
-        }
         if event.name == "playlists-updated" { await shuffle.reload() } // Go moves or drops a playlist's preference too
         await library.handle(event)
     }

@@ -12,8 +12,6 @@ struct CoreEvent: Sendable {
     func loadLibrary() throws -> JSONValue? { name == "load-library" ? try decode(JSONValue.self) : nil }
     func scanComplete() throws -> JSONValue? { name == "scan-complete" ? try decode(JSONValue.self) : nil }
     func playlistsUpdated() throws -> JSONValue? { name == "playlists-updated" ? try decode(JSONValue.self) : nil }
-    /// How many lyrics files a drop copied (`lyrics-added-notification`).
-    func lyricsAddedCount() -> Int? { name == "lyrics-added-notification" ? LyricsDropFeedback.count(from: data) : nil }
     /// Go's `show-notification` carries a plain string (the web's `showNotification`).
     func notificationMessage() -> String? { name == "show-notification" ? (try? decode(String.self)) : nil }
     func playlistImportProgress() -> PlaylistImportProgress? {

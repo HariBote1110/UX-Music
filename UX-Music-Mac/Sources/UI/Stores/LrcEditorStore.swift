@@ -34,13 +34,19 @@ final class LrcEditorStore {
     var isHelpVisible = false
     var zoom = LrcTimeline.zoomDefault
 
-    @ObservationIgnored private weak var app: AppModel?
-    @ObservationIgnored private let client = CoreClient()
-    @ObservationIgnored private var scrollCounter = 0
+    /// Raised when a save finds the lyrics changed since the editor opened them: the user is offered a reload.
+    private(set) var reloadOffered = false
 
-    init(song: QueueItem, app: AppModel) {
+    @ObservationIgnored private weak var app: AppModel?
+    @ObservationIgnored private let backend: any LyricsBackend
+    @ObservationIgnored private var scrollCounter = 0
+    /// The revision the lyrics were read at. A save quotes it; without one there is nothing to save against.
+    @ObservationIgnored private var revision: String?
+
+    init(song: QueueItem, app: AppModel?, backend: any LyricsBackend = ContractLyricsBackend(transport: UXCore.shared.transport)) {
         self.song = song
         self.app = app
+        self.backend = backend
     }
 
     // MARK: - Player
@@ -58,7 +64,9 @@ final class LrcEditorStore {
     /// `renderLrcEditor`: the lyrics Go has for the song, or an empty editor with the paste area.
     func load() async {
         do {
-            let lyrics = try await client.getSongLyrics(song.id)
+            let lyrics = try await backend.lyrics(trackID: song.id)
+            revision = lyrics.revision
+            reloadOffered = false
             if lyrics.found, lyrics.type == "lrc" || lyrics.type == "txt", let content = lyrics.content {
                 model.load(content: content, source: lyrics.type == "lrc" ? .lrc : .txt)
                 if model.lines.isEmpty { placeholder = .empty }
@@ -185,22 +193,39 @@ final class LrcEditorStore {
     }
 
     func save() {
-        let fileName = LrcEditorModel.lrcFileName(path: song.path, title: song.title)
-        let content = model.lrcContent()
+        Task { await performSave() }
+    }
+
+    /// Sends the editor's text against the revision the editor opened. A revision conflict is not retried: the
+    /// text could overwrite another edit, so the user is asked whether to reload instead.
+    func performSave() async {
+        guard let revision, !isSaving else { return }
         isSaving = true
-        Task {
-            do {
-                try await client.saveLrcFile(fileName: fileName, content: content)
-                app?.toasts.show("同期歌詞ファイル「\(fileName)」を保存しました。", duration: 3)
-                app?.lyrics.reload()
-                isSaving = false
-                app?.closeLrcEditor()
-            } catch {
+        defer { isSaving = false }
+        do {
+            _ = try await backend.save(LyricsSave(trackID: song.id, expectedRevision: revision, format: "lrc",
+                                                  text: model.lrcContent(), translation: nil, translationFormat: nil))
+            app?.toasts.show("同期歌詞を保存しました。", duration: 3)
+            app?.lyrics.reload()
+            app?.closeLrcEditor()
+        } catch {
+            if ContractError.failure(in: error)?.isRevisionConflict == true {
+                reloadOffered = true
+                app?.modals.present(InputModalRequest(
+                    title: "確認",
+                    message: "歌詞が別の場所で更新されました。編集中の内容は保存されていません。再読み込みしますか？",
+                    requiresInput: false
+                ) { [weak self] _ in self?.reloadAfterConflict() })
+            } else {
                 let detail = error.localizedDescription
-                app?.toasts.show("エラー: \(detail.isEmpty ? "LRCファイルの保存に失敗しました。" : detail)", duration: 5)
-                isSaving = false
+                app?.toasts.show("エラー: \(detail.isEmpty ? "同期歌詞の保存に失敗しました。" : detail)", duration: 5)
             }
         }
+    }
+
+    /// The user accepted the reload offered after a conflict: the saved lyrics replace the editor's text.
+    func reloadAfterConflict() {
+        Task { await load() }
     }
 
     func exit() { app?.closeLrcEditor() }
