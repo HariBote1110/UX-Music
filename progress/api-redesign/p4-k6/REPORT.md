@@ -448,3 +448,50 @@ ABI の規約：成功は `UXM_OK` で result に本文。失敗は `UXM_FAILED`
 - ダウンロード（cacheEntries の更新）中は tracks のカーソルが失効し得る。失効するなら、その頻度と影響を確認すること。
 - 再生中の playbackSessions 更新で一覧が途切れないこと。
 - snapshotRevision を送る経路は従来どおり失効すること（仕様どおりかの確認）。
+
+## K9-2: IPC ソケットの残骸によるリスナー起動失敗
+
+### 原因と変更
+- GUI を SIGTERM で終了すると `api.sock` が残り、次回起動時に `bind: address already in use` で IPC が起動しなかった。
+- `internal/localipc/listen_unix.go` の `Listen` で、`ListenUnix` の前に `claimSocketPath` を挟んだ。
+  - パスが無ければ何もしない。
+  - ソケットでないファイルはエラーを返し、削除しない。
+  - ソケットに dial して成功すれば生存中とみなし、削除せず従来どおり bind の `address already in use` で失敗させる。
+  - dial が `ECONNREFUSED` または存在しない場合のみソケットを削除して待ち受ける。その他の dial エラーは削除せずエラーを返す。
+- 正常終了時のソケット削除は既存実装で済んでいた。`net.ListenUnix` で作ったリスナーは `Close` で自分のソケットを unlink する。`startLocalIPC` の `defer listener.Close()` と `Serve` の終了処理がこれを呼ぶ。新しい削除処理は追加していない。テスト `TestListenRemovesSocketOnClose` で確認した。
+
+### コミット
+- `ccba3e64` test: IPC ソケットの残骸・生存中ソケット・通常ファイル・終了時削除の失敗するテストを追加
+- `4db3f00e` fix: 残った IPC ソケットを待ち受け前に除去し、生存中のソケットと通常ファイルは奪わない
+
+### Red（修正前）
+- 保存先: `progress/api-redesign/p4-k6/red-k9-2.txt`
+- `TestListenReplacesStaleSocket` が失敗（`bind: address already in use`）。
+- `TestProductionLocalIPCReplacesStaleSocket` が失敗（`[API] local IPC unavailable: ... address already in use`）。
+- `TestListenDoesNotStealLiveSocket`、`TestListenLeavesRegularFileAlone`、`TestListenRemovesSocketOnClose` は修正前から通る。既存挙動の固定化として残した。
+
+### テストコマンドと出力の末尾
+- `go test -count=1 ./internal/localipc -v`（修正後）
+  ```
+  --- PASS: TestLocalHTTPBridge (0.19s)
+  --- PASS: TestListenReplacesStaleSocket (0.00s)
+  --- PASS: TestListenDoesNotStealLiveSocket (0.00s)
+  --- PASS: TestListenLeavesRegularFileAlone (0.00s)
+  --- PASS: TestListenRemovesSocketOnClose (0.00s)
+  PASS
+  ok  	ux-music-sidecar/internal/localipc	0.574s
+  ```
+- `go vet ./server ./internal/localipc` → 出力なし（エラーなし）。
+- `go test -count=1 ./server -run 'IPC|Socket|Serving'`
+  ```
+  ok  	ux-music-sidecar/server	15.183s
+  ```
+  内訳: TestProductionLocalIPCReplacesStaleSocket, TestProductionLocalIPCLifetime, TestRuntimeLocalIPC, TestRuntimeIPCSubscriptions など全て PASS。
+
+### 生成型への影響
+- `api/**` は変更なし。生成器は実行していない。Mac Swift・Wails TS の対応は不要。
+
+### 実機（host）で確認すること
+- GUI を SIGTERM（`kill -TERM`）で終了した後に再起動し、`[API] local IPC unavailable` が出ず、ローカル IPC が応答すること。
+- 2 つ目のインスタンスを同じデータフォルダで起動したとき、インスタンスロックで止まり、既存インスタンスの `api.sock` を奪わないこと。
+- 正常終了後に `<dataDir>/ipc/api.sock` が残らないこと。

@@ -1,0 +1,21 @@
+=== RUN   TestListenReplacesStaleSocket
+    localipc_test.go:167: stale socket was not replaced: listen unix /tmp/ipc-777376411/ipc/api.sock: bind: address already in use
+--- FAIL: TestListenReplacesStaleSocket (0.00s)
+=== RUN   TestListenDoesNotStealLiveSocket
+--- PASS: TestListenDoesNotStealLiveSocket (0.00s)
+=== RUN   TestListenLeavesRegularFileAlone
+--- PASS: TestListenLeavesRegularFileAlone (0.00s)
+=== RUN   TestListenRemovesSocketOnClose
+--- PASS: TestListenRemovesSocketOnClose (0.00s)
+FAIL
+FAIL	ux-music-sidecar/internal/localipc	0.438s
+FAIL
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+=== RUN   TestProductionLocalIPCReplacesStaleSocket
+[API] local IPC unavailable: listen unix /tmp/ipc-1842931893/ipc/api.sock: bind: address already in use
+    apiruntime_serving_test.go:228: IPC did not start over a stale socket
+--- FAIL: TestProductionLocalIPCReplacesStaleSocket (1.67s)
+FAIL
+FAIL	ux-music-sidecar/server	2.225s
+FAIL
