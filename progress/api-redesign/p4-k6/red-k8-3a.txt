@@ -1,0 +1,7 @@
+$ go test -count=1 -run TestMigrationArtworkDescriptorsKeyedByArtworkID|TestMigratedArtworkResolvesByKey ./internal/migration
+--- FAIL: TestMigrationArtworkDescriptorsKeyedByArtworkID (0.00s)
+    artwork_key_test.go:41: descriptor keyed "track-local", want its ArtworkId "artwork_6b1048f8a6d40bac0b2954c18fefa40c4ea7a96120fc2e54b7317c0e43c2bbec"
+--- FAIL: TestMigratedArtworkResolvesByKey (0.07s)
+    artwork_key_test.go:128: no descriptor keyed by track artwork "artwork_6b1048f8a6d40bac0b2954c18fefa40c4ea7a96120fc2e54b7317c0e43c2bbec"
+FAIL
+FAIL	ux-music-sidecar/internal/migration	0.502s
