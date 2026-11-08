@@ -42,7 +42,7 @@ Refactor と削除を別コミットにはしていない。実装と同じコ�
 - `Song.path` は nil になる。`QueueItem.path` は空文字になる。再生は track id で行われる（`replaceQueue`・`collection`）。`QueueItem.path` を再生に使っている箇所は見当たらなかった。
 - アルバムの順序・曲の順序は Go の返す順のまま（従来と同じ）。
 - プレイリスト詳細へは id で開く。同名のプレイリストを開き分けられる。
-- 再生回数は track id で数える。旧のパス键のデータは読まれなくなる。
+- 再生回数は track id で数える。旧のパスのキーのデータは読まれなくなる。
 - シャッフルの既定設定（`CollectionRef.storeKey`）は、プレイリストで key が name から id に変わる。既存のプレイリストに付けた既定のシャッフル設定は引き継がれない（Go 側の保存キーが変わるため）。
 - `Song.isHiRes` は nil。`HiResRule` が `fileType`（format を大文字にしたもの）・`sampleRate`・`bitDepth` から判定する。
 - `Song.year`・`hubUrl`・`sourceURL` は nil（契約に対応する値がない、または未マッピング。下記）。
