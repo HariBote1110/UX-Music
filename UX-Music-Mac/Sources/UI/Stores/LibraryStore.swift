@@ -33,10 +33,36 @@ final class LibraryStore {
     /// Go's order for each album (by the library's album key), read when the album page opens.
     @ObservationIgnored private var albumOrders: [String: [String]] = [:]
     @ObservationIgnored private var contractWatch: Task<Void, Never>?
+    /// The read in progress, if any; later `reload()` calls wait for it instead of starting a second read.
+    @ObservationIgnored private var reading: Task<Void, Never>?
+    /// Set when a reload is asked for while a read runs, so one more read follows it.
+    @ObservationIgnored private var rereadRequested = false
     /// Called after the playlists may have changed (a playlist was created, changed or dropped): the default shuffle is read again.
     @ObservationIgnored var playlistsDidChange: (() async -> Void)?
 
+    /// Reads the library. Only one read runs at a time: a request made while one is running waits for it, and one more
+    /// read follows, however many were asked for in the meantime (so the last change is never missed).
     func reload() async {
+        guard reader != nil else { return }
+        if let reading {
+            rereadRequested = true
+            await reading.value
+            return
+        }
+        let task = Task { [weak self] in
+            guard let self else { return }
+            repeat {
+                self.rereadRequested = false
+                await self.readLibrary()
+            } while self.rereadRequested
+            // No suspension between the check above and this line, so a request cannot slip between them.
+            self.reading = nil
+        }
+        reading = task
+        await task.value
+    }
+
+    private func readLibrary() async {
         guard let reader else { return }
         do {
             let model = try await reader.read()

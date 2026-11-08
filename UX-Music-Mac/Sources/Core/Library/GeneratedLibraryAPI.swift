@@ -133,7 +133,23 @@ struct ContractLibraryReader: LibraryReadSource {
         ContractLibraryMapping.playCounts(of: try await allPages { try await backend.trackPage(cursor: $0) })
     }
 
+    /// Restarts a list from its first page when a cursor expires (the library changed between pages), up to this many times.
+    private static let maxCursorRestarts = 3
+
+    /// Reads one whole list. A page that fails with `cursor_expired` restarts that list from its first page; no pages of
+    /// two attempts are mixed. Any other failure, or one after the last restart, is thrown as it is.
     private func allPages<Item: Sendable>(_ page: (String?) async throws -> ContractLibraryPage<Item>) async throws -> [Item] {
+        var restarts = 0
+        while true {
+            do {
+                return try await readPages(page)
+            } catch let error where restarts < Self.maxCursorRestarts && ContractError.failure(in: error)?.code == "cursor_expired" {
+                restarts += 1
+            }
+        }
+    }
+
+    private func readPages<Item: Sendable>(_ page: (String?) async throws -> ContractLibraryPage<Item>) async throws -> [Item] {
         var items: [Item] = []
         var cursor: String?
         repeat {
