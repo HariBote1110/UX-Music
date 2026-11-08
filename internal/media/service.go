@@ -225,20 +225,17 @@ func (s *Service) resolveMedia(ctx context.Context, caller application.Caller, r
 		if ref.RenditionId != nil {
 			req.Body.AcceptedProfiles = []string{*ref.RenditionId}
 		}
-		if !slices.Contains(req.Body.AcceptedProfiles, "original") && s.options.Transcoder != nil {
-			var a api.Asset
-			if e := s.get(ctx, storage.Assets, ref.AssetId, &a); e == nil {
-				return s.profileResolution(ctx, p, a, req)
-			}
+		return s.resolveAsset(ctx, p, req, ref.AssetId)
+	case "artwork":
+		ref, e := req.Body.Resource.AsArtworkRef()
+		if e != nil {
+			return api.MediaResolution{}, apicore.InvalidRequest()
 		}
-		if asset, f, _, err := s.openBlobAsset(ctx, ref.AssetId); err == nil {
-			f.Close()
-			return s.profileResolution(ctx, p, asset, req)
-		}
-		path, e = s.assetPath(ctx, ref.AssetId)
+		assetID, e := s.artworkAsset(ctx, ref.ArtworkId)
 		if e != nil {
 			return api.MediaResolution{}, e
 		}
+		return s.resolveAsset(ctx, p, req, assetID)
 	default:
 		return api.MediaResolution{}, apicore.InvalidRequest()
 	}
@@ -251,13 +248,91 @@ func (s *Service) resolveMedia(ctx context.Context, caller application.Caller, r
 	if e != nil {
 		return api.MediaResolution{}, e
 	}
-	if kind == "asset" {
-		ref, _ := req.Body.Resource.AsAssetRef()
-		if asset.AssetId != ref.AssetId {
-			return api.MediaResolution{}, apicore.NotFound()
+	return s.profileResolution(ctx, p, asset, req)
+}
+
+// resolveAsset answers a stored asset. An asset resource and the original of an
+// artwork both go through here, so they resolve identically.
+func (s *Service) resolveAsset(ctx context.Context, p apicore.Principal, req api.ResolveMediaRequest, assetID string) (api.MediaResolution, error) {
+	if !slices.Contains(req.Body.AcceptedProfiles, "original") && s.options.Transcoder != nil {
+		var a api.Asset
+		if e := s.get(ctx, storage.Assets, assetID, &a); e == nil {
+			return s.profileResolution(ctx, p, a, req)
 		}
 	}
+	if asset, f, _, err := s.openBlobAsset(ctx, assetID); err == nil {
+		f.Close()
+		return s.profileResolution(ctx, p, asset, req)
+	}
+	path, e := s.assetPath(ctx, assetID)
+	if e != nil {
+		return api.MediaResolution{}, e
+	}
+	f, e := os.Open(path)
+	if e != nil {
+		return unavailable("file_missing")
+	}
+	defer f.Close()
+	asset, _, e := s.identify(ctx, path, f)
+	if e != nil {
+		return api.MediaResolution{}, e
+	}
+	if asset.AssetId != assetID {
+		return api.MediaResolution{}, apicore.NotFound()
+	}
 	return s.profileResolution(ctx, p, asset, req)
+}
+
+// artworkAsset returns the stored original asset of an artwork. Imported artworks
+// keep their descriptor under the ArtworkId. Migrated artworks key it by track ID,
+// so a miss falls back to matching each descriptor's own ArtworkId.
+func (s *Service) artworkAsset(ctx context.Context, artworkID string) (string, error) {
+	var d api.ArtworkDescriptor
+	if e := s.get(ctx, storage.ArtworkDescriptors, artworkID, &d); e != nil {
+		var a *apicore.APIError
+		if !errors.As(e, &a) || a.Code != "not_found" {
+			return "", e
+		}
+		var err error
+		if d, err = s.scanArtworkDescriptor(ctx, artworkID); err != nil {
+			return "", err
+		}
+	}
+	for _, r := range d.Renditions {
+		if r.Kind == "original" {
+			return r.AssetId, nil
+		}
+	}
+	return "", apicore.NotFound()
+}
+
+func (s *Service) scanArtworkDescriptor(ctx context.Context, artworkID string) (api.ArtworkDescriptor, error) {
+	snap, e := s.options.Repository.Snapshot(ctx)
+	if e != nil {
+		return api.ArtworkDescriptor{}, e
+	}
+	defer snap.Close()
+	after := ""
+	for {
+		rows, next := snap.List(storage.ArtworkDescriptors, repository.ListOptions{After: after, Limit: 256})
+		for _, row := range rows {
+			var d api.ArtworkDescriptor
+			if e = json.Unmarshal(row.Value, &d); e != nil {
+				return api.ArtworkDescriptor{}, e
+			}
+			if d.ArtworkId == artworkID {
+				return d, snap.Err()
+			}
+		}
+		if next == "" {
+			break
+		}
+		after = next
+	}
+	if e = snap.Err(); e != nil {
+		return api.ArtworkDescriptor{}, e
+	}
+	return api.ArtworkDescriptor{}, apicore.NotFound()
 }
 func (s *Service) resolveTrackBlob(ctx context.Context, p apicore.Principal, track api.Track, req api.ResolveMediaRequest) (api.MediaResolution, error) {
 	source, err := track.Source.AsFileTrackSource()
