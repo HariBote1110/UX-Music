@@ -41,6 +41,7 @@ struct GeneratedPlaybackAPI: PlaybackAPI, PlaybackProcessingAPI {
                 switch collection.kind {
                 case .album: wire = .album(.init(kind: .album, id: collection.id, revision: collection.revision))
                 case .playlist: wire = .playlist(.init(kind: .playlist, id: collection.id, revision: collection.revision))
+                case .recommendation: wire = .recommendation(.init(kind: .recommendation, id: collection.id, revision: collection.revision))
                 }
             }
             let body = Components.Schemas.QueueReplace(source: wire, expectedRevision: expectedRevision, startTrackIndex: startIndex)

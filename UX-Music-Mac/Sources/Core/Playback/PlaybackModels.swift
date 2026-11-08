@@ -28,7 +28,7 @@ struct PlaybackSessionState: Equatable, Sendable {
 /// An album or playlist as a contract collection: Go pins `revision` before it builds the queue, so the
 /// collection's own shuffle preference applies.
 struct PlaybackCollection: Equatable, Sendable {
-    enum Kind: String, Equatable, Sendable { case album, playlist }
+    enum Kind: String, Equatable, Sendable { case album, playlist, recommendation }
     let kind: Kind
     let id: String
     let revision: String

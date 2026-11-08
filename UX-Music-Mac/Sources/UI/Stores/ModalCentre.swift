@@ -41,14 +41,6 @@ struct TranslationPasteRequest: Identifiable {
     var openingHint: String { "英語歌詞 \(expectedCount) 行分の和訳に合わせて貼り付けます。" }
 }
 
-/// The 字幕トラックを選択 dialog (`.caption-selection-dialog`): the video title and one button per choice.
-struct CaptionChooserRequest: Identifiable {
-    let id = UUID()
-    let videoTitle: String?
-    let choices: [YouTubeCaptionChoice]
-    var onChoose: @MainActor (YouTubeCaptionChoice) -> Void
-}
-
 /// The modals above the window. Only one of each kind is open at a time.
 @MainActor
 @Observable
@@ -56,21 +48,12 @@ final class ModalCentre {
     private(set) var input: InputModalRequest?
     private(set) var albumOrder: AlbumOrderRequest?
     private(set) var translationPaste: TranslationPasteRequest?
-    private(set) var captionChooser: CaptionChooserRequest?
     private(set) var metadataEdit: MetadataEditRequest?
 
-    var isPresenting: Bool { input != nil || albumOrder != nil || translationPaste != nil || captionChooser != nil || metadataEdit != nil }
+    var isPresenting: Bool { input != nil || albumOrder != nil || translationPaste != nil || metadataEdit != nil }
 
     func present(_ request: MetadataEditRequest) { metadataEdit = request }
     func closeMetadataEdit() { metadataEdit = nil }
-
-    func present(_ request: CaptionChooserRequest) { captionChooser = request }
-    func closeCaptionChooser() { captionChooser = nil }
-    func chooseCaption(_ choice: YouTubeCaptionChoice) {
-        guard let request = captionChooser else { return }
-        captionChooser = nil
-        request.onChoose(choice)
-    }
 
     func present(_ request: InputModalRequest) { input = request }
     func presentAlbumOrder(_ request: AlbumOrderRequest) { albumOrder = request }
@@ -94,6 +77,6 @@ final class ModalCentre {
 
     /// Esc: closes whichever modal is open.
     func dismissTopmost() {
-        if captionChooser != nil { captionChooser = nil } else if translationPaste != nil { translationPaste = nil } else if albumOrder != nil { albumOrder = nil } else if let metadataEdit { metadataEdit.store.requestCancel() } else { cancelInput() }
+        if translationPaste != nil { translationPaste = nil } else if albumOrder != nil { albumOrder = nil } else if let metadataEdit { metadataEdit.store.requestCancel() } else { cancelInput() }
     }
 }

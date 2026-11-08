@@ -132,10 +132,10 @@ final class AppModel {
     @ObservationIgnored var debugMetadataBackend: (@MainActor ([Song]) -> MetadataEditBackend)?
     #endif
 
+    /// Where the YouTube link and playlist writes go (`resolveYouTube`, `registerYouTube`, `importYouTubePlaylist`); set once the core has started.
+    @ObservationIgnored var youTube: (any YouTubeLibraryBackend)?
     @ObservationIgnored private var started = false
-    @ObservationIgnored private var notificationsHeldUntil = Date.distantPast
 
-    func holdNotifications(for seconds: TimeInterval) { notificationsHeldUntil = Date().addingTimeInterval(seconds) }
     func setAddingYouTubeLink(_ value: Bool) { isAddingYouTubeLink = value }
     func setImportingPlaylist(_ value: Bool) { isImportingPlaylist = value }
 
@@ -263,6 +263,9 @@ final class AppModel {
         self.library.collections = contractWriter
         shuffle.backend = contractWriter
         self.library.watchContractChanges(UXCore.shared.transport)
+        self.library.playlistsDidChange = { [shuffle] in await shuffle.reload() } // Go moves or drops a playlist's preference too
+        youTube = ContractYouTubeBackend(transport: UXCore.shared.transport)
+        situation.backend = ContractSituationBackend(transport: UXCore.shared.transport)
         if let embedAPI = UXCore.shared.embedAPI, let playback = UXCore.shared.playbackAPI {
             embed.connect(api: embedAPI, deviceID: { try await playback.hostDeviceID() })
         }
@@ -295,16 +298,10 @@ final class AppModel {
         if let progress = event.cdRipProgress() { cdRip.handle(progress: progress); return }
         if event.isCDRipFinished { cdRip.libraryDidChange(); return }
         if handleSync(event) { return }
-        if let progress = event.playlistImportProgress() {
-            if isImportingPlaylist { toasts.show(progress.text, duration: nil) }
-            return
-        }
         if let message = event.notificationMessage() {
-            // While an import runs the progress toast stays, and its final notice must not replace the summary.
-            if !isImportingPlaylist && Date() >= notificationsHeldUntil { toasts.show(message, duration: 4) }
+            toasts.show(message, duration: 4)
             return
         }
-        if event.name == "playlists-updated" { await shuffle.reload() } // Go moves or drops a playlist's preference too
         await library.handle(event)
     }
 }

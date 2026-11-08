@@ -163,11 +163,10 @@ final class DebugInputScript {
 
     /// Go-side state of the wave 2 features: the saved settings keys, the equaliser, the output devices and For You.
     private func state(_ label: String) async {
-        let client = CoreClient()
         let saved = model.settings.values
         let devices = ((try? await model.player.listOutputs()) ?? []).map { "\($0.id):\($0.name)\($0.isDefault ? "*" : "")" }
         let current = model.player.outputID ?? "-"
-        let situations = ((try? await client.getSituationPlaylists()) ?? []).map { "\($0.key)=\($0.songIDs.count)" }
+        let situations = model.situation.playlists.map { "\($0.key)=\($0.songIDs.count)" }
         emit("state \(label): settings{hiddenDeviceIds=\(saved.hiddenDeviceIds) " +
              "visualiserMode=\(saved.visualiserMode) gridDensity=\(saved.gridDensity.rawValue) analysedQueue=\(saved.analysedQueueEnabled) " +
              "cdRipMode=\(saved.cdRipMode) enableEasterEggs=\(saved.enableEasterEggs)} " +
@@ -178,28 +177,21 @@ final class DebugInputScript {
 
     /// Direct handler call (not synthetic input): `call eq-preset Rock`, `call eq-active on`, `call eq-drag 3 5.5`, `call setting key json`.
     /// Wave 4-A flows. `yt-add <url>` / `yt-playlist <url>` / `network-folder <path>` call the model's handlers (handler calls,
-    /// not clicks); `caption-pick <index>` answers the open chooser; `fake-import start|progress <n> <total> <title>|done`
-    /// drives the playlist progress UI with synthetic events and a fake result (no Go import runs).
+    /// not clicks); `fake-import start|done` drives the playlist import toast with a fake result (no Go import runs).
     private func wave4aCall(_ name: String, _ rest: [String]) async {
         switch name {
         case "yt-add": await model.addYouTubeLink(rest.joined(separator: " "))
         case "yt-playlist": await model.importYouTubePlaylist(rest.joined(separator: " "))
         case "network-folder": model.addNetworkFolder(rest.joined(separator: " "))
-        case "caption-pick":
-            if let request = model.modals.captionChooser, let index = rest.first.flatMap(Int.init), request.choices.indices.contains(index) {
-                model.modals.chooseCaption(request.choices[index])
-            } else { emit("caption-pick: no chooser or bad index") }
         case "fake-import":
             switch rest.first {
             case "start": model.setImportingPlaylist(true); model.toasts.show("取り込み中…", duration: nil)
-            case "progress":
-                let json = #"{"current":\#(rest[1]),"total":\#(rest[2]),"title":"\#(rest.dropFirst(3).joined(separator: " "))"}"#
-                UXCore.shared.events.emit(CoreEvent(name: "youtube-playlist-import-progress", data: Data(json.utf8)))
             case "done":
-                let result = PlaylistImportResult(playlistName: "お気に入り", total: 7, added: 3, updated: 1, skipped: [
-                    .init(title: "Private video", reason: "非公開の動画です"), .init(title: "Deleted video", reason: "削除された動画です"),
-                    .init(title: "Blocked", reason: "埋め込みできません"), .init(title: "Extra", reason: "取得に失敗しました")])
-                model.finishPlaylistImport(summary: result.summary, duration: 10)
+                let result = YouTubePlaylistOutcome(playlistID: "pl-debug", playlistTitle: "お気に入り", importedCount: 3, updatedCount: 1,
+                                                    skippedCount: 4, skipped: [
+                    .init(title: "Private video", reason: "private"), .init(title: "Deleted video", reason: "unavailable"),
+                    .init(title: "Blocked", reason: "duplicate"), .init(title: "Extra", reason: "novel")])
+                model.finishPlaylistImport(summary: YouTubeImportMessage.summary(result), duration: 10, playlistID: result.playlistID)
             default: break
             }
         default: break
@@ -262,7 +254,7 @@ final class DebugInputScript {
             let reason = await model.saveTranslation(pasted: rest.joined(separator: " ").replacingOccurrences(of: "|", with: "\n"))
             emit("paste-save: hint=\(reason ?? "-") toast='\(model.toasts.current?.message ?? "-")'")
         case "toast": emit("toast='\(model.toasts.current?.message ?? "-")' menu=\(LyricsMenu.items(context: model.lyrics.context, hasSong: model.player.currentItem != nil).map(\.label))")
-        case "yt-add", "yt-playlist", "network-folder", "caption-pick", "fake-import":
+        case "yt-add", "yt-playlist", "network-folder", "fake-import":
             guard DebugSafety.isFixtureData else { emit("refused 'call \(name)': UXM_USER_DATA_PATH is not a fixture-data directory"); break }
             await wave4aCall(name, rest)
         case "play-title":

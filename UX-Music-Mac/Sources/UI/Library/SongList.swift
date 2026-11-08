@@ -10,6 +10,8 @@ struct SongList: View {
     var kind = ""
     var key = ""
     var scrollKey: String?
+    /// A For You card: playback starts from its recommendation at the version the card showed.
+    var recommendation: PlaybackCollection?
 
     @Environment(AppModel.self) private var model
     @AppStorage("songColumnsHidden") private var hiddenColumns = ""
@@ -58,7 +60,11 @@ struct SongList: View {
     /// A plain click plays from the row (`handleSongItemClick`); ⌘-click toggles the selection (see
     /// `SongRow`). Ctrl-click is the secondary click on macOS and only opens the context menu.
     private func play(at offset: Int, ids: [String]) {
-        model.player.play(songIDs: ids, startIndex: offset, collection: collection)
+        if let recommendation {
+            model.player.play(songIDs: ids, startIndex: offset, recommendation: recommendation)
+        } else {
+            model.player.play(songIDs: ids, startIndex: offset, collection: collection)
+        }
     }
 
     /// `list-renderer.ts` row menu: 再生 / プレイリストに追加 ▸ / ライブラリから削除. The actions apply to

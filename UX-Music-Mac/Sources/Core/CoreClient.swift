@@ -20,10 +20,6 @@ struct CoreClient {
         .init(name: "LoadPlayCounts", argumentCount: 0),
         .init(name: "DeleteSongs", argumentCount: 2),
         .init(name: "SelectAndChangeAlbumArtwork", argumentCount: 1),
-        .init(name: "GetSituationPlaylists", argumentCount: 0),
-        .init(name: "GetYouTubeInfo", argumentCount: 1),
-        .init(name: "AddYouTubeLink", argumentCount: 1),
-        .init(name: "ImportYouTubePlaylist", argumentCount: 1),
         .init(name: "EmbedStartAudioTap", argumentCount: 1),
         .init(name: "GetLANServerStatus", argumentCount: 0),
         .init(name: "GetPairingQRDataURL", argumentCount: 0),
@@ -84,30 +80,6 @@ struct CoreClient {
         let _: JSONValue = try await core.callAsync("SelectAndChangeAlbumArtwork", args: [albumKey], as: JSONValue.self)
     }
 
-    // MARK: - For You
-
-    func getSituationPlaylists() async throws -> [SituationPlaylist] {
-        let raw = try await core.callAsync("GetSituationPlaylists", args: [], as: JSONValue.self)
-        return SituationPlaylists.parse((try? JSONEncoder().encode(raw)) ?? Data())
-    }
-}
-
-extension CoreClient {
-    // MARK: - YouTube (official embed registration only; Go emits `scan-complete`, `youtube-link-processed`, `show-notification`)
-
-    func getYouTubeInfo(url: String) async throws -> YouTubeVideoInfo {
-        try await core.callAsync("GetYouTubeInfo", args: [url], as: YouTubeVideoInfo.self)
-    }
-
-    func addYouTubeLink(_ payload: YouTubeAddPayload) async throws {
-        let _: JSONValue = try await core.callAsync("AddYouTubeLink", args: [payload], as: JSONValue.self)
-    }
-
-    /// Progress arrives as `youtube-playlist-import-progress`; at the end Go emits `scan-complete`,
-    /// `playlists-updated` and `show-notification`. Go rejects a second import while one runs.
-    func importYouTubePlaylist(url: String) async throws -> PlaylistImportResult {
-        try await core.callAsync("ImportYouTubePlaylist", args: [PlaylistImportPayload(url: url)], as: PlaylistImportResult.self)
-    }
 }
 
 extension CoreClient {
@@ -222,4 +194,3 @@ private struct MTPUploadPayload: Encodable { let storageId: UInt32; let transfer
 private struct MTPDownloadPayload: Encodable { let storageId: UInt32; let sources: [String]; let destination: String; let preprocessFiles: Bool }
 private struct MTPDeletePayload: Encodable { let storageId: UInt32; let files: [String] }
 private struct SyncTransferOptionsPayload: Encodable { let encodingMode: String }
-private struct PlaylistImportPayload: Encodable { let url: String }

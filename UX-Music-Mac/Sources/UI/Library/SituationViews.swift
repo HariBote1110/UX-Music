@@ -94,15 +94,17 @@ struct SituationDetailView: View {
             if let playlist = model.situation.playlist(forKey: key) {
                 let songs = model.library.index.songs(for: playlist.songIDs)
                 let ids = songs.map(\.id)
+                let card = PlaybackCollection(kind: .recommendation, id: playlist.key, revision: playlist.revision)
                 CollectionDetailHeader(title: playlist.title, lines: [CollectionSummary.text(for: songs)],
-                                       onPlay: { model.player.play(songIDs: ids, startIndex: 0) }) {
+                                       onPlay: { model.player.play(songIDs: ids, startIndex: 0, recommendation: card) }) {
                     PlaylistArtworkView(layout: PlaylistCollage.layout(for: songs), pointSize: 200, cornerRadius: 8)
                 }
                 if songs.isEmpty {
                     EmptyStateView(title: "このプレイリストに曲はありません")
                 } else {
                     SongList(songs: songs, kind: "situation", key: playlist.title,
-                             scrollKey: ScrollAnchorStore.page(kind: "situation", key: key))
+                             scrollKey: ScrollAnchorStore.page(kind: "situation", key: key),
+                             recommendation: PlaybackCollection(kind: .recommendation, id: playlist.key, revision: playlist.revision))
                         .padding(.horizontal, Theme.Metrics.contentPadding)
                 }
             } else {

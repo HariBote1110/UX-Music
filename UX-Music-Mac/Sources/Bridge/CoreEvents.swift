@@ -10,13 +10,8 @@ struct CoreEvent: Sendable {
     var isNativeTrayShow: Bool { name == "native-tray-show" }
     var isNativeTrayQuit: Bool { name == "native-tray-quit" }
     func loadLibrary() throws -> JSONValue? { name == "load-library" ? try decode(JSONValue.self) : nil }
-    func scanComplete() throws -> JSONValue? { name == "scan-complete" ? try decode(JSONValue.self) : nil }
-    func playlistsUpdated() throws -> JSONValue? { name == "playlists-updated" ? try decode(JSONValue.self) : nil }
     /// Go's `show-notification` carries a plain string (the web's `showNotification`).
     func notificationMessage() -> String? { name == "show-notification" ? (try? decode(String.self)) : nil }
-    func playlistImportProgress() -> PlaylistImportProgress? {
-        name == "youtube-playlist-import-progress" ? try? decode(PlaylistImportProgress.self) : nil
-    }
     func embedCommand() -> EmbedCommandEvent? { name == "embed-command" ? try? decode(EmbedCommandEvent.self) : nil }
     func lanStatus() -> LANServerStatus? { name == "lan-server-status" ? try? decode(LANServerStatus.self) : nil }
     func syncAutoResult() -> SyncAutoResult? { name == "ux-sync-auto-result" ? payload.flatMap(UXSync.autoResult) : nil }

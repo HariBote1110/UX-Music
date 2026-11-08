@@ -148,10 +148,20 @@ final class PlayerStore {
     /// Starts playback from a list. With a `collection` Go builds the queue from the album or playlist itself (so the
     /// collection's shuffle preference applies); when Go does not know it, the listed tracks are sent instead.
     func play(songIDs: [String], startIndex: Int, collection: CollectionRef? = nil) {
+        play(songIDs: songIDs, startIndex: startIndex) { store in await store.source(for: songIDs, collection: collection) }
+    }
+
+    /// Starts a For You card. Go builds the queue from the recommendation at the selection version the card showed,
+    /// so the queue is the card's own selection even when a random card would pick differently now.
+    func play(songIDs: [String], startIndex: Int, recommendation: PlaybackCollection) {
+        play(songIDs: songIDs, startIndex: startIndex) { _ in .collection(recommendation) }
+    }
+
+    private func play(songIDs: [String], startIndex: Int, resolve: @escaping (PlayerStore) async -> PlaybackSource) {
         guard !songIDs.isEmpty else { return }
         enqueue { store in
             let id = try await store.readySession().sessionID
-            let source = await store.source(for: songIDs, collection: collection)
+            let source = await resolve(store)
             try await store.mutate(id) { revision, api in
                 try await api.replaceQueue(sessionID: id, expectedRevision: revision, source: source, startIndex: startIndex)
             }

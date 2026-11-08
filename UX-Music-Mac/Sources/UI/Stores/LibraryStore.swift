@@ -33,6 +33,8 @@ final class LibraryStore {
     /// Go's order for each album (by the library's album key), read when the album page opens.
     @ObservationIgnored private var albumOrders: [String: [String]] = [:]
     @ObservationIgnored private var contractWatch: Task<Void, Never>?
+    /// Called after the playlists may have changed (a playlist was created, changed or dropped): the default shuffle is read again.
+    @ObservationIgnored var playlistsDidChange: (() async -> Void)?
 
     func reload() async {
         guard let reader else { return }
@@ -58,6 +60,7 @@ final class LibraryStore {
             if let counts = try? await reader?.readPlayCounts() { playCounts = counts }
         case .library, .tracks, .deleted, .playlist:
             await reload()
+            if change == .library || change == .playlist { await playlistsDidChange?() }
         }
     }
 
@@ -173,12 +176,10 @@ final class LibraryStore {
     }
 
     /// Legacy write channels still report their completion here. Each one re-reads the contract, which holds the library now.
-    /// `scan-complete` is still sent by the legacy YouTube flows.
+    /// `artwork-changed` and `load-library` are still sent by the legacy album-artwork and playlist flows.
     func handle(_ event: CoreEvent) async {
         switch event.name {
-        case "scan-complete":
-            await reload()
-        case "load-library", "artwork-changed", "song-metadata-changed", "playlists-updated":
+        case "load-library", "artwork-changed":
             await reload()
         default:
             break
