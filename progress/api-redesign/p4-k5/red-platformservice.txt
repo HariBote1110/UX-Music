@@ -1,0 +1,15 @@
+# ux-music-sidecar/internal/platformservice [ux-music-sidecar/internal/platformservice.test]
+internal/platformservice/dropped_files_test.go:20:35: undefined: api.GrantDroppedFilesRequest
+internal/platformservice/dropped_files_test.go:21:13: undefined: api.GrantDroppedFilesRequest
+internal/platformservice/dropped_files_test.go:21:48: undefined: api.DroppedFiles
+internal/platformservice/dropped_files_test.go:51:12: s.GrantDroppedFiles undefined (type *Service has no field or method GrantDroppedFiles)
+internal/platformservice/dropped_files_test.go:97:14: s.GrantDroppedFiles undefined (type *Service has no field or method GrantDroppedFiles)
+internal/platformservice/dropped_files_test.go:113:12: s.GrantDroppedFiles undefined (type *Service has no field or method GrantDroppedFiles)
+internal/platformservice/dropped_files_test.go:128:12: s.GrantDroppedFiles undefined (type *Service has no field or method GrantDroppedFiles)
+internal/platformservice/dropped_files_test.go:142:16: s.GrantDroppedFiles undefined (type *Service has no field or method GrantDroppedFiles)
+internal/platformservice/dropped_files_test.go:146:16: s.GrantDroppedFiles undefined (type *Service has no field or method GrantDroppedFiles)
+internal/platformservice/dropped_files_test.go:156:11: s.GrantDroppedFiles undefined (type *Service has no field or method GrantDroppedFiles)
+internal/platformservice/dropped_files_test.go:156:11: too many errors
+FAIL	ux-music-sidecar/internal/platformservice [build failed]
+FAIL
+exit=1

@@ -1,0 +1,8 @@
+# ux-music-sidecar/cmd/uxcore.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+--- FAIL: TestV2GrantDroppedFilesReachesOperation (1.75s)
+    dropped_files_v2_test.go:34: completion=1 {"requestId":"dropped-bridge","ok":false,"error":{"code":"not_found","message":"not found","retryable":false}}
+FAIL
+FAIL	ux-music-sidecar/cmd/uxcore	2.321s
+FAIL
+exit=1
