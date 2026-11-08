@@ -161,31 +161,3 @@ struct PastedTranslationParseTests {
             == .failure("行数が一致しません（英語歌詞 2 行に対し、空行除く 3 行）。1. 2. … の番号付き形式で貼り付けてください。"))
     }
 }
-
-struct LyricsFileBaseTests {
-    @Test func usesTheFileStemWithUnderscoresAsSpaces() {
-        #expect(LyricsTranslation.deriveFileBase(path: "/M/a/foo_bar.mp3", title: nil) == "foo bar")
-    }
-
-    @Test func fallsBackToTheTitleWithoutAPath() {
-        #expect(LyricsTranslation.deriveFileBase(path: nil, title: " my_title ") == "my title")
-        #expect(LyricsTranslation.deriveFileBase(path: "  ", title: "T") == "T")
-        #expect(LyricsTranslation.deriveFileBase(path: nil, title: nil) == "")
-    }
-
-    @Test func keepsDotsInsideTheStem() {
-        #expect(LyricsTranslation.deriveFileBase(path: "/M/01. Intro.flac", title: nil) == "01. Intro")
-        #expect(LyricsTranslation.deriveFileBase(path: "C:\\M\\x.y.mp3", title: nil) == "x.y")
-    }
-
-    @Test func sanitisesLikeGo() {
-        #expect(LyricsTranslation.sanitiseFileName("a<b>c:d\"e/f\\g|h?i*j") == "a_b_c_d_e_f_g_h_i_j")
-    }
-
-    @Test func goBaseWinsAndIsReadLikeFindLyrics() {
-        #expect(LyricsTranslation.fileBase(goBase: " a_b ", path: "/x/other.mp3", title: "t") == "a b")
-        #expect(LyricsTranslation.fileBase(goBase: "a:b", path: nil, title: nil) == "a_b")
-        #expect(LyricsTranslation.fileBase(goBase: nil, path: "/x/c_d.mp3", title: "t") == "c d")
-        #expect(LyricsTranslation.fileBase(goBase: "  ", path: "/x/c_d.mp3", title: "t") == "c d")
-    }
-}

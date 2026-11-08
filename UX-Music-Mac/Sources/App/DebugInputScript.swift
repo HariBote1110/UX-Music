@@ -240,9 +240,6 @@ final class DebugInputScript {
         case "lyrics-go":
             guard let id = model.player.currentItem?.id, let lyrics = try? await ContractLyricsBackend(transport: UXCore.shared.transport).lyrics(trackID: id) else { emit("lyrics-go: none"); break }
             emit("lyrics-go: found=\(lyrics.found) type=\(lyrics.type ?? "-") format=\(lyrics.format ?? "-") revision=\(lyrics.revision) translationFormat=\(lyrics.translationFormat ?? "-")\n--content--\n\(lyrics.content ?? "")\n--translation--\n\(lyrics.translationContent ?? "")")
-        case "lyrics-files":
-            let dir = (ProcessInfo.processInfo.environment["UXM_USER_DATA_PATH"] ?? "") + "/Lyrics"
-            emit("lyrics-files: \(((try? FileManager.default.contentsOfDirectory(atPath: dir)) ?? []).sorted().joined(separator: " | "))")
         case "copy-prompt":
             let saved = NSPasteboard.general.string(forType: .string)
             model.copyTranslationPrompt()

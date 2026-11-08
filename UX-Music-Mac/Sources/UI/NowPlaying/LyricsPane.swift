@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The lyrics of the playing song (`LyricsStore`, loaded from `GetSongLyrics`): synced or plain, or the
+/// The lyrics of the playing song (`LyricsStore`, loaded through `getLyrics`): synced or plain, or the
 /// web's guidance when there is none (`displayNoLyrics`).
 struct LyricsPane: View {
     @Environment(AppModel.self) private var model

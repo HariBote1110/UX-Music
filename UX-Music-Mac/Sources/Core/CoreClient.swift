@@ -9,7 +9,6 @@ struct CoreClient {
         .init(name: "GetLibraryCollections", argumentCount: 0),
         .init(name: "GetPlaylistSummaries", argumentCount: 0),
         .init(name: "GetArtworkFilePath", argumentCount: 1),
-        .init(name: "GetSongLyrics", argumentCount: 1),
         .init(name: "AudioPause", argumentCount: 0),
         .init(name: "AudioResume", argumentCount: 0),
         .init(name: "AudioStop", argumentCount: 0),
@@ -23,8 +22,6 @@ struct CoreClient {
         .init(name: "DeleteSongs", argumentCount: 2),
         .init(name: "SelectAndChangeAlbumArtwork", argumentCount: 1),
         .init(name: "GetSituationPlaylists", argumentCount: 0),
-        .init(name: "SaveLrcFile", argumentCount: 2),
-        .init(name: "HandleLyricsDrop", argumentCount: 1),
         .init(name: "GetYouTubeInfo", argumentCount: 1),
         .init(name: "AddYouTubeLink", argumentCount: 1),
         .init(name: "ImportYouTubePlaylist", argumentCount: 1),
@@ -95,15 +92,6 @@ struct CoreClient {
     func getSituationPlaylists() async throws -> [SituationPlaylist] {
         let raw = try await core.callAsync("GetSituationPlaylists", args: [], as: JSONValue.self)
         return SituationPlaylists.parse((try? JSONEncoder().encode(raw)) ?? Data())
-    }
-}
-
-extension CoreClient {
-    // MARK: - Lyrics (Go writes into the user-data `Lyrics` directory, never next to the audio file)
-
-    /// Writes `fileName` (`*.lrc`, `*.ja.lrc` or `*.ja.txt` only) into the `Lyrics` folder of the data directory.
-    func saveLrcFile(fileName: String, content: String) async throws {
-        let _: JSONValue = try await core.callAsync("SaveLrcFile", args: [fileName, content], as: JSONValue.self)
     }
 }
 

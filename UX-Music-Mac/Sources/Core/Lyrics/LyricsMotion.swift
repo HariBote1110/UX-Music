@@ -95,7 +95,7 @@ enum LyricsLayout {
     }
 }
 
-/// What the lyrics tab shows for one `GetSongLyrics` result.
+/// What the lyrics tab shows for one lyrics document (`SongLyrics`).
 enum LyricsDocument: Equatable {
     case none
     case synced([TranslatedTimedLine])

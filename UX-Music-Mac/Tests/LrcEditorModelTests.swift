@@ -324,10 +324,4 @@ struct LrcEditorSerialiseTests {
         model.load(content: "[00:01.00]a\nb", source: .lrc)
         #expect(model.hasIncompleteLines)
     }
-
-    @Test func theFileIsNamedAfterTheSongFileWithUnderscoresAsSpaces() {
-        #expect(LrcEditorModel.lrcFileName(path: "/music/Artist/Album/01-Song.flac", title: "Song") == "01-Song.lrc")
-        #expect(LrcEditorModel.lrcFileName(path: "/music/a_b.flac", title: "x") == "a b.lrc")
-        #expect(LrcEditorModel.lrcFileName(path: nil, title: "Only Title") == "Only Title.lrc")
-    }
 }

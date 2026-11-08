@@ -15,8 +15,6 @@ enum LyricsTranslation {
     /// `/\[(\d{2})[:.](\d{2})[.](\d{2,3})\]/g` (ASCII digits only, like JavaScript's `\d`).
     private static let timeTag = try! NSRegularExpression(pattern: #"\[([0-9]{2})[:.]([0-9]{2})[.]([0-9]{2,3})\]"#)
     private static let numberedLine = try! NSRegularExpression(pattern: #"^\s*([0-9]+)[.)、．:：]\s*(.*)$"#)
-    private static let invalidFileNameCharacters = try! NSRegularExpression(pattern: #"[<>:"/\\|?*]"#)
-
     private static func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     private static func fullRange(_ text: String) -> NSRange { NSRange(text.startIndex..., in: text) }
@@ -146,30 +144,5 @@ enum LyricsTranslation {
         let nonEmpty = raw.components(separatedBy: "\n").map(trimmed).filter { !$0.isEmpty }
         if nonEmpty.count == expectedCount { return .lines(nonEmpty) }
         return .failure("行数が一致しません（英語歌詞 \(expectedCount) 行に対し、空行除く \(nonEmpty.count) 行）。1. 2. … の番号付き形式で貼り付けてください。")
-    }
-
-    /// `deriveLyricsFileBase`: the file stem of the song with `_` read as a space, else the title.
-    static func deriveFileBase(path: String?, title: String?) -> String {
-        if let path, !trimmed(path).isEmpty {
-            let name = String(trimmed(path).split(whereSeparator: { $0 == "/" || $0 == "\\" }).last ?? "")
-            let base: String
-            if let dot = name.lastIndex(of: "."), dot > name.startIndex { base = String(name[..<dot]) } else { base = name }
-            if !trimmed(base).isEmpty { return trimmed(base.replacingOccurrences(of: "_", with: " ")) }
-        }
-        return trimmed((title.map(trimmed) ?? "").replacingOccurrences(of: "_", with: " "))
-    }
-
-    /// Go's `SanitizeFileName`: characters that are invalid in file names become `_`.
-    static func sanitiseFileName(_ name: String) -> String {
-        invalidFileNameCharacters.stringByReplacingMatches(in: name, range: fullRange(name), withTemplate: "_")
-    }
-
-    /// The base name of the lyrics files, as `FindLyrics` looks them up: Go's candidate with `_` read as a
-    /// space and then sanitised (`GetSongLyrics` returns the candidate as it was tried), else derived from the song.
-    static func fileBase(goBase: String?, path: String?, title: String?) -> String {
-        if let goBase, !trimmed(goBase).isEmpty {
-            return sanitiseFileName(trimmed(goBase).replacingOccurrences(of: "_", with: " "))
-        }
-        return deriveFileBase(path: path, title: title)
     }
 }

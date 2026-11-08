@@ -269,10 +269,4 @@ struct LrcEditorModel: Equatable, Sendable {
         }
         return (metadataLines + body).joined(separator: "\n")
     }
-
-    /// `<song file stem>.lrc`. The stem reads `_` as a space (the web saves `a_b.lrc`, which Go's
-    /// `FindLyrics` never finds again because it looks for `a b.lrc`).
-    static func lrcFileName(path: String?, title: String?) -> String {
-        LyricsTranslation.deriveFileBase(path: path, title: title) + ".lrc"
-    }
 }
