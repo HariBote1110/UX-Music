@@ -1,0 +1,14 @@
+# ux-music-sidecar/internal/loudnessjobs [ux-music-sidecar/internal/loudnessjobs.test]
+internal/loudnessjobs/preview_test.go:47:77: undefined: api.PreviewNormalisationRequest
+internal/loudnessjobs/preview_test.go:50:11: undefined: api.PreviewNormalisationRequest
+internal/loudnessjobs/preview_test.go:58:66: undefined: api.PreviewNormalisationRequest
+internal/loudnessjobs/preview_test.go:61:14: f.s.PreviewNormalisation undefined (type *Service has no field or method PreviewNormalisation)
+internal/loudnessjobs/preview_test.go:131:28: items[0].Result.AsNormalisationPreviewItemResult undefined (type *apitypes.JobItemResult has no field or method AsNormalisationPreviewItemResult)
+internal/loudnessjobs/preview_test.go:194:34: previewItems[i].Result.AsNormalisationPreviewItemResult undefined (type *apitypes.JobItemResult has no field or method AsNormalisationPreviewItemResult)
+internal/loudnessjobs/preview_test.go:314:14: undefined: walkDirectory
+internal/loudnessjobs/preview_test.go:315:2: undefined: walkDirectory
+internal/loudnessjobs/preview_test.go:319:17: undefined: walkDirectory
+internal/loudnessjobs/preview_test.go:370:38: undefined: api.PreviewNormalisationRequest
+internal/loudnessjobs/preview_test.go:370:38: too many errors
+FAIL	ux-music-sidecar/internal/loudnessjobs [build failed]
+FAIL

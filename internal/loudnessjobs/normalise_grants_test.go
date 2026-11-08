@@ -186,11 +186,10 @@ func TestNormaliseRequestValidation(t *testing.T) {
 	both.Body.TrackIds = &[]string{"good"}
 	neither := grantRequest(nil, "separate", 1)
 	duplicate := grantRequest([]api.GrantId{"ga", "ga"}, "separate", 1)
-	samePath := grantRequest([]api.GrantId{"ga", "gb"}, "separate", 1)
 	f.s.options.Grants = grantTable{"grant": {[]string{f.out}, "directory"}, "ga": {[]string{f.dropped(t, "x.flac")}, "file"}, "gb": {[]string{f.dropped(t, "x.flac")}, "file"}}
 	overwriteProfile := normal("overwrite", false, false)
 	overwriteProfile.Body.Profile = profilePtr("flac")
-	for name, q := range map[string]api.NormaliseAudioRequest{"both": both, "neither": neither, "duplicate": duplicate, "samePath": samePath, "overwriteProfile": overwriteProfile} {
+	for name, q := range map[string]api.NormaliseAudioRequest{"both": both, "neither": neither, "duplicate": duplicate, "overwriteProfile": overwriteProfile} {
 		_, e := f.s.NormaliseAudio(ctx, f.c, q)
 		var a *apicore.APIError
 		if e == nil || !errors.As(e, &a) || a.Code != "invalid_request" {
@@ -332,5 +331,25 @@ func TestGrantHierarchyUsesCommonParent(t *testing.T) {
 		if _, e := os.Stat(filepath.Join(f.out, rel)); e != nil {
 			t.Fatal(rel, e)
 		}
+	}
+}
+
+// Two grants naming the same file are caught when the run expands them: the
+// second item fails with invalid_request and the first file is written once.
+func TestNormaliseSameFileTwiceFailsItem(t *testing.T) {
+	f := setup(t)
+	f.s.options.Encoder = &recordingEncoder{}
+	shared := f.dropped(t, "x.flac")
+	f.s.options.Grants = grantTable{"grant": {[]string{f.out}, "directory"}, "ga": {[]string{shared}, "file"}, "gb": {[]string{shared}, "file"}}
+	j, e := f.s.NormaliseAudio(ctx, f.c, grantRequest([]api.GrantId{"ga", "gb"}, "separate", 1))
+	if e != nil {
+		t.Fatal(e)
+	}
+	if j = f.wait(t, j.JobId); j.Status != "partiallySucceeded" {
+		t.Fatalf("%+v", j)
+	}
+	items := f.items(t, j.JobId)
+	if len(items) != 2 || items[0].Status != "succeeded" || items[1].Status != "failed" || items[1].Error == nil || items[1].Error.Code != "invalid_request" {
+		t.Fatalf("%+v", items)
 	}
 }
