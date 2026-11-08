@@ -16,6 +16,7 @@
 | change-operation | `replaceQueue` | command | README §1.1、5秒の同期確定、QueueSnapshot を返す |
 | add-operation | `reviseOfflinePlaybackPlan` | command | P4-K3：到達可能なホストで計画のキューを改訂し、新計画を返す。 |
 | add-operation | `grantDroppedFiles` | command | P4-K5：GUI ホストがドロップされたパスを渡し、Go が selectLocalFiles と同じ検査で grant を発行する。 |
+| add-operation | `previewNormalisation` | job | P4-K5：normaliseAudio と同じ要求で、各ファイルの測定値・予定と実際の gain・音割れ・不可逆再エンコードを返す。音声は書かない。 |
 | add-operation | `cancelPairingInvitation` | command | ユーザー指定「local invitation cancel を維持」。§4 の97行には取消操作がないため DELETE /local/pairing-invitations/{id} を追加 |
 
 | スキーマ・操作 | 処置 | 出典 |

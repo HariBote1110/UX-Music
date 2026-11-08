@@ -9,6 +9,7 @@ import (
 
 	api "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/internal/apicore"
+	"ux-music-sidecar/internal/application"
 	"ux-music-sidecar/internal/jobs"
 	"ux-music-sidecar/internal/repository"
 	"ux-music-sidecar/internal/storage"
@@ -17,16 +18,26 @@ import (
 type runner struct {
 	s       *Service
 	id      string
+	caller  application.Caller
 	targets []target
+	grants  []api.GrantId // expanded at the start of Run into targets
 	metric  string
 	normal  *api.NormalisationCreate
 	output  string
 	base    string
+	preview bool // previewNormalisation: plan every item, write nothing
 }
 
 func (r *runner) Run(ctx context.Context, h jobs.JobHandle) error {
 	r.s.filesMu.Lock()
 	defer r.s.filesMu.Unlock()
+	if len(r.grants) > 0 {
+		targets, e := r.expandGrants(ctx)
+		if e != nil {
+			return e
+		}
+		r.targets = targets
+	}
 	r.base = grantBase(r.targets)
 	failed := 0
 	var failure *api.ApiError
@@ -107,6 +118,10 @@ func (r *runner) Run(ctx context.Context, h jobs.JobHandle) error {
 	var result api.JobResult
 	if r.normal == nil {
 		if e := result.FromLoudnessAnalysisResult(api.LoudnessAnalysisResult{Kind: "loudnessAnalysisResult", MeasurementsPageRef: ref}); e != nil {
+			return apicore.InternalError()
+		}
+	} else if r.preview {
+		if e := result.FromNormalisationPreviewResult(api.NormalisationPreviewResult{Kind: "normalisationPreviewResult", ItemsRef: ref}); e != nil {
 			return apicore.InternalError()
 		}
 	} else {
@@ -267,8 +282,8 @@ func (r *runner) prepareCommit(snap repository.Snapshot, start int, batch []prep
 			bad++
 			if r.normal != nil {
 				// Failed normalisation items keep their identity, so a client can name them.
-				result := api.JobItemResult{}
-				if e = result.FromNormalisationItemResult(r.itemResult(p)); e != nil {
+				result, e := r.itemResultFor(p)
+				if e != nil {
 					return commit, 0, e
 				}
 				item.Result = &result
@@ -297,8 +312,8 @@ func (r *runner) prepareCommit(snap repository.Snapshot, start int, batch []prep
 				return commit, 0, e
 			}
 		} else {
-			// Grant items have no Track or Asset to update.
-			if p.grantID == "" {
+			// Grant items have no Track or Asset to update, and a preview writes nothing.
+			if p.grantID == "" && !r.preview {
 				assetID := "ast_" + p.newHash[:32]
 				assets[assetID] = api.Asset{AssetId: assetID, ByteSize: strconv.FormatInt(p.size, 10), ContentType: contentType(p.extension), Sha256: p.newHash}
 				if r.normal.OutputMode == "overwrite" {
@@ -310,7 +325,7 @@ func (r *runner) prepareCommit(snap repository.Snapshot, start int, batch []prep
 					locators[p.id] = api.FileLocator{Path: p.path}
 				}
 			}
-			if e = result.FromNormalisationItemResult(r.itemResult(p)); e != nil {
+			if result, e = r.itemResultFor(p); e != nil {
 				return commit, 0, e
 			}
 		}
@@ -326,6 +341,16 @@ func (r *runner) prepareCommit(snap repository.Snapshot, start int, batch []prep
 	for id, l := range locators {
 		add(&commit, entity(storage.FileLocators, id, l))
 	}
+	// Each distinct measurement is cached once per commit, whatever the outcome of its item.
+	cached := map[string]bool{}
+	for i := range batch {
+		for _, w := range batch[i].fresh {
+			if !cached[w.key] {
+				cached[w.key] = true
+				add(&commit, entity(storage.LoudnessMeasurementCache, w.key, w.value))
+			}
+		}
+	}
 	pageID := fmt.Sprintf("%s/%020d", r.id, def.ItemPages)
 	page := api.JobItemPage{Items: items, Revision: jrev, SnapshotCursor: pageID, EventWatermark: rev}
 	add(&commit, entity(storage.JobItems, pageID, page))
@@ -333,26 +358,59 @@ func (r *runner) prepareCommit(snap repository.Snapshot, start int, batch []prep
 	add(&commit, entity(storage.JobDefinitions, r.id, def))
 	j.Revision = jrev
 	j.ItemsPageRef = &api.PageRef{Resource: "/jobs/" + r.id + "/items", Cursor: r.id, SnapshotRevision: jrev}
-	j.Progress = api.JobProgress{Stage: "writing", ItemsDone: start + len(batch)}
+	total := len(r.targets)
+	j.Progress = api.JobProgress{Stage: "writing", ItemsDone: start + len(batch), ItemsTotal: &total}
 	commit.Jobs = []repository.JobRecord{{ID: r.id, Value: jsonBytes(j)}}
 	commit.ChangeLog = append(commit.ChangeLog, repository.ChangeLogEntry{Collection: "jobs", ID: r.id, Value: jsonBytes(j)})
 	commit.Receipts = []repository.Receipt{{Key: key, Response: jsonBytes(map[string]int{"items": len(batch), "failed": bad})}}
 	return commit, bad, nil
 }
-// itemResult describes a normalisation item. Its outputPath is the planned
-// destination, or the source path when none was planned (or for overwrite).
-func (r *runner) itemResult(p *prepared) api.NormalisationItemResult {
-	out := api.NormalisationItemResult{Kind: "normalisationItemResult", GainDb: p.gain, SourcePath: p.source, OutputPath: p.dest}
-	if p.dest == "" || r.normal.OutputMode == "overwrite" {
-		out.OutputPath = p.source
+
+// itemResultFor builds the item result for the job kind: a preview item or a normalisation item.
+func (r *runner) itemResultFor(p *prepared) (api.JobItemResult, error) {
+	result := api.JobItemResult{}
+	var e error
+	if r.preview {
+		e = result.FromNormalisationPreviewItemResult(r.previewResult(p))
+	} else {
+		e = result.FromNormalisationItemResult(r.itemResult(p))
 	}
+	return result, e
+}
+
+// outputPathOf is the path normaliseAudio writes, or the source path when none
+// was planned (and for overwrite).
+func (r *runner) outputPathOf(p *prepared) string {
+	if p.dest == "" || r.normal.OutputMode == "overwrite" {
+		return p.source
+	}
+	return p.dest
+}
+
+// identify sets the trackId or grantId of an item.
+func identify(p *prepared) (*api.TrackId, *api.GrantId) {
 	if p.grantID != "" {
 		grant := api.GrantId(p.grantID)
-		out.GrantId = &grant
-	} else {
-		track := p.id
-		out.TrackId = &track
+		return nil, &grant
 	}
+	track := api.TrackId(p.id)
+	return &track, nil
+}
+
+// itemResult describes a normalisation item.
+func (r *runner) itemResult(p *prepared) api.NormalisationItemResult {
+	out := api.NormalisationItemResult{Kind: "normalisationItemResult", GainDb: p.gain, SourcePath: p.source, OutputPath: r.outputPathOf(p)}
+	out.TrackId, out.GrantId = identify(p)
+	return out
+}
+
+// previewResult describes what normaliseAudio would do to an item. Gains are
+// zero and clips is false for an item that failed before planning finished.
+func (r *runner) previewResult(p *prepared) api.NormalisationPreviewItemResult {
+	out := api.NormalisationPreviewItemResult{Kind: "normalisationPreviewItemResult", SourcePath: p.source, OutputPath: r.outputPathOf(p), PlannedGainDb: p.plannedGain, AppliedGainDb: p.gain, MeasuredValue: p.measured, TruePeakDbtp: p.truePeak}
+	out.TrackId, out.GrantId = identify(p)
+	out.Clips = p.truePeak != nil && lossless(r.normal.Profile, p.extension) && *p.truePeak+p.plannedGain > 0
+	out.ReencodesLossy = r.normal.OutputMode == "overwrite" && lossyCodec(outputCodec(r.normal.Profile, p.extension))
 	return out
 }
 

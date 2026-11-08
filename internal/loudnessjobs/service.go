@@ -156,49 +156,84 @@ func (s *Service) AnalyseLoudness(ctx context.Context, c application.Caller, q a
 	if s.options.Analyser == nil {
 		return api.Job{}, apicore.DependencyUnavailable()
 	}
-	return s.accept(ctx, c, "analyseLoudness", q, trackTargets(q.Body.TrackIds), string(q.Body.Metric), nil)
+	return s.accept(ctx, c, "analyseLoudness", q, jobPlan{targets: trackTargets(q.Body.TrackIds), metric: string(q.Body.Metric)})
 }
 func (s *Service) NormaliseAudio(ctx context.Context, c application.Caller, q api.NormaliseAudioRequest) (api.Job, error) {
 	if e := s.validate("NormaliseAudioRequest", q); e != nil {
 		return api.Job{}, e
 	}
-	b := q.Body
+	plan, e := s.normalisationPlan(ctx, c, q.Body, false)
+	if e != nil {
+		return api.Job{}, e
+	}
+	return s.accept(ctx, c, "normaliseAudio", q, plan)
+}
+
+// PreviewNormalisation accepts the same body as NormaliseAudio and reports, per
+// file, what NormaliseAudio would do. It writes no audio file.
+func (s *Service) PreviewNormalisation(ctx context.Context, c application.Caller, q api.PreviewNormalisationRequest) (api.Job, error) {
+	if e := s.validate("PreviewNormalisationRequest", q); e != nil {
+		return api.Job{}, e
+	}
+	plan, e := s.normalisationPlan(ctx, c, q.Body, true)
+	if e != nil {
+		return api.Job{}, e
+	}
+	return s.accept(ctx, c, "previewNormalisation", q, plan)
+}
+
+// normalisationPlan checks a normalisation body and turns it into a job plan.
+// Preview needs the analyser for every file (its true peak) but no encoder.
+func (s *Service) normalisationPlan(ctx context.Context, c application.Caller, b api.NormalisationCreate, preview bool) (jobPlan, error) {
 	explicit := b.ExplicitGainDb != nil
 	withTarget := b.TargetMetric != nil && b.TargetValue != nil
 	if explicit == withTarget || (!withTarget && (b.TargetMetric != nil || b.TargetValue != nil)) {
-		return api.Job{}, apicore.InvalidRequest()
+		return jobPlan{}, apicore.InvalidRequest()
 	}
 	if b.OutputMode == "separate" && b.OutputGrantId == nil || b.OutputMode == "overwrite" && b.OutputGrantId != nil {
-		return api.Job{}, apicore.InvalidRequest()
+		return jobPlan{}, apicore.InvalidRequest()
 	}
 	if b.OutputMode == "overwrite" && b.Profile != nil {
-		return api.Job{}, apicore.InvalidRequest()
+		return jobPlan{}, apicore.InvalidRequest()
 	}
 	tracks := b.TrackIds != nil && len(*b.TrackIds) > 0
 	grantsGiven := b.GrantIds != nil && len(*b.GrantIds) > 0
 	if tracks == grantsGiven {
-		return api.Job{}, apicore.InvalidRequest()
+		return jobPlan{}, apicore.InvalidRequest()
 	}
 	preventClipping := b.PreventClipping != nil && *b.PreventClipping
 	if c.Principal.Kind != apicore.Local {
-		return api.Job{}, apicore.PermissionDenied()
+		return jobPlan{}, apicore.PermissionDenied()
 	}
-	if s.options.Encoder == nil || (!explicit && s.options.Analyser == nil) || (preventClipping && s.options.Analyser == nil) {
-		return api.Job{}, apicore.DependencyUnavailable()
-	}
-	if _, ok := s.options.Encoder.(KeptFormatEncoder); b.Profile == nil && !ok {
-		return api.Job{}, apicore.DependencyUnavailable()
-	}
-	var targets []target
-	if tracks {
-		targets = trackTargets(*b.TrackIds)
+	if preview {
+		if s.options.Analyser == nil {
+			return jobPlan{}, apicore.DependencyUnavailable()
+		}
 	} else {
-		var e error
-		if targets, e = s.grantTargets(ctx, c, *b.GrantIds); e != nil {
-			return api.Job{}, e
+		if s.options.Encoder == nil || (!explicit && s.options.Analyser == nil) || (preventClipping && s.options.Analyser == nil) {
+			return jobPlan{}, apicore.DependencyUnavailable()
+		}
+		if _, ok := s.options.Encoder.(KeptFormatEncoder); b.Profile == nil && !ok {
+			return jobPlan{}, apicore.DependencyUnavailable()
 		}
 	}
-	return s.accept(ctx, c, "normaliseAudio", q, targets, "", &b)
+	plan := jobPlan{normal: &b, preview: preview}
+	if tracks {
+		plan.targets = trackTargets(*b.TrackIds)
+		return plan, nil
+	}
+	seen := map[api.GrantId]bool{}
+	for _, id := range *b.GrantIds {
+		if seen[id] {
+			return jobPlan{}, apicore.InvalidRequest()
+		}
+		seen[id] = true
+	}
+	if e := s.checkGrants(ctx, c, *b.GrantIds); e != nil {
+		return jobPlan{}, e
+	}
+	plan.grants = append([]api.GrantId(nil), *b.GrantIds...)
+	return plan, nil
 }
 
 type acceptedInput struct {
@@ -211,9 +246,20 @@ type acceptedReceipt struct {
 	Job  api.Job `json:"job"`
 }
 
-func (s *Service) accept(ctx context.Context, c application.Caller, op string, q any, targets []target, metric string, n *api.NormalisationCreate) (api.Job, error) {
+// jobPlan is what a job runs, decided at acceptance from the request.
+type jobPlan struct {
+	targets []target      // library tracks
+	grants  []api.GrantId // grant items, expanded by the run
+	metric  string        // analyseLoudness only
+	normal  *api.NormalisationCreate
+	preview bool
+	output  string // separate mode: the output folder
+}
+
+func (s *Service) accept(ctx context.Context, c application.Caller, op string, q any, plan jobPlan) (api.Job, error) {
+	n := plan.normal
 	seen := map[string]bool{}
-	for _, t := range targets {
+	for _, t := range plan.targets {
 		if seen[t.key()] {
 			return api.Job{}, apicore.InvalidRequest()
 		}
@@ -267,7 +313,8 @@ func (s *Service) accept(ctx context.Context, c application.Caller, op string, q
 							if e != nil {
 								return initial, e
 							}
-							return initial, s.startJob(initial, targets, metric, n, output)
+							plan.output = output
+							return initial, s.startJob(initial, c, plan)
 						}
 						return initial, nil
 					}
@@ -304,7 +351,9 @@ func (s *Service) accept(ctx context.Context, c application.Caller, op string, q
 			return api.Job{}, e
 		}
 		resultKind := "loudnessAnalysisResult"
-		if n != nil {
+		if plan.preview {
+			resultKind = "normalisationPreviewResult"
+		} else if n != nil {
 			resultKind = "normalisationResult"
 		}
 		j, e := s.options.Jobs.AcceptInCommit(ctx, jobs.AcceptRequest{OperationID: op, Owner: owner, Input: jsonBytes(input), ResultKind: resultKind}, jobs.CommitExtras{ExpectedRevision: &revision, Receipt: &repository.Receipt{Key: key, Response: jsonBytes(acceptedReceipt{Hash: input.Hash})}})
@@ -314,7 +363,8 @@ func (s *Service) accept(ctx context.Context, c application.Caller, op string, q
 		if e != nil {
 			return j, publicError(e)
 		}
-		return j, s.startJob(j, targets, metric, n, output)
+		plan.output = output
+		return j, s.startJob(j, c, plan)
 	}
 	return api.Job{}, apicore.ResourceBusy()
 }
@@ -337,16 +387,17 @@ func (s *Service) outputPath(ctx context.Context, c application.Caller, n *api.N
 	}
 	return paths[0], nil
 }
-func (s *Service) startJob(j api.Job, targets []target, metric string, n *api.NormalisationCreate, output string) error {
-	targets = append([]target(nil), targets...)
-	if n != nil {
+func (s *Service) startJob(j api.Job, c application.Caller, plan jobPlan) error {
+	plan.targets = append([]target(nil), plan.targets...)
+	plan.grants = append([]api.GrantId(nil), plan.grants...)
+	if plan.normal != nil {
 		var owned api.NormalisationCreate
-		if json.Unmarshal(jsonBytes(n), &owned) != nil {
+		if json.Unmarshal(jsonBytes(plan.normal), &owned) != nil {
 			return apicore.InternalError()
 		}
-		n = &owned
+		plan.normal = &owned
 	}
-	return publicError(s.options.Jobs.Start(j.JobId, &runner{s: s, id: j.JobId, targets: targets, metric: metric, normal: n, output: output}))
+	return publicError(s.options.Jobs.Start(j.JobId, &runner{s: s, id: j.JobId, caller: c, targets: plan.targets, grants: plan.grants, metric: plan.metric, normal: plan.normal, output: plan.output, preview: plan.preview}))
 }
 func (s *Service) PlaybackGainDiagnostics(ctx context.Context, _ application.Caller) (PlaybackDiagnostics, error) {
 	var d PlaybackDiagnostics

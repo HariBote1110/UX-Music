@@ -309,7 +309,7 @@ func TestDirectoryGrantExpandsInRun(t *testing.T) {
 	}
 	f := setup(t)
 	f.s.options.Encoder = &recordingEncoder{}
-	f.s.options.Grants = grantTable{"out": {[]string{f.out}, "directory"}, "dir": {[]string{root}, "directory"}}
+	f.s.options.Grants = grantTable{"grant": {[]string{f.out}, "directory"}, "dir": {[]string{root}, "directory"}}
 	var walks atomic.Int32
 	original := walkDirectory
 	walkDirectory = func(p string, fn fs.WalkDirFunc) error {
@@ -342,7 +342,7 @@ func TestDirectoryGrantMissingFailsInRun(t *testing.T) {
 	f := setup(t)
 	f.s.options.Encoder = &recordingEncoder{}
 	missing := filepath.Join(t.TempDir(), "gone")
-	f.s.options.Grants = grantTable{"out": {[]string{f.out}, "directory"}, "dir": {[]string{missing}, "directory"}}
+	f.s.options.Grants = grantTable{"grant": {[]string{f.out}, "directory"}, "dir": {[]string{missing}, "directory"}}
 	j, e := f.s.NormaliseAudio(ctx, f.c, grantRequest([]api.GrantId{"dir"}, "separate", 1))
 	if e != nil {
 		t.Fatalf("acceptance refused a grant that resolves: %v", e)

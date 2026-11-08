@@ -517,6 +517,14 @@ func (p *fakePorts) NormaliseAudio(ctx context.Context, caller Caller, input api
 	}
 	return out, err
 }
+func (p *fakePorts) PreviewNormalisation(ctx context.Context, caller Caller, input apitypes.PreviewNormalisationRequest) (apitypes.Job, error) {
+	var out apitypes.Job
+	raw, err := p.result(ctx, "previewNormalisation", "Job", input)
+	if err == nil {
+		err = json.Unmarshal(raw, &out)
+	}
+	return out, err
+}
 func (p *fakePorts) PairPeer(ctx context.Context, caller Caller, input apitypes.PairPeerRequest) (apitypes.Job, error) {
 	var out apitypes.Job
 	raw, err := p.result(ctx, "pairPeer", "Job", input)

@@ -57,6 +57,8 @@ func (p *libraryPort) OperationAvailability(op string) (bool, string) {
 		return availability(p.c.loudness, op)
 	case "normaliseAudio":
 		return availability(p.c.loudness, op)
+	case "previewNormalisation":
+		return availability(p.c.loudness, op)
 	case "getLyrics":
 		return availability(p.c.lyrics, op)
 	case "putLyrics":
@@ -143,6 +145,9 @@ func (p *libraryPort) AnalyseLoudness(ctx context.Context, c application.Caller,
 }
 func (p *libraryPort) NormaliseAudio(ctx context.Context, c application.Caller, q api.NormaliseAudioRequest) (api.Job, error) {
 	return p.c.loudness.NormaliseAudio(ctx, c, q)
+}
+func (p *libraryPort) PreviewNormalisation(ctx context.Context, c application.Caller, q api.PreviewNormalisationRequest) (api.Job, error) {
+	return p.c.loudness.PreviewNormalisation(ctx, c, q)
 }
 func (p *libraryPort) GetLyrics(ctx context.Context, c application.Caller, q api.GetLyricsRequest) (api.LyricsDocument, error) {
 	return p.c.lyrics.GetLyrics(ctx, c, q)

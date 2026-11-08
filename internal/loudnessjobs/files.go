@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"io"
 	"math"
@@ -46,7 +47,11 @@ func contained(root, path string) bool {
 	rel, e := filepath.Rel(root, path)
 	return e == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) && !filepath.IsAbs(rel)
 }
-func secureDestination(root, relative string) (string, error) {
+
+// secureDestination resolves where relative lands under root. With create it
+// makes the missing folders; without it (planning) it writes nothing, and
+// resolves the nearest existing ancestor of a folder that does not exist yet.
+func secureDestination(root, relative string, create bool) (string, error) {
 	root, e := filepath.EvalSymlinks(root)
 	if e != nil {
 		return "", e
@@ -56,15 +61,17 @@ func secureDestination(root, relative string) (string, error) {
 		return "", apicore.PermissionDenied()
 	}
 	dir := filepath.Dir(p)
-	grantRoot, e := os.OpenRoot(root)
-	if e != nil {
-		return "", e
+	if create {
+		grantRoot, e := os.OpenRoot(root)
+		if e != nil {
+			return "", e
+		}
+		defer grantRoot.Close()
+		if e = grantRoot.MkdirAll(filepath.Dir(relative), 0700); e != nil {
+			return "", apicore.PermissionDenied()
+		}
 	}
-	defer grantRoot.Close()
-	if e = grantRoot.MkdirAll(filepath.Dir(relative), 0700); e != nil {
-		return "", apicore.PermissionDenied()
-	}
-	resolved, e := filepath.EvalSymlinks(dir)
+	resolved, e := resolveFolder(dir, create)
 	if e != nil {
 		return "", e
 	}
@@ -73,6 +80,46 @@ func secureDestination(root, relative string) (string, error) {
 	}
 	return filepath.Join(resolved, filepath.Base(p)), nil
 }
+
+// resolveFolder resolves the symbolic links of dir. Without create, dir may not
+// exist yet: its nearest existing ancestor is resolved and the rest appended.
+func resolveFolder(dir string, create bool) (string, error) {
+	if create {
+		return filepath.EvalSymlinks(dir)
+	}
+	var rest []string
+	for cur := dir; ; {
+		if resolved, e := filepath.EvalSymlinks(cur); e == nil {
+			return filepath.Join(append([]string{resolved}, rest...)...), nil
+		} else if parent := filepath.Dir(cur); parent == cur {
+			return "", e
+		} else {
+			rest = append([]string{filepath.Base(cur)}, rest...)
+			cur = parent
+		}
+	}
+}
+
+// algorithmVersion names the measurement algorithm; cached values from another version are ignored.
+const algorithmVersion = "loudnessjobs-v1"
+
+// outputCodec is the codec written: the profile's, or the one the kept extension implies.
+func outputCodec(profile *api.DiscEncoding, extension string) string {
+	if profile != nil {
+		return string(profile.Format)
+	}
+	switch extension {
+	case ".mp3":
+		return "mp3"
+	case ".m4a", ".mp4":
+		return "aac"
+	}
+	return ""
+}
+
+// lossyCodec reports codecs whose overwrite loses data again.
+func lossyCodec(codec string) bool { return codec == "mp3" || codec == "aac" }
+
 func extension(p api.DiscEncoding) string {
 	switch p.Format {
 	case "aac", "alac":
@@ -112,7 +159,9 @@ func hierarchy(snap repository.Snapshot, path string) (string, error) {
 type prepared struct {
 	id, grantID, source, path, originalHash string
 	measurement                             *api.LoudnessMeasurement
-	gain                                    float64
+	gain                                    float64  // applied gain
+	plannedGain                             float64  // gain before clipping protection
+	measured, truePeak                      *float64 // target metric; true peak (absent when not measured)
 	err                                     error
 	temp, dest, stash, backup, newHash      string
 	extension                               string
@@ -120,6 +169,13 @@ type prepared struct {
 	keepRecovery                            bool
 	installed                               bool
 	backupMade                              bool
+	fresh                                   []cacheWrite // measurements to add to the cache
+}
+
+// cacheWrite is a measurement taken by this job, to be cached at commit.
+type cacheWrite struct {
+	key   string
+	value api.LoudnessMeasurementCacheRecord
 }
 
 // outputExtension is the extension written. Without a profile the source format
@@ -143,7 +199,10 @@ func lossless(profile *api.DiscEncoding, extension string) bool {
 	return extension == ".flac" || extension == ".wav"
 }
 
-func (r *runner) prepare(ctx context.Context, snap repository.Snapshot, t target) (p prepared) {
+// plan decides everything normaliseAudio does to one item: the measurements,
+// the gains and the output path. It writes nothing, so previewNormalisation and
+// the normalisation share it.
+func (r *runner) plan(ctx context.Context, snap repository.Snapshot, t target) (p prepared) {
 	p.id, p.grantID = t.trackID, t.grantID
 	if t.err != nil {
 		p.source, p.err = t.path, t.err
@@ -181,61 +240,57 @@ func (r *runner) prepare(ctx context.Context, snap repository.Snapshot, t target
 		p.err = apicore.PreconditionFailed()
 		return
 	}
-	metric := r.metric
-	if r.normal != nil && r.normal.TargetMetric != nil {
-		metric = string(*r.normal.TargetMetric)
-	}
-	var measured float64
-	found := false
-	if tr.Loudness != nil {
-		for _, m := range *tr.Loudness {
-			if string(m.Metric) == metric && m.AssetHash == p.originalHash && finite(m.Value) {
-				measured = m.Value
-				found = true
-				break
-			}
+	n := r.normal
+	if n == nil {
+		// analyseLoudness always measures, and caches the result for later jobs.
+		measured, e := r.measure(ctx, snap, &p, nil, r.metric, false)
+		if e != nil {
+			p.err = publicError(e)
+			return
 		}
-	}
-	if r.normal == nil || r.normal.ExplicitGainDb == nil {
-		if r.normal == nil || !found {
-			measured, e = r.s.options.Analyser.Measure(ctx, p.path, api.LoudnessMeasurementMetric(metric))
-			if e != nil {
-				p.err = publicError(e)
-				return
-			}
-			if !finite(measured) {
-				p.err = apicore.PreconditionFailed()
-				return
-			}
-		}
-	}
-	if r.normal == nil {
-		p.measurement = &api.LoudnessMeasurement{TrackId: t.trackID, Metric: api.LoudnessMeasurementMetric(metric), Value: measured, AlgorithmVersion: "loudnessjobs-v1", AssetHash: p.originalHash}
+		p.measurement = &api.LoudnessMeasurement{TrackId: t.trackID, Metric: api.LoudnessMeasurementMetric(r.metric), Value: measured, AlgorithmVersion: algorithmVersion, AssetHash: p.originalHash}
 		return
 	}
-	n := r.normal
+	var track *api.Track
+	if t.grantID == "" {
+		track = &tr
+	}
+	metric := r.metric
+	if n.TargetMetric != nil {
+		metric = string(*n.TargetMetric)
+	}
+	p.extension = r.outputExtension(source)
+	clipping := n.PreventClipping != nil && *n.PreventClipping && lossless(n.Profile, p.extension)
 	if n.ExplicitGainDb != nil {
-		p.gain = *n.ExplicitGainDb
+		p.plannedGain = *n.ExplicitGainDb
 	} else {
+		measured, e := r.measure(ctx, snap, &p, track, metric, true)
+		if e != nil {
+			p.err = publicError(e)
+			return
+		}
+		p.measured = &measured
 		g := playback.NormalisationGainDb(&api.PlaybackProcessing{Normalisation: true, TargetLufs: *n.TargetValue}, measured, true)
 		if g == nil {
 			p.err = apicore.PreconditionFailed()
 			return
 		}
-		p.gain = *g
+		p.plannedGain = *g
 	}
-	p.extension = r.outputExtension(source)
-	if n.PreventClipping != nil && *n.PreventClipping && lossless(n.Profile, p.extension) {
-		truePeak, e := r.s.options.Analyser.Measure(ctx, p.path, "truePeakDbtp")
-		if e != nil {
+	p.gain = p.plannedGain
+	// A preview always reports the true peak; a normalisation needs it only to protect against clipping.
+	if clipping || r.preview {
+		truePeak, e := r.measure(ctx, snap, &p, track, "truePeakDbtp", true)
+		switch {
+		case e != nil && clipping:
 			p.err = publicError(e)
 			return
+		case e == nil:
+			p.truePeak = &truePeak
+			if clipping {
+				p.gain = clippingSafeGain(p.gain, truePeak)
+			}
 		}
-		if !finite(truePeak) {
-			p.err = apicore.PreconditionFailed()
-			return
-		}
-		p.gain = clippingSafeGain(p.gain, truePeak)
 	}
 	p.dest = p.path
 	if n.OutputMode == "separate" {
@@ -255,7 +310,7 @@ func (r *runner) prepare(ctx context.Context, snap repository.Snapshot, t target
 			}
 		}
 		relative = strings.TrimSuffix(relative, filepath.Ext(relative)) + p.extension
-		p.dest, e = secureDestination(r.output, relative)
+		p.dest, e = secureDestination(r.output, relative, !r.preview)
 		if e != nil {
 			p.err = publicError(e)
 			return
@@ -269,6 +324,51 @@ func (r *runner) prepare(ctx context.Context, snap repository.Snapshot, t target
 			return
 		}
 	}
+	return
+}
+
+// measure returns the value of one metric for the item's content. With lookup,
+// the track's committed loudness and the content cache are tried first. A fresh
+// measurement is queued for the cache.
+func (r *runner) measure(ctx context.Context, snap repository.Snapshot, p *prepared, track *api.Track, metric string, lookup bool) (float64, error) {
+	key := p.originalHash + ":" + metric
+	if lookup {
+		if track != nil && track.Loudness != nil {
+			for _, m := range *track.Loudness {
+				if string(m.Metric) == metric && m.AssetHash == p.originalHash && finite(m.Value) {
+					return m.Value, nil
+				}
+			}
+		}
+		if b, ok := snap.Get(storage.LoudnessMeasurementCache, key); ok {
+			var rec api.LoudnessMeasurementCacheRecord
+			if json.Unmarshal(b, &rec) == nil && rec.AlgorithmVersion == algorithmVersion && finite(rec.Value) {
+				return rec.Value, nil
+			}
+		}
+	}
+	if r.s.options.Analyser == nil {
+		return 0, apicore.DependencyUnavailable()
+	}
+	v, e := r.s.options.Analyser.Measure(ctx, p.path, api.LoudnessMeasurementMetric(metric))
+	if e != nil {
+		return 0, e
+	}
+	if !finite(v) {
+		return 0, apicore.PreconditionFailed()
+	}
+	p.fresh = append(p.fresh, cacheWrite{key: key, value: api.LoudnessMeasurementCacheRecord{Value: v, AlgorithmVersion: algorithmVersion}})
+	return v, nil
+}
+
+// prepare plans an item and, for a normalisation, stages the encoded file
+// beside its destination. A preview stops after planning.
+func (r *runner) prepare(ctx context.Context, snap repository.Snapshot, t target) (p prepared) {
+	p = r.plan(ctx, snap, t)
+	if p.err != nil || r.normal == nil || r.preview {
+		return
+	}
+	n := r.normal
 	f, e := os.CreateTemp(filepath.Dir(p.dest), ".loudness-*"+p.extension)
 	if e != nil {
 		p.err = publicError(e)

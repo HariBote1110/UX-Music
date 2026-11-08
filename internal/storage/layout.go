@@ -71,6 +71,7 @@ const (
 	MigrationIDMappings       = "migrationIdMappings"       // migrationId/legacyKey → MigrationIdMapping (x-internal)
 	JobItems                  = "jobItems"                  // JobId/20-digit page number → JobItemPage
 	JobDefinitions            = "jobDefinitions"            // JobId → JobDefinition (x-internal)
+	LoudnessMeasurementCache  = "loudnessMeasurementCache"  // sha256 of content + ":" + metric → LoudnessMeasurementCacheRecord (x-internal)
 	Legacy                    = "legacy"                    // legacy store name → raw JSON (internal/store adapter only)
 )
 
@@ -141,4 +142,5 @@ var Schemas = map[string]string{
 	MigrationIDMappings:       "MigrationIdMapping",
 	JobItems:                  "JobItemPage",
 	JobDefinitions:            "JobDefinition",
+	LoudnessMeasurementCache:  "LoudnessMeasurementCacheRecord",
 }

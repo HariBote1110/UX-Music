@@ -1,0 +1,8 @@
+{
+  "itemsRef": {
+    "cursor": "job_fixture",
+    "resource": "/jobs/job_fixture/items",
+    "snapshotRevision": "4"
+  },
+  "kind": "normalisationPreviewResult"
+}

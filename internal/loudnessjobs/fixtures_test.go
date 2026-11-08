@@ -32,6 +32,15 @@ func TestWriteP4K5Fixtures(t *testing.T) {
 			Kind: api.NormalisationItemResultKindNormalisationItemResult, TrackId: &track,
 			SourcePath: "/Users/fixture/Library/track_1.mp3", OutputPath: "/Users/fixture/Library/track_1.mp3", GainDb: gain,
 		},
+		"normalisation-preview-result": api.NormalisationPreviewResult{
+			Kind:     api.NormalisationPreviewResultKindNormalisationPreviewResult,
+			ItemsRef: api.PageRef{Resource: "/jobs/job_fixture/items", Cursor: "job_fixture", SnapshotRevision: "4"},
+		},
+		"normalisation-preview-item": api.NormalisationPreviewItemResult{
+			Kind: api.NormalisationPreviewItemResultKindNormalisationPreviewItemResult, GrantId: &grant,
+			SourcePath: "/Users/fixture/Music/a.flac", OutputPath: "/Users/fixture/Export/a.flac",
+			MeasuredValue: gainPtr(-20), TruePeakDbtp: gainPtr(-2), PlannedGainDb: 6, AppliedGainDb: 2, Clips: true, ReencodesLossy: false,
+		},
 	}
 	for name, value := range values {
 		b, e := json.MarshalIndent(value, "", "  ")

@@ -1444,5 +1444,25 @@
     "file": "p4-k5-normalisation-item-track.json",
     "schema": "NormalisationItemResult",
     "expectation": "accept"
+  },
+  {
+    "file": "p4-k5-normalisation-preview-result.json",
+    "schema": "NormalisationPreviewResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "p4-k5-normalisation-preview-item.json",
+    "schema": "NormalisationPreviewItemResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobResult-23.json",
+    "schema": "JobResult",
+    "expectation": "accept"
+  },
+  {
+    "file": "union-JobItemResult-12.json",
+    "schema": "JobItemResult",
+    "expectation": "accept"
   }
 ]

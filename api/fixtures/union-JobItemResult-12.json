@@ -1,0 +1,12 @@
+{
+  "appliedGainDb": 2,
+  "clips": true,
+  "grantId": "grant_dropped_a",
+  "kind": "normalisationPreviewItemResult",
+  "measuredValue": -20,
+  "outputPath": "/Users/fixture/Export/a.flac",
+  "plannedGainDb": 6,
+  "reencodesLossy": false,
+  "sourcePath": "/Users/fixture/Music/a.flac",
+  "truePeakDbtp": -2
+}

@@ -144,6 +144,9 @@ func New(deps Deps) *Facade {
 	f.routes["normaliseAudio"] = route{port: deps.Library, handler: bind(f, "normaliseAudio", func(ctx context.Context, caller Caller, input apitypes.NormaliseAudioRequest) (apitypes.Job, error) {
 		return deps.Library.NormaliseAudio(ctx, caller, input)
 	})}
+	f.routes["previewNormalisation"] = route{port: deps.Library, handler: bind(f, "previewNormalisation", func(ctx context.Context, caller Caller, input apitypes.PreviewNormalisationRequest) (apitypes.Job, error) {
+		return deps.Library.PreviewNormalisation(ctx, caller, input)
+	})}
 	f.routes["pairPeer"] = route{port: deps.Device, handler: bind(f, "pairPeer", func(ctx context.Context, caller Caller, input apitypes.PairPeerRequest) (apitypes.Job, error) {
 		return deps.Device.PairPeer(ctx, caller, input)
 	})}

@@ -63,6 +63,7 @@ type LibraryService interface {
 	ListLoudness(context.Context, Caller, apitypes.ListLoudnessRequest) (apitypes.LoudnessPage, error)
 	ListTracks(context.Context, Caller, apitypes.ListTracksRequest) (apitypes.TrackPage, error)
 	NormaliseAudio(context.Context, Caller, apitypes.NormaliseAudioRequest) (apitypes.Job, error)
+	PreviewNormalisation(context.Context, Caller, apitypes.PreviewNormalisationRequest) (apitypes.Job, error)
 	PutLyrics(context.Context, Caller, apitypes.PutLyricsRequest) (apitypes.LyricsDocument, error)
 	RegisterYouTube(context.Context, Caller, apitypes.RegisterYouTubeRequest) (apitypes.Track, error)
 	ReloadTrackTags(context.Context, Caller, apitypes.ReloadTrackTagsRequest) (apitypes.Job, error)

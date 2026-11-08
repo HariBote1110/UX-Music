@@ -5744,6 +5744,66 @@ paths:
             schema:
               $ref: '#/components/schemas/NormalisationCreate'
       x-input-schema: NormalisationCreate
+  /v1/local/normalisation-previews:
+    post:
+      operationId: previewNormalisation
+      x-transports:
+      - bridge
+      - wails
+      x-scopes:
+      - local
+      x-capabilities: []
+      x-call-class: job
+      x-gui-only: false
+      x-request-schema: PreviewNormalisationRequest
+      x-response-schema: PreviewNormalisationResponse
+      responses:
+        '400':
+          $ref: '#/components/responses/Failure400'
+        '401':
+          $ref: '#/components/responses/Failure401'
+        '403':
+          $ref: '#/components/responses/Failure403'
+        '404':
+          $ref: '#/components/responses/Failure404'
+        '405':
+          $ref: '#/components/responses/Failure405'
+        '406':
+          $ref: '#/components/responses/Failure406'
+        '409':
+          $ref: '#/components/responses/Failure409'
+        '410':
+          $ref: '#/components/responses/Failure410'
+        '412':
+          $ref: '#/components/responses/Failure412'
+        '413':
+          $ref: '#/components/responses/Failure413'
+        '416':
+          $ref: '#/components/responses/Failure416'
+        '429':
+          $ref: '#/components/responses/Failure429'
+        '500':
+          $ref: '#/components/responses/Failure500'
+        '503':
+          $ref: '#/components/responses/Failure503'
+        '504':
+          $ref: '#/components/responses/Failure504'
+        '507':
+          $ref: '#/components/responses/Failure507'
+        '202':
+          description: Typed result. Writes no audio file.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreviewNormalisationResponse'
+      x-deadline-milliseconds: 5000
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NormalisationCreate'
+      x-input-schema: NormalisationCreate
   /v1/local/dependencies:
     get:
       operationId: getDependencies
@@ -14978,6 +15038,19 @@ components:
       - value
       - algorithmVersion
       - assetHash
+    LoudnessMeasurementCacheRecord:
+      type: object
+      x-internal: true
+      description: Measurement keyed by sha256 of the file content and metric. Reused until algorithmVersion changes.
+      properties:
+        value:
+          type: number
+          format: double
+        algorithmVersion:
+          type: string
+      required:
+      - value
+      - algorithmVersion
     LoudnessAnalysisCreate:
       type: object
       properties:
@@ -15788,6 +15861,20 @@ components:
       - kind
       - updatedTracksRef
       - failedItemsRef
+    NormalisationPreviewResult:
+      type: object
+      description: The items of a previewNormalisation job, one per file that normaliseAudio would process. No file is
+        written.
+      properties:
+        kind:
+          type: string
+          enum:
+          - normalisationPreviewResult
+        itemsRef:
+          $ref: '#/components/schemas/PageRef'
+      required:
+      - kind
+      - itemsRef
     LyricsImportResult:
       type: object
       properties:
@@ -16116,6 +16203,7 @@ components:
       - $ref: '#/components/schemas/MetadataUpdateResult'
       - $ref: '#/components/schemas/SyncRunResult'
       - $ref: '#/components/schemas/NormalisationResult'
+      - $ref: '#/components/schemas/NormalisationPreviewResult'
       - $ref: '#/components/schemas/LyricsImportResult'
       - $ref: '#/components/schemas/YouTubeResolutionResult'
       - $ref: '#/components/schemas/YouTubePlaylistImportResult'
@@ -16142,6 +16230,7 @@ components:
           metadataUpdateResult: '#/components/schemas/MetadataUpdateResult'
           syncRunResult: '#/components/schemas/SyncRunResult'
           normalisationResult: '#/components/schemas/NormalisationResult'
+          normalisationPreviewResult: '#/components/schemas/NormalisationPreviewResult'
           lyricsImportResult: '#/components/schemas/LyricsImportResult'
           youTubeResolutionResult: '#/components/schemas/YouTubeResolutionResult'
           youTubePlaylistImportResult: '#/components/schemas/YouTubePlaylistImportResult'
@@ -16186,6 +16275,49 @@ components:
       - gainDb
       - sourcePath
       - outputPath
+    NormalisationPreviewItemResult:
+      type: object
+      description: Each item has exactly one of trackId or grantId. The gains, clips and reencodesLossy follow the
+        rules normaliseAudio applies, and outputPath is the path it would write. measuredValue is absent when
+        explicitGainDb is used, and truePeakDbtp is absent when it could not be measured (then clips is false). For a
+        failed item, the gains are 0 and clips is false.
+      properties:
+        kind:
+          type: string
+          enum:
+          - normalisationPreviewItemResult
+        trackId:
+          $ref: '#/components/schemas/TrackId'
+        grantId:
+          $ref: '#/components/schemas/GrantId'
+        sourcePath:
+          type: string
+        outputPath:
+          type: string
+        measuredValue:
+          type: number
+          format: double
+        truePeakDbtp:
+          type: number
+          format: double
+        plannedGainDb:
+          type: number
+          format: double
+        appliedGainDb:
+          type: number
+          format: double
+        clips:
+          type: boolean
+        reencodesLossy:
+          type: boolean
+      required:
+      - kind
+      - sourcePath
+      - outputPath
+      - plannedGainDb
+      - appliedGainDb
+      - clips
+      - reencodesLossy
     LoudnessAnalysisItemResult:
       type: object
       properties:
@@ -16384,6 +16516,7 @@ components:
       - $ref: '#/components/schemas/SyncTransferItemResult'
       - $ref: '#/components/schemas/SyncProposalItemResult'
       - $ref: '#/components/schemas/NormalisationItemResult'
+      - $ref: '#/components/schemas/NormalisationPreviewItemResult'
       - $ref: '#/components/schemas/LoudnessAnalysisItemResult'
       - $ref: '#/components/schemas/MetadataUpdateItemResult'
       - $ref: '#/components/schemas/YouTubeImportItemResult'
@@ -16401,6 +16534,7 @@ components:
           syncTransferItemResult: '#/components/schemas/SyncTransferItemResult'
           syncProposalItemResult: '#/components/schemas/SyncProposalItemResult'
           normalisationItemResult: '#/components/schemas/NormalisationItemResult'
+          normalisationPreviewItemResult: '#/components/schemas/NormalisationPreviewItemResult'
           loudnessAnalysisItemResult: '#/components/schemas/LoudnessAnalysisItemResult'
           metadataUpdateItemResult: '#/components/schemas/MetadataUpdateItemResult'
           youTubeImportItemResult: '#/components/schemas/YouTubeImportItemResult'
@@ -20876,6 +21010,30 @@ components:
       - requestId
       - operation
       - result
+    PreviewNormalisationResponse:
+      type: object
+      properties:
+        apiMajor:
+          type: integer
+          enum:
+          - 1
+        requestId:
+          $ref: '#/components/schemas/RequestId'
+        operation:
+          type: string
+          enum:
+          - previewNormalisation
+        result:
+          $ref: '#/components/schemas/Job'
+        snapshotCursor:
+          $ref: '#/components/schemas/Cursor'
+        eventWatermark:
+          $ref: '#/components/schemas/Sequence'
+      required:
+      - apiMajor
+      - requestId
+      - operation
+      - result
     GetDependenciesResponse:
       type: object
       properties:
@@ -23714,6 +23872,13 @@ components:
           $ref: '#/components/schemas/NormalisationCreate'
       required:
       - body
+    PreviewNormalisationRequest:
+      type: object
+      properties:
+        body:
+          $ref: '#/components/schemas/NormalisationCreate'
+      required:
+      - body
     GetDependenciesRequest:
       type: object
       properties: {}
@@ -24739,6 +24904,7 @@ components:
       - pairPeer
       - planMtpTransfer
       - planPrefetch
+      - previewNormalisation
       - proposeSyncMutation
       - putLyrics
       - readEventBatch

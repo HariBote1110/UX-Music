@@ -36,31 +36,61 @@ func trackTargets(ids []string) []target {
 	return out
 }
 
-// grantTargets expands the grants of a normalisation request. A grant that
-// yields no file becomes one failed item, not a rejected request.
-func (s *Service) grantTargets(ctx context.Context, c application.Caller, ids []api.GrantId) ([]target, error) {
+// walkDirectory lists a folder tree. A variable so that tests can count walks.
+var walkDirectory = filepath.WalkDir
+
+// checkGrants verifies at acceptance that each grant resolves to a file or a
+// directory. It never walks a directory: the run expands the grants.
+func (s *Service) checkGrants(ctx context.Context, c application.Caller, ids []api.GrantId) error {
 	if s.options.Grants == nil {
-		return nil, apicore.DependencyUnavailable()
+		return apicore.DependencyUnavailable()
 	}
-	seen := map[api.GrantId]bool{}
-	var out []target
 	for _, id := range ids {
-		if seen[id] {
-			return nil, apicore.InvalidRequest()
-		}
-		seen[id] = true
-		paths, kind, e := s.options.Grants.ResolveGrant(ctx, c, id)
+		_, kind, e := s.options.Grants.ResolveGrant(ctx, c, id)
 		if e != nil {
-			return nil, publicError(e)
+			return publicError(e)
+		}
+		if kind != "file" && kind != "directory" {
+			return apicore.InvalidRequest()
+		}
+	}
+	return nil
+}
+
+// expandGrants expands the grants of a normalisation job, in request order. A
+// grant that yields no file becomes one failed item, not a rejected request.
+// A file reached twice (by two grants, or by a folder and a file) is written
+// once: the later occurrence fails with invalid_request.
+func (r *runner) expandGrants(ctx context.Context) ([]target, error) {
+	var out []target
+	seen := map[string]bool{}
+	add := func(id api.GrantId, path string) {
+		clean := filepath.Clean(path)
+		if seen[clean] {
+			out = append(out, target{grantID: string(id), path: path, err: apicore.InvalidRequest()})
+			return
+		}
+		seen[clean] = true
+		out = append(out, target{grantID: string(id), path: path})
+	}
+	for _, id := range r.grants {
+		paths, kind, e := r.s.options.Grants.ResolveGrant(ctx, r.caller, id)
+		if e != nil {
+			out = append(out, target{grantID: string(id), err: publicError(e)})
+			continue
 		}
 		before := len(out)
 		for _, p := range paths {
 			if kind != "directory" {
-				out = append(out, target{grantID: string(id), path: p})
+				add(id, p)
 				continue
 			}
-			for _, file := range expandFolder(p) {
-				out = append(out, target{grantID: string(id), path: file})
+			files, e := expandFolder(ctx, p)
+			if e != nil {
+				return nil, apicore.Cancelled()
+			}
+			for _, file := range files {
+				add(id, file)
 			}
 		}
 		if len(out) == before {
@@ -78,10 +108,14 @@ func (s *Service) grantTargets(ctx context.Context, c application.Caller, ids []
 var normalisableExtensions = map[string]bool{".mp3": true, ".flac": true, ".wav": true, ".m4a": true, ".ogg": true}
 
 // expandFolder lists the audio files under root, as the legacy folder selection
-// did: recursive, names starting with a dot skipped, sorted by path.
-func expandFolder(root string) []string {
+// did: recursive, names starting with a dot skipped, sorted by path. It stops
+// early, returning the context's error, when the job is cancelled.
+func expandFolder(ctx context.Context, root string) ([]string, error) {
 	var files []string
-	_ = filepath.WalkDir(root, func(path string, d fs.DirEntry, walkErr error) error {
+	_ = walkDirectory(root, func(path string, d fs.DirEntry, walkErr error) error {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
 		if walkErr != nil {
 			if d != nil && d.IsDir() {
 				return filepath.SkipDir
@@ -100,8 +134,11 @@ func expandFolder(root string) []string {
 		}
 		return nil
 	})
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
 	sort.Strings(files)
-	return files
+	return files, nil
 }
 
 // grantBase is the common parent folder of every grant file in the job.
