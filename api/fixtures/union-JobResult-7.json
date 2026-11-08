@@ -1,7 +1,10 @@
 {
   "kind": "youTubePlaylistImportResult",
   "importedCount": 0,
+  "updatedCount": 0,
   "skippedCount": 0,
+  "playlistId": "x",
+  "playlistTitle": "x",
   "itemsPageRef": {
     "cursor": "x",
     "resource": "x",
