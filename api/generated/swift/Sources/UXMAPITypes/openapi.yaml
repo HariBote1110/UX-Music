@@ -11175,6 +11175,10 @@ components:
           - mostPlayed
           - random
           - analysed
+        title:
+          type: string
+        description:
+          type: string
         selectionVersion:
           $ref: '#/components/schemas/Revision'
         tracksPageRef:
@@ -11182,6 +11186,7 @@ components:
       required:
       - id
       - kind
+      - title
       - selectionVersion
       - tracksPageRef
     ClearValue:
@@ -15986,16 +15991,27 @@ components:
           type: integer
           minimum: 0
           maximum: 9007199254740991
+        updatedCount:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
         skippedCount:
           type: integer
           minimum: 0
           maximum: 9007199254740991
+        playlistId:
+          $ref: '#/components/schemas/PlaylistId'
+        playlistTitle:
+          type: string
         itemsPageRef:
           $ref: '#/components/schemas/PageRef'
       required:
       - kind
       - importedCount
+      - updatedCount
       - skippedCount
+      - playlistId
+      - playlistTitle
       - itemsPageRef
     DiscoveryResult:
       type: object
@@ -16375,6 +16391,8 @@ components:
         videoId:
           type: string
         skipReason:
+          type: string
+        title:
           type: string
       required:
       - kind

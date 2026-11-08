@@ -19,9 +19,11 @@ import (
 )
 
 type recommendation struct {
-	id     string
-	kind   api.PlaylistRecommendationKind
-	tracks []api.Track
+	id          string
+	kind        api.PlaylistRecommendationKind
+	title       string
+	description string
+	tracks      []api.Track
 }
 
 // recommendations ports the legacy situation buckets using a stable ID order
@@ -66,14 +68,14 @@ func recommendations(snap repository.Snapshot, now time.Time) ([]recommendation,
 	digest := sha256.Sum256(encoded([]any{snap.Revision(), now.UTC().Format("2006-01-02"), "situation-v1"}))
 	version := strconv.FormatUint(binary.BigEndian.Uint64(digest[:8]), 10)
 	out := []recommendation{}
-	appendBucket := func(id string, kind api.PlaylistRecommendationKind, pool []api.Track) {
+	appendBucket := func(id string, kind api.PlaylistRecommendationKind, pool []api.Track, title, description string) {
 		if len(pool) > 0 {
-			out = append(out, recommendation{id, kind, pool[:min(20, len(pool))]})
+			out = append(out, recommendation{id, kind, title, description, pool[:min(20, len(pool))]})
 		}
 	}
 	recent := append([]api.Track{}, tracks...)
 	sort.SliceStable(recent, func(i, j int) bool { return unsigned(recent[i].Revision) > unsigned(recent[j].Revision) })
-	appendBucket("recently_added", "recent", recent)
+	appendBucket("recently_added", "recent", recent, "最近追加した曲", "最近ライブラリに追加した曲")
 	most := []api.Track{}
 	for _, track := range tracks {
 		if unsigned(track.Statistics.PlayCount) > 0 {
@@ -83,7 +85,9 @@ func recommendations(snap repository.Snapshot, now time.Time) ([]recommendation,
 	sort.SliceStable(most, func(i, j int) bool {
 		return unsigned(most[i].Statistics.PlayCount) > unsigned(most[j].Statistics.PlayCount)
 	})
+	mostTitle, mostDescription := "よく聴く曲", "再生回数が多い曲"
 	if len(most) == 0 {
+		mostTitle, mostDescription = "最近再生した曲", "最近再生した曲"
 		for _, track := range tracks {
 			if track.Statistics.LastPlayedAt != nil {
 				most = append(most, track)
@@ -91,14 +95,14 @@ func recommendations(snap repository.Snapshot, now time.Time) ([]recommendation,
 		}
 		sort.SliceStable(most, func(i, j int) bool { return most[i].Statistics.LastPlayedAt.After(*most[j].Statistics.LastPlayedAt) })
 	}
-	appendBucket("most_played", "mostPlayed", most)
+	appendBucket("most_played", "mostPlayed", most, mostTitle, mostDescription)
 	if len(tracks) > 1 {
 		pool := []api.Track{}
 		step := max(1, len(tracks)/20)
 		for i := 0; i < len(tracks) && len(pool) < 20; i += step {
 			pool = append(pool, tracks[i])
 		}
-		appendBucket("random_pick", "random", pool)
+		appendBucket("random_pick", "random", pool, "ランダムピック", "ライブラリからランダムに選んだ曲")
 	}
 	stale := []api.Track{}
 	// A daily cutoff keeps the selection stable throughout the advertised day.
@@ -115,7 +119,7 @@ func recommendations(snap repository.Snapshot, now time.Time) ([]recommendation,
 		return time.Time{}
 	}
 	sort.SliceStable(stale, func(i, j int) bool { return last(stale[i]).Before(last(stale[j])) })
-	appendBucket("rediscover", "analysed", stale)
+	appendBucket("rediscover", "analysed", stale, "聴き返したい曲", "しばらく再生していない、よく聴いていた曲")
 	artistPools := map[string][]api.Track{}
 	weights := map[string]float64{}
 	albumPools := map[string][]api.Track{}
@@ -157,7 +161,7 @@ func recommendations(snap repository.Snapshot, now time.Time) ([]recommendation,
 		for _, artist := range artists {
 			pick -= weights[artist]
 			if pick < 0 {
-				appendBucket("artist_spotlight", "analysed", artistPools[artist])
+				appendBucket("artist_spotlight", "analysed", artistPools[artist], artist+" の特集", "よく聴いているアーティストの特集")
 				break
 			}
 		}
@@ -183,7 +187,7 @@ func recommendations(snap repository.Snapshot, now time.Time) ([]recommendation,
 		})
 		deep = append(deep, pool...)
 	}
-	appendBucket("album_deep_cut", "analysed", deep)
+	appendBucket("album_deep_cut", "analysed", deep, "アルバムの隠れた名曲", "よく聴くアルバムの中で、まだあまり再生していない曲")
 	mixID := "genre_mix"
 	pools := genrePools
 	if len(pools) == 0 {
@@ -197,14 +201,19 @@ func recommendations(snap repository.Snapshot, now time.Time) ([]recommendation,
 	sort.Strings(keys)
 	if len(keys) > 0 {
 		index := int((seed%int64(len(keys)) + int64(len(keys))) % int64(len(keys)))
-		appendBucket(mixID, "analysed", pools[keys[index]])
+		chosen := keys[index]
+		title, description := chosen+" ミックス", "「"+chosen+"」ジャンルの曲を集めたミックス"
+		if mixID == "decade_mix" {
+			title, description = chosen+"年代ミックス", chosen+"年代にリリースされた曲を集めたミックス"
+		}
+		appendBucket(mixID, "analysed", pools[chosen], title, description)
 	}
 	// Legacy scores increase on skips: lower scores are preferred. Tracks
 	// without a recorded skip retain their zero penalty.
 	if len(scores) > 0 {
 		analysed := append([]api.Track{}, tracks...)
 		sort.SliceStable(analysed, func(i, j int) bool { return scores[analysed[i].Id] < scores[analysed[j].Id] })
-		appendBucket("analysed", "analysed", analysed)
+		appendBucket("analysed", "analysed", analysed, "あなたへのおすすめ", "あなたの再生傾向から選んだおすすめの曲")
 	}
 	return out, version, nil
 }
@@ -228,7 +237,7 @@ func (s *Service) ListPlaylistRecommendations(ctx context.Context, c application
 	out = api.PlaylistRecommendationPage{Items: []api.PlaylistRecommendation{}, Revision: version, EventWatermark: "0", SnapshotCursor: s.cursor(c, "recommendations", version, queryBinding(q), start)}
 	for _, bucket := range buckets[start:end] {
 		resource := "recommendations/" + bucket.id + "/tracks"
-		out.Items = append(out.Items, api.PlaylistRecommendation{Id: bucket.id, Kind: bucket.kind, SelectionVersion: version, TracksPageRef: api.PageRef{Resource: resource, SnapshotRevision: version, Cursor: s.cursor(c, resource, version, "", 0)}})
+		out.Items = append(out.Items, api.PlaylistRecommendation{Id: bucket.id, Kind: bucket.kind, Title: bucket.title, Description: pointer(bucket.description), SelectionVersion: version, TracksPageRef: api.PageRef{Resource: resource, SnapshotRevision: version, Cursor: s.cursor(c, resource, version, "", 0)}})
 	}
 	if end < len(buckets) {
 		out.NextCursor = pointer(s.cursor(c, "recommendations", version, queryBinding(q), end))

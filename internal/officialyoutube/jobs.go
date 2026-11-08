@@ -217,6 +217,7 @@ func (r *runner) importPlaylist(ctx context.Context, h jobs.JobHandle) error {
 	ids := []string{}
 	seen := map[string]bool{}
 	skipped := 0
+	updated := 0
 	for start := 0; start < len(p.Items); start += 200 {
 		end := min(start+200, len(p.Items))
 		items := []api.JobItem{}
@@ -237,7 +238,12 @@ func (r *runner) importPlaylist(ctx context.Context, h jobs.JobHandle) error {
 				prepared = append(prepared, v)
 			}
 			var result api.JobItemResult
-			_ = result.FromYouTubeImportItemResult(api.YouTubeImportItemResult{Kind: "youTubeImportItemResult", VideoId: v.VideoID, SkipReason: reason})
+			itemResult := api.YouTubeImportItemResult{Kind: "youTubeImportItemResult", VideoId: v.VideoID, SkipReason: reason}
+			if v.Metadata != nil {
+				title := v.Metadata.Title
+				itemResult.Title = &title
+			}
+			_ = result.FromYouTubeImportItemResult(itemResult)
 			items = append(items, api.JobItem{ItemId: fmt.Sprintf("youtube_%020d", start+i), Status: status, Result: &result})
 		}
 		batch, err := r.commitBatch(ctx, start, items, prepared)
@@ -246,6 +252,7 @@ func (r *runner) importPlaylist(ctx context.Context, h jobs.JobHandle) error {
 		}
 		ids = append(ids, batch.TrackIDs...)
 		skipped += batch.Skipped
+		updated += batch.Updated
 	}
 	if e = ctx.Err(); e != nil {
 		return failure(e)
@@ -276,7 +283,7 @@ func (r *runner) importPlaylist(ctx context.Context, h jobs.JobHandle) error {
 		return e
 	}
 	var result api.JobResult
-	_ = result.FromYouTubePlaylistImportResult(api.YouTubePlaylistImportResult{Kind: "youTubePlaylistImportResult", ImportedCount: len(ids), SkippedCount: skipped, ItemsPageRef: ref})
+	_ = result.FromYouTubePlaylistImportResult(api.YouTubePlaylistImportResult{Kind: "youTubePlaylistImportResult", ImportedCount: len(ids) - updated, UpdatedCount: updated, SkippedCount: skipped, PlaylistId: list.Id, PlaylistTitle: list.Title, ItemsPageRef: ref})
 	if e = h.SetResult(ctx, result); e != nil {
 		return failure(e)
 	}
@@ -289,6 +296,8 @@ func (r *runner) importPlaylist(ctx context.Context, h jobs.JobHandle) error {
 type batchResult struct {
 	TrackIDs []string
 	Skipped  int
+	// Updated counts videos already registered as tracks; they join the playlist.
+	Updated int
 }
 
 func (r *runner) commitBatch(ctx context.Context, start int, items []api.JobItem, videos []PlaylistVideo) (batchResult, error) {
@@ -358,15 +367,11 @@ func (r *runner) prepareBatch(snap repository.Snapshot, start int, items []api.J
 		if e != nil {
 			return q, out, e
 		}
+		// An existing track is added to the playlist in order and counted as updated.
 		if len(q.Entities) == before {
-			items[i].Status = "skipped"
-			var result api.JobItemResult
-			_ = result.FromYouTubeImportItemResult(api.YouTubeImportItemResult{Kind: "youTubeImportItemResult", VideoId: v.VideoID, SkipReason: "duplicate"})
-			items[i].Result = &result
-			out.Skipped++
-		} else {
-			out.TrackIDs = append(out.TrackIDs, t.Id)
+			out.Updated++
 		}
+		out.TrackIDs = append(out.TrackIDs, t.Id)
 	}
 
 	pageID := fmt.Sprintf("%s/%020d", r.id, d.ItemPages)
