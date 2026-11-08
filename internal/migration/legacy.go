@@ -492,11 +492,26 @@ type planner struct {
 	playlistKeys    map[string]string
 	outputIDs       map[string]string
 	remoteSnapshots map[string]bool
+	written         map[string]bool
 }
 
 func (p *planner) root(name string) map[string]any { return objectValue(p.roots[name]) }
 func (p *planner) add(collection, id string, value any) {
 	p.result.Entities = append(p.result.Entities, repository.EntityChange{Collection: collection, ID: id, Value: encode(value)})
+}
+
+// addOnce writes a shared entity the first time its collection and ID appear. Tracks
+// that share one image produce the same asset and artwork descriptor.
+func (p *planner) addOnce(collection, id string, value any) {
+	if p.written == nil {
+		p.written = map[string]bool{}
+	}
+	key := collection + "\x00" + id
+	if p.written[key] {
+		return
+	}
+	p.written[key] = true
+	p.add(collection, id, value)
 }
 func (p *planner) issue(field, kind string, value any, resolution string) {
 	raw := string(encode(value))

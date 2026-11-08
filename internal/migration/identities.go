@@ -415,13 +415,13 @@ func (p *planner) artwork(track *apitypes.Track, song map[string]any) {
 		renditionID := "rendition_" + hash
 		renditions = append(renditions, apitypes.ArtworkRendition{AssetId: assetID, RenditionId: renditionID, Kind: apitypes.ArtworkRenditionKind(spec.kind), Sha256: hash, ByteSize: strconv.Itoa(len(data))})
 		p.result.IDMappings["artworkFile:"+assetID] = inputName
-		p.add(storage.Assets, assetID, apitypes.Asset{AssetId: assetID, Sha256: hash, ByteSize: strconv.Itoa(len(data)), ContentType: "image/" + format})
+		p.addOnce(storage.Assets, assetID, apitypes.Asset{AssetId: assetID, Sha256: hash, ByteSize: strconv.Itoa(len(data)), ContentType: "image/" + format})
 	}
 	if len(renditions) > 0 {
 		artworkID := "artwork_" + renditions[0].Sha256
 		track.ArtworkId = &artworkID
 		p.add(storage.ArtworkAssociations, track.Id, apitypes.ArtworkAssociation{ArtworkId: artworkID, Renditions: renditions})
-		p.add(storage.ArtworkDescriptors, track.Id, apitypes.ArtworkDescriptor{ArtworkId: artworkID, Renditions: renditions, Availability: apitypes.ArtworkAvailability{State: "local"}})
+		p.addOnce(storage.ArtworkDescriptors, artworkID, apitypes.ArtworkDescriptor{ArtworkId: artworkID, Renditions: renditions, Availability: apitypes.ArtworkAvailability{State: "local"}})
 		if stem := textValue(song["artworkId"]); stem != "" {
 			p.result.IDMappings["artwork:"+stem] = artworkID
 		}

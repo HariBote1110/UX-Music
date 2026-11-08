@@ -283,20 +283,12 @@ func (s *Service) resolveAsset(ctx context.Context, p apicore.Principal, req api
 	return s.profileResolution(ctx, p, asset, req)
 }
 
-// artworkAsset returns the stored original asset of an artwork. Imported artworks
-// keep their descriptor under the ArtworkId. Migrated artworks key it by track ID,
-// so a miss falls back to matching each descriptor's own ArtworkId.
+// artworkAsset returns the stored original asset of an artwork. Every writer (import
+// and migration) keys its descriptor by ArtworkId, so the lookup is by key only.
 func (s *Service) artworkAsset(ctx context.Context, artworkID string) (string, error) {
 	var d api.ArtworkDescriptor
 	if e := s.get(ctx, storage.ArtworkDescriptors, artworkID, &d); e != nil {
-		var a *apicore.APIError
-		if !errors.As(e, &a) || a.Code != "not_found" {
-			return "", e
-		}
-		var err error
-		if d, err = s.scanArtworkDescriptor(ctx, artworkID); err != nil {
-			return "", err
-		}
+		return "", e
 	}
 	for _, r := range d.Renditions {
 		if r.Kind == "original" {
@@ -306,34 +298,6 @@ func (s *Service) artworkAsset(ctx context.Context, artworkID string) (string, e
 	return "", apicore.NotFound()
 }
 
-func (s *Service) scanArtworkDescriptor(ctx context.Context, artworkID string) (api.ArtworkDescriptor, error) {
-	snap, e := s.options.Repository.Snapshot(ctx)
-	if e != nil {
-		return api.ArtworkDescriptor{}, e
-	}
-	defer snap.Close()
-	after := ""
-	for {
-		rows, next := snap.List(storage.ArtworkDescriptors, repository.ListOptions{After: after, Limit: 256})
-		for _, row := range rows {
-			var d api.ArtworkDescriptor
-			if e = json.Unmarshal(row.Value, &d); e != nil {
-				return api.ArtworkDescriptor{}, e
-			}
-			if d.ArtworkId == artworkID {
-				return d, snap.Err()
-			}
-		}
-		if next == "" {
-			break
-		}
-		after = next
-	}
-	if e = snap.Err(); e != nil {
-		return api.ArtworkDescriptor{}, e
-	}
-	return api.ArtworkDescriptor{}, apicore.NotFound()
-}
 func (s *Service) resolveTrackBlob(ctx context.Context, p apicore.Principal, track api.Track, req api.ResolveMediaRequest) (api.MediaResolution, error) {
 	source, err := track.Source.AsFileTrackSource()
 	if err != nil {

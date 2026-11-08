@@ -91,7 +91,7 @@ func TestResolveMediaArtworkMigrated(t *testing.T) {
 	f, s, data, sha := artworkFixture(t)
 	artID, assetID := "artwork_"+sha, "asset_"+sha
 	put(t, f.repo, storage.Assets, assetID, api.Asset{AssetId: assetID, Sha256: sha, ByteSize: strconv.Itoa(len(data)), ContentType: "image/png"})
-	put(t, f.repo, storage.ArtworkDescriptors, "track", api.ArtworkDescriptor{ArtworkId: artID, Availability: api.ArtworkAvailability{State: "local"}, Renditions: []api.ArtworkRendition{{RenditionId: "rendition_" + sha, AssetId: assetID, Kind: "original", Sha256: sha, ByteSize: strconv.Itoa(len(data))}}})
+	put(t, f.repo, storage.ArtworkDescriptors, artID, api.ArtworkDescriptor{ArtworkId: artID, Availability: api.ArtworkAvailability{State: "local"}, Renditions: []api.ArtworkRendition{{RenditionId: "rendition_" + sha, AssetId: assetID, Kind: "original", Sha256: sha, ByteSize: strconv.Itoa(len(data))}}})
 
 	resolved, e := s.ResolveMedia(context.Background(), f.caller, artworkResolve(t, artID))
 	if e != nil {
