@@ -142,3 +142,38 @@ func TestLyricsUnmatchedFileRaisesIssueAndNoDocument(t *testing.T) {
 		t.Fatalf("issue does not name the unmatched file: %+v", issues[0])
 	}
 }
+
+func TestLyricsCuesAndTranslationFormatFromExtension(t *testing.T) {
+	t.Run("timed lrc gets cues and a lrc translation", func(t *testing.T) {
+		dir := lyricsLegacy(t,
+			[]map[string]any{lyricsTrack("t-cue", "/Music/Cue.mp3", "")},
+			map[string]string{"Cue.lrc": "[00:01.25]Hello\n[00:03.00]World\n", "Cue.ja.lrc": "[00:01.25]こんにちは\n"})
+		doc, ok := lyricsDocs(t, planLyrics(t, dir))["t-cue"]
+		if !ok {
+			t.Fatal("no lyrics document")
+		}
+		cues, _ := doc["cues"].([]any)
+		if len(cues) != 2 {
+			t.Fatalf("cues=%v", doc["cues"])
+		}
+		first, _ := cues[0].(map[string]any)
+		if first["text"] != "Hello" || first["startSeconds"] != 1.25 {
+			t.Fatalf("first cue=%v", first)
+		}
+		if doc["translationFormat"] != "lrc" {
+			t.Fatalf("translationFormat=%v", doc["translationFormat"])
+		}
+	})
+	t.Run("ja.txt translation is plain", func(t *testing.T) {
+		dir := lyricsLegacy(t,
+			[]map[string]any{lyricsTrack("t-plain-tr", "/Music/PlainTr.mp3", "")},
+			map[string]string{"PlainTr.txt": "words\n", "PlainTr.ja.txt": "訳語\n"})
+		doc, ok := lyricsDocs(t, planLyrics(t, dir))["t-plain-tr"]
+		if !ok {
+			t.Fatal("no lyrics document")
+		}
+		if doc["translationFormat"] != "plain" {
+			t.Fatalf("translationFormat=%v", doc["translationFormat"])
+		}
+	})
+}

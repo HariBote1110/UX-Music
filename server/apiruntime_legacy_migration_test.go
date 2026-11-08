@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 	"time"
 
@@ -286,5 +287,26 @@ func TestLegacyMigrationImportsLyricsForGetLyrics(t *testing.T) {
 	docB := invokeRuntime(t, r, "getLyrics", "legacy-lyrics-b", map[string]any{"path": map[string]any{"id": "legacy-b"}}).Body.(apicore.ResponseEnvelope).Result.(apitypes.LyricsDocument)
 	if docB.Text == nil || *docB.Text != "Plain B\n" || docB.Format == nil || *docB.Format != apitypes.LyricsDocumentFormatPlain {
 		t.Fatalf("legacy-b plain lyrics not served: %+v", docB)
+	}
+}
+
+func TestLegacyMigrationLyricsCuesMatchPutLyrics(t *testing.T) {
+	dir, _ := legacyFixture(t)
+	lyricsDir := filepath.Join(dir, "Lyrics")
+	if err := os.MkdirAll(lyricsDir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	text := "[00:01.00]Line A\n[00:03.50]Line two\n"
+	if err := os.WriteFile(filepath.Join(lyricsDir, "a.lrc"), []byte(text), 0600); err != nil {
+		t.Fatal(err)
+	}
+	r := startLegacyRuntime(t, dir)
+	migrated := invokeRuntime(t, r, "getLyrics", "cues-get", map[string]any{"path": map[string]any{"id": "legacy-a"}}).Body.(apicore.ResponseEnvelope).Result.(apitypes.LyricsDocument)
+	saved := invokeRuntime(t, r, "putLyrics", "cues-put", map[string]any{"path": map[string]any{"id": "legacy-c"}, "body": map[string]any{"expectedRevision": "0", "format": "lrc", "text": map[string]any{"kind": "set", "value": text}}}).Body.(apicore.ResponseEnvelope).Result.(apitypes.LyricsDocument)
+	if len(saved.Cues) != 2 {
+		t.Fatalf("putLyrics cues=%+v", saved.Cues)
+	}
+	if !reflect.DeepEqual(migrated.Cues, saved.Cues) {
+		t.Fatalf("migrated cues %+v differ from putLyrics cues %+v", migrated.Cues, saved.Cues)
 	}
 }

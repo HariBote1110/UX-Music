@@ -1,0 +1,16 @@
+--- FAIL: TestLyricsCuesAndTranslationFormatFromExtension (0.00s)
+    --- FAIL: TestLyricsCuesAndTranslationFormatFromExtension/timed_lrc_gets_cues_and_a_lrc_translation (0.00s)
+        lyrics_test.go:157: cues=[]
+    --- FAIL: TestLyricsCuesAndTranslationFormatFromExtension/ja.txt_translation_is_plain (0.00s)
+        lyrics_test.go:176: translationFormat=<nil>
+FAIL
+FAIL	ux-music-sidecar/internal/migration	0.230s
+FAIL
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+2026/11/08 15:47:34 INFO legacy library migrated issues=3 already_applied=false
+--- FAIL: TestLegacyMigrationLyricsCuesMatchPutLyrics (1.73s)
+    apiruntime_legacy_migration_test.go:310: migrated cues [] differ from putLyrics cues [{EndSeconds:<nil> StartSeconds:1 Text:Line A Translation:<nil>} {EndSeconds:<nil> StartSeconds:3.5 Text:Line two Translation:<nil>}]
+FAIL
+FAIL	ux-music-sidecar/server	2.108s
+FAIL
