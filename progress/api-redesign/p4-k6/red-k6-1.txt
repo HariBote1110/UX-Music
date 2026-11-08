@@ -1,0 +1,22 @@
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+=== RUN   TestLegacyMigrationServesMigratedTracks
+    apiruntime_legacy_migration_test.go:131: listTracks lacks legacy id legacy-a; got 0 tracks
+--- FAIL: TestLegacyMigrationServesMigratedTracks (1.69s)
+=== RUN   TestLegacyMigrationQueueAndMediaResolve
+    apiruntime_legacy_migration_test.go:141: replaceQueue: invalid_request: invalid request
+--- FAIL: TestLegacyMigrationQueueAndMediaResolve (1.35s)
+=== RUN   TestLegacyMigrationKeepsPlaylistOrder
+    apiruntime_legacy_migration_test.go:173: playlists = 0; want 1
+--- FAIL: TestLegacyMigrationKeepsPlaylistOrder (1.37s)
+=== RUN   TestLegacyMigrationRestartIsNoOp
+    apiruntime_legacy_migration_test.go:188: markers after first start = 0; want 1
+--- FAIL: TestLegacyMigrationRestartIsNoOp (1.33s)
+=== RUN   TestLegacyMigrationScanDoesNotDuplicate
+    apiruntime_legacy_migration_test.go:231: tracks after scan = []; want only the migrated ids
+--- FAIL: TestLegacyMigrationScanDoesNotDuplicate (1.39s)
+=== RUN   TestLegacyMigrationFreshFolderStartsEmpty
+--- PASS: TestLegacyMigrationFreshFolderStartsEmpty (1.32s)
+FAIL
+FAIL	ux-music-sidecar/server	9.029s
+FAIL
