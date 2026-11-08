@@ -10,9 +10,9 @@ enum NormalizeGain {
 
     static func lufsText(_ value: Double) -> String { String(format: "%.2f LUFS", value) }
     static func targetText(_ value: Double) -> String { String(format: "%.1f LUFS", value) }
-    static func gainText(_ gain: Double) -> String {
-        if abs(gain) < 0.005 { return "0.00 dB" }
-        return String(format: gain > 0 ? "+%.2f dB" : "%.2f dB", gain)
+    static func gainText(_ decibels: Double) -> String {
+        if abs(decibels) < 0.005 { return "0.00 dB" }
+        return String(format: decibels > 0 ? "+%.2f dB" : "%.2f dB", decibels)
     }
 }
 
