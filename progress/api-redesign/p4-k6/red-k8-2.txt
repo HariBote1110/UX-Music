@@ -1,0 +1,24 @@
+$ go test -count=1 -run TestResolveMediaArtwork ./internal/media
+--- FAIL: TestResolveMediaArtworkImported (0.12s)
+    artwork_test.go:70: invalid_request: invalid request
+--- FAIL: TestResolveMediaArtworkMigrated (0.10s)
+    artwork_test.go:98: invalid_request: invalid request
+--- FAIL: TestResolveMediaArtworkUnknownIsNotFound (0.10s)
+    artwork_test.go:111: unknown artwork: invalid_request: invalid request
+FAIL
+FAIL	ux-music-sidecar/internal/media	0.569s
+FAIL
+
+$ go test -count=1 -run TestReadMedia ./internal/nativebridge
+# ux-music-sidecar/internal/nativebridge [ux-music-sidecar/internal/nativebridge.test]
+internal/nativebridge/read_media_test.go:53:4: c.SetByteSource undefined (type *Core has no field or method SetByteSource)
+internal/nativebridge/read_media_test.go:61:17: c.ReadMedia undefined (type *Core has no field or method ReadMedia)
+internal/nativebridge/read_media_test.go:70:17: c.ReadMedia undefined (type *Core has no field or method ReadMedia)
+internal/nativebridge/read_media_test.go:78:15: c.ReadMedia undefined (type *Core has no field or method ReadMedia)
+internal/nativebridge/read_media_test.go:85:23: undefined: MaxReadMediaBytes
+internal/nativebridge/read_media_test.go:87:15: c.ReadMedia undefined (type *Core has no field or method ReadMedia)
+internal/nativebridge/read_media_test.go:95:15: c.ReadMedia undefined (type *Core has no field or method ReadMedia)
+internal/nativebridge/read_media_test.go:147:19: c.ReadMedia undefined (type *Core has no field or method ReadMedia)
+internal/nativebridge/read_media_test.go:151:19: c.ReadMedia undefined (type *Core has no field or method ReadMedia)
+FAIL	ux-music-sidecar/internal/nativebridge [build failed]
+FAIL
