@@ -37,6 +37,12 @@ func parse(format, text string) ([]api.LyricsCue, error) {
 		return nil, apicore.InvalidRequest()
 	}
 }
+
+// ParseCues returns the cues putLyrics stores for text in format. The legacy
+// migration uses it so that migrated documents carry the same cues as saved ones.
+func ParseCues(format, text string) ([]api.LyricsCue, error) {
+	return parse(format, text)
+}
 func parseLRC(text string) ([]api.LyricsCue, error) {
 	cues := []api.LyricsCue{}
 	offset := 0.0

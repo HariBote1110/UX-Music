@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	apitypes "ux-music-sidecar/api/generated/go"
+	"ux-music-sidecar/internal/lyricsservice"
 	"ux-music-sidecar/internal/storage"
 )
 
@@ -74,17 +75,29 @@ func (p *planner) lyrics() {
 				continue
 			}
 			used[mainName] = true
+			// Cues come from the same parser putLyrics uses, so a migrated document reads like a saved one.
+			cues, e := lyricsservice.ParseCues(format, text)
+			if e != nil {
+				cues = []apitypes.LyricsCue{}
+				p.issue("lyrics", "invalid", mainName, "lyrics file is not valid for its format; text kept without timing")
+			}
 			doc := apitypes.LyricsDocument{
 				TrackId:   id,
 				Revision:  "1",
 				Available: true,
 				Format:    pointer(apitypes.LyricsDocumentFormat(format)),
 				Text:      pointer(text),
-				Cues:      []apitypes.LyricsCue{},
+				Cues:      cues,
 			}
 			if translation, name := legacyTranslation(files, base); name != "" {
 				used[name] = true
 				doc.Translation = pointer(translation)
+				// .ja.lrc is timed and aligned by time; .ja.txt is aligned by position.
+				translationFormat := apitypes.LyricsDocumentTranslationFormat("plain")
+				if strings.HasSuffix(name, ".ja.lrc") {
+					translationFormat = "lrc"
+				}
+				doc.TranslationFormat = &translationFormat
 			}
 			p.add(storage.Lyrics, id, doc)
 			break
