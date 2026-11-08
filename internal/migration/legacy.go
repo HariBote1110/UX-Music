@@ -113,6 +113,7 @@ func (m Migrator) Plan(ctx context.Context, legacyDir string) (*Result, error) {
 		return nil, err
 	}
 	p.playlists()
+	p.lyrics()
 	p.collectionPreferences()
 	p.selectionStatistics()
 	if err = ctx.Err(); err != nil {
@@ -298,7 +299,7 @@ func readInputs(ctx context.Context, dir string) (map[string][]byte, error) {
 			names = append(names, entry.Name())
 		}
 	}
-	for _, sub := range []string{"Playlists", "Artworks"} {
+	for _, sub := range []string{"Playlists", "Artworks", "Lyrics"} {
 		path := filepath.Join(dir, sub)
 		info, err := os.Lstat(path)
 		if os.IsNotExist(err) {
@@ -330,6 +331,9 @@ func readInputs(ctx context.Context, dir string) (map[string][]byte, error) {
 				continue
 			}
 			if sub == "Playlists" && !strings.HasSuffix(child.Name(), ".m3u8") {
+				continue
+			}
+			if sub == "Lyrics" && !isLegacyLyricsFile(child.Name()) {
 				continue
 			}
 			names = append(names, filepath.Join(sub, child.Name()))
