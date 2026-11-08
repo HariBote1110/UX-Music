@@ -1,0 +1,14 @@
+# ux-music-sidecar/internal/loudnessjobs [ux-music-sidecar/internal/loudnessjobs.test]
+internal/loudnessjobs/normalise_grants_test.go:91:63: unknown field GrantIds in struct literal of type apitypes.NormalisationCreate
+internal/loudnessjobs/normalise_grants_test.go:121:19: invalid operation: r.TrackId != nil (mismatched types apitypes.TrackId and untyped nil)
+internal/loudnessjobs/normalise_grants_test.go:121:28: r.GrantId undefined (type apitypes.NormalisationItemResult has no field or method GrantId)
+internal/loudnessjobs/normalise_grants_test.go:124:32: r.GrantId undefined (type apitypes.NormalisationItemResult has no field or method GrantId)
+internal/loudnessjobs/normalise_grants_test.go:125:15: r.OutputPath undefined (type apitypes.NormalisationItemResult has no field or method OutputPath)
+internal/loudnessjobs/normalise_grants_test.go:128:8: r.SourcePath undefined (type apitypes.NormalisationItemResult has no field or method SourcePath)
+internal/loudnessjobs/normalise_grants_test.go:128:68: r.GrantId undefined (type apitypes.NormalisationItemResult has no field or method GrantId)
+internal/loudnessjobs/normalise_grants_test.go:129:33: r.SourcePath undefined (type apitypes.NormalisationItemResult has no field or method SourcePath)
+internal/loudnessjobs/normalise_grants_test.go:169:20: r.SourcePath undefined (type apitypes.NormalisationItemResult has no field or method SourcePath)
+internal/loudnessjobs/normalise_grants_test.go:175:111: r.GrantId undefined (type apitypes.NormalisationItemResult has no field or method GrantId)
+internal/loudnessjobs/normalise_grants_test.go:175:111: too many errors
+FAIL	ux-music-sidecar/internal/loudnessjobs [build failed]
+FAIL

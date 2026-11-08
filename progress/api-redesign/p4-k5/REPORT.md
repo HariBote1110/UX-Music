@@ -60,3 +60,63 @@
 - Mac・Wails：`platform.gui` の capability が出ている環境でのみ呼べること。ドロップ先が存在しないとき（移動済み）は `precondition_failed` になること。
 - シンボリックリンクの扱い：リンク先がディレクトリならそのリンクは `directory` の grant になる。壊れたリンクは `precondition_failed`。
 - Mac の既存 `FileSelection.swift` は grant を発行しないため、ドロップ経路は新しい操作へ移す必要がある（K5 の後続項目で扱う）。
+
+## K5-2：normaliseAudio の grant 入力・profile 省略・音割れ防止・項目の出所
+
+### 変更内容
+
+- 契約（`api/openapi.yaml`）
+  - `NormalisationCreate`：`trackIds` を必須から外し、`grantIds`（maxItems 5000）を足した。どちらか一方だけを空でなく渡す（違えば `invalid_request`、説明文に記載）。`profile` は任意。`preventClipping`（boolean、任意）を足した。必須は `backup`・`outputMode`・`preserveRelativeHierarchy`。
+  - `NormalisationItemResult`：`trackId` を任意にし、`grantId`・`sourcePath`・`outputPath` を足した。`kind`・`gainDb`・`sourcePath`・`outputPath` が必須。`trackId` と `grantId` のどちらか一方を持つ（説明文に記載）。
+  - 既存の共有 fixture `union-JobItemResult-0.json` を新しい必須項目に合わせた（TS 側 `fixtures.ts` も同じ）。
+- 実装（`internal/loudnessjobs`）
+  - `grants.go`（新規）：`target`（track または grant の項目）、`grantTargets`（grant の展開）、`expandFolder`（旧 `SelectFolderForNormalize` の規則：再帰、ドットで始まる名前を飛ばす、mp3・flac・wav・m4a・ogg（大文字小文字は無視）、パス順）、`commonParent`（Mac の `NormalizeBasePath.common` の移植）、`clippingSafeGain`（Mac の移植）。
+  - `service.go`：`NormaliseAudio` は trackIds/grantIds の排他を検査し、overwrite と profile の併用を `invalid_request` にする。grant の展開は受付時に行い、空のフォルダは「precondition_failed の項目 1 件」にする（要求は拒否しない）。`accept` の重複検査は項目のキー（track の id、grant の解決後パス）で行う。`KeptFormatEncoder` を任意インターフェースとして追加（既存の `Encoder` は変えていない）。
+  - `files.go`：`prepare` が grant の項目を扱う。profile 省略時は `outputExtension`（元の拡張子。separate の m4a/mp4 は flac）で符号化する。`preventClipping` は可逆出力（profile の flac/wav/alac、または profile 省略で .flac/.wav）のとき、`truePeakDbtp` を Analyser で測って gain を抑える。grant の項目は Track を読まず、測定は Analyser で行う（キャッシュなし）。
+  - `adapters.go`：`FFmpegAdapter.EncodeKeptFormat` と `keptFormatArguments`（旧 `pkg/normalize` の codec・添付画像の規則をそのまま移植。ffmpeg のログ抑制の引数は `encodingArguments` と揃えた）。
+  - `runner.go`：項目は `target` 単位で処理する。grant の項目は Track・asset・FileLocator を更新しない。separate + preserveRelativeHierarchy の grant の相対パスは共通の親フォルダから取る（ジョブ全体で一度計算）。ライブラリの曲は今までどおり `hierarchy`。失敗した normalise の項目も `grantId`／`trackId`・`sourcePath`・`outputPath` を持つ（`gainDb` は失敗時点の値、通常は 0）。`contentType` は拡張子から決める。
+- 変更していないもの：旧 `pkg/normalize`・`server/app_normalize.go`、進捗・キャンセル・バッチ・最終状態の決め方。
+
+### 判断したこと（brief に無かった点）
+
+- 同じファイルが二つの grant（または、directory の展開と file の grant）で指定されたら `invalid_request`（同じファイルを二度書かないため）。
+- `outputPath` は、書き込み先が決まる前に失敗した項目では `sourcePath` を入れる。overwrite のときも `sourcePath` と同じ値にする。
+- 展開は要求の中（受付時）で行うため、大きなフォルダは要求の期限（5000 ms）に効く可能性がある。K5-3 の測定キャッシュと一緒に見直す。
+- `preventClipping` を true にしたとき、Analyser が無ければ出力形式にかかわらず `dependency_unavailable`（lossy 出力では測らないが、受付時に要求を弾く）。
+- 旧テストの `normal("overwrite", …)` は profile を渡していたが、新しい規則では invalid のため profile を外した。`setup` の符号化器は `keptFormatEncoder`（`encoderFunc` を包み、`EncodeKeptFormat` を足したもの）。既存の検査内容は変えていない。
+
+### コミット
+
+- `c2f80643` test: normalise の grant 入力・profile 省略・音割れ防止・フォルダ構成の受入テストを追加（Red）
+  - Red の記録：`progress/api-redesign/p4-k5/red-normalise.txt`（ビルド失敗：`GrantIds`・`PreventClipping`・項目の新フィールドが未定義）
+- `0bd21f0c` feat: normaliseAudio を grant 入力・profile 省略・音割れ防止・項目の出所つきに拡張（契約・生成物・実装・fixture）
+- `bfaa3e50` test: normalise の受入テストを新しい契約（ポインタ型・要求 ID・解決後のパス）に合わせる
+  - 赤の後に入れた修正。ポインタ型への書き換え、同じ要求 ID の再利用（受付の冪等性で弾かれる）の回避、解決後パスとの比較。
+
+### テスト結果（末尾の出力）
+
+- `go vet ./internal/... ./server ./cmd/...`：終了コード 0（リンカの重複ライブラリ警告のみ）。
+- `go test -count=1 -race ./internal/loudnessjobs`：`ok  ux-music-sidecar/internal/loudnessjobs  62.625s`
+- `go test -count=1 ./internal/... ./api/fixtures`：`internal/contracttest ok 349.642s`、`internal/loudnessjobs ok 20.563s`、`api/fixtures ok 0.359s`。`internal/playback` の `TestQueueReplaceLarge` だけが負荷で失敗（100000 件の置換が 5.57 s）。単独で再実行すると成功（`ok ux-music-sidecar/internal/playback 0.851s`）。
+- `go test -count=1 ./api/fixtures`：`ok ux-music-sidecar/api/fixtures`（`0.359s`）
+- `go test -count=1 ./server -run 'APIRuntime|Normal|Loudness'`：`ok ux-music-sidecar/server  5.188s`
+- `go test -C tools/apigen -count=1 ./...`：`ok ux-music/tools/apigen  9.417s`
+- 生成器を 2 回実行：2 回目で追跡対象ファイル（md5）に差分なし。
+- 追加の受入テスト（`normalise_grants_test.go`）：grant の二件（形式を保つ）、フォルダの展開（隠しファイル・対象外拡張子を飛ばし、パス順、空の grant は失敗項目）、排他・重複・overwrite+profile の `invalid_request`、legacy 引数（flac・wav・mp3・m4a・mp4・ogg、添付画像、負の gain）、m4a→flac（separate）と m4a 維持（overwrite）、音割れ防止（可逆のみ）、共通の親フォルダ。
+
+### 生成物の変更（クライアントが従うこと）
+
+- Go（`api/generated/go/types.gen.go`）
+  - `NormalisationCreate`：`TrackIds *[]TrackId`、`GrantIds *[]GrantId`、`Profile *DiscEncoding`、`PreventClipping *bool`。`trackIds` と `profile` は省略できる。
+  - `NormalisationItemResult`：`TrackId *TrackId`（省略可）、`GrantId *GrantId`、`SourcePath string`、`OutputPath string`。
+- TypeScript（`api/generated/ts/schema.d.ts`）：`NormalisationCreate` の `trackIds`・`grantIds`・`profile` は任意。`NormalisationItemResult` は `trackId` か `grantId` のどちらか一方。
+- Swift（`api/generated/swift/...`）：同じ変更。Swift クライアントは `grantIds` を渡し、`profile` を省略できる。`FixtureTests.swift` に `p4K5*` の三件を追加。
+- 追加した fixture：`api/fixtures/p4-k5-normalisation-create.json`、`p4-k5-normalisation-item-grant.json`、`p4-k5-normalisation-item-track.json`。
+- 生成物のヘッダー（SHA-256）は spec の変更に伴い変わった。
+
+### ホストで確認すること
+
+- Mac・Wails：overwrite の要求に `profile` を付けると `invalid_request` になること。profile を省いたとき、ファイルが元の形式（flac は flac、mp3 は mp3）で書かれること。
+- Mac：separate で m4a を渡すと `.flac` が出来ること。preventClipping を true にして flac 出力の最大ピークが 0 dBTP 以下になること（Analyser の true peak と、実際に書き出した音の比較）。
+- 項目の結果で `trackId`／`grantId` のどちらか一方と `sourcePath`・`outputPath` が入ること（失敗した項目を含む）。
+- 大きなフォルダ（数千ファイル）を grant で渡したときの要求時間（5000 ms の期限）。K5-3 で測定キャッシュと一緒に確認する。
