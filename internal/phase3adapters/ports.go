@@ -183,6 +183,8 @@ func (p *platformPort) OperationAvailability(op string) (bool, string) {
 	switch op {
 	case "selectLocalFiles":
 		return availability(p.c.platform, op)
+	case "grantDroppedFiles":
+		return availability(p.c.platform, op)
 	case "shutdownLocalInstance":
 		return availability(p.c.platform, op)
 	case "getDependencies":
@@ -229,6 +231,9 @@ func (p *platformPort) OperationAvailability(op string) (bool, string) {
 }
 func (p *platformPort) SelectLocalFiles(ctx context.Context, c application.Caller, q api.SelectLocalFilesRequest) (api.FileSelection, error) {
 	return p.c.platform.SelectLocalFiles(ctx, c, q)
+}
+func (p *platformPort) GrantDroppedFiles(ctx context.Context, c application.Caller, q api.GrantDroppedFilesRequest) (api.FileSelection, error) {
+	return p.c.platform.GrantDroppedFiles(ctx, c, q)
 }
 func (p *platformPort) ShutdownLocalInstance(ctx context.Context, c application.Caller, q api.ShutdownLocalInstanceRequest) (api.MutationReceipt, error) {
 	return p.c.platform.ShutdownLocalInstance(ctx, c, q)

@@ -186,6 +186,9 @@ func New(deps Deps) *Facade {
 	f.routes["searchDiscMetadata"] = route{port: deps.Platform, handler: bind(f, "searchDiscMetadata", func(ctx context.Context, caller Caller, input apitypes.SearchDiscMetadataRequest) (apitypes.Job, error) {
 		return deps.Platform.SearchDiscMetadata(ctx, caller, input)
 	})}
+	f.routes["grantDroppedFiles"] = route{port: deps.Platform, handler: bind(f, "grantDroppedFiles", func(ctx context.Context, caller Caller, input apitypes.GrantDroppedFilesRequest) (apitypes.FileSelection, error) {
+		return deps.Platform.GrantDroppedFiles(ctx, caller, input)
+	})}
 	f.routes["selectLocalFiles"] = route{port: deps.Platform, handler: bind(f, "selectLocalFiles", func(ctx context.Context, caller Caller, input apitypes.SelectLocalFilesRequest) (apitypes.FileSelection, error) {
 		return deps.Platform.SelectLocalFiles(ctx, caller, input)
 	})}

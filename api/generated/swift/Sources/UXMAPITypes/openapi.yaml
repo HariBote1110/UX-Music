@@ -8519,6 +8519,67 @@ paths:
             schema:
               $ref: '#/components/schemas/FileSelectionRequest'
       x-input-schema: FileSelectionRequest
+  /v1/local/dropped-files:
+    post:
+      operationId: grantDroppedFiles
+      x-transports:
+      - bridge
+      - wails
+      x-scopes:
+      - local
+      x-capabilities:
+      - platform.gui
+      x-call-class: command
+      x-gui-only: true
+      x-request-schema: GrantDroppedFilesRequest
+      x-response-schema: FileSelection
+      responses:
+        '400':
+          $ref: '#/components/responses/Failure400'
+        '401':
+          $ref: '#/components/responses/Failure401'
+        '403':
+          $ref: '#/components/responses/Failure403'
+        '404':
+          $ref: '#/components/responses/Failure404'
+        '405':
+          $ref: '#/components/responses/Failure405'
+        '406':
+          $ref: '#/components/responses/Failure406'
+        '409':
+          $ref: '#/components/responses/Failure409'
+        '410':
+          $ref: '#/components/responses/Failure410'
+        '412':
+          $ref: '#/components/responses/Failure412'
+        '413':
+          $ref: '#/components/responses/Failure413'
+        '416':
+          $ref: '#/components/responses/Failure416'
+        '429':
+          $ref: '#/components/responses/Failure429'
+        '500':
+          $ref: '#/components/responses/Failure500'
+        '503':
+          $ref: '#/components/responses/Failure503'
+        '504':
+          $ref: '#/components/responses/Failure504'
+        '507':
+          $ref: '#/components/responses/Failure507'
+        '200':
+          description: Typed result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GrantDroppedFilesResponse'
+      x-deadline-milliseconds: 5000
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DroppedFiles'
+      x-input-schema: DroppedFiles
   /v1/local/shutdown:
     post:
       operationId: shutdownLocalInstance
@@ -15466,6 +15527,19 @@ components:
       required:
       - kind
       - purpose
+    DroppedFiles:
+      type: object
+      description: Paths of files or folders dropped on a GUI host. Validation is all-or-nothing; each path must be absolute and exist, and duplicates are rejected.
+      properties:
+        paths:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: string
+            minLength: 1
+      required:
+      - paths
     FileSelection:
       type: object
       properties:
@@ -21724,6 +21798,30 @@ components:
       - result
       - snapshotCursor
       - eventWatermark
+    GrantDroppedFilesResponse:
+      type: object
+      properties:
+        apiMajor:
+          type: integer
+          enum:
+          - 1
+        requestId:
+          $ref: '#/components/schemas/RequestId'
+        operation:
+          type: string
+          enum:
+          - grantDroppedFiles
+        result:
+          $ref: '#/components/schemas/FileSelection'
+        snapshotCursor:
+          $ref: '#/components/schemas/Cursor'
+        eventWatermark:
+          $ref: '#/components/schemas/Sequence'
+      required:
+      - apiMajor
+      - requestId
+      - operation
+      - result
     SelectLocalFilesResponse:
       type: object
       properties:
@@ -24104,6 +24202,13 @@ components:
         query:
           $ref: '#/components/schemas/GetVisualisationQuery'
       required: []
+    GrantDroppedFilesRequest:
+      type: object
+      properties:
+        body:
+          $ref: '#/components/schemas/DroppedFiles'
+      required:
+      - body
     SelectLocalFilesRequest:
       type: object
       properties:
@@ -24578,6 +24683,7 @@ components:
       - getTrack
       - getTrackMetadata
       - getVisualisation
+      - grantDroppedFiles
       - importLegacyDevicePreferences
       - importLocalFiles
       - importLyrics

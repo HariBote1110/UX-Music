@@ -637,6 +637,14 @@ func (p *fakePorts) SelectLocalFiles(ctx context.Context, caller Caller, input a
 	}
 	return out, err
 }
+func (p *fakePorts) GrantDroppedFiles(ctx context.Context, caller Caller, input apitypes.GrantDroppedFilesRequest) (apitypes.FileSelection, error) {
+	var out apitypes.FileSelection
+	raw, err := p.result(ctx, "grantDroppedFiles", "FileSelection", input)
+	if err == nil {
+		err = json.Unmarshal(raw, &out)
+	}
+	return out, err
+}
 func (p *fakePorts) SetAlbumArtwork(ctx context.Context, caller Caller, input apitypes.SetAlbumArtworkRequest) (apitypes.Job, error) {
 	var out apitypes.Job
 	raw, err := p.result(ctx, "setAlbumArtwork", "Job", input)

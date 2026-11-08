@@ -161,6 +161,7 @@ type PlatformService interface {
 	RipDisc(context.Context, Caller, apitypes.RipDiscRequest) (apitypes.Job, error)
 	SearchDiscMetadata(context.Context, Caller, apitypes.SearchDiscMetadataRequest) (apitypes.Job, error)
 	SelectLocalFiles(context.Context, Caller, apitypes.SelectLocalFilesRequest) (apitypes.FileSelection, error)
+	GrantDroppedFiles(context.Context, Caller, apitypes.GrantDroppedFilesRequest) (apitypes.FileSelection, error)
 	ShutdownLocalInstance(context.Context, Caller, apitypes.ShutdownLocalInstanceRequest) (apitypes.MutationReceipt, error)
 	TransferMtpFiles(context.Context, Caller, apitypes.TransferMtpFilesRequest) (apitypes.Job, error)
 	CloseMtpSession(context.Context, Caller, apitypes.CloseMtpSessionRequest) (apitypes.MutationReceipt, error)

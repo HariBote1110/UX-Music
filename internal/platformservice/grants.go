@@ -192,37 +192,131 @@ func (s *Service) SelectLocalFiles(ctx context.Context, c application.Caller, r 
 		if r.Body.Kind != "files" && len(a.paths) != 1 {
 			return zero, apicore.InvalidRequest()
 		}
-		pending := make(map[api.GrantId]grant, len(a.paths))
-		out = api.FileSelection{Status: "selected", Grants: []api.FileGrant{}}
-		expires := s.options.Clock().Add(12 * time.Hour)
-		for _, path := range a.paths {
-			// Presenters answer with absolute host paths; relative paths are never resolved against the process directory.
-			if path == "" || strings.ContainsRune(path, 0) || !filepath.IsAbs(path) {
-				return zero, apicore.InvalidRequest()
-			}
-			absolute := filepath.Clean(path)
-			id, e := s.randomID("grant_")
-			if e != nil {
-				return zero, e
-			}
-			if _, ok := s.grants[id]; ok {
-				return zero, apicore.InternalError()
-			}
-			if _, ok := pending[id]; ok {
-				return zero, apicore.InternalError()
-			}
-			kind := api.FileGrantKind("file")
-			if r.Body.Kind == "folder" {
-				kind = "directory"
-			}
-			dto := api.FileGrant{GrantId: id, DisplayName: filepath.Base(absolute), Kind: kind, ExpiresAt: expires}
-			pending[id] = grant{dto, []string{absolute}, c.Principal.Kind, c.Principal.DeviceID, kind == "directory"}
-			out.Grants = append(out.Grants, dto)
+		kind := api.FileGrantKind("file")
+		if r.Body.Kind == "folder" {
+			kind = "directory"
+		}
+		kinds := make([]api.FileGrantKind, len(a.paths))
+		for i := range kinds {
+			kinds[i] = kind
+		}
+		pending, grants, e := s.newGrants(c, a.paths, kinds, s.options.Clock().Add(12*time.Hour))
+		if e != nil {
+			return zero, e
 		}
 		for id, g := range pending {
 			s.grants[id] = g
 		}
+		out = api.FileSelection{Status: "selected", Grants: grants}
 	}
+	s.selections[key] = selectionReceipt{hash, cloneSelection(out)}
+	return out, nil
+}
+
+// newGrants builds grants for host paths without registering them. Callers hold mu and
+// register the result only after every path is valid, so a rejected request mints nothing.
+func (s *Service) newGrants(c application.Caller, paths []string, kinds []api.FileGrantKind, expires time.Time) (map[api.GrantId]grant, []api.FileGrant, error) {
+	pending := make(map[api.GrantId]grant, len(paths))
+	out := make([]api.FileGrant, 0, len(paths))
+	for i, path := range paths {
+		// Presenters answer with absolute host paths; relative paths are never resolved against the process directory.
+		if path == "" || strings.ContainsRune(path, 0) || !filepath.IsAbs(path) {
+			return nil, nil, apicore.InvalidRequest()
+		}
+		absolute := filepath.Clean(path)
+		id, e := s.randomID("grant_")
+		if e != nil {
+			return nil, nil, e
+		}
+		if _, ok := s.grants[id]; ok {
+			return nil, nil, apicore.InternalError()
+		}
+		if _, ok := pending[id]; ok {
+			return nil, nil, apicore.InternalError()
+		}
+		kind := kinds[i]
+		dto := api.FileGrant{GrantId: id, DisplayName: filepath.Base(absolute), Kind: kind, ExpiresAt: expires}
+		pending[id] = grant{dto, []string{absolute}, c.Principal.Kind, c.Principal.DeviceID, kind == "directory"}
+		out = append(out, dto)
+	}
+	return pending, out, nil
+}
+
+// GrantDroppedFiles mints grants for paths a GUI host reports from a drag and drop.
+// Validation is all-or-nothing, and the grants match dialog grants: same expiry and replay receipts.
+func (s *Service) GrantDroppedFiles(ctx context.Context, c application.Caller, r api.GrantDroppedFilesRequest) (api.FileSelection, error) {
+	var zero api.FileSelection
+	if e := local(c); e != nil {
+		return zero, e
+	}
+	if c.RequestID == "" {
+		return zero, apicore.InvalidRequest()
+	}
+	if e := ctx.Err(); e != nil {
+		return zero, failure(e)
+	}
+	paths := append([]string{}, r.Body.Paths...)
+	if len(paths) < 1 || len(paths) > 200 {
+		return zero, apicore.InvalidRequest()
+	}
+	seen := make(map[string]bool, len(paths))
+	for _, path := range paths {
+		if path == "" || strings.ContainsRune(path, 0) || !filepath.IsAbs(path) {
+			return zero, apicore.InvalidRequest()
+		}
+		clean := filepath.Clean(path)
+		if seen[clean] {
+			return zero, apicore.InvalidRequest()
+		}
+		seen[clean] = true
+	}
+	key, hash := requestKey(c, "grantDroppedFiles"), digest(r)
+	s.mu.Lock()
+	if old, ok := s.selections[key]; ok {
+		s.mu.Unlock()
+		if old.Hash != hash {
+			return zero, apicore.PreconditionFailed()
+		}
+		return cloneSelection(old.Result), nil
+	}
+	if s.shutdownDone != nil {
+		s.mu.Unlock()
+		return zero, apicore.PreconditionFailed()
+	}
+	s.mu.Unlock()
+	// A dropped path must exist when it is granted. Stat outside mu; symlinks are followed,
+	// as the stored path is the one the host reported, exactly as for dialog answers.
+	kinds := make([]api.FileGrantKind, len(paths))
+	for i, path := range paths {
+		info, e := os.Stat(path)
+		if e != nil {
+			return zero, apicore.PreconditionFailed()
+		}
+		kinds[i] = "file"
+		if info.IsDir() {
+			kinds[i] = "directory"
+		}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	// Another request with the same ID may have completed while the paths were checked.
+	if old, ok := s.selections[key]; ok {
+		if old.Hash != hash {
+			return zero, apicore.PreconditionFailed()
+		}
+		return cloneSelection(old.Result), nil
+	}
+	if s.shutdownDone != nil {
+		return zero, apicore.PreconditionFailed()
+	}
+	pending, grants, e := s.newGrants(c, paths, kinds, s.options.Clock().Add(12*time.Hour))
+	if e != nil {
+		return zero, e
+	}
+	for id, g := range pending {
+		s.grants[id] = g
+	}
+	out := api.FileSelection{Status: "selected", Grants: grants}
 	s.selections[key] = selectionReceipt{hash, cloneSelection(out)}
 	return out, nil
 }
