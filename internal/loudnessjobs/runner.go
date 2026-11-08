@@ -32,11 +32,11 @@ func (r *runner) Run(ctx context.Context, h jobs.JobHandle) error {
 	r.s.filesMu.Lock()
 	defer r.s.filesMu.Unlock()
 	if len(r.grants) > 0 {
-		targets, e := r.expandGrants(ctx)
+		grantTargets, e := r.expandGrants(ctx)
 		if e != nil {
 			return e
 		}
-		r.targets = targets
+		r.targets = append(r.targets, grantTargets...)
 	}
 	r.base = grantBase(r.targets)
 	failed := 0

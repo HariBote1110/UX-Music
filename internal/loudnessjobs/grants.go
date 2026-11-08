@@ -10,6 +10,7 @@ import (
 	api "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/internal/apicore"
 	"ux-music-sidecar/internal/application"
+	"ux-music-sidecar/internal/storage"
 )
 
 // target is one item of a normalisation job: a library track, or a file read
@@ -59,18 +60,22 @@ func (s *Service) checkGrants(ctx context.Context, c application.Caller, ids []a
 
 // expandGrants expands the grants of a normalisation job, in request order. A
 // grant that yields no file becomes one failed item, not a rejected request.
-// A file reached twice (by two grants, or by a folder and a file) is written
-// once: the later occurrence fails with invalid_request.
+// A file reached twice (by two grants, by a folder and a file, or by a grant
+// and a library track) is written once: the later occurrence fails with
+// invalid_request.
 func (r *runner) expandGrants(ctx context.Context) ([]target, error) {
 	var out []target
-	seen := map[string]bool{}
+	seen := r.trackFiles(ctx)
 	add := func(id api.GrantId, path string) {
-		clean := filepath.Clean(path)
-		if seen[clean] {
+		key := filepath.Clean(path)
+		if real, e := resolvedPath(path); e == nil {
+			key = real
+		}
+		if seen[key] {
 			out = append(out, target{grantID: string(id), path: path, err: apicore.InvalidRequest()})
 			return
 		}
-		seen[clean] = true
+		seen[key] = true
 		out = append(out, target{grantID: string(id), path: path})
 	}
 	for _, id := range r.grants {
@@ -102,6 +107,30 @@ func (r *runner) expandGrants(ctx context.Context) ([]target, error) {
 		}
 	}
 	return out, nil
+}
+
+// trackFiles returns the resolved paths of the library tracks in the job, so
+// that a grant naming one of those files is caught.
+func (r *runner) trackFiles(ctx context.Context) map[string]bool {
+	out := map[string]bool{}
+	snap, e := r.s.options.Repository.Snapshot(ctx)
+	if e != nil {
+		return out
+	}
+	defer snap.Close()
+	for _, t := range r.targets {
+		if t.trackID == "" {
+			continue
+		}
+		loc, e := read[api.FileLocator](snap, storage.FileLocators, t.trackID)
+		if e != nil {
+			continue
+		}
+		if real, e := resolvedPath(loc.Path); e == nil {
+			out[real] = true
+		}
+	}
+	return out
 }
 
 // normalisableExtensions is the set the legacy folder selection accepted.

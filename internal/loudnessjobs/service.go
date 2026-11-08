@@ -198,7 +198,10 @@ func (s *Service) normalisationPlan(ctx context.Context, c application.Caller, b
 	}
 	tracks := b.TrackIds != nil && len(*b.TrackIds) > 0
 	grantsGiven := b.GrantIds != nil && len(*b.GrantIds) > 0
-	if tracks == grantsGiven {
+	if !tracks && !grantsGiven {
+		return jobPlan{}, apicore.InvalidRequest()
+	}
+	if itemCount(b) > 5000 {
 		return jobPlan{}, apicore.InvalidRequest()
 	}
 	preventClipping := b.PreventClipping != nil && *b.PreventClipping
@@ -220,20 +223,33 @@ func (s *Service) normalisationPlan(ctx context.Context, c application.Caller, b
 	plan := jobPlan{normal: &b, preview: preview}
 	if tracks {
 		plan.targets = trackTargets(*b.TrackIds)
-		return plan, nil
 	}
-	seen := map[api.GrantId]bool{}
-	for _, id := range *b.GrantIds {
-		if seen[id] {
-			return jobPlan{}, apicore.InvalidRequest()
+	if grantsGiven {
+		seen := map[api.GrantId]bool{}
+		for _, id := range *b.GrantIds {
+			if seen[id] {
+				return jobPlan{}, apicore.InvalidRequest()
+			}
+			seen[id] = true
 		}
-		seen[id] = true
+		if e := s.checkGrants(ctx, c, *b.GrantIds); e != nil {
+			return jobPlan{}, e
+		}
+		plan.grants = append([]api.GrantId(nil), *b.GrantIds...)
 	}
-	if e := s.checkGrants(ctx, c, *b.GrantIds); e != nil {
-		return jobPlan{}, e
-	}
-	plan.grants = append([]api.GrantId(nil), *b.GrantIds...)
 	return plan, nil
+}
+
+// itemCount is the number of trackIds and grantIds together.
+func itemCount(b api.NormalisationCreate) int {
+	n := 0
+	if b.TrackIds != nil {
+		n += len(*b.TrackIds)
+	}
+	if b.GrantIds != nil {
+		n += len(*b.GrantIds)
+	}
+	return n
 }
 
 type acceptedInput struct {
