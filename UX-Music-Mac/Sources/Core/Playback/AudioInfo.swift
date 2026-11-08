@@ -47,13 +47,10 @@ struct AudioInfo: Equatable, Sendable {
         return (text.hasSuffix(".0") ? String(text.dropLast(2)) : text) + " kHz"
     }
 
-    /// `fileType` without its leading dot, upper-cased; the path's extension when it is empty.
+    /// `fileType` (the contract's technical format) without its leading dot, upper-cased. A song's path is never read.
     private static func format(of song: Song) -> String {
         if let type = song.fileType?.trimmingCharacters(in: .whitespacesAndNewlines), !type.isEmpty {
             return (type.hasPrefix(".") ? String(type.dropFirst()) : type).uppercased()
-        }
-        if let path = song.path, let dot = path.lastIndex(of: "."), path.index(after: dot) < path.endIndex {
-            return path[path.index(after: dot)...].uppercased()
         }
         return "-"
     }

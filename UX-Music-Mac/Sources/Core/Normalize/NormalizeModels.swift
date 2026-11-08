@@ -144,10 +144,11 @@ struct NormalizeEntry: Identifiable, Equatable, Sendable {
     }
 }
 
-/// The tracks of the library that can be normalised (local files; a YouTube song's path is its link).
+/// The tracks of the library that can be normalised: file-source tracks whose audio is on this Mac.
+/// The contract's source kind decides, not the path (Track has none).
 enum NormalizeLibrarySource {
     static func trackIDs(in songs: [Song]) -> [String] {
-        songs.filter { ($0.path ?? "").hasPrefix("/") }.map(\.id)
+        songs.filter { $0.sourceType == .local && $0.hasLocalAudio == true }.map(\.id)
     }
 }
 

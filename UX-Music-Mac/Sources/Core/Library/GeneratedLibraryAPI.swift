@@ -230,7 +230,7 @@ enum ContractLibraryMapping {
         return Song(id: track.id, path: nil, title: track.title,
                     artist: metadata.artistText.isEmpty ? names(track.artists) : metadata.artistText,
                     album: track.albumId.flatMap { albumTitles[$0] },
-                    albumArtist: metadata.albumArtistText, year: nil, genre: metadata.genreText,
+                    albumArtist: metadata.albumArtistText, year: metadata.releaseDate?.year, genre: metadata.genreText,
                     duration: track.durationSeconds, trackNumber: metadata.trackNumber, discNumber: metadata.discNumber,
                     fileSize: Int(technical.byteSize ?? ""), fileType: technical.format.rawValue.uppercased(),
                     sampleRate: technical.sampleRateHz, bitDepth: technical.bitDepth, artworkId: track.artworkId,
