@@ -211,3 +211,51 @@ Green（最後の実行）：
 - 所有者の実データを複製して移行し、約 246 件の lrc 歌詞が同期表示されるかを確認する（再保存なしで効くこと）。
 - 翻訳が `.ja.lrc` のものは時刻で、`.ja.txt` のものは位置で合うことを確認する。
 - 壊れた lrc があれば、移行の issue に `invalid` として出ているか確認する。
+
+## K7-3：YouTube 取り込み結果と「あなたへのおすすめ」の見出し（Go・契約）
+
+### 変更内容
+- `YouTubePlaylistImportResult` に必須の `updatedCount`・`playlistId`・`playlistTitle` を追加。レガシーの挙動を戻し、既に Track 登録済みの動画はプレイリストへ順番どおり追加して `updatedCount` に数える（`importedCount` にも `skippedCount` にも入れない）。同じ YouTube プレイリスト内の重複は従来どおり `duplicate` でスキップ。
+- `YouTubeImportItemResult` に任意の `title` を追加。提供元が曲名を返すときは、スキップされた項目にも入れる。
+- `PlaylistRecommendation` に必須の `title` と任意の `description` を追加。レガシーの文言（`server/situation_playlists.go`）をそのまま使い、選ばれた値（アーティスト名・ジャンル・年代）を見出しに入れる。`most_played` の代替は「最近再生した曲」。`analysed` は新規扱いで、見出し「あなたへのおすすめ」・説明「あなたの再生傾向から選んだおすすめの曲」（レガシーに対応なし）。
+- `rediscover` は種別が `analysed` のままだが、見出しは従来どおり「聴き返したい曲」。
+- 既存の取り込みテスト（`flows_test.go`）の期待値を新しい挙動に合わせた：`skippedCount` 4→3、`updatedCount` 1 を追加、プレイリストの項目数 1→2。
+- 取り込み処理の `prepareBatch` にあった「既存は duplicate」の分岐を削除（同一プレイリスト内の重複は `seen` で先に弾いているため）。
+- 生成は `tools/apigen` のみ。`api/generated/**` は手で編集していない。
+
+### コミット
+- `d3098f4a` test: YouTube取り込みの更新件数・順序と推薦の見出しの失敗するテストを追加（`internal/officialyoutube/flows_test.go`、`internal/officialyoutube/youtube_import_counts_test.go`、`internal/playlistservice/recommendation_titles_test.go`、`red-k7-3.txt`）
+- `95d888a7` feat: YouTube取り込み結果に更新件数・プレイリスト情報・曲名を、推薦に見出しと説明を契約へ追加（`api/openapi.yaml`、`api/generated/**`、`internal/officialyoutube/jobs.go`、`internal/playlistservice/recommendations.go`）
+- `a674aa53` test: 取り込み結果のフィクスチャに更新件数・プレイリスト情報を追加（`api/fixtures/union-JobResult-7.json`、`tools/apigen/ts/test/fixtures.ts`）
+- 本レポートの docs コミット（このセクションだけを追加）。
+
+### テスト
+Red（`red-k7-3.txt` に保存）：
+- `go test -count=1 ./internal/officialyoutube ./internal/playlistservice`
+  - 末尾：`FAIL	ux-music-sidecar/internal/officialyoutube [build failed]` / `FAIL	ux-music-sidecar/internal/playlistservice [build failed]`（`UpdatedCount`・`PlaylistId`・`Title` などが未定義）。
+
+Green（最後の実行）：
+- `go test -count=1 ./internal/officialyoutube ./internal/playlistservice ./internal/contracttest ./api/...`
+  - 末尾：`ok  	ux-music-sidecar/internal/officialyoutube	12.518s` / `ok  	ux-music-sidecar/internal/playlistservice	1.944s` / `ok  	ux-music-sidecar/internal/contracttest	480.418s` / `ok  	ux-music-sidecar/api/fixtures	0.476s`
+  - contracttest は feat の時点で通過。その後の変更はフィクスチャ 1 件（`union-JobResult-7.json`）だけで、フィクスチャ側の確認は下の 2 つで行った。
+- `go vet ./internal/officialyoutube ./internal/playlistservice ./internal/contracttest ./api/... ./server`：終了コード 0、出力なし。`./internal/...` 全体は実行していない。
+- `npm_config_offline=true go run -C tools/apigen . generate` を 2 回：2 回目で差分のハッシュが変わらないことを確認（冪等）。
+- フィクスチャ更新前の `go test -C tools/apigen -count=1 ./...` は 2 件失敗（`TestContractCompleteness`：`union-JobResult-7.json` に `updatedCount` が無い、`TestFixtureRoundTrip`：`tools/apigen/ts/test/fixtures.ts` の型不一致）。フィクスチャを直した後の再実行：`ok  	ux-music/tools/apigen	12.026s`
+- 再実行：`ok  	ux-music-sidecar/api/fixtures	0.321s` / `ok  	ux-music-sidecar/internal/officialyoutube	11.365s` / `ok  	ux-music-sidecar/internal/playlistservice	1.754s`
+
+### 判断したこと・注意
+- 既存の取り込みで Track 登録済みの動画を、従来どおり「重複」として数えず、プレイリストへ追加して `updatedCount` に数える。これは指示どおり。
+- `analysed` の見出しは一つだけ。`rediscover`・`artist_spotlight`・`album_deep_cut`・`genre_mix`・`decade_mix` も種別は `analysed` だが、それぞれレガシーの見出しを使う。
+- 作業ツリーには `UX-Music-Mac/**` の変更（別ワーカーによるもの）が残っている。今回のコミットには含めていない。`progress/api-redesign/p4-a1/wails-generation-data/` も触っていない。
+
+### クライアント（Mac Swift・Wails TS）が従う変更
+- `YouTubePlaylistImportResult`：`updatedCount`（integer）・`playlistId`（PlaylistId）・`playlistTitle`（string）が必須。`importedCount` の意味は「新規に登録した Track 数」に変わる（既存の Track を含まない）。
+- `YouTubeImportItemResult`：`title`（string、任意）を追加。
+- `PlaylistRecommendation`：`title`（string、必須）と `description`（string、任意）を追加。Mac は見出しと説明を表示に使い、種別や ID から文言を組み立てないこと。
+- 生成物の変更先：`api/generated/go/types.gen.go`、`api/generated/swift/Sources/UXMAPITypes/*`、`api/generated/ts/schema.d.ts`、`api/generated/registry/*`、`api/generated/c/*`（ヘッダの SHA-256 も変わる）。
+
+### 本番で確認すること（ホスト）
+- 既に登録済みの動画を含む公式 YouTube プレイリストを、既存のプレイリストに取り込む。`updatedCount` が増え、プレイリストに登録済みの曲も順番どおり入ることを確認する。
+- 取り込み結果の画面で、曲名（`title`）がスキップされた項目にも出ることを確認する。
+- 推薦一覧で、各項目に見出しと説明が出ること（特に `artist_spotlight`・`genre_mix`・`decade_mix` の選ばれた値）、「あなたへのおすすめ」が出ることを確認する。
+- Mac の Swift と TS の生成型が、この契約の変更でビルドできることを確認する。
