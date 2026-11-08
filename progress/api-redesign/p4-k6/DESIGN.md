@@ -44,3 +44,27 @@
 - YouTube の音声 tap（D013・D014）は、実機で音が出るかを見てから扱う。
 - Sync・LAN・MTP・CD 取込は、Mac 単体の実用には要らないので後に回す。
 - iOS・Watch・TV も後に回す。
+
+## 契約の追補 K7（2026-11-08 の調査から）
+
+- **K7-1**：旧 `Lyrics/` フォルダの歌詞も、一回の変換に含める。今の変換は JSON・m3u8・Artworks しか読まないので、このままでは歌詞約 246 件が失われる。
+  - 曲との突き合わせは旧と同じ規則で行う。音声のパスの stem、次に表題。`_` は空白とみなす。`.lrc` を `.txt` より、`.ja.lrc` を `.ja.txt` より先に取る。
+- **K7-2**：二つの欄を足す。
+  - `LyricsDocument`・`LyricsUpdate` に `translationFormat`（lrc・plain）を足す。旧の `.ja.lrc` と `.ja.txt` の区別に当たる。
+  - `TrackMetadataPatch` に `albumTitle` を足す。アルバム名を文字で編集するためのもので、アルバムは見つかればそれを使い、なければ作る。
+- **K7-3**（次）：
+  - `YouTubePlaylistImportResult` に `playlistId`・`playlistTitle` を足す。項目に `title` を足す。既存の曲もプレイリストに入れ、`updatedCount` で数える（旧の挙動に戻す）。
+  - おすすめ（`PlaylistRecommendation`）に `title`・`description` を足し、Go が決める。「%s の特集」のように中身で変わる表題がある。
+- 契約は変えずに扱えるもの：
+  - 歌詞の保存は `putLyrics`、ドロップは `grantDroppedFiles`→`importLyrics` で行う。
+  - 年は `releaseDate`（PartialDate）で扱う。
+  - 画像の差し替えは `importLocalFiles`（artwork）のあと `updateTrackMetadata`（artworkId）で行う。
+  - 情報の編集の結果は、Job の項目（`MetadataUpdateItemResult`）から読む。
+  - YouTube の登録は `resolveYouTube`→`registerYouTube` で行う（公式の埋め込みだけ）。
+- 設定：契約に足すものはない。
+  - `analysedQueue.enabled` は `playback.selectionPolicy` に当てる。
+  - `cdRipFormat` は `import.discEncoding.format` に、`cdRipMode` は paranoia を secure として当てる。
+  - `hiddenDeviceIds` は `platform.hiddenOutputIds` に、音量は `playback.defaultVolume` に当てる。
+  - `visualiserMode`・`gridDensity`・`enableEasterEggs` は表示だけの好みなので、Mac の UserDefaults に置く。
+  - `importMode`・`decayDays`・`youtube*` は旧 Go でも使われていなかったので、移さない。
+- 失うもの：YouTube の字幕を LRC にする機能。非公式の取得に頼っていたので、方針どおりなくす。
