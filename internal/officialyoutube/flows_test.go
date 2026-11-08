@@ -201,10 +201,10 @@ func TestPlaylistImport(t *testing.T) {
 			t.Fatal(e)
 		}
 		valid(t, "YouTubePlaylistImportResult", r)
-		if r.ImportedCount != 1 || r.SkippedCount != 4 {
+		if r.ImportedCount != 1 || r.UpdatedCount != 1 || r.SkippedCount != 3 {
 			t.Fatalf("counts: %+v", r)
 		}
-		if count(t, s, storage.Tracks) != 2 || count(t, s, storage.Playlists) != 1 || count(t, s, storage.PlaylistEntries) != 1 {
+		if count(t, s, storage.Tracks) != 2 || count(t, s, storage.Playlists) != 1 || count(t, s, storage.PlaylistEntries) != 2 {
 			t.Fatal("incorrect stored entities")
 		}
 		for _, item := range jobItems(t, s, done.JobId) {

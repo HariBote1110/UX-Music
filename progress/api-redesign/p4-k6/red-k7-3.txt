@@ -1,0 +1,16 @@
+# ux-music-sidecar/internal/playlistservice [ux-music-sidecar/internal/playlistservice.test]
+internal/playlistservice/recommendation_titles_test.go:28:9: rec.Title undefined (type apitypes.PlaylistRecommendation has no field or method Title)
+internal/playlistservice/recommendation_titles_test.go:28:31: rec.Description undefined (type apitypes.PlaylistRecommendation has no field or method Description)
+internal/playlistservice/recommendation_titles_test.go:29:69: rec.Title undefined (type apitypes.PlaylistRecommendation has no field or method Title)
+internal/playlistservice/recommendation_titles_test.go:29:80: rec.Description undefined (type apitypes.PlaylistRecommendation has no field or method Description)
+# ux-music-sidecar/internal/officialyoutube [ux-music-sidecar/internal/officialyoutube.test]
+internal/officialyoutube/flows_test.go:204:32: r.UpdatedCount undefined (type apitypes.YouTubePlaylistImportResult has no field or method UpdatedCount)
+internal/officialyoutube/youtube_import_counts_test.go:38:31: r.UpdatedCount undefined (type apitypes.YouTubePlaylistImportResult has no field or method UpdatedCount)
+internal/officialyoutube/youtube_import_counts_test.go:41:7: r.PlaylistTitle undefined (type apitypes.YouTubePlaylistImportResult has no field or method PlaylistTitle)
+internal/officialyoutube/youtube_import_counts_test.go:41:49: r.PlaylistId undefined (type apitypes.YouTubePlaylistImportResult has no field or method PlaylistId)
+internal/officialyoutube/youtube_import_counts_test.go:44:144: r.PlaylistId undefined (type apitypes.YouTubePlaylistImportResult has no field or method PlaylistId)
+internal/officialyoutube/youtube_import_counts_test.go:62:8: v.Title undefined (type apitypes.YouTubeImportItemResult has no field or method Title)
+internal/officialyoutube/youtube_import_counts_test.go:65:26: v.Title undefined (type apitypes.YouTubeImportItemResult has no field or method Title)
+FAIL	ux-music-sidecar/internal/officialyoutube [build failed]
+FAIL	ux-music-sidecar/internal/playlistservice [build failed]
+FAIL
