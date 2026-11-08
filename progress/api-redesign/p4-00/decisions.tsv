@@ -1,11 +1,11 @@
 id	client	path	symbol	kind	resolution	status
 D001	mac	UX-Music-Mac/Sources/Core/Presentation/TrackListPresentation.swift	ordered	order	delegate:listTracks	resolved
 D002	mac	UX-Music-Mac/Sources/Core/Presentation/TrackListPresentation.swift	sortedAlbum	order	delegate:listAlbumTracks	resolved
-D003	mac	UX-Music-Mac/Sources/Core/Normalize/NormalizeLogic.swift	gain	gain	delegate:normaliseAudio	open
-D004	mac	UX-Music-Mac/Sources/Core/Normalize/NormalizeLogic.swift	clips	gain	delegate:normaliseAudio	open
-D005	mac	UX-Music-Mac/Sources/Core/Normalize/NormalizeLogic.swift	clippingSafeGain	gain	delegate:normaliseAudio	open
-D006	mac	UX-Music-Mac/Sources/Core/Normalize/NormalizeLogic.swift	jobFiles	gain	delegate:normaliseAudio	open
-D007	mac	UX-Music-Mac/Sources/Core/Normalize/NormalizeModels.swift	record	gain	delegate:normaliseAudio	open
+D003	mac	UX-Music-Mac/Sources/Core/Normalize/NormalizeLogic.swift	gain	gain	delegate:normaliseAudio	resolved
+D004	mac	UX-Music-Mac/Sources/Core/Normalize/NormalizeLogic.swift	clips	gain	delegate:normaliseAudio	resolved
+D005	mac	UX-Music-Mac/Sources/Core/Normalize/NormalizeLogic.swift	clippingSafeGain	gain	delegate:normaliseAudio	resolved
+D006	mac	UX-Music-Mac/Sources/Core/Normalize/NormalizeLogic.swift	jobFiles	gain	delegate:normaliseAudio	resolved
+D007	mac	UX-Music-Mac/Sources/Core/Normalize/NormalizeModels.swift	record	gain	delegate:normaliseAudio	resolved
 D008	mac	UX-Music-Mac/Sources/Core/Equaliser/EqualiserMaths.swift	legacyBands	gain	delete	resolved
 D009	mac	UX-Music-Mac/Sources/UI/Stores/PlayerStore.swift	togglePlayPause	selection	delegate:commandPlayback	resolved
 D010	mac	UX-Music-Mac/Sources/UI/Stores/PlayerStore.swift	toggleShuffle	shuffle	delegate:setQueuePolicy	resolved
