@@ -6,20 +6,10 @@ struct CoreClient {
     nonisolated static let methodNames: [Method] = [
         .init(name: "Ping", argumentCount: 0),
         .init(name: "GetLibrarySongs", argumentCount: 0),
-        .init(name: "GetLibraryCollections", argumentCount: 0),
         .init(name: "GetPlaylistSummaries", argumentCount: 0),
-        .init(name: "AudioPause", argumentCount: 0),
-        .init(name: "AudioResume", argumentCount: 0),
-        .init(name: "AudioStop", argumentCount: 0),
-        .init(name: "AudioSeek", argumentCount: 1),
-        .init(name: "AudioSetVolume", argumentCount: 1),
         .init(name: "GetSettings", argumentCount: 0),
         .init(name: "SaveSettings", argumentCount: 1),
-        .init(name: "ScanLibrary", argumentCount: 1),
-        .init(name: "SetLibraryPath", argumentCount: 0),
-        .init(name: "LoadPlayCounts", argumentCount: 0),
         .init(name: "DeleteSongs", argumentCount: 2),
-        .init(name: "SelectAndChangeAlbumArtwork", argumentCount: 1),
         .init(name: "EmbedStartAudioTap", argumentCount: 1),
         .init(name: "GetLANServerStatus", argumentCount: 0),
         .init(name: "GetPairingQRDataURL", argumentCount: 0),
@@ -40,15 +30,6 @@ struct CoreClient {
         .init(name: "MTPDownloadFiles", argumentCount: 1),
         .init(name: "MTPDeleteFile", argumentCount: 1),
         .init(name: "MTPEject", argumentCount: 0),
-        .init(name: "SelectFilesForNormalize", argumentCount: 0),
-        .init(name: "SelectFolderForNormalize", argumentCount: 0),
-        .init(name: "SelectNormalizeOutputFolder", argumentCount: 0),
-        .init(name: "GetLibraryForNormalize", argumentCount: 0),
-        .init(name: "GetAllLoudnessData", argumentCount: 0),
-        .init(name: "GetLoudnessValue", argumentCount: 1),
-        .init(name: "NormalizeGetFFmpegStatus", argumentCount: 0),
-        .init(name: "NormalizeStartJob", argumentCount: 3),
-        .init(name: "NormalizeCancelJob", argumentCount: 0),
         .init(name: "CDScan", argumentCount: 0),
         .init(name: "CDSearchTOC", argumentCount: 1),
         .init(name: "CDSearchText", argumentCount: 1),
@@ -71,15 +52,6 @@ struct CoreClient {
     /// Go merges `partial` into the saved settings (conditional sync: writes a small file).
     // LEGACY(P4-K6-M5-sync): see getSettings.
     func saveSettings(_ partial: [String: JSONValue]) throws { let _: JSONValue = try core.call("SaveSettings", args: [partial], as: JSONValue.self) }
-    /// Asks Go to publish the play counts; they arrive as the `play-counts-updated` event.
-
-    // MARK: - Library operations (artwork is still a legacy call; playlists, album order and shuffle are the contract's)
-
-    /// Go opens the image picker through the bridge's dialog handler; cancelling is not an error.
-    func selectAndChangeAlbumArtwork(albumKey: String) async throws {
-        let _: JSONValue = try await core.callAsync("SelectAndChangeAlbumArtwork", args: [albumKey], as: JSONValue.self)
-    }
-
 }
 
 extension CoreClient {

@@ -176,10 +176,11 @@ final class LibraryStore {
     }
 
     /// Legacy write channels still report their completion here. Each one re-reads the contract, which holds the library now.
-    /// `artwork-changed` and `load-library` are still sent by the legacy album-artwork and playlist flows.
+    /// `load-library` is still sent by Go's `LoadLibrary`, which the UX Sync refresh and the start of a queue item call; it stays
+    /// until those move to the contract. Album artwork no longer announces itself here (the change reloads the library itself).
     func handle(_ event: CoreEvent) async {
         switch event.name {
-        case "load-library", "artwork-changed":
+        case "load-library":
             await reload()
         default:
             break
