@@ -120,3 +120,76 @@
 - Mac：separate で m4a を渡すと `.flac` が出来ること。preventClipping を true にして flac 出力の最大ピークが 0 dBTP 以下になること（Analyser の true peak と、実際に書き出した音の比較）。
 - 項目の結果で `trackId`／`grantId` のどちらか一方と `sourcePath`・`outputPath` が入ること（失敗した項目を含む）。
 - 大きなフォルダ（数千ファイル）を grant で渡したときの要求時間（5000 ms の期限）。K5-3 で測定キャッシュと一緒に確認する。
+
+## K5-3：previewNormalisation・測定の再利用・フォルダ grant の実行時展開
+
+### 変更内容
+
+- 契約（`api/openapi.yaml`）
+  - `POST /v1/local/normalisation-previews`、`operationId: previewNormalisation`。transports は bridge・wails、scope は local、call class は job、deadline は 5000 ms。要求は `PreviewNormalisationRequest { body: NormalisationCreate }`（normaliseAudio と同じ schema・同じ検査）。応答の envelope は normaliseAudio と同じ形（`x-response-schema: Job`）。
+  - `NormalisationPreviewResult { kind, itemsRef }` を JobResult の union に、`NormalisationPreviewItemResult` を JobItemResult の union に追加。項目は `trackId` か `grantId` のどちらか一方、`sourcePath`・`outputPath`・`plannedGainDb`・`appliedGainDb`・`clips`・`reencodesLossy` が必須、`measuredValue`・`truePeakDbtp` は任意。
+  - x-internal の `LoudnessMeasurementCacheRecord { value, algorithmVersion }` を追加（クライアントには出ない）。
+  - `api/OVERRIDES.md` に add-operation の行を追加（brief の対象一覧に無かったが、K5-1 と同じく操作の追加記録として必要と判断した）。
+- 保存（`internal/storage/layout.go`）
+  - 新 collection `loudnessMeasurementCache`（キー `<ファイル内容の sha256>:<metric>`、値 `LoudnessMeasurementCacheRecord`）。`Schemas` に登録。
+- 実装（`internal/loudnessjobs`）
+  - `files.go`：`prepare` を `plan`（測定・gain・音割れ防止・出力先。書き込みなし）と、従来どおりの apply（temp 作成・符号化・置換）に分けた。preview と normalise は `plan` を共有する。`secureDestination` に `create` を足し、計画時はフォルダを作らず、存在する祖先を解決する。`outputCodec`・`lossyCodec` を追加。
+  - `measure`：読み順は Track.loudness（ハッシュ一致、track のみ）→ キャッシュ（algorithmVersion 一致）→ Analyser。新しい測定は `p.fresh` に入り、commit のとき一つずつキャッシュへ書く。analyseLoudness は従来どおり毎回測り、同じ仕組みでキャッシュも埋める。正常に書き出した後の値はキャッシュしない（新しいファイルは測り直す）。
+  - `service.go`：`normalisationPlan` で normaliseAudio と preview の検査を共有。`jobPlan` で job の内容を受け渡す。受付は grant の解決と種別（file・directory）だけを見る（`checkGrants`）。同じ grant id の重複は従来どおり受付で invalid_request。
+  - `grants.go`：`expandGrants` を runner の `Run` の先頭に移した。展開の規則（再帰・ドット名を飛ばす・拡張子・パス順）は変えていない。`walkDirectory` は変数にした（テストが歩行回数を数えるため）。
+  - `runner.go`：`preview` の結果（`NormalisationPreviewItemResult`）を出す。項目の失敗時も identity を残す。cache の書き込みを commit に含める（同じ key は一度だけ）。
+- 配線：`internal/application/ports.go`・`facade.go`・`facade_test.go`（fake）、`internal/phase3adapters/ports.go`（可用性と委譲）、`progress/api-redesign/p4-k5/new-operations.txt`（台帳）。
+- fixture：`p4-k5-normalisation-preview-result.json`・`p4-k5-normalisation-preview-item.json`（Go で生成）。manifest・`tools/apigen/main.go`・`FixtureTests.swift`・`fixtures.ts` に登録。union 網羅のため `union-JobResult-23.json`・`union-JobItemResult-12.json` を末尾に追加（既存の番号は変えていない）。`api/fixtures/roundtrip_test.go` に二つの model を追加。
+
+### 判断したこと（brief に無かった点）
+
+- **進捗の総数**：loudness の runner には進捗の payload 種別が無く、Job の進捗は自分の commit でしか書けない。そこで総数（`itemsTotal`）は各バッチの commit に入れた。総数は Run の先頭で展開した後に決まるので、最初のバッチの commit から入る。最終状態でも残ることを `TestDirectoryGrantExpandsInRun` で確認した。
+- **重複ファイル**：同じファイルを二つの grant（またはフォルダと file）で指定したとき、受付では弾けなくなった。該当する後ろの項目を `invalid_request` で失敗させる（同じファイルを二度書かない）。K5-2 の `samePath` の受付テストは、この実行時の振る舞いを確かめるテストに移した。
+- **grant の二度の解決**：受付で解決し、Run でもう一度解決する。Run で解決できなければ、その grant の項目を失敗させる（要求全体は拒否しない）。grant の有効期限（12 時間）を過ぎた後に実行された場合がこれに当たる。
+- **truePeak の扱い**：preview は truePeak を常に測る。測れなかったとき、normaliseAudio で音割れ防止に必要（可逆出力かつ preventClipping）なら項目は失敗（apply と同じ）。必要でなければ `truePeakDbtp` を省き、`clips` は false にする。
+- **analyseLoudness**：従来どおり毎回測る（Track.loudness も読まない）。測った値はキャッシュに書くだけ。
+- **失敗項目の値**：gain は 0、`clips` は false。`outputPath` は normaliseAudio と同じ規則（計画できていれば予定の出力先、なければ sourcePath）。
+- **キャッシュの書き込み**：項目が後で失敗しても、測定値は元の内容のハッシュに対する正しい値なので書く。
+- **テストの修正**：`preview_test.go` の grant 名を `out`→`grant` に直した（`grantRequest` の既定名に合わせた）。この修正は feat のコミット（`09825aba`）に含まれる（テストの初回コミットの後に直したため）。
+- **x-response-schema**：最初は PreviewNormalisationResponse にしたため、応答検証で internal_error になった（`TestRegisteredOperations` が検出）。`Job` に直し、別コミット（`a8658b37`）にした。
+
+### コミット
+
+- `4f54ee3f` test: previewNormalisation・測定キャッシュ・フォルダ grant の実行時展開の受入テストを追加（Red。記録：`progress/api-redesign/p4-k5/red-preview.txt`、ビルド失敗）
+- `09825aba` feat: previewNormalisation・測定キャッシュ・フォルダ grant の実行時展開を実装（契約・生成物・保存・実装・fixture）
+- `a8658b37` fix: previewNormalisation の x-response-schema を Job に合わせる（契約・生成物）
+- 本報告の docs コミット（この追記）
+
+### テスト結果（末尾の出力）
+
+- 追加のテスト（`preview_test.go`）：ソース形式（flac・wav・mp3・m4a）×モード（overwrite・separate）の表、profile 付きの二件、preview と normalise の一致（gain と出力先）、ファイルを書かないこと（フォルダの構造まで比較）、キャッシュ（二回目はゼロ、内容が変われば二件）、analyse 後の preview（ゼロ）、フォルダの実行時展開（受付で歩かない、進捗の総数）、存在しないフォルダ（受付は通り、項目が precondition_failed）、不正な body（normaliseAudio と同じ invalid_request）、失敗項目の identity、明示 gain（measuredValue は無い）、同じファイルの二重指定（実行時の invalid_request）。
+- `go vet ./internal/... ./server ./cmd/...`：警告はリンカの重複ライブラリのみ（終了コード 0）。
+- `go test -count=1 -race ./internal/loudnessjobs`：`ok  ux-music-sidecar/internal/loudnessjobs  103.974s`
+- `go test -count=1 ./internal/...  ./api/fixtures`：`internal/contracttest ok 351.247s`、`internal/loudnessjobs ok 37.522s`、`internal/phase3adapters ok 30.445s`、`internal/platformservice ok`、`api/fixtures ok 0.695s`。`internal/application` は最初の実行で `TestRegisteredOperations` が失敗（x-response-schema の件）。a8658b37 の後に単独で再実行して成功（`ok ux-music-sidecar/internal/application 2.351s`）。`internal/playback` は今回は負荷による失敗は出なかった。
+- `go test -count=1 ./server -run 'APIRuntime|Normal|Loudness'`：`ok ux-music-sidecar/server 5.126s`
+- `go test -C tools/apigen -count=1 ./...`：`ok ux-music/tools/apigen 9.925s`（契約の網羅検査を含む）
+- `go test -count=1 -race ./cmd/uxcore`：`ok ux-music-sidecar/cmd/uxcore 141.294s`
+- 生成器を 2 回実行：二回目で差分なし（生成物のヘッダーの SHA-256 が一致）。
+- `gofmt -l`：今回の変更範囲は整形済み。`internal/lyrics`・`internal/wailsapi`・`server` の一部に既存の未整形ファイルがあるが、今回の変更には含まれない。
+
+### 生成物の変更（クライアントが従うこと）
+
+- Go（`api/generated/go/types.gen.go`）
+  - `PreviewNormalisationRequest{Body NormalisationCreate}`、`PreviewNormalisationResponse`（envelope、result は Job）。
+  - `NormalisationPreviewResult{Kind, ItemsRef PageRef}`。
+  - `NormalisationPreviewItemResult{Kind, TrackId *TrackId, GrantId *GrantId, SourcePath, OutputPath string, MeasuredValue *float64, TruePeakDbtp *float64, PlannedGainDb, AppliedGainDb float64, Clips, ReencodesLossy bool}`。
+  - JobResult・JobItemResult の union に上記を追加。
+  - `LoudnessMeasurementCacheRecord` は x-internal（クライアントは使わない）。
+- TypeScript（`api/generated/ts/operations.ts`、`schema.d.ts`）：`previewNormalisation` を追加。入力は `normaliseAudio` と同じ JSON（`{"body": {...}}`）。
+- Swift（`api/generated/swift/...`）：`Operations.swift`、各 `openapi.yaml` を更新。`FixtureTests.swift` に preview 結果・項目の二件を追加。
+- 要求 ID は操作ごとに一意にすること（同じ ID で別内容は precondition_failed）。
+
+### ホストで確認すること
+
+- Mac：preview の結果と normalise の実際の出力を比べ、`appliedGainDb` と書き出した音量が一致すること（特に音割れ防止の有無）。
+- Mac：`clips` の判定が旧 `clips` の計算と一致すること。`reencodesLossy` は mp3 と aac（overwrite のとき）が真になること（Mac は mp3 だけを警告していた）。
+- Mac：目標値を変えて preview をやり直したとき、ffmpeg が走らずにすぐ返ること（キャッシュの効果）。
+- Mac・Wails：大きなフォルダ（数千ファイル）を grant で渡したとき、受付が 5000 ms 内に返ること（展開は Run に移した）。進捗の総数が途中から見えること。
+- 同じファイルを二つの grant で指定したとき、後ろの項目が invalid_request で失敗すること。
+- grant の期限が切れた後に実行されたとき、その項目が失敗し、要求全体は受け付けられていること。
+- キャッシュの取り扱い：Track の asset が更新されても、キャッシュは内容のハッシュで引くので古い値を返さないこと。
