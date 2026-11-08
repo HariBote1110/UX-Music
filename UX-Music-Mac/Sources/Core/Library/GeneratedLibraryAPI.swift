@@ -321,14 +321,14 @@ protocol LibraryWriteBackend: Sendable {
 }
 
 struct ContractLibraryWriter: LibraryWriteBackend {
-    private static let terminalStatuses: Set<String> = ["succeeded", "partiallySucceeded", "failed", "cancelled", "interrupted"]
-
     private let client: Client
     private let transport: ContractTransport
+    private let waiter: ContractJobWaiter
 
     init(transport: ContractTransport) {
         self.transport = transport
         client = ContractClient.make(transport: transport)
+        waiter = ContractJobWaiter(client: client, transport: transport)
     }
 
     func chooseLibraryFolder() async throws -> Bool {
@@ -400,24 +400,9 @@ struct ContractLibraryWriter: LibraryWriteBackend {
         _ = try await finish(job.jobId)
     }
 
-    /// Waits until the job ends. The `jobs` subscription is opened before the job is read, so an end in between is not
-    /// missed. A job that failed, was cancelled or was interrupted throws its error.
+    /// A job that failed, was cancelled or was interrupted throws its error.
     private func finish(_ id: String) async throws -> Components.Schemas.Job {
-        while true {
-            let subscription = try await transport.subscribe(topics: ["jobs"])
-            let job = try await client.getJob(.init(path: .init(id: id))).ok.body.json.result
-            if Self.terminalStatuses.contains(job.status.rawValue) { return try Self.outcome(job) }
-            var completed = false
-            for await frame in subscription.frames {
-                if case .data(let data) = frame, case .completed(let jobID, _)? = NormalizeJobEvent.parse(data), jobID == id {
-                    completed = true
-                    break
-                }
-            }
-            try Task.checkCancellation()
-            // The subscription closed without this job ending: read it again after a moment.
-            if !completed { try await Task.sleep(for: .seconds(1)) }
-        }
+        try Self.outcome(try await waiter.wait(id))
     }
 
     private static func outcome(_ job: Components.Schemas.Job) throws -> Components.Schemas.Job {
