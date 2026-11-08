@@ -259,3 +259,26 @@ Green（最後の実行）：
 - 取り込み結果の画面で、曲名（`title`）がスキップされた項目にも出ることを確認する。
 - 推薦一覧で、各項目に見出しと説明が出ること（特に `artist_spotlight`・`genre_mix`・`decade_mix` の選ばれた値）、「あなたへのおすすめ」が出ることを確認する。
 - Mac の Swift と TS の生成型が、この契約の変更でビルドできることを確認する。
+
+## K8-1：Mac がアートワークをコントラクト経由で読む（停止報告）
+
+### 結論
+実装とテストには入らず停止した。ブリーフの停止条件（契約が `file` URL を禁じている、かつ経路を区別する層がない）に当たるため、新しい仕組みは作っていない。コードも契約も変更していない。
+
+### 確認した事実
+- `api/openapi.yaml` の `MediaLease.url` は `OriginRelativeURL`（`api/openapi.yaml:10674` 付近、`pattern: ^/[^/].*$`、説明「pinned HTTPS origin に対して解決する」）。`file://` URL は契約上不正であり、ブリーフの「`url` が format uri なら可」の前提が成り立たない。
+- `internal/media/service.go` の `resolveMedia`（174 行付近）は `resource` の kind を `track` と `asset` しか処理しない。`artwork` は `default` 分岐で `apicore.InvalidRequest()` になる。つまり、アートワークを `resolveMedia` で解決する経路はそもそも存在しない。
+- `MediaReady` は `assetId`・`renditionId`・`sha256`・`profile` が必須。`ArtworkRef` は `artworkId` だけを持つ。アートワークが asset を持つかは未確認で、`MediaReady` をそのまま流用できるかは判断できない。
+- 経路の区別について：`application.Caller` には `Transport` があるが、`server/apiruntime_playback.go` の `ResolveMedia` 経路では `Caller` の組み立て時に transport が入っているか確認していない。bridge（`internal/nativebridge/core.go:226`）と Wails（`internal/wailsapi/facade.go:61`）はどちらも `apicore.LocalPrincipal()` を使うため、Principal だけでは区別できない。
+
+### 判断を求める点（ホスト・設計側）
+- 案 A：`MediaLease.url` の pattern を拡張して `file://` を許す。契約変更になり、LAN・Wails を含む全 transport が file URL を受け得る。bridge 限定にするには transport を契約か解決層に持ち込む必要がある。
+- 案 B：アートワーク専用の operation（例：bridge のみの `readArtwork`、または既存 `GetArtworkFilePath` 相当の契約化）を追加する。`MediaLease` を変えずに済むが、operation の追加は契約変更。
+- 案 C：`api/README.md:38` の方針どおり、bridge の `uxm_invoke` に byte stream adapter を入れる。Swift 側の実装が必要で、ブリーフの範囲外。
+
+Go 側でどれを選んでも、先に「アートワークの解決を `resolveMedia` に載せるか、別 operation にするか」と「lease の url をどう表すか」を決める必要がある。
+
+### 変更
+- コードとテストの変更：なし。`red-k8-1.txt` も作っていない（Red に至っていない）。
+- コミット：このレポートの追記のみ。
+- 未接触：`UX-Music-Mac/**`、`api/generated/**`、`api/openapi.yaml`、`go.mod`/`go.sum`、`progress/api-redesign/p4-a1/wails-generation-data/`。
