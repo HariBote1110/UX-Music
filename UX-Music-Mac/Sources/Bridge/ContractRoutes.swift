@@ -72,6 +72,12 @@ enum ContractRoutes {
         "getJob": .init(method: "GET", template: "/v1/jobs/{id}"),
         "listJobItems": .init(method: "GET", template: "/v1/jobs/{id}/items"),
         "cancelJob": .init(method: "POST", template: "/v1/jobs/{id}/cancel"),
+        "getLibraryRoots": .init(method: "GET", template: "/v1/local/library-roots"),
+        "setLibraryRoots": .init(method: "PUT", template: "/v1/local/library-roots"),
+        "scanLibrary": .init(method: "POST", template: "/v1/local/scans"),
+        "importLocalFiles": .init(method: "POST", template: "/v1/local/file-imports"),
+        "importLyrics": .init(method: "POST", template: "/v1/lyrics/imports"),
+        "deleteTracks": .init(method: "POST", template: "/v1/track-deletions"),
     ]
 
     /// Every operation the table knows (the route test checks each against `api/openapi.yaml`).

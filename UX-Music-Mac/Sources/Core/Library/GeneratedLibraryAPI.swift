@@ -291,3 +291,154 @@ enum GoOrder {
         return result
     }
 }
+
+// MARK: - Library writes (P4-K6-M3a)
+
+/// A grant Go made for a file or folder the user chose or dropped.
+struct LibraryGrant: Equatable, Sendable {
+    let id: String
+    let isDirectory: Bool
+}
+
+/// The library's write operations through the contract. Each one is a call into Go; a job Go starts is waited for,
+/// and a job that failed throws its error. `ContractLibraryWriter` is the app's; tests stand in for it.
+protocol LibraryWriteBackend: Sendable {
+    /// `selectLocalFiles` (a folder for the library), then `setLibraryRoots` with it as the only root, then `scanLibrary`.
+    /// Returns false when the user cancelled the dialog.
+    func chooseLibraryFolder() async throws -> Bool
+    /// `getLibraryRoots`, then `scanLibrary` over those roots.
+    func rescanLibrary() async throws
+    /// `grantDroppedFiles` for the paths. Go validates them all or none.
+    func grantPaths(_ paths: [String]) async throws -> [LibraryGrant]
+    /// `scanLibrary` over folder grants.
+    func scanFolders(grantIDs: [String]) async throws
+    /// `importLocalFiles` (purpose track) over file grants.
+    func importTracks(grantIDs: [String]) async throws
+    /// `importLyrics` over lyrics file grants. Returns how many files matched no track (the skipped items).
+    func importLyrics(grantIDs: [String]) async throws -> Int
+    /// `deleteTracks` with the library's current revision. Removes the tracks from the library, and their files too when `deleteFiles`.
+    func deleteTracks(ids: [String], deleteFiles: Bool) async throws
+}
+
+struct ContractLibraryWriter: LibraryWriteBackend {
+    private static let terminalStatuses: Set<String> = ["succeeded", "partiallySucceeded", "failed", "cancelled", "interrupted"]
+
+    private let client: Client
+    private let transport: ContractTransport
+
+    init(transport: ContractTransport) {
+        self.transport = transport
+        client = ContractClient.make(transport: transport)
+    }
+
+    func chooseLibraryFolder() async throws -> Bool {
+        try await call {
+            let request = Components.Schemas.FileSelectionRequest(kind: .folder, purpose: .libraryRoot, filters: nil, timeoutMilliseconds: nil)
+            let selection = try await client.selectLocalFiles(.init(body: .json(request))).ok.body.json.result
+            let grantIDs = selection.grants.map(\.grantId)
+            guard !grantIDs.isEmpty else { return false }
+            // The chosen folder replaces the roots: the library has one library path, as the legacy app did.
+            let current = try await client.getLibraryRoots(.init()).ok.body.json.result
+            let roots = try await client.setLibraryRoots(.init(body: .json(
+                Components.Schemas.LibraryRootsSet(expectedRevision: current.revision, grantIds: grantIDs)))).ok.body.json.result
+            try await scan(Components.Schemas.ScanRequest(rootIds: roots.roots.map(\.rootId), grantIds: nil))
+            return true
+        }
+    }
+
+    func rescanLibrary() async throws {
+        try await call {
+            let roots = try await client.getLibraryRoots(.init()).ok.body.json.result
+            try await scan(Components.Schemas.ScanRequest(rootIds: roots.roots.map(\.rootId), grantIds: nil))
+        }
+    }
+
+    func grantPaths(_ paths: [String]) async throws -> [LibraryGrant] {
+        try await call {
+            let selection = try await client.grantDroppedFiles(.init(body: .json(Components.Schemas.DroppedFiles(paths: paths)))).ok.body.json.result
+            return selection.grants.map { LibraryGrant(id: $0.grantId, isDirectory: $0.kind.rawValue == "directory") }
+        }
+    }
+
+    func scanFolders(grantIDs: [String]) async throws {
+        try await call { try await scan(Components.Schemas.ScanRequest(rootIds: nil, grantIds: grantIDs)) }
+    }
+
+    func importTracks(grantIDs: [String]) async throws {
+        try await call {
+            let body = Components.Schemas.LocalFileImport(grantIds: grantIDs, purpose: .track)
+            let job = try await client.importLocalFiles(.init(body: .json(body))).accepted.body.json.result
+            _ = try await finish(job.jobId)
+        }
+    }
+
+    func importLyrics(grantIDs: [String]) async throws -> Int {
+        try await call {
+            // Lyrics are matched to tracks by Go from the file names; no explicit mappings are sent.
+            let body = Components.Schemas.LyricsImport(mappings: [], grantIds: grantIDs)
+            let job = try await client.importLyrics(.init(body: .json(body))).accepted.body.json.result
+            _ = try await finish(job.jobId)
+            return try await skippedItemCount(jobID: job.jobId)
+        }
+    }
+
+    func deleteTracks(ids: [String], deleteFiles: Bool) async throws {
+        try await call {
+            let page = try await client.listTracks(.init(query: .init(cursor: nil, limit: 1))).ok.body.json.result
+            let body = Components.Schemas.TrackDeletion(trackIds: ids,
+                                                        mode: deleteFiles ? .trashLocalFile : .removeMembership,
+                                                        expectedRevision: page.revision)
+            let job = try await client.deleteTracks(.init(body: .json(body))).accepted.body.json.result
+            _ = try await finish(job.jobId)
+        }
+    }
+
+    // MARK: Jobs
+
+    private func scan(_ request: Components.Schemas.ScanRequest) async throws {
+        let job = try await client.scanLibrary(.init(body: .json(request))).accepted.body.json.result
+        _ = try await finish(job.jobId)
+    }
+
+    /// Waits until the job ends. The `jobs` subscription is opened before the job is read, so an end in between is not
+    /// missed. A job that failed, was cancelled or was interrupted throws its error.
+    private func finish(_ id: String) async throws -> Components.Schemas.Job {
+        while true {
+            let subscription = try await transport.subscribe(topics: ["jobs"])
+            let job = try await client.getJob(.init(path: .init(id: id))).ok.body.json.result
+            if Self.terminalStatuses.contains(job.status.rawValue) { return try Self.outcome(job) }
+            var completed = false
+            for await frame in subscription.frames {
+                if case .data(let data) = frame, case .completed(let jobID, _)? = NormalizeJobEvent.parse(data), jobID == id {
+                    completed = true
+                    break
+                }
+            }
+            try Task.checkCancellation()
+            // The subscription closed without this job ending: read it again after a moment.
+            if !completed { try await Task.sleep(for: .seconds(1)) }
+        }
+    }
+
+    private static func outcome(_ job: Components.Schemas.Job) throws -> Components.Schemas.Job {
+        guard ["failed", "cancelled", "interrupted"].contains(job.status.rawValue) else { return job }
+        throw ContractFailure(code: job.error?.code.rawValue ?? job.status.rawValue,
+                              message: job.error?.message ?? "処理に失敗しました",
+                              retryable: job.error?.retryable ?? false)
+    }
+
+    private func skippedItemCount(jobID: String) async throws -> Int {
+        var skipped = 0
+        var cursor: String?
+        repeat {
+            let page = try await client.listJobItems(.init(path: .init(id: jobID), query: .init(cursor: cursor, limit: 200))).ok.body.json.result
+            skipped += page.items.filter { $0.status.rawValue == "skipped" }.count
+            cursor = page.nextCursor
+        } while cursor != nil
+        return skipped
+    }
+
+    private func call<Value>(_ work: () async throws -> Value) async throws -> Value {
+        try await contractCall(work)
+    }
+}
