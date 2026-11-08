@@ -141,9 +141,9 @@ final class FakeCollectionResolver: CollectionResolving, @unchecked Sendable {
     private(set) var asked: [String] = []
 
     func collection(for ref: CollectionRef, firstTrackID: String?) async throws -> PlaybackCollection? {
-        asked.append(ref.storeKey)
+        asked.append(ref.key)
         if let failure { throw failure }
-        return answers[ref.storeKey]
+        return answers[ref.key]
     }
 }
 
@@ -484,7 +484,7 @@ struct PlayerStoreEventTests {
 struct PlayerStoreCollectionTests {
     @Test func anAlbumIsPlayedFromItsCollectionSoGosShufflePreferenceApplies() async {
         let h = Harness()
-        h.resolver.answers["album:Abbey"] = PlaybackCollection(kind: .album, id: "alb1", revision: "7")
+        h.resolver.answers["Abbey"] = PlaybackCollection(kind: .album, id: "alb1", revision: "7")
         await h.api.script(collectionTracks: ["alb1": ["a", "b", "c"]])
         h.store.play(songIDs: ["a", "b", "c"], startIndex: 1, collection: CollectionRef(kind: .album, key: "Abbey"))
         await h.store.settle()
@@ -495,7 +495,7 @@ struct PlayerStoreCollectionTests {
 
     @Test func aPlaylistIsPlayedFromItsCollection() async {
         let h = Harness()
-        h.resolver.answers["playlist:Mix"] = PlaybackCollection(kind: .playlist, id: "pl1", revision: "2")
+        h.resolver.answers["Mix"] = PlaybackCollection(kind: .playlist, id: "pl1", revision: "2")
         await h.api.script(collectionTracks: ["pl1": ["a"]])
         h.store.play(songIDs: ["a"], startIndex: 0, collection: CollectionRef(kind: .playlist, key: "Mix"))
         await h.store.settle()

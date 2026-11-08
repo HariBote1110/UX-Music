@@ -148,7 +148,8 @@ final class DebugInputScript {
         let client = CoreClient()
         let songs = (try? await client.getLibrarySongs()) ?? []
         let playlists = ((try? await client.getPlaylistSummaries()) ?? []).map { "\($0.name)=\($0.songIds.count)" }
-        let shuffle = ((try? await client.getCollectionShufflePreferences()) ?? [:]).sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }
+        let preferences = (try? await model.library.collections?.shufflePreferences()) ?? nil
+        let shuffle = (preferences ?? [:]).sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value.contractValue)" }
         var albums: [String: [(Int, String)]] = [:]
         for song in songs { albums[song.album ?? "", default: []].append((song.customOrder ?? 0, song.title ?? "")) }
         let order = albums.sorted { $0.key < $1.key }.map { name, rows in

@@ -78,6 +78,13 @@ enum ContractRoutes {
         "importLocalFiles": .init(method: "POST", template: "/v1/local/file-imports"),
         "importLyrics": .init(method: "POST", template: "/v1/lyrics/imports"),
         "deleteTracks": .init(method: "POST", template: "/v1/track-deletions"),
+        "createPlaylist": .init(method: "POST", template: "/v1/playlists"),
+        "updatePlaylist": .init(method: "PATCH", template: "/v1/playlists/{id}"),
+        "deletePlaylist": .init(method: "DELETE", template: "/v1/playlists/{id}"),
+        "addPlaylistEntries": .init(method: "POST", template: "/v1/playlists/{id}/entries"),
+        "setAlbumTrackOrder": .init(method: "PUT", template: "/v1/albums/{id}/track-order"),
+        "getCollectionPreferences": .init(method: "GET", template: "/v1/collection-preferences"),
+        "setCollectionPreferences": .init(method: "PUT", template: "/v1/collection-preferences"),
     ]
 
     /// Every operation the table knows (the route test checks each against `api/openapi.yaml`).

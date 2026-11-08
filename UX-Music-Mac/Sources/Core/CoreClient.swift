@@ -111,12 +111,6 @@ struct CoreClient {
     func selectAndChangeAlbumArtwork(albumKey: String) async throws {
         let _: JSONValue = try await core.callAsync("SelectAndChangeAlbumArtwork", args: [albumKey], as: JSONValue.self)
     }
-    func getCollectionShufflePreferences() async throws -> [String: String] {
-        try await core.callAsync("GetCollectionShufflePreferences", args: [], as: [String: String].self)
-    }
-    func setCollectionShufflePreference(_ preference: ShufflePreference, for ref: CollectionRef) async throws {
-        let _: JSONValue = try await core.callAsync("SetCollectionShufflePreference", args: [ref.kindName, ref.key, preference.goValue], as: JSONValue.self)
-    }
 
     // MARK: - For You
 

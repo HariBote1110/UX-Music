@@ -195,7 +195,7 @@ private struct AlbumContextMenu: View {
                 Button("（追加可能なプレイリスト無し）") {}.disabled(true)
             } else {
                 ForEach(playlists) { playlist in
-                    Button(playlist.name) { model.addAlbum(album, songs: model.albumSongs(album), toPlaylist: playlist.name) }
+                    Button(playlist.name) { model.addAlbum(album, to: playlist) }
                 }
             }
         }

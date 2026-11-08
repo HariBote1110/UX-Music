@@ -71,7 +71,7 @@ struct SongList: View {
         if !playlists.isEmpty {
             Menu("プレイリストに追加") {
                 ForEach(playlists) { playlist in
-                    Button(playlist.name) { model.addSongs(targets, toPlaylist: playlist.name) }
+                    Button(playlist.name) { model.addSongs(targets, to: playlist) }
                 }
             }
         }

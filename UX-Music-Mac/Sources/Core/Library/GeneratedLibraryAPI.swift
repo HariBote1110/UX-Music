@@ -442,3 +442,140 @@ struct ContractLibraryWriter: LibraryWriteBackend {
         try await contractCall(work)
     }
 }
+
+// MARK: - Playlists, album order and default shuffle (P4-K6-M3b)
+
+/// The playlist, album-order and default-shuffle writes through the contract. Each one is a call into Go. A stale revision is
+/// read again once where the user's intent still holds (rename, add, delete); album order and shuffle show the error instead.
+protocol LibraryCollectionBackend: Sendable {
+    func createPlaylist(title: String) async throws
+    func renamePlaylist(_ playlist: PlaylistSummary, to title: String) async throws
+    func deletePlaylist(_ playlist: PlaylistSummary) async throws
+    /// Adds the tracks as inline ids. Returns how many entries the playlist gained.
+    func addTracks(_ trackIDs: [String], to playlist: PlaylistSummary) async throws -> Int
+    /// Adds the album as a collection. Returns how many entries the playlist gained.
+    func addAlbum(_ albumID: String, to playlist: PlaylistSummary) async throws -> Int
+    /// Sets the album's track order with the album's current revision.
+    func setAlbumTrackOrder(albumID: String, trackIDs: [String]) async throws
+    /// Every collection's default shuffle, by collection id. `inherit` is `.unset`.
+    func shufflePreferences() async throws -> [String: ShufflePreference]
+    /// Sets one collection's default shuffle. `.unset` is sent as `inherit`.
+    func setShufflePreference(_ preference: ShufflePreference, collectionID: String) async throws
+}
+
+extension ContractLibraryWriter: LibraryCollectionBackend {
+    func createPlaylist(title: String) async throws {
+        try await call {
+            _ = try await client.createPlaylist(.init(body: .json(Components.Schemas.PlaylistCreate(title: title)))).ok.body.json.result
+        }
+    }
+
+    func renamePlaylist(_ playlist: PlaylistSummary, to title: String) async throws {
+        try await call {
+            try await retryingOnce(playlistID: playlist.id, revision: try await knownRevision(playlist)) { revision in
+                let patch = Components.Schemas.PlaylistPatch(expectedRevision: revision, title: .set(.init(kind: .set, value: title)))
+                _ = try await client.updatePlaylist(.init(path: .init(id: playlist.id), body: .json(patch))).ok.body.json.result
+            }
+        }
+    }
+
+    func deletePlaylist(_ playlist: PlaylistSummary) async throws {
+        try await call {
+            try await retryingOnce(playlistID: playlist.id, revision: try await knownRevision(playlist)) { revision in
+                let body = Components.Schemas.PlaylistDelete(expectedRevision: revision)
+                _ = try await client.deletePlaylist(.init(path: .init(id: playlist.id), body: .json(body))).ok.body.json.result
+            }
+        }
+    }
+
+    func addTracks(_ trackIDs: [String], to playlist: PlaylistSummary) async throws -> Int {
+        try await call {
+            try await addEntries(to: playlist, source: .inlineTrackIds(.init(kind: .inlineTrackIds, trackIds: trackIDs)))
+        }
+    }
+
+    func addAlbum(_ albumID: String, to playlist: PlaylistSummary) async throws -> Int {
+        try await call {
+            let album = try await client.getAlbum(.init(path: .init(id: albumID))).ok.body.json.result
+            return try await addEntries(to: playlist, source: .album(.init(kind: .album, id: albumID, revision: album.revision)))
+        }
+    }
+
+    func setAlbumTrackOrder(albumID: String, trackIDs: [String]) async throws {
+        try await call {
+            let album = try await client.getAlbum(.init(path: .init(id: albumID))).ok.body.json.result
+            let body = Components.Schemas.AlbumTrackOrderSet(expectedRevision: album.revision, trackIds: trackIDs)
+            _ = try await client.setAlbumTrackOrder(.init(path: .init(id: albumID), body: .json(body))).ok.body.json.result
+        }
+    }
+
+    func shufflePreferences() async throws -> [String: ShufflePreference] {
+        try await call {
+            let current = try await collectionPreferences()
+            return Dictionary(current.items.map { ($0.collectionId, ShufflePreference(contractValue: $0.shuffle.rawValue)) },
+                              uniquingKeysWith: { first, _ in first })
+        }
+    }
+
+    func setShufflePreference(_ preference: ShufflePreference, collectionID: String) async throws {
+        try await call {
+            // The item's own revision when it has a preference, otherwise the page's revision.
+            let current = try await collectionPreferences()
+            let revision = current.items.first { $0.collectionId == collectionID }?.revision ?? current.revision
+            let shuffle = Components.Schemas.CollectionPreferenceSet.shufflePayload(rawValue: preference.contractValue) ?? .inherit
+            let body = Components.Schemas.CollectionPreferenceSet(collectionId: collectionID, shuffle: shuffle, expectedRevision: revision)
+            _ = try await client.setCollectionPreferences(.init(body: .json(body))).ok.body.json.result
+        }
+    }
+
+    // MARK: Helpers
+
+    /// The playlist's revision as the list showed it, or read from the contract when the list had none.
+    private func knownRevision(_ playlist: PlaylistSummary) async throws -> String {
+        if let revision = playlist.revision { return revision }
+        return try await client.getPlaylist(.init(path: .init(id: playlist.id))).ok.body.json.result.revision
+    }
+
+    /// Runs `write` with the playlist's revision. On a revision conflict the playlist is read once and `write` runs again with the
+    /// fresh revision; a second conflict is thrown.
+    private func retryingOnce(playlistID: String, revision: String, _ write: (String) async throws -> Void) async throws {
+        do {
+            try await write(revision)
+        } catch let error where ContractError.failure(in: error)?.isRevisionConflict == true {
+            let fresh = try await client.getPlaylist(.init(path: .init(id: playlistID))).ok.body.json.result
+            try await write(fresh.revision)
+        }
+    }
+
+    /// Adds `source` to the playlist and returns how many entries it gained. The count is the entry count before and after the
+    /// add, both from the contract's playlist. A revision conflict reads the playlist once and adds again.
+    private func addEntries(to playlist: PlaylistSummary, source: Components.Schemas.QueueSource) async throws -> Int {
+        let before = try await client.getPlaylist(.init(path: .init(id: playlist.id))).ok.body.json.result.entryCount
+        do {
+            return try await postEntries(playlistID: playlist.id, revision: try await knownRevision(playlist), source: source, entryCountBefore: before)
+        } catch let error where ContractError.failure(in: error)?.isRevisionConflict == true {
+            let fresh = try await client.getPlaylist(.init(path: .init(id: playlist.id))).ok.body.json.result
+            return try await postEntries(playlistID: playlist.id, revision: fresh.revision, source: source, entryCountBefore: fresh.entryCount)
+        }
+    }
+
+    private func postEntries(playlistID: String, revision: String, source: Components.Schemas.QueueSource, entryCountBefore: Int) async throws -> Int {
+        let body = Components.Schemas.PlaylistEntriesAdd(expectedRevision: revision, source: source)
+        let after = try await client.addPlaylistEntries(.init(path: .init(id: playlistID), body: .json(body))).ok.body.json.result
+        return max(0, after.entryCount - entryCountBefore)
+    }
+
+    /// Every page of the collection preferences, with the revision of the last page (used for a collection without a preference).
+    private func collectionPreferences() async throws -> (items: [Components.Schemas.CollectionPreference], revision: String) {
+        var items: [Components.Schemas.CollectionPreference] = []
+        var cursor: String?
+        var revision = ""
+        repeat {
+            let page = try await client.getCollectionPreferences(.init(query: .init(cursor: cursor, limit: 200))).ok.body.json.result
+            items += page.items
+            revision = page.revision
+            cursor = page.nextCursor
+        } while cursor != nil
+        return (items, revision)
+    }
+}

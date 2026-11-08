@@ -8,18 +8,19 @@ enum ShufflePreference: Hashable, Sendable {
 
     static let menuOrder: [ShufflePreference] = [.unset, .on, .off]
 
-    init(goValue: String?) {
-        switch goValue {
+    /// From the contract's `shuffle`: `inherit` (and anything unknown) is unset.
+    init(contractValue: String?) {
+        switch contractValue {
         case "on": self = .on
         case "off": self = .off
         default: self = .unset
         }
     }
 
-    /// What `SetCollectionShufflePreference` takes; "" clears the entry.
-    var goValue: String {
+    /// The contract's `shuffle` value; unset is `inherit`.
+    var contractValue: String {
         switch self {
-        case .unset: ""
+        case .unset: "inherit"
         case .on: "on"
         case .off: "off"
         }
@@ -45,31 +46,25 @@ enum ShufflePreference: Hashable, Sendable {
     var accessibilityLabel: String { "既定のシャッフル設定（現在: \(label)）" }
 }
 
+/// A playlist or album, by its contract id. Titles are not unique, so the id is the key.
 struct CollectionRef: Hashable, Sendable {
     enum Kind: String, Sendable { case album, playlist }
     let kind: Kind
+    /// The album id or the playlist id.
     let key: String
-
-    /// `kind` as `QueuePlaySongIDs` and `SetCollectionShufflePreference` take it.
-    var kindName: String { kind.rawValue }
-    /// The key Go stores the preference under.
-    var storeKey: String { "\(kind.rawValue):\(key)" }
 }
 
-/// What `GetCollectionShufflePreferences` returned. Entries Go would not write are ignored.
+/// The default shuffle of each collection, by collection id, as the contract holds it. Absent means unset.
 struct ShufflePreferences: Equatable, Sendable {
-    private var values: [String: ShufflePreference] = [:]
+    private var values: [String: ShufflePreference]
 
-    init(raw: [String: String] = [:]) {
-        for (key, value) in raw where key.hasPrefix("album:") || key.hasPrefix("playlist:") {
-            let preference = ShufflePreference(goValue: value)
-            if preference != .unset { values[key] = preference }
-        }
+    init(_ values: [String: ShufflePreference] = [:]) {
+        self.values = values.filter { $0.value != .unset }
     }
 
-    func preference(for ref: CollectionRef) -> ShufflePreference { values[ref.storeKey] ?? .unset }
+    func preference(for ref: CollectionRef) -> ShufflePreference { values[ref.key] ?? .unset }
 
     mutating func set(_ preference: ShufflePreference, for ref: CollectionRef) {
-        values[ref.storeKey] = preference == .unset ? nil : preference
+        values[ref.key] = preference == .unset ? nil : preference
     }
 }

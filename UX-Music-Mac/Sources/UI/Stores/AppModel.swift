@@ -258,7 +258,10 @@ final class AppModel {
             player.collectionResolver = library
         }
         self.library.reader = ContractLibraryReader(backend: GeneratedLibraryBackend(transport: UXCore.shared.transport))
-        self.library.writer = ContractLibraryWriter(transport: UXCore.shared.transport)
+        let contractWriter = ContractLibraryWriter(transport: UXCore.shared.transport)
+        self.library.writer = contractWriter
+        self.library.collections = contractWriter
+        shuffle.backend = contractWriter
         self.library.watchContractChanges(UXCore.shared.transport)
         if let embedAPI = UXCore.shared.embedAPI, let playback = UXCore.shared.playbackAPI {
             embed.connect(api: embedAPI, deviceID: { try await playback.hostDeviceID() })

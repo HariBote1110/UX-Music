@@ -24,6 +24,8 @@ final class LibraryStore {
     @ObservationIgnored var reader: (any LibraryReadSource)?
     /// Where the library's writes go (`scanLibrary`, imports, `deleteTracks`); set once the core has started.
     @ObservationIgnored var writer: (any LibraryWriteBackend)?
+    /// Where playlist, album-order writes go (`createPlaylist`, `addPlaylistEntries`, `setAlbumTrackOrder`); set once the core has started.
+    @ObservationIgnored var collections: (any LibraryCollectionBackend)?
     /// Library writes in flight; `isScanning` is true while any is.
     @ObservationIgnored private var activeWrites = 0
     /// Where Go's album order comes from; set once the core has started.
@@ -176,7 +178,7 @@ final class LibraryStore {
         switch event.name {
         case "scan-complete":
             await reload()
-        case "load-library", "album-order-saved", "artwork-changed", "song-metadata-changed", "playlists-updated":
+        case "load-library", "artwork-changed", "song-metadata-changed", "playlists-updated":
             await reload()
         default:
             break

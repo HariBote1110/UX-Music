@@ -522,7 +522,13 @@ struct ContractCollectionWriteTests {
 
     @Test func renameAndDeleteAddressThePlaylistByIdAndItsRevision() async throws {
         let invoker = FakeInvoker()
-        let writer = libraryWriter(invoker) { _, _ in nil }
+        let writer = libraryWriter(invoker) { operation, _ in
+            switch operation {
+            case "updatePlaylist": return playlistJSON("p2", revision: "8", entryCount: 0, title: "朝")
+            case "deletePlaylist": return #"{"requestId":"r1","acceptedRevision":"4","commitId":"c1"}"#
+            default: return nil
+            }
+        }
         // Two playlists with the same title stay apart: each is sent by its own id.
         let first = PlaylistSummary(id: "p1", revision: "3", name: "夜", songIds: [], pathsNotInLibrary: nil)
         let second = PlaylistSummary(id: "p2", revision: "7", name: "夜", songIds: [], pathsNotInLibrary: nil)
@@ -610,7 +616,10 @@ struct ContractCollectionWriteTests {
     @Test func albumOrderSendsTheAlbumIdRevisionAndTheIdsInOrder() async throws {
         let invoker = FakeInvoker()
         let writer = libraryWriter(invoker) { operation, _ in
-            operation == "getAlbum" ? albumJSON("alb1", revision: "4") : nil
+            switch operation {
+            case "getAlbum", "setAlbumTrackOrder": return albumJSON("alb1", revision: "4")
+            default: return nil
+            }
         }
         try await writer.setAlbumTrackOrder(albumID: "alb1", trackIDs: ["t3", "t1"])
         #expect(sentOperations(invoker) == ["getAlbum", "setAlbumTrackOrder"])

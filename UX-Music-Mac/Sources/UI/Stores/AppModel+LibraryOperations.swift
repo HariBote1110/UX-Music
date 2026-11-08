@@ -1,8 +1,8 @@
 import Foundation
 
 /// The library operations of the web UI (playlists, deleting songs, album order and artwork, default
-/// shuffle, importing dropped files). Each one is a call into Go; the lists refresh from the events
-/// Go emits afterwards (`playlists-updated`, `album-order-saved`, `artwork-changed`). Library writes go through the contract.
+/// shuffle, importing dropped files). Playlists, album order and default shuffle are written through the
+/// contract (`library.collections`); the lists refresh from the contract's `library.*` events. Artwork is still a legacy call.
 extension AppModel {
     private var client: CoreClient { CoreClient() }
 
@@ -16,7 +16,7 @@ extension AppModel {
     func promptCreatePlaylist() {
         modals.present(InputModalRequest(title: "新規プレイリスト", placeholder: "プレイリスト名") { [self] input in
             guard let name = PlaylistNaming.newName(from: input) else { return }
-            Task { do { try await client.createPlaylist(name) } catch { fail("プレイリストを作成できませんでした", error) } }
+            Task { do { try await library.collections?.createPlaylist(title: name) } catch { fail("プレイリストを作成できませんでした", error) } }
         })
     }
 
@@ -25,7 +25,7 @@ extension AppModel {
             guard let newName = PlaylistNaming.renamedName(old: playlist.name, input: input) else { return }
             Task {
                 do {
-                    try await client.renamePlaylist(from: playlist.name, to: newName)
+                    try await library.collections?.renamePlaylist(playlist, to: newName)
                 } catch { fail("名前を変更できませんでした", error) }
             }
         })
@@ -34,33 +34,32 @@ extension AppModel {
     func promptDeletePlaylist(_ playlist: PlaylistSummary) {
         modals.present(InputModalRequest(title: "プレイリストを削除", message: PlaylistNaming.deleteMessage(name: playlist.name),
                                          requiresInput: false, okText: "削除") { [self] _ in
-            Task { do { try await client.deletePlaylist(playlist.name) } catch { fail("プレイリストを削除できませんでした", error) } }
+            Task { do { try await library.collections?.deletePlaylist(playlist) } catch { fail("プレイリストを削除できませんでした", error) } }
         })
     }
 
-    func addSongs(_ songs: [Song], toPlaylist name: String) {
-        let payload = PlaylistAddPayload(playlistName: name, songs: songs)
-        guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !payload.isEmpty else {
+    /// The songs go by id; the playlist is the one the user picked, by its id.
+    func addSongs(_ songs: [Song], to playlist: PlaylistSummary) {
+        guard !songs.isEmpty else {
             toasts.show(PlaylistAddMessage.nothingToAdd, duration: 3)
             return
         }
         Task {
             do {
-                let added = try await client.addSongsToPlaylist(payload)
-                toasts.show(PlaylistAddMessage.songs(added: added, playlist: name), duration: 3)
+                let added = try await library.collections?.addTracks(songs.map(\.id), to: playlist) ?? 0
+                toasts.show(PlaylistAddMessage.songs(added: added, playlist: playlist.name), duration: 3)
             } catch {
                 toasts.show(PlaylistAddMessage.failure(detail: error.localizedDescription), duration: 4)
             }
         }
     }
 
-    func addAlbum(_ album: LibraryAlbum, songs: [Song], toPlaylist name: String) {
-        guard !songs.isEmpty else { return }
-        let payload = AlbumAddPayload(playlistName: name, songs: songs)
+    func addAlbum(_ album: LibraryAlbum, to playlist: PlaylistSummary) {
+        guard !album.songIds.isEmpty else { return }
         Task {
             do {
-                let added = try await client.addAlbumToPlaylist(payload)
-                toasts.show(PlaylistAddMessage.album(title: album.title, added: added, playlist: name), duration: 3)
+                let added = try await library.collections?.addAlbum(album.key, to: playlist) ?? 0
+                toasts.show(PlaylistAddMessage.album(title: album.title, added: added, playlist: playlist.name), duration: 3)
             } catch {
                 toasts.show(PlaylistAddMessage.albumFailure, duration: 3)
             }
@@ -98,8 +97,8 @@ extension AppModel {
     /// ⌘V: adds the copied songs to the playlist page that is open.
     func pasteIntoOpenPlaylist() {
         guard let id = SongPaste.targetPlaylist(copied: copiedSongIDs, route: route),
-              let name = library.index.playlist(id: id)?.name else { return }
-        addSongs(library.index.songs(for: copiedSongIDs), toPlaylist: name)
+              let playlist = library.index.playlist(id: id) else { return }
+        addSongs(library.index.songs(for: copiedSongIDs), to: playlist)
     }
 
     // MARK: - Albums
@@ -114,10 +113,12 @@ extension AppModel {
         modals.presentAlbumOrder(AlbumOrderRequest(albumKey: album.key, albumTitle: album.title, songs: songs))
     }
 
-    /// Returns whether the order was saved (the editor stays open when it was not).
+    /// Returns whether the order was saved (the editor stays open when it was not). The album is re-read from the contract afterwards.
     func saveAlbumOrder(albumKey: String, orderedIDs: [String]) async -> Bool {
+        guard let collections = library.collections else { return false }
         do {
-            try await client.saveAlbumSongOrder(albumKey: albumKey, orderedSongIDs: orderedIDs)
+            try await collections.setAlbumTrackOrder(albumID: albumKey, trackIDs: orderedIDs)
+            await library.reload()
             toasts.show("曲順を保存しました。", duration: 2.5)
             modals.closeAlbumOrder()
             return true
