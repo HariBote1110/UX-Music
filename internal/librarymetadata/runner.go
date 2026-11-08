@@ -302,6 +302,15 @@ func (r *runner) prepareTrack(ctx context.Context, snap repository.Snapshot, q *
 				return nil, e
 			}
 		}
+		if r.work.Update.Patch.AlbumTitle != nil {
+			title, e := albumTitleValue(r.work.Update.Patch.AlbumTitle)
+			if e != nil {
+				return nil, e
+			}
+			if e = reloadAlbum(snap, q, &tr, title, rev); e != nil {
+				return nil, e
+			}
+		}
 		tr.ArtworkId, e = idPatch(r.work.Update.ArtworkId, tr.ArtworkId)
 		if e != nil {
 			return nil, e
@@ -321,10 +330,11 @@ func (r *runner) prepareTrack(ctx context.Context, snap repository.Snapshot, q *
 		}
 		if !only {
 			write := TagWrite{Patch: r.work.Update.Patch}
-			if r.work.Update.Patch.AlbumId != nil {
+			if r.work.Update.Patch.AlbumId != nil || r.work.Update.Patch.AlbumTitle != nil {
 				album := ""
 				if tr.AlbumId != nil {
-					a, e := load[api.Album](snap, storage.Albums, *tr.AlbumId)
+					// planned sees an album created earlier in this commit by albumTitle.
+					a, e := planned[api.Album](snap, q, storage.Albums, *tr.AlbumId)
 					if e != nil {
 						return nil, e
 					}

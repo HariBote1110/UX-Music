@@ -34,6 +34,9 @@ func (s *Service) UpdateTrackMetadata(ctx context.Context, c application.Caller,
 	if e := s.validate("UpdateTrackMetadataRequest", q); e != nil {
 		return api.Job{}, e
 	}
+	if q.Body.Patch.AlbumId != nil && q.Body.Patch.AlbumTitle != nil {
+		return api.Job{}, apicore.InvalidRequest()
+	}
 	return s.accept(ctx, c, "updateTrackMetadata", q, work{Update: q.Body, IDs: q.Body.TrackIds}, q.Body.ExpectedRevision)
 }
 func (s *Service) ReloadTrackTags(ctx context.Context, c application.Caller, q api.ReloadTrackTagsRequest) (api.Job, error) {

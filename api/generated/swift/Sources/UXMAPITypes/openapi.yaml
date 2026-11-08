@@ -11419,6 +11419,8 @@ components:
           $ref: '#/components/schemas/StringPatch'
         albumId:
           $ref: '#/components/schemas/IdPatch'
+        albumTitle:
+          $ref: '#/components/schemas/StringPatch'
         durationSeconds:
           $ref: '#/components/schemas/NumberPatch'
         artistText:
@@ -11446,7 +11448,8 @@ components:
       required: []
       description: An omitted field is unchanged. set preserves the typed value including empty string, zero and
         empty list. clear removes optional metadata or clears the credit/list. Apply the final field constraints
-        after patching.
+        after patching. albumTitle finds or creates the album by title and artist, as reloading tags does, and
+        writes the ALBUM tag; clear removes the album. albumId and albumTitle must not be sent together.
     EqualiserBand:
       type: object
       properties:
@@ -14645,6 +14648,11 @@ components:
           type: string
         translation:
           type: string
+        translationFormat:
+          type: string
+          enum:
+          - lrc
+          - plain
         cues:
           type: array
           items:
@@ -14670,6 +14678,11 @@ components:
           $ref: '#/components/schemas/StringPatch'
         translation:
           $ref: '#/components/schemas/StringPatch'
+        translationFormat:
+          type: string
+          enum:
+          - lrc
+          - plain
       required:
       - expectedRevision
       - format

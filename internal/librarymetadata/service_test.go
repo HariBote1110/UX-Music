@@ -472,9 +472,12 @@ func (f *fixture) album(t *testing.T, id string) api.Album {
 	}
 	return decode[api.Album](t, string(b))
 }
+
+var patchSeq atomic.Int64
+
 func (f *fixture) patch(t *testing.T, ids []string, body string) (api.Job, error) {
 	t.Helper()
-	f.c.RequestID = t.Name() + "/" + ids[0] + "/" + body
+	f.c.RequestID = fmt.Sprintf("%s/%d", t.Name(), patchSeq.Add(1))
 	q := api.UpdateTrackMetadataRequest{Body: api.TrackMetadataUpdate{ExpectedRevision: f.revision(t), TrackIds: ids, WriteTags: true, Patch: decode[api.TrackMetadataPatch](t, body)}}
 	return f.s.UpdateTrackMetadata(testCtx, f.c, q)
 }
@@ -515,14 +518,17 @@ func TestAlbumTitlePatch(t *testing.T) {
 		noCopies(t, f.dir)
 	})
 	t.Run("set to an existing title and artist reuses the album", func(t *testing.T) {
+		// t1 is the only writable fixture track with a file, so the reuse is checked on it.
 		f := setup(t)
 		f.applyAlbumPatch(t, "t1", `{"albumTitle":{"kind":"set","value":"Fresh"}}`)
-		f.applyAlbumPatch(t, "t2", `{"albumTitle":{"kind":"set","value":"Fresh"}}`)
-		first, second := f.track(t, "t1").AlbumId, f.track(t, "t2").AlbumId
-		if first == nil || second == nil || *first != *second {
-			t.Fatalf("t1=%v t2=%v", first, second)
+		first := f.track(t, "t1").AlbumId
+		f.applyAlbumPatch(t, "t1", `{"albumTitle":{"kind":"set","value":"Other"}}`)
+		f.applyAlbumPatch(t, "t1", `{"albumTitle":{"kind":"set","value":"Fresh"}}`)
+		again := f.track(t, "t1").AlbumId
+		if first == nil || again == nil || *first != *again {
+			t.Fatalf("first=%v again=%v", first, again)
 		}
-		if got := albumTag(t, f, "t2"); got != "Fresh" {
+		if got := albumTag(t, f, "t1"); got != "Fresh" {
 			t.Fatalf("ALBUM tag=%q", got)
 		}
 	})

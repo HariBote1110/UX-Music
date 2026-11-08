@@ -209,6 +209,18 @@ func (s *Service) PutLyrics(ctx context.Context, c application.Caller, q api.Put
 		if e != nil {
 			return nil, nil, e
 		}
+		// An absent translationFormat keeps the stored one. A translation set without a format is plain.
+		translationFormat := previous.TranslationFormat
+		switch {
+		case translation == nil:
+			translationFormat = nil
+		case q.Body.TranslationFormat != nil:
+			format := api.LyricsDocumentTranslationFormat(*q.Body.TranslationFormat)
+			translationFormat = &format
+		case q.Body.Translation != nil:
+			plain := api.LyricsDocumentTranslationFormat("plain")
+			translationFormat = &plain
+		}
 		content := ""
 		if text != nil {
 			content = *text
@@ -222,7 +234,7 @@ func (s *Service) PutLyrics(ctx context.Context, c application.Caller, q api.Put
 			return nil, nil, e
 		}
 		format := api.LyricsDocumentFormat(q.Body.Format)
-		d := api.LyricsDocument{TrackId: q.Path.Id, Revision: revision, Available: content != "", Format: &format, Text: text, Translation: translation, Cues: cues}
+		d := api.LyricsDocument{TrackId: q.Path.Id, Revision: revision, Available: content != "", Format: &format, Text: text, Translation: translation, TranslationFormat: translationFormat, Cues: cues}
 		value, e := json.Marshal(d)
 		if e != nil {
 			return nil, nil, e

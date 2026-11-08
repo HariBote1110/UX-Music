@@ -360,6 +360,12 @@ func (r *importRunner) prepareBatch(snap repository.Snapshot, start int, batch [
 		text := string(p.file.Text)
 		if translation {
 			d.Translation = &text
+			// Only .ja.lrc is timed; every other translation file is positional text.
+			translationFormat := api.LyricsDocumentTranslationFormat("plain")
+			if p.format == "lrc" {
+				translationFormat = "lrc"
+			}
+			d.TranslationFormat = &translationFormat
 		} else {
 			format := api.LyricsDocumentFormat(p.format)
 			d.Format = &format

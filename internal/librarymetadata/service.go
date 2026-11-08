@@ -210,7 +210,7 @@ func (s *Service) lock(ctx context.Context, path string) (func(), error) {
 }
 
 var metadataFields = []string{"albumArtistText", "artistText", "composerText", "composers", "discNumber", "discTotal", "genreText", "genres", "releaseDate", "trackNumber", "trackTotal"}
-var writableFields = []string{"title", "albumId", "artistText", "albumArtistText", "composerText", "composers", "genreText", "genres", "releaseDate", "trackNumber", "trackTotal", "discNumber", "discTotal", "artworkId"}
+var writableFields = []string{"title", "albumId", "albumTitle", "artistText", "albumArtistText", "composerText", "composers", "genreText", "genres", "releaseDate", "trackNumber", "trackTotal", "discNumber", "discTotal", "artworkId"}
 
 func fields(v any) map[string]any { var m map[string]any; _ = json.Unmarshal(raw(v), &m); return m }
 func sameField(a, b any) bool {
@@ -345,6 +345,10 @@ func applyPatch(tr *api.Track, p api.TrackMetadataPatch) error {
 	tm := fields(*tr)
 	mm := fields(tr.Metadata)
 	for key, v := range fields(p) {
+		// albumTitle finds or creates an album, which needs the commit; the runner applies it.
+		if key == "albumTitle" {
+			continue
+		}
 		patch, ok := v.(map[string]any)
 		if !ok {
 			return apicore.InvalidRequest()

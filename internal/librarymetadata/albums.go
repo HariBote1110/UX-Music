@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	api "ux-music-sidecar/api/generated/go"
+	"ux-music-sidecar/internal/apicore"
 	"ux-music-sidecar/internal/repository"
 	"ux-music-sidecar/internal/storage"
 )
@@ -42,4 +43,23 @@ func updateAlbumMembership(snap repository.Snapshot, q *repository.CommitRequest
 		put(q, storage.Albums, a.Id, a)
 	}
 	return nil
+}
+
+// albumTitleValue reads an albumTitle patch. An empty title means no album, as reloading tags does.
+func albumTitleValue(p *api.StringPatch) (string, error) {
+	kind, e := p.Discriminator()
+	if e != nil {
+		return "", apicore.InvalidRequest()
+	}
+	switch kind {
+	case "clear":
+		return "", nil
+	case "set":
+		v, e := p.AsSetString()
+		if e != nil {
+			return "", apicore.InvalidRequest()
+		}
+		return v.Value, nil
+	}
+	return "", apicore.InvalidRequest()
 }
