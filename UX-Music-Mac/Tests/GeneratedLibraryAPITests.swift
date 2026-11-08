@@ -328,7 +328,10 @@ private func libraryWriter(_ invoker: FakeInvoker, _ reply: @escaping @Sendable 
         } else {
             result = "{}"
         }
-        transport.deliver(completion: ContractCompletion(handle: handle, status: 0, json: successCompletion(id, operation: operation, result: result)))
+        // Jobs are answered `202 Accepted`; the other operations `200`.
+        let status = writeJobOperations.contains(operation) ? 202 : 200
+        let envelope = #"{"requestId":"\#(id)","ok":true,"status":\#(status),"result":{"apiMajor":1,"requestId":"\#(id)","operation":"\#(operation)","result":\#(result),"snapshotCursor":"c","eventWatermark":"0"}}"#
+        transport.deliver(completion: ContractCompletion(handle: handle, status: 0, json: contractJSON(envelope)))
     }
     return ContractLibraryWriter(transport: transport)
 }
@@ -351,7 +354,7 @@ private func sentOperations(_ invoker: FakeInvoker) -> [String] {
 }
 
 private func sentBody(_ invoker: FakeInvoker, _ operation: String) -> [String: Any]? {
-    let request = invoker.sent.first { ($0.request["operationId"] as? String) == operation }?.request
+    let request = invoker.sent.last { ($0.request["operationId"] as? String) == operation }?.request
     return (request?["input"] as? [String: Any])?["body"] as? [String: Any]
 }
 
