@@ -12,6 +12,8 @@ import { updateSearchQuery } from '../ui/ui.js';
 import { musicApi, getWailsApp } from './bridge.js';
 import { enableYoutubeAdvancedModesWithConsent } from '../utils/debug-commands.js';
 import { buildYouTubeAddPayload } from './init-listeners-youtube.js';
+import { routeDroppedPaths } from './init-listeners-drop.js';
+import { offerDroppedNormalizePaths } from '../features/normalize-view.js';
 
 const electronAPI = window.electronAPI;
 
@@ -165,37 +167,11 @@ export function initEventListeners() {
         }
     };
 
-    const processDroppedPaths = (allPaths) => {
-        if (!Array.isArray(allPaths) || allPaths.length === 0) return;
-
-        const normalized = allPaths
-            .filter(p => typeof p === 'string' && p.trim() !== '')
-            .map(p => p.trim());
-        if (normalized.length === 0) return;
-
-        console.log('[DnD] Dropped paths:', normalized);
-
-        const lyricsExtensions = ['.lrc', '.txt'];
-        const lyricsPaths = normalized.filter(p => {
-            const lastDot = p.lastIndexOf('.');
-            const ext = lastDot !== -1 ? p.substring(lastDot).toLowerCase() : '';
-            return lyricsExtensions.includes(ext);
-        });
-        const musicPaths = normalized.filter(p => {
-            const lastDot = p.lastIndexOf('.');
-            const ext = lastDot !== -1 ? p.substring(lastDot).toLowerCase() : '';
-            return !lyricsExtensions.includes(ext);
-        });
-
-        console.log('[DnD] Music paths to process:', musicPaths);
-        if (musicPaths.length > 0) {
-            console.log('[DnD] Calling musicApi.startScanPaths...');
-            musicApi.startScanPaths(musicPaths);
-        }
-        if (lyricsPaths.length > 0) {
-            musicApi.handleLyricsDrop(lyricsPaths);
-        }
-    };
+    const processDroppedPaths = (allPaths) => routeDroppedPaths(allPaths, {
+        offerNormalize: (paths) => offerDroppedNormalizePaths(paths),
+        startScanPaths: (paths) => musicApi.startScanPaths(paths),
+        handleLyricsDrop: (paths) => musicApi.handleLyricsDrop(paths),
+    });
 
     const hasWailsFileDrop = !!(window.runtime && typeof window.runtime.OnFileDrop === 'function');
     if (hasWailsFileDrop) {
