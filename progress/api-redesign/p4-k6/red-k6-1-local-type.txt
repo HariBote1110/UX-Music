@@ -1,0 +1,25 @@
+# ux-music-sidecar/server.test
+ld: warning: ignoring duplicate libraries: '-lobjc'
+=== RUN   TestLegacyMigrationServesMigratedTracks
+2026/11/08 15:20:48 INFO legacy library migrated issues=4 already_applied=false
+    apiruntime_legacy_migration_test.go:136: listTracks lacks legacy id legacy-a; got 1 tracks
+--- FAIL: TestLegacyMigrationServesMigratedTracks (1.65s)
+=== RUN   TestLegacyMigrationQueueAndMediaResolve
+2026/11/08 15:20:49 INFO legacy library migrated issues=4 already_applied=false
+    apiruntime_legacy_migration_test.go:146: replaceQueue: invalid_request: invalid request
+--- FAIL: TestLegacyMigrationQueueAndMediaResolve (1.36s)
+=== RUN   TestLegacyMigrationKeepsPlaylistOrder
+2026/11/08 15:20:51 INFO legacy library migrated issues=4 already_applied=false
+    apiruntime_legacy_migration_test.go:181: playlist = {EntriesPageRef:{Cursor:eyJSZXNvdXJjZSI6InBsYXlsaXN0cy9wbGF5bGlzdF84OTdjNWI2ZWQ0M2Q0NDczOTk5Njk0N2M5OTNiNDk4Zi9lbnRyaWVzIiwiUmV2aXNpb24iOiIwIiwiU3ViamVjdCI6IltcImxvY2FsXCIsXCJcIixcIlwiLFtcImRldmljZXMubWFuYWdlXCIsXCJoaXN0b3J5LmFwcGVuZFwiLFwibGlicmFyeS5yZWFkXCIsXCJsaWJyYXJ5LndyaXRlXCIsXCJsb2NhbFwiLFwibWVkaWEucmVhZFwiLFwicGxheWJhY2suY29udHJvbFwiLFwicGxheWJhY2sucmVhZFwiLFwicmVjZWl2ZXIucmVwb3J0XCIsXCJzeW5jLnJlYWRcIixcInN5bmMud3JpdGVcIl1dIiwiUXVlcnkiOiIiLCJPZmZzZXQiOjAsIklzc3VlZCI6MTc5NDExODg1Mn0.6HHdwHvNpBXH5qhJlq9G1zgL5Q8RhyXM2Xj-2QbILdk Resource:playlists/playlist_897c5b6ed43d44739996947c993b498f/entries SnapshotRevision:0} EntryCount:1 Id:playlist_897c5b6ed43d44739996947c993b498f Revision:0 Title:Mix}
+--- FAIL: TestLegacyMigrationKeepsPlaylistOrder (1.38s)
+=== RUN   TestLegacyMigrationRestartIsNoOp
+2026/11/08 15:20:52 INFO legacy library migrated issues=4 already_applied=false
+--- PASS: TestLegacyMigrationRestartIsNoOp (2.59s)
+=== RUN   TestLegacyMigrationScanDoesNotDuplicate
+2026/11/08 15:20:55 INFO legacy library migrated issues=4 already_applied=false
+--- PASS: TestLegacyMigrationScanDoesNotDuplicate (1.43s)
+=== RUN   TestLegacyMigrationFreshFolderStartsEmpty
+--- PASS: TestLegacyMigrationFreshFolderStartsEmpty (1.33s)
+FAIL
+FAIL	ux-music-sidecar/server	10.128s
+FAIL

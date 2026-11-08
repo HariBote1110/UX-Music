@@ -61,10 +61,15 @@ func legacyFixture(t *testing.T) (string, map[string][]byte) {
 			t.Fatal(err)
 		}
 		paths[letter] = path
-		songs = append(songs, map[string]any{
+		// The legacy renderer writes local files as "local"; a song without a type is a file too.
+		song := map[string]any{
 			"id": legacyFixtureIDs[i], "path": path, "title": "Song " + letter, "artist": "Artist", "album": "Album",
-			"type": "file", "fileType": ".wav", "duration": 0.05, "hasLocalAudio": true,
-		})
+			"fileType": ".wav", "duration": 0.05, "hasLocalAudio": true,
+		}
+		if letter != "c" {
+			song["type"] = "local"
+		}
+		songs = append(songs, song)
 	}
 	writeLegacyJSON(t, dataDir, "library.json", songs)
 	writeLegacyJSON(t, dataDir, "settings.json", map[string]any{"libraryPath": audioDir, "volume": 1})
