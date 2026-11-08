@@ -1,17 +1,17 @@
 import Testing
 @testable import UX_Music
 
-/// `collection-shuffle-control.ts` / `collection-shuffle.ts`.
+/// `collection-shuffle.ts` / `collection-shuffle-control.ts`. Preferences are the contract's, keyed by collection id.
 struct ShufflePreferenceTests {
-    @Test func goValuesRoundTrip() {
-        #expect(ShufflePreference(goValue: "on") == .on)
-        #expect(ShufflePreference(goValue: "off") == .off)
-        #expect(ShufflePreference(goValue: "") == .unset)
-        #expect(ShufflePreference(goValue: nil) == .unset)
-        #expect(ShufflePreference(goValue: "maybe") == .unset)
-        #expect(ShufflePreference.unset.goValue == "")
-        #expect(ShufflePreference.on.goValue == "on")
-        #expect(ShufflePreference.off.goValue == "off")
+    @Test func contractValuesRoundTrip() {
+        #expect(ShufflePreference(contractValue: "on") == .on)
+        #expect(ShufflePreference(contractValue: "off") == .off)
+        #expect(ShufflePreference(contractValue: "inherit") == .unset)
+        #expect(ShufflePreference(contractValue: nil) == .unset)
+        #expect(ShufflePreference(contractValue: "maybe") == .unset)
+        #expect(ShufflePreference.unset.contractValue == "inherit")
+        #expect(ShufflePreference.on.contractValue == "on")
+        #expect(ShufflePreference.off.contractValue == "off")
     }
 
     @Test func labelsAndTooltips() {
@@ -29,26 +29,19 @@ struct ShufflePreferenceTests {
         #expect(ShufflePreference.off.icon == .ordered)
     }
 
-    @Test func storeKeysMatchGo() {
-        #expect(CollectionRef(kind: .album, key: "abbey road").storeKey == "album:abbey road")
-        #expect(CollectionRef(kind: .playlist, key: "夜").storeKey == "playlist:夜")
-        #expect(CollectionRef(kind: .album, key: "x").kindName == "album")
-        #expect(CollectionRef(kind: .playlist, key: "x").kindName == "playlist")
-    }
-
-    @Test func parsingKeepsOnlyKnownKeysAndValues() {
-        let table = ShufflePreferences(raw: ["album:a": "on", "playlist:p": "off", "album:b": "weird", "song:z": "on"])
-        #expect(table.preference(for: CollectionRef(kind: .album, key: "a")) == .on)
-        #expect(table.preference(for: CollectionRef(kind: .playlist, key: "p")) == .off)
-        #expect(table.preference(for: CollectionRef(kind: .album, key: "b")) == .unset)
+    @Test func lookupIsByCollectionIdAndAbsentMeansUnset() {
+        let table = ShufflePreferences(["alb1": .on, "pl1": .off, "pl2": .unset])
+        #expect(table.preference(for: CollectionRef(kind: .album, key: "alb1")) == .on)
+        #expect(table.preference(for: CollectionRef(kind: .playlist, key: "pl1")) == .off)
+        #expect(table.preference(for: CollectionRef(kind: .playlist, key: "pl2")) == .unset)
         #expect(table.preference(for: CollectionRef(kind: .album, key: "none")) == .unset)
     }
 
     @Test func updatingASingleEntry() {
-        var table = ShufflePreferences(raw: ["album:a": "on"])
-        table.set(.off, for: CollectionRef(kind: .album, key: "a"))
-        #expect(table.preference(for: CollectionRef(kind: .album, key: "a")) == .off)
-        table.set(.unset, for: CollectionRef(kind: .album, key: "a"))
-        #expect(table.preference(for: CollectionRef(kind: .album, key: "a")) == .unset)
+        var table = ShufflePreferences(["alb1": .on])
+        table.set(.off, for: CollectionRef(kind: .album, key: "alb1"))
+        #expect(table.preference(for: CollectionRef(kind: .album, key: "alb1")) == .off)
+        table.set(.unset, for: CollectionRef(kind: .album, key: "alb1"))
+        #expect(table.preference(for: CollectionRef(kind: .album, key: "alb1")) == .unset)
     }
 }

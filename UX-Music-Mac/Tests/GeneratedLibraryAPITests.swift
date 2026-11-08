@@ -318,8 +318,16 @@ private func libraryWriter(_ invoker: FakeInvoker, _ reply: @escaping @Sendable 
     invoker.respond = { request, handle in
         let id = request["requestId"] as? String ?? ""
         let operation = request["operationId"] as? String ?? ""
+        let answer = reply(operation, request)
+        if let answer, answer.hasPrefix("!") {
+            // "!<code>" answers with a failure envelope (P4-K6-M3b: revision conflicts).
+            let code = String(answer.dropFirst())
+            let failure = #"{"requestId":"\#(id)","ok":false,"status":409,"error":{"code":"\#(code)","message":"\#(code)","retryable":false}}"#
+            transport.deliver(completion: ContractCompletion(handle: handle, status: 0, json: contractJSON(failure)))
+            return
+        }
         let result: String
-        if let answer = reply(operation, request) {
+        if let answer {
             result = answer
         } else if operation == "subscribeEvents" {
             result = "{}"
@@ -465,5 +473,185 @@ struct ContractLibraryWriteTests {
         } catch {
             #expect(ContractError.failure(in: error)?.message == "disk full")
         }
+    }
+}
+
+// MARK: - Playlists, album order and shuffle preferences (P4-K6-M3b)
+
+private func playlistJSON(_ id: String, revision: String, entryCount: Int, title: String = "夜") -> String {
+    #"{"id":"\#(id)","revision":"\#(revision)","title":"\#(title)","entryCount":\#(entryCount),"entriesPageRef":{"resource":"r","cursor":"c","snapshotRevision":"1"}}"#
+}
+
+private func albumJSON(_ id: String, revision: String) -> String {
+    #"{"id":"\#(id)","revision":"\#(revision)","title":"Album","artists":[],"trackOrder":[],"trackCount":0,"tracksPageRef":{"resource":"r","cursor":"c","snapshotRevision":"1"},"artworkId":"art"}"#
+}
+
+private func preferencePageJSON(_ items: [String]) -> String {
+    #"{"items":[\#(items.joined(separator: ","))],"revision":"9","snapshotCursor":"c","eventWatermark":"0"}"#
+}
+
+/// The bodies of every call to `operation`, in the order they were sent.
+private func sentBodies(_ invoker: FakeInvoker, _ operation: String) -> [[String: Any]] {
+    invoker.sent.filter { ($0.request["operationId"] as? String) == operation }
+        .compactMap { (($0.request["input"] as? [String: Any])?["body"] as? [String: Any]) }
+}
+
+/// The `path.id` of the last call to `operation`.
+private func sentPathID(_ invoker: FakeInvoker, _ operation: String) -> String? {
+    let request = invoker.sent.last { ($0.request["operationId"] as? String) == operation }?.request
+    return ((request?["input"] as? [String: Any])?["path"] as? [String: Any])?["id"] as? String
+}
+
+/// Counts the calls made to one operation by a fake reply.
+private final class CallCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+    func next() -> Int { lock.withLock { count += 1; return count } }
+}
+
+struct ContractCollectionWriteTests {
+    @Test func creatingAPlaylistSendsItsTitle() async throws {
+        let invoker = FakeInvoker()
+        let writer = libraryWriter(invoker) { operation, _ in
+            operation == "createPlaylist" ? playlistJSON("p3", revision: "1", entryCount: 0) : nil
+        }
+        try await writer.createPlaylist(title: "夜")
+        #expect(sentOperations(invoker) == ["createPlaylist"])
+        #expect(sentBodies(invoker, "createPlaylist").first?["title"] as? String == "夜")
+    }
+
+    @Test func renameAndDeleteAddressThePlaylistByIdAndItsRevision() async throws {
+        let invoker = FakeInvoker()
+        let writer = libraryWriter(invoker) { _, _ in nil }
+        // Two playlists with the same title stay apart: each is sent by its own id.
+        let first = PlaylistSummary(id: "p1", revision: "3", name: "夜", songIds: [], pathsNotInLibrary: nil)
+        let second = PlaylistSummary(id: "p2", revision: "7", name: "夜", songIds: [], pathsNotInLibrary: nil)
+        try await writer.renamePlaylist(second, to: "朝")
+        #expect(sentPathID(invoker, "updatePlaylist") == "p2")
+        #expect(sentBodies(invoker, "updatePlaylist").first?["expectedRevision"] as? String == "7")
+        #expect((sentBodies(invoker, "updatePlaylist").first?["title"] as? [String: Any])?["value"] as? String == "朝")
+
+        try await writer.deletePlaylist(first)
+        #expect(sentPathID(invoker, "deletePlaylist") == "p1")
+        #expect(sentBodies(invoker, "deletePlaylist").first?["expectedRevision"] as? String == "3")
+    }
+
+    @Test func aRenameWithAStaleRevisionReadsThePlaylistOnceAndRetriesWithTheFreshRevision() async throws {
+        let invoker = FakeInvoker()
+        let updates = CallCounter()
+        let writer = libraryWriter(invoker) { operation, _ in
+            switch operation {
+            case "updatePlaylist": return updates.next() == 1 ? "!revision_conflict" : playlistJSON("p1", revision: "9", entryCount: 0)
+            case "getPlaylist": return playlistJSON("p1", revision: "8", entryCount: 0)
+            default: return nil
+            }
+        }
+        let playlist = PlaylistSummary(id: "p1", revision: "3", name: "夜", songIds: [], pathsNotInLibrary: nil)
+        try await writer.renamePlaylist(playlist, to: "朝")
+        #expect(sentOperations(invoker) == ["updatePlaylist", "getPlaylist", "updatePlaylist"])
+        #expect(sentBodies(invoker, "updatePlaylist").compactMap { $0["expectedRevision"] as? String } == ["3", "8"])
+    }
+
+    @Test func aSecondRevisionConflictIsShownNotRetriedAgain() async throws {
+        let invoker = FakeInvoker()
+        let writer = libraryWriter(invoker) { operation, _ in
+            switch operation {
+            case "updatePlaylist": return "!revision_conflict"
+            case "getPlaylist": return playlistJSON("p1", revision: "8", entryCount: 0)
+            default: return nil
+            }
+        }
+        let playlist = PlaylistSummary(id: "p1", revision: "3", name: "夜", songIds: [], pathsNotInLibrary: nil)
+        do {
+            try await writer.renamePlaylist(playlist, to: "朝")
+            Issue.record("a second conflict must throw")
+        } catch {
+            #expect(ContractError.failure(in: error)?.isRevisionConflict == true)
+        }
+        #expect(sentOperations(invoker) == ["updatePlaylist", "getPlaylist", "updatePlaylist"])
+    }
+
+    @Test func addingSongsSendsTheSelectedIdsAndCountsWhatTheEntryCountGained() async throws {
+        let invoker = FakeInvoker()
+        let writer = libraryWriter(invoker) { operation, _ in
+            switch operation {
+            case "getPlaylist": return playlistJSON("p1", revision: "3", entryCount: 2)
+            case "addPlaylistEntries": return playlistJSON("p1", revision: "4", entryCount: 5)
+            default: return nil
+            }
+        }
+        let playlist = PlaylistSummary(id: "p1", revision: "3", name: "夜", songIds: [], pathsNotInLibrary: nil)
+        #expect(try await writer.addTracks(["t1", "t2", "t3"], to: playlist) == 3)
+        #expect(sentPathID(invoker, "addPlaylistEntries") == "p1")
+        #expect(sentBodies(invoker, "addPlaylistEntries").first?["expectedRevision"] as? String == "3")
+        let source = sentBodies(invoker, "addPlaylistEntries").first?["source"] as? [String: Any]
+        #expect(source?["kind"] as? String == "inlineTrackIds")
+        #expect(source?["trackIds"] as? [String] == ["t1", "t2", "t3"])
+    }
+
+    @Test func addingAnAlbumSendsACollectionRefWithTheAlbumRevision() async throws {
+        let invoker = FakeInvoker()
+        let writer = libraryWriter(invoker) { operation, _ in
+            switch operation {
+            case "getAlbum": return albumJSON("alb1", revision: "4")
+            case "getPlaylist": return playlistJSON("p1", revision: "3", entryCount: 1)
+            case "addPlaylistEntries": return playlistJSON("p1", revision: "4", entryCount: 4)
+            default: return nil
+            }
+        }
+        let playlist = PlaylistSummary(id: "p1", revision: "3", name: "夜", songIds: [], pathsNotInLibrary: nil)
+        #expect(try await writer.addAlbum("alb1", to: playlist) == 3)
+        let source = sentBodies(invoker, "addPlaylistEntries").first?["source"] as? [String: Any]
+        #expect(source?["kind"] as? String == "album")
+        #expect(source?["id"] as? String == "alb1")
+        #expect(source?["revision"] as? String == "4")
+    }
+
+    @Test func albumOrderSendsTheAlbumIdRevisionAndTheIdsInOrder() async throws {
+        let invoker = FakeInvoker()
+        let writer = libraryWriter(invoker) { operation, _ in
+            operation == "getAlbum" ? albumJSON("alb1", revision: "4") : nil
+        }
+        try await writer.setAlbumTrackOrder(albumID: "alb1", trackIDs: ["t3", "t1"])
+        #expect(sentOperations(invoker) == ["getAlbum", "setAlbumTrackOrder"])
+        #expect(sentPathID(invoker, "setAlbumTrackOrder") == "alb1")
+        #expect(sentBodies(invoker, "setAlbumTrackOrder").first?["expectedRevision"] as? String == "4")
+        #expect(sentBodies(invoker, "setAlbumTrackOrder").first?["trackIds"] as? [String] == ["t3", "t1"])
+    }
+
+    @Test func shufflePreferencesAreReadByCollectionIdAndInheritIsUnset() async throws {
+        let invoker = FakeInvoker()
+        let page = preferencePageJSON([
+            #"{"collectionId":"alb1","shuffle":"on","revision":"4"}"#,
+            #"{"collectionId":"pl1","shuffle":"inherit","revision":"5"}"#,
+        ])
+        let writer = libraryWriter(invoker) { operation, _ in operation == "getCollectionPreferences" ? page : nil }
+        #expect(try await writer.shufflePreferences() == ["alb1": .on, "pl1": .unset])
+    }
+
+    @Test func unsettingAPreferenceSendsInheritWithTheItemRevision() async throws {
+        let invoker = FakeInvoker()
+        let page = preferencePageJSON([#"{"collectionId":"alb1","shuffle":"on","revision":"4"}"#])
+        let writer = libraryWriter(invoker) { operation, _ in
+            operation == "getCollectionPreferences" || operation == "setCollectionPreferences" ? page : nil
+        }
+        try await writer.setShufflePreference(.unset, collectionID: "alb1")
+        let body = sentBodies(invoker, "setCollectionPreferences").first
+        #expect(body?["collectionId"] as? String == "alb1")
+        #expect(body?["shuffle"] as? String == "inherit")
+        #expect(body?["expectedRevision"] as? String == "4")
+    }
+
+    @Test func settingAnAbsentCollectionUsesThePageRevision() async throws {
+        let invoker = FakeInvoker()
+        let page = preferencePageJSON([])
+        let writer = libraryWriter(invoker) { operation, _ in
+            operation == "getCollectionPreferences" || operation == "setCollectionPreferences" ? page : nil
+        }
+        try await writer.setShufflePreference(.off, collectionID: "pl9")
+        let body = sentBodies(invoker, "setCollectionPreferences").first
+        #expect(body?["collectionId"] as? String == "pl9")
+        #expect(body?["shuffle"] as? String == "off")
+        #expect(body?["expectedRevision"] as? String == "9")
     }
 }
