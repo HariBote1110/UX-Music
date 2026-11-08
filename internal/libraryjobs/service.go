@@ -48,6 +48,8 @@ type Options struct {
 	Scanner    TagScanner
 	Files      FileRemover
 	IDs        IDSource
+	// Artwork receives the embedded covers that a scan stores. Nil keeps scans artwork-free.
+	Artwork ArtworkStore
 }
 type Service struct {
 	options     Options
@@ -84,8 +86,8 @@ type diskRemover struct{}
 
 func (diskRemover) Remove(path string) error { return os.Remove(path) }
 
-// ProductionScanner uses the shared tag reader without extracting artwork or
-// decoding audio. Context cancellation is checked around the legacy scan.
+// ProductionScanner uses the shared tag reader. It records each embedded cover by hash
+// and does not decode audio. Context cancellation is checked around the legacy scan.
 type ProductionScanner struct{}
 
 func (ProductionScanner) Scan(ctx context.Context, paths []string) ([]scanner.Song, error) {

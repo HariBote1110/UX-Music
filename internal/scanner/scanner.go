@@ -32,6 +32,9 @@ type Song struct {
 	SampleRate  int         `json:"sampleRate,omitempty"`
 	BitDepth    int         `json:"bitDepth,omitempty"`
 	Artwork     interface{} `json:"artwork,omitempty"`
+	// ArtworkHash is the SHA-256 of the first embedded cover that decodes. It is not
+	// serialised; the library scan reads the bytes back only when it stores them.
+	ArtworkHash string `json:"-"`
 }
 
 var supportedExtensions = map[string]bool{
@@ -151,6 +154,7 @@ func parseFile(path string, info os.FileInfo, artworksDir string) Song {
 		song.Composer = ReadComposer(m)
 		song.TrackNumber, song.TrackTotal = m.Track()
 		song.DiscNumber, song.DiscTotal = m.Disc()
+		song.ArtworkHash = coverHash(coverData(m))
 	}
 
 	needsProbe := fileType == ".m4a" || fileType == ".mp4" ||

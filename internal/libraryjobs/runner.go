@@ -23,6 +23,7 @@ type runner struct {
 	id, kind                    string
 	paths, ids                  []string
 	scan, deleting, removeFiles bool
+	staged                      map[string]stagedCover
 }
 type work struct {
 	song     scanner.Song
@@ -225,6 +226,9 @@ func remove(q *repository.CommitRequest, col, id string) {
 	q.ChangeLog = append(q.ChangeLog, repository.ChangeLogEntry{Collection: col, ID: id, Delete: true})
 }
 func (r *runner) commitBatch(ctx context.Context, start int, batch []work) (int, error) {
+	if e := r.stageCovers(ctx, batch); e != nil {
+		return 0, e
+	}
 	for attempt := 0; attempt < 8; attempt++ {
 		if ctx.Err() != nil {
 			return 0, apicore.Cancelled()
@@ -303,6 +307,7 @@ func (r *runner) build(snap repository.Snapshot, start int, batch []work) (repos
 		pathIDs[path] = id
 	}
 	items := make([]api.JobItem, 0, len(batch))
+	wrote := map[string]bool{}
 	bad := 0
 	for i, p := range batch {
 		item := api.JobItem{ItemId: fmt.Sprintf("library_%020d", start+i), Status: "succeeded"}
@@ -373,6 +378,7 @@ func (r *runner) build(snap repository.Snapshot, start int, batch []work) (repos
 						return q, 0, e
 					}
 				}
+				r.attachCover(&inv, &q, snap, wrote, &tr, p.song.ArtworkHash)
 				inv.tracks[id] = tr
 				inv.locators[id] = api.FileLocator{Path: p.path}
 				pathIDs[p.path] = id
