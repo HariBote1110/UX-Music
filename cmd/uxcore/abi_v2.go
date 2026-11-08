@@ -51,6 +51,9 @@ var v2HostFFT atomic.Pointer[nativebridge.FFT]
 var startNativeGUI = startV2GUI
 
 func startV2GUI(dialogs platformservice.DialogPresenter) (*server.APIRuntime, int32) {
+	// Opt in here, in Go: a C setenv made by the Swift caller is not seen by Go's
+	// own environment copy, which is read once when the runtime is built.
+	os.Setenv("UXM_HOST_EXECUTOR", "1")
 	if code := startGUIWithPlatform(dialogs); code != 0 {
 		return nil, code
 	}

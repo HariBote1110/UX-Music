@@ -48,8 +48,7 @@ final class UXCore {
 
     func start() throws {
         guard !started else { return }
-        // Read once, when the runtime is built during GUI start: the host audio executor owns playback.
-        setenv("UXM_HOST_EXECUTOR", "1", 1)
+        // The Go GUI start opts in to the host audio executor itself (Swift setenv is not seen by Go).
         // LEGACY(P4-B1): these callbacks (and `uxm_call` below) serve the features the library unit has not moved to the
         // contract yet; the contract's own event and dialog handlers are registered after the start.
         uxm_set_event_handler(eventCallback)
