@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UXMAPITypes
 @testable import UX_Music
 
 /// Parity tests for the lyrics rules ported from UX Music Mobile
@@ -141,7 +142,8 @@ struct LyricsTranslationMergerTests {
 
 struct LyricsDocumentTests {
     private func lyrics(type: String?, content: String?, translation: String? = nil, format: String? = nil, found: Bool = true) -> SongLyrics {
-        SongLyrics(found: found, type: type, content: content, translationContent: translation, translationFormat: format, lyricsFileBase: nil)
+        SongLyrics(revision: "1", found: found, type: type, format: type == "lrc" ? "lrc" : "plain",
+                   content: content, translationContent: translation, translationFormat: format)
     }
 
     @Test func notFoundIsEmpty() {
@@ -184,5 +186,137 @@ struct LyricsVisibleWindowTests {
 
     @Test func emptyLyricsHaveNoVisibleLines() {
         #expect(LyricsLayout.visibleIndices(tops: [], heights: [], paneHeight: 200).isEmpty)
+    }
+}
+
+/// A fake of the lyrics contract: reads by track id, and records every save with the revision it quoted.
+final class FakeLyricsBackend: LyricsBackend, @unchecked Sendable {
+    private let lock = NSLock()
+    private var _stored: [String: SongLyrics] = [:]
+    private var _reads: [String] = []
+    private var _saves: [LyricsSave] = []
+    private var _saveFailure: (any Error)?
+
+    var stored: [String: SongLyrics] {
+        get { lock.withLock { _stored } }
+        set { lock.withLock { _stored = newValue } }
+    }
+    var reads: [String] { lock.withLock { _reads } }
+    var saves: [LyricsSave] { lock.withLock { _saves } }
+    var saveFailure: (any Error)? {
+        get { lock.withLock { _saveFailure } }
+        set { lock.withLock { _saveFailure = newValue } }
+    }
+
+    func lyrics(trackID: String) async throws -> SongLyrics {
+        lock.withLock { _reads.append(trackID) }
+        return stored[trackID] ?? SongLyrics(revision: "0", found: false)
+    }
+
+    func save(_ save: LyricsSave) async throws -> SongLyrics {
+        lock.withLock { _saves.append(save) }
+        if let failure = saveFailure { throw failure }
+        return SongLyrics(revision: "next", found: true)
+    }
+}
+
+/// The contract's own document, decoded from its JSON, as the generated client hands it over.
+private func contractDocument(_ json: String) throws -> Components.Schemas.LyricsDocument {
+    try JSONDecoder().decode(Components.Schemas.LyricsDocument.self, from: Data(json.utf8))
+}
+
+private func queueItem(_ id: String) -> QueueItem {
+    QueueItem(id: id, type: "file", path: "/music/\(id).flac", title: "T\(id)", artist: "A", album: "B", artworkId: "")
+}
+
+private let syncedDocument = #"{"trackId":"t1","revision":"7","available":true,"format":"lrc","text":"[00:01.00]Hi","translation":"[00:01.00]やあ","translationFormat":"lrc","cues":[]}"#
+
+@MainActor
+struct LyricsContractDisplayTests {
+    @Test func documentKeepsRevisionFormatTextTranslationAndTranslationFormat() throws {
+        let lyrics = SongLyrics(try contractDocument(syncedDocument))
+        #expect(lyrics == SongLyrics(revision: "7", found: true, type: "lrc", format: "lrc", content: "[00:01.00]Hi",
+                                     translationContent: "[00:01.00]やあ", translationFormat: "lrc"))
+    }
+
+    @Test func srtAndVttShowAsPlainTextInTheirOwnFormat() throws {
+        let srt = try contractDocument(#"{"trackId":"t2","revision":"2","available":true,"format":"srt","text":"1\n00:00:01,000 --> 00:00:02,000\nHi","cues":[]}"#)
+        let lyrics = SongLyrics(srt)
+        #expect(lyrics.type == "txt")
+        #expect(lyrics.format == "srt")
+        #expect(lyrics.translationContent == nil)
+    }
+
+    @Test func aTrackWithoutLyricsIsNotFound() throws {
+        let lyrics = SongLyrics(try contractDocument(#"{"trackId":"t3","revision":"0","available":false,"cues":[]}"#))
+        #expect(lyrics.found == false)
+        #expect(lyrics.type == nil)
+        #expect(LyricsDocument(lyrics) == .none)
+    }
+
+    @Test func storeReadsTheTrackByIdFromTheContractAndShowsSyncedLines() async throws {
+        let backend = FakeLyricsBackend()
+        backend.stored["t1"] = SongLyrics(try contractDocument(syncedDocument))
+        let store = LyricsStore(backend: backend)
+        await store.load(queueItem("t1"))
+        #expect(backend.reads == ["t1"])
+        guard case .synced(let lines) = store.document else { Issue.record("expected synced lyrics"); return }
+        #expect(lines.map(\.text) == ["Hi"])
+        #expect(lines.map(\.translation) == ["やあ"])
+    }
+
+    @Test func storeShowsNotFoundForATrackWithoutLyrics() async {
+        let store = LyricsStore(backend: FakeLyricsBackend())
+        await store.load(queueItem("t9"))
+        #expect(store.document == .none)
+        #expect(store.context == .none)
+    }
+
+    @Test func translationSaveSendsTheTranslationAndNoTextPatch() async throws {
+        let backend = FakeLyricsBackend()
+        backend.stored["t1"] = SongLyrics(revision: "7", found: true, type: "txt", format: "plain", content: "One")
+        let store = LyricsStore(backend: backend)
+        await store.load(queueItem("t1"))
+        try await store.saveTranslation(text: "いち", format: "plain")
+        #expect(backend.saves == [LyricsSave(trackID: "t1", expectedRevision: "7", format: "plain",
+                                             text: nil, translation: "いち", translationFormat: "plain")])
+    }
+}
+
+@MainActor
+struct LrcEditorContractTests {
+    @Test func editorSaveSendsLrcTextAndTheRevisionItOpenedWith() async throws {
+        let backend = FakeLyricsBackend()
+        backend.stored["t1"] = SongLyrics(try contractDocument(syncedDocument))
+        let editor = LrcEditorStore(song: queueItem("t1"), app: nil, backend: backend)
+        await editor.load()
+        await editor.performSave()
+        let save = try #require(backend.saves.first)
+        #expect(save.trackID == "t1")
+        #expect(save.expectedRevision == "7")
+        #expect(save.format == "lrc")
+        #expect(save.text == editor.model.lrcContent())
+        #expect(save.translation == nil)
+        #expect(save.translationFormat == nil)
+    }
+
+    @Test func revisionConflictShowsTheReloadOfferAndNeverRetries() async {
+        let backend = FakeLyricsBackend()
+        backend.stored["t1"] = SongLyrics(try! contractDocument(syncedDocument))
+        backend.saveFailure = ContractError.failure(ContractFailure(code: "revision_conflict", message: "changed elsewhere",
+                                                                    retryable: false, currentRevision: "9"))
+        let editor = LrcEditorStore(song: queueItem("t1"), app: nil, backend: backend)
+        await editor.load()
+        await editor.performSave()
+        #expect(backend.saves.count == 1)
+        #expect(editor.reloadOffered)
+        #expect(!editor.isSaving)
+    }
+
+    @Test func aTrackWithoutLyricsOpensTheEmptyEditor() async {
+        let editor = LrcEditorStore(song: queueItem("t9"), app: nil, backend: FakeLyricsBackend())
+        await editor.load()
+        #expect(editor.placeholder == .notFound)
+        #expect(editor.showsTextInput)
     }
 }
