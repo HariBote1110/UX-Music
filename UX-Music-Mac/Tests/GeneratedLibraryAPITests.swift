@@ -769,3 +769,133 @@ struct ContractAlbumArtworkWriteTests {
         #expect(sentOperations(invoker) == ["selectLocalFiles", "importLocalFiles"])
     }
 }
+
+// MARK: - Cursor expiry and coalesced reloads (P4-K6-M9)
+
+/// Forwards every list to `base`, except that the track list's page with cursor "1" fails with `code` while `failures` lasts.
+private final class FailingPageBackend: ContractLibraryBackend, @unchecked Sendable {
+    let base: FakeContractLibrary
+    let code: String
+    private let lock = NSLock()
+    private var failuresLeft: Int
+    private var requestedCursors: [String?] = []
+
+    init(base: FakeContractLibrary, code: String, failures: Int) {
+        self.base = base
+        self.code = code
+        self.failuresLeft = failures
+    }
+
+    /// Every cursor the track list was asked for, in order.
+    var trackCursors: [String?] { lock.withLock { requestedCursors } }
+
+    func trackPage(cursor: String?) async throws -> ContractLibraryPage<Components.Schemas.Track> {
+        let fails = lock.withLock { () -> Bool in
+            requestedCursors.append(cursor)
+            guard cursor == "1", failuresLeft > 0 else { return false }
+            failuresLeft -= 1
+            return true
+        }
+        if fails { throw ContractError.failure(ContractFailure(code: code, message: "test failure", retryable: false)) }
+        return try await base.trackPage(cursor: cursor)
+    }
+
+    func albumPage(cursor: String?) async throws -> ContractLibraryPage<Components.Schemas.Album> { try await base.albumPage(cursor: cursor) }
+    func artistPage(cursor: String?) async throws -> ContractLibraryPage<Components.Schemas.Artist> { try await base.artistPage(cursor: cursor) }
+    func playlistPage(cursor: String?) async throws -> ContractLibraryPage<Components.Schemas.Playlist> { try await base.playlistPage(cursor: cursor) }
+    func playlistEntryPage(playlistID: String, cursor: String?) async throws -> ContractLibraryPage<Components.Schemas.PlaylistEntry> {
+        try await base.playlistEntryPage(playlistID: playlistID, cursor: cursor)
+    }
+}
+
+struct ContractLibraryCursorExpiryTests {
+    @Test func aListRestartsFromItsFirstPageWhenACursorExpires() async throws {
+        let backend = FailingPageBackend(base: sampleLibrary(), code: "cursor_expired", failures: 1)
+        let model = try await ContractLibraryReader(backend: backend).read()
+        #expect(model.songs.map(\.id) == ["t2", "t1", "t3"])
+        #expect(backend.trackCursors == [nil, "1", nil, "1"])
+    }
+
+    @Test func aListGivesUpAfterThreeRestarts() async throws {
+        let backend = FailingPageBackend(base: sampleLibrary(), code: "cursor_expired", failures: 4)
+        do {
+            _ = try await ContractLibraryReader(backend: backend).read()
+            Issue.record("the read should have failed after three restarts")
+        } catch {
+            #expect(ContractError.failure(in: error)?.code == "cursor_expired")
+        }
+        // The first attempt and three restarts: four attempts, each reading pages 0 and 1.
+        #expect(backend.trackCursors == [nil, "1", nil, "1", nil, "1", nil, "1"])
+    }
+
+    @Test func otherFailuresAreNotRetried() async throws {
+        let backend = FailingPageBackend(base: sampleLibrary(), code: "dependency_unavailable", failures: 1)
+        do {
+            _ = try await ContractLibraryReader(backend: backend).read()
+            Issue.record("the read should have failed")
+        } catch {
+            #expect(ContractError.failure(in: error)?.code == "dependency_unavailable")
+        }
+        #expect(backend.trackCursors == [nil, "1"])
+    }
+}
+
+/// Holds each read until the test releases it. `readCount` is bumped in the same step that parks the read.
+private final class GatedReadSource: LibraryReadSource, @unchecked Sendable {
+    private let lock = NSLock()
+    private var reads = 0
+    private var parked: [CheckedContinuation<Void, Never>] = []
+
+    var readCount: Int { lock.withLock { reads } }
+
+    func read() async throws -> LibraryReadModel {
+        await withCheckedContinuation { continuation in
+            lock.withLock {
+                reads += 1
+                parked.append(continuation)
+            }
+        }
+        return LibraryReadModel(songs: [], collections: LibraryCollections(albums: [], artists: []), playlists: [], playCounts: [:])
+    }
+
+    func readPlayCounts() async throws -> [String: Int] { [:] }
+
+    /// Lets every parked read finish.
+    func releaseParked() {
+        let waiting = lock.withLock { () -> [CheckedContinuation<Void, Never>] in
+            let current = parked
+            parked = []
+            return current
+        }
+        waiting.forEach { $0.resume() }
+    }
+}
+
+@MainActor
+struct LibraryReloadCoalescingTests {
+    private func settle() async {
+        for _ in 0..<20 { await Task.yield() }
+    }
+
+    @Test func reloadsAskedForWhileAReadIsRunningShareOneMoreRead() async throws {
+        let store = LibraryStore()
+        let source = GatedReadSource()
+        store.reader = source
+
+        let first = Task { await store.reload() }
+        while source.readCount < 1 { await settle() }
+        let second = Task { await store.reload() }
+        let third = Task { await store.reload() }
+        await settle()
+        #expect(source.readCount == 1)
+
+        source.releaseParked()
+        while source.readCount < 2 { await settle() }
+        source.releaseParked()
+        await first.value
+        await second.value
+        await third.value
+        #expect(source.readCount == 2)
+        #expect(store.phase == .loaded)
+    }
+}
