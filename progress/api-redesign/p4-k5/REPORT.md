@@ -193,3 +193,51 @@
 - 同じファイルを二つの grant で指定したとき、後ろの項目が invalid_request で失敗すること。
 - grant の期限が切れた後に実行されたとき、その項目が失敗し、要求全体は受け付けられていること。
 - キャッシュの取り扱い：Track の asset が更新されても、キャッシュは内容のハッシュで引くので古い値を返さないこと。
+
+## K5-4：normaliseAudio・previewNormalisation の trackIds と grantIds の同時指定
+
+### 変更内容
+
+- 契約（`api/openapi.yaml`）：`NormalisationCreate` の説明文だけを変えた（スキーマ構造は変更なし）。trackIds・grantIds のどちらか少なくとも一方を要求する（両方可）。両方とも空、または両方省略は `invalid_request`。両者の合計は 5000 件まで。項目の順は trackIds の順、続いて grant の順。曲と grant、二つの grant、フォルダと file のいずれでも同じファイルを指すなら、後ろの項目は `invalid_request` で失敗する。separate + preserveRelativeHierarchy は、曲はライブラリの root、grant の項目は grant 項目の共通の親フォルダを基準にする。
+- 実装（`internal/loudnessjobs`）
+  - `service.go`：`normalisationPlan` の排他検査を外し、「どちらも空」と「合計 5000 超」を `invalid_request` にする（`itemCount`）。trackIds・grantIds を別々に計画に入れる。grant の重複検査と `checkGrants` は grant があるときだけ行う。
+  - `runner.go`：`Run` は曲の項目を残し、展開した grant の項目を後ろに足す（従来は grant の項目で曲の項目を置き換えていた）。
+  - `grants.go`：`expandGrants` は曲のファイルの実パス（`trackFiles`：FileLocator を読んで EvalSymlinks）を初期の既出集合に入れる。重複の比較は `filepath.Clean` から実パス（解決できないときは Clean）に変えた。展開の規則（再帰・ドット名・拡張子・パス順）は変えていない。
+- 生成物：`api/generated/**` は再生成（説明文と SHA-256 ヘッダーだけが変わった）。スキーマ構造は不変。
+
+### テストの変更（Red）
+
+- `TestNormaliseRequestValidation`（normalise）：「both」（trackIds と grantIds の同時指定）を invalid の一覧から外した（新しい規則では有効）。代わりに「両方とも空」（`emptyBoth`）と「合計 5001 件」（`tooMany`、曲 3000 件と grant 2001 件）を invalid の一覧に入れた。「neither」「duplicate」「overwriteProfile」はそのまま。
+- `TestPreviewRequestValidation`（preview）：同じく「both」を外し、「tooMany」を足した。
+- 新規 `TestNormaliseMixedTracksAndGrants`：曲一件と grant 二件（file 一件、directory 一件）を同時に渡し、順序（曲、file、directory の展開）・項目の identity・書き出し先・ライブラリの原本が変わらないことを確かめる。
+- 新規 `TestNormaliseTrackFileAlsoInGrantFailsItem`：曲のファイルを symlink 経由の grant で指す。曲の項目は成功、grant の項目は `invalid_request` で失敗（実パスの比較を確かめる）。
+- 新規 `TestPreviewMixedTracksAndGrants`：preview で曲と grant を同時に計画し、順序と identity を確かめる。出力先に何も書かれないことも確かめる。
+
+### コミット
+
+- `ea8e7db6` test: 追跡曲と grant の同時指定・件数上限・曲と grant の同一ファイルの受入テストを追加（Red。記録：`progress/api-redesign/p4-k5/red-k5-4.txt`。失敗したのは新規の三件 `TestNormaliseMixedTracksAndGrants`・`TestNormaliseTrackFileAlsoInGrantFailsItem`・`TestPreviewMixedTracksAndGrants`。検証系の二件は、無効な要求が無効のままなので Red でも通る）
+- `d7aae1c0` feat: normaliseAudio と previewNormalisation で追跡曲と grant を同一要求に指定できるようにする（説明文・実装・生成物）
+- 本 docs コミット（この追記）
+
+### テスト結果（末尾の出力）
+
+- 受入の新規・変更テスト（Green 後）：`ok  ux-music-sidecar/internal/loudnessjobs` 内の `TestNormaliseRequestValidation`・`TestNormaliseMixedTracksAndGrants`・`TestNormaliseTrackFileAlsoInGrantFailsItem`・`TestPreviewRequestValidation`・`TestPreviewMixedTracksAndGrants` は全て PASS。
+- `go vet ./internal/loudnessjobs`：終了コード 0（出力なし）。
+- `go test -count=1 -race ./internal/loudnessjobs`：`ok  ux-music-sidecar/internal/loudnessjobs  113.664s`
+- `go test -count=1 ./internal/... ./api/fixtures`：終了コード 0 の run ではないが、失敗は `internal/playback` の `TestQueueReplaceLarge`（`100000 entry replace: 5.624108541s`、負荷による既知の失敗）のみ。その他は全て `ok`。`internal/contracttest ok 357.069s`、`internal/loudnessjobs ok 44.470s`、`internal/application ok 2.413s`、`internal/phase3adapters ok 30.289s`、`api/fixtures ok 0.548s`。`TestQueueReplaceLarge` を単独で実行すると `ok ux-music-sidecar/internal/playback 0.875s`。
+- `go test -C tools/apigen -count=1 ./...`：`ok  ux-music/tools/apigen  11.721s`
+- 生成器を 2 回実行：二回目で `api/generated/**` と `api/openapi.yaml` の md5 に差分なし。
+- `gofmt -l internal/loudnessjobs`：出力なし。
+
+### 生成物の変更（クライアントが従うこと）
+
+- 構造は変わらない。`NormalisationCreate` の説明文（`trackIds`・`grantIds` の規則）だけが変わった。Go の `TrackIds` と `GrantIds` はどちらも省略できる（K5-2 から変更なし）。
+- 両方を同じ要求に入れてよい。項目の順は曲、続いて grant。
+- Swift・TypeScript・Wails のクライアントは、排他だった制約を外せる。同じファイルを二重に指定すると後ろの項目が `invalid_request` で失敗するので、クライアントは重複を避けること。
+
+### ホストで確認すること
+
+- Mac・Wails：曲と grant を同時に渡し、結果の項目が「曲（trackIds 順）、続いて grant（grant 順）」になること。
+- Mac・Wails：曲のファイルを grant として渡すと、その grant の項目だけが `invalid_request` で失敗し、曲の項目は成功すること。
+- 件数上限：合計 5000 件（曲と grant の合計）を超えると `invalid_request` になること。
+- preview：同じ要求を preview しても何も書かれないこと。
