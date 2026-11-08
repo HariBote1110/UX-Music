@@ -215,7 +215,7 @@ func TestCatalogReads(t *testing.T) {
 		t.Fatal(e)
 	}
 	valid(t, "CollectionPreferencePage", prefs)
-	_, e = r.Repository.Commit(ctx, repository.CommitRequest{ExpectedRevision: "1"})
+	_, e = r.Repository.Commit(ctx, repository.CommitRequest{ExpectedRevision: "1", Entities: []repository.EntityChange{{Collection: storage.Tracks, ID: "t2", Delete: true}}})
 	if e != nil {
 		t.Fatal(e)
 	}
