@@ -120,6 +120,7 @@ func run() int {
 	if err != nil {
 		return harness("read legacy inputs", err)
 	}
+	legacy.DiskBase = dataDir
 
 	started := time.Now()
 	logPath := filepath.Join(outDir, "process.log")

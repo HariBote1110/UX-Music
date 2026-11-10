@@ -24,12 +24,14 @@ const (
 
 // LegacyTrack is one entry of the legacy library.json.
 type LegacyTrack struct {
-	ID          string
-	Title       string
-	Artist      string
-	Album       string
-	Path        string
-	Kind        string
+	ID     string
+	Title  string
+	Artist string
+	Album  string
+	Path   string
+	Kind   string
+	// ArtworkFull is artwork.full of the legacy entry (a file name under Artworks/), or "".
+	ArtworkFull string
 	Duration    float64
 	HasDuration bool
 }
@@ -42,7 +44,9 @@ type LegacyPlaylist struct {
 
 // Snapshot is the pre-migration legacy input, read fully into memory.
 type Snapshot struct {
-	Dir          string
+	Dir string
+	// DiskBase is the data folder that relative audio paths are resolved against (empty: Dir).
+	DiskBase     string
 	Library      []LegacyTrack
 	Settings     map[string]any
 	Playlists    []LegacyPlaylist
@@ -190,7 +194,11 @@ func (s *Snapshot) DiskPath(t LegacyTrack) string {
 	if filepath.IsAbs(t.Path) {
 		return filepath.Clean(t.Path)
 	}
-	return filepath.Clean(filepath.Join(s.Dir, t.Path))
+	base := s.DiskBase
+	if base == "" {
+		base = s.Dir
+	}
+	return filepath.Clean(filepath.Join(base, t.Path))
 }
 
 // pickCounts returns the playcount root in force: playcounts-base after a base
@@ -216,6 +224,9 @@ func parseTrack(obj map[string]any) LegacyTrack {
 		Album:  textOf(obj["album"]),
 		Path:   strings.TrimSpace(textOf(obj["path"])),
 		Kind:   textOf(obj["type"]),
+	}
+	if art, ok := obj["artwork"].(map[string]any); ok {
+		t.ArtworkFull = textOf(art["full"])
 	}
 	if d, ok := number(obj["duration"]); ok {
 		t.Duration, t.HasDuration = d, true
