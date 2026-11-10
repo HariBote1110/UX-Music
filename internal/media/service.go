@@ -35,6 +35,9 @@ type Blobs interface {
 type Options struct {
 	Transcoder *transcode.Service
 	Blobs      Blobs
+	// LegacyDir is the data folder the legacy migration read. Migrated artwork originals are
+	// served from it through their artworkFile mapping when no blob holds them.
+	LegacyDir  string
 	LeaseGuard func(context.Context, func() error) error
 	// OnLocalRead runs asynchronously after a successfully read rendition closes.
 	// Panics are isolated; a slow callback cannot delay the response.

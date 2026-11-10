@@ -270,6 +270,7 @@ func New(ctx context.Context, o Options) (*Composition, error) {
 func (c *Composition) current() Runtime { c.mu.RLock(); defer c.mu.RUnlock(); return c.runtime }
 func (c *Composition) MediaOptions(base media.Options) media.Options {
 	base.Blobs = c.blobs
+	base.LegacyDir = c.options.DataDir
 	base.LeaseGuard = c.downloads.WithLeaseGuard
 	base.OnLocalRead = func(ctx context.Context, id string) {
 		c.mu.Lock()

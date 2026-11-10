@@ -89,6 +89,11 @@ func (s *Service) assetPath(ctx context.Context, id string) (string, error) {
 	if e := s.get(ctx, storage.Assets, id, &asset); e != nil {
 		return "", e
 	}
+	// Locators index audio files only. Walking them cannot find an image, and it would
+	// hash the whole library before answering not_found.
+	if strings.HasPrefix(asset.ContentType, "image/") {
+		return "", apicore.NotFound()
+	}
 	s.filesMu.Lock()
 	path := s.paths[id]
 	s.filesMu.Unlock()
@@ -264,32 +269,120 @@ func (s *Service) Open(ctx context.Context, req *apicore.Request) (apihttp.Rendi
 
 func (s *Service) openBlobAsset(ctx context.Context, id string) (api.Asset, io.ReadSeekCloser, time.Time, error) {
 	var a api.Asset
-	if s.options.Blobs == nil {
-		return a, nil, time.Time{}, apicore.NotFound()
-	}
 	if err := s.get(ctx, storage.Assets, id, &a); err != nil {
 		return a, nil, time.Time{}, err
+	}
+	if f, mtime, err := s.openStoredBlob(ctx, id, a); err == nil {
+		return a, f, mtime, nil
+	}
+	f, mtime, err := s.openLegacyArtwork(ctx, a)
+	return a, f, mtime, err
+}
+
+// openStoredBlob opens an asset original held in the blob store.
+func (s *Service) openStoredBlob(ctx context.Context, id string, a api.Asset) (io.ReadSeekCloser, time.Time, error) {
+	if s.options.Blobs == nil {
+		return nil, time.Time{}, apicore.NotFound()
 	}
 	var entry api.CacheEntryRecord
 	if err := s.get(ctx, storage.CacheEntries, id, &entry); err == nil {
 		if entry.State != "ready" {
-			return a, nil, time.Time{}, apicore.NotFound()
+			return nil, time.Time{}, apicore.NotFound()
 		}
 	} else {
 		var apiErr *apicore.APIError
 		if !errors.As(err, &apiErr) || apiErr.Code != "not_found" {
-			return a, nil, time.Time{}, err
+			return nil, time.Time{}, err
 		}
 	}
 	st, err := s.options.Blobs.StatBlob(ctx, a.Sha256)
 	if err != nil {
-		return a, nil, time.Time{}, err
+		return nil, time.Time{}, err
 	}
 	if !st.Mode().IsRegular() || a.AssetId != id || strconv.FormatInt(st.Size(), 10) != a.ByteSize {
-		return a, nil, time.Time{}, apicore.NotFound()
+		return nil, time.Time{}, apicore.NotFound()
 	}
 	f, err := s.options.Blobs.OpenBlob(ctx, a.Sha256)
-	return a, f, st.ModTime(), err
+	return f, st.ModTime(), err
+}
+
+// openLegacyArtwork serves a migrated artwork original. The migration does not copy artwork
+// bytes into the blob store; it records the legacy Artworks/ file as an artworkFile mapping,
+// which is the only route to those bytes. The file is served only when its size and SHA-256
+// match the asset, so a changed or wrong file is never returned.
+func (s *Service) openLegacyArtwork(ctx context.Context, a api.Asset) (io.ReadSeekCloser, time.Time, error) {
+	if s.options.LegacyDir == "" {
+		return nil, time.Time{}, apicore.NotFound()
+	}
+	rel, err := s.legacyArtworkPath(ctx, a.AssetId)
+	if err != nil {
+		return nil, time.Time{}, err
+	}
+	if !strings.HasPrefix(rel, "Artworks/") || !filepath.IsLocal(rel) {
+		return nil, time.Time{}, apicore.NotFound()
+	}
+	f, err := os.Open(filepath.Join(s.options.LegacyDir, rel))
+	if err != nil {
+		return nil, time.Time{}, apicore.NotFound()
+	}
+	st, err := f.Stat()
+	if err != nil || !st.Mode().IsRegular() || strconv.FormatInt(st.Size(), 10) != a.ByteSize {
+		f.Close()
+		return nil, time.Time{}, apicore.NotFound()
+	}
+	hash := sha256.New()
+	if _, err = io.Copy(hash, contextReader{ctx: ctx, reader: f}); err != nil {
+		f.Close()
+		return nil, time.Time{}, err
+	}
+	if hex.EncodeToString(hash.Sum(nil)) != a.Sha256 {
+		f.Close()
+		return nil, time.Time{}, apicore.NotFound()
+	}
+	if _, err = f.Seek(0, io.SeekStart); err != nil {
+		f.Close()
+		return nil, time.Time{}, err
+	}
+	return f, st.ModTime(), nil
+}
+
+// legacyArtworkPath returns the legacy-relative file that a migration mapped to an asset.
+func (s *Service) legacyArtworkPath(ctx context.Context, assetID string) (string, error) {
+	snap, err := s.options.Repository.Snapshot(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer snap.Close()
+	var migrations []string
+	for after := ""; ; {
+		rows, next := snap.List(storage.Migrations, repository.ListOptions{After: after})
+		for _, row := range rows {
+			var m api.MigrationCommit
+			if err = json.Unmarshal(row.Value, &m); err != nil {
+				return "", err
+			}
+			migrations = append(migrations, string(m.MigrationId))
+		}
+		if next == "" {
+			break
+		}
+		after = next
+	}
+	if err = snap.Err(); err != nil {
+		return "", err
+	}
+	for _, migrationID := range migrations {
+		b, ok := snap.Get(storage.MigrationIDMappings, migrationID+"/artworkFile:"+assetID)
+		if !ok {
+			continue
+		}
+		var mapping api.MigrationIdMapping
+		if err = json.Unmarshal(b, &mapping); err != nil {
+			return "", err
+		}
+		return mapping.NewId, nil
+	}
+	return "", apicore.NotFound()
 }
 
 type localRead struct {
