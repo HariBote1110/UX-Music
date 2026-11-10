@@ -42,7 +42,7 @@ func TestVerificationPhraseMatchesReference(t *testing.T) {
 	pins := []string{
 		fixedVerificationPin,
 		pinFromBytes(pad()),                                         // all zero: 0 must be padded to twelve zeros
-		pinFromBytes(pad(0, 0, 0, 5, 0xf5, 0xe1)),                   // 10^8 (< 10^11): leading zeros in the first group
+		pinFromBytes(pad(0, 0, 5, 0xf5, 0xe1, 0)),                   // 10^8 (< 10^11): leading zeros in the first group
 		pinFromBytes(pad(0, 0, 0, 0, 1, 0)),                         // 256: small value, padded
 		pinFromBytes(pad(0xff, 0xff, 0xff, 0xff, 0xff, 0xff)),       // 2^48-1, largest six-byte value
 		pinFromBytes(pad(0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01)), // trailing bytes must not matter
@@ -68,7 +68,7 @@ func TestVerificationPhraseMatchesReference(t *testing.T) {
 
 func TestVerificationPhraseZeroPadsSmallValues(t *testing.T) {
 	b := make([]byte, 32)
-	copy(b, []byte{0, 0, 0, 5, 0xf5, 0xe1}) // 100000000
+	copy(b, []byte{0, 0, 5, 0xf5, 0xe1, 0}) // 100000000
 	got, e := VerificationPhrase(pinFromBytes(b))
 	if e != nil {
 		t.Fatal(e)
