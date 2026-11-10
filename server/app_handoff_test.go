@@ -1,16 +1,21 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
+	"ux-music-sidecar/internal/config"
 	"ux-music-sidecar/internal/instancelock"
+	"ux-music-sidecar/internal/localipc"
 )
 
 func identityStub(t *testing.T, roles []string) *httptest.Server {
@@ -324,5 +329,109 @@ func TestAcquireGUIInstanceLock_TimeoutAndGUIConflict(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// shortSocketDir returns a temporary data folder whose unix socket path stays
+// within the platform limit.
+func shortSocketDir(t *testing.T) string {
+	t.Helper()
+	dir, err := os.MkdirTemp("", "uxh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(dir) })
+	return dir
+}
+
+// startHandoffFakeIPC serves getIdentity and shutdownLocalInstance on the real
+// IPC socket of dir, as a resident instance does. stop closes the socket.
+func startHandoffFakeIPC(t *testing.T, dir string, roles []string) (*atomic.Int32, func()) {
+	t.Helper()
+	listener, err := localipc.Listen(filepath.Join(dir, "ipc", "api.sock"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	shutdowns := &atomic.Int32{}
+	var stop func()
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /v1/identity", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"apiMajor": 1, "result": map[string]any{"roles": roles}})
+	})
+	mux.HandleFunc("POST /v1/local/shutdown", func(w http.ResponseWriter, r *http.Request) {
+		shutdowns.Add(1)
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"apiMajor": 1, "result": map[string]any{}})
+		go stop()
+	})
+	go func() {
+		defer close(done)
+		_ = localipc.Serve(ctx, listener, mux)
+	}()
+	var once sync.Once
+	stop = func() {
+		once.Do(func() {
+			cancel()
+			listener.Close()
+			<-done
+		})
+	}
+	t.Cleanup(stop)
+	return shutdowns, stop
+}
+
+// handoffBootoutHook runs onBootout after the stubbed launchctl bootout, as the
+// resident process exits and releases its IPC socket and lock.
+type handoffBootoutHook struct {
+	*stubLaunchAgentRunner
+	onBootout func()
+}
+
+func (h handoffBootoutHook) Bootout(uid string, label string) error {
+	err := h.stubLaunchAgentRunner.Bootout(uid, label)
+	h.onBootout()
+	return err
+}
+
+// The same-machine handoff must reach the resident instance over the IPC socket
+// with the LAN disabled (UXM_NETWORK_ISOLATED=1).
+func TestHandoffReachesResidentOverIPCWithLANDisabled(t *testing.T) {
+	t.Setenv("UXM_NETWORK_ISOLATED", "1")
+	t.Setenv("HOME", t.TempDir())
+	// Red-phase guard: the HTTP candidate ports must not be probed, so the running app on 8765 is never called.
+	withHandoffProbeTargets(t, nil)
+
+	dir := shortSocketDir(t)
+	previousPath := config.GetUserDataPath()
+	config.SetUserDataPath(dir)
+	t.Cleanup(func() { config.SetUserDataPath(previousPath) })
+
+	resident, err := instancelock.Acquire(dir, instancelock.Holder{App: "native", Mode: "serve"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var releaseOnce sync.Once
+	releaseResident := func() { releaseOnce.Do(resident) }
+	t.Cleanup(releaseResident)
+
+	_, stopResident := startHandoffFakeIPC(t, dir, []string{"host"})
+	stub := &stubLaunchAgentRunner{}
+	previousRunner := currentLaunchAgentRunner
+	currentLaunchAgentRunner = handoffBootoutHook{stubLaunchAgentRunner: stub, onBootout: func() {
+		releaseResident()
+		stopResident()
+	}}
+	t.Cleanup(func() { currentLaunchAgentRunner = previousRunner })
+
+	gui, bootedOut, err := AcquireGUIInstanceLock(dir, "wails")
+	if err != nil {
+		t.Fatalf("GUI lock after IPC handoff: %v", err)
+	}
+	defer gui()
+	if !bootedOut || len(stub.bootoutCalls) != 1 {
+		t.Fatalf("IPC handoff did not take over the resident: bootedOut=%v bootouts=%v", bootedOut, stub.bootoutCalls)
 	}
 }
