@@ -1,6 +1,7 @@
 package scenarios
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"os"
@@ -128,12 +129,21 @@ func loudnessAndNormalisation(ctx context.Context, s *Session, m fixture.Manifes
 		"targetMetric":              "integratedLufs",
 		"targetValue":               -18.0,
 	}
-	c.expect("normalise.preview", jobOK(ctx, s, "previewNormalisation", normalisation),
-		"previewNormalisation finished for the extra track",
-		"previewNormalisation did not finish successfully")
-	c.expect("normalise.apply", jobOK(ctx, s, "normaliseAudio", normalisation),
-		"normaliseAudio finished for the extra track (overwrite, backup on)",
-		"normaliseAudio did not finish successfully")
+	before, err := os.ReadFile(extra.path)
+	if err != nil {
+		c.expect("normalise.read-before", false, "", err.Error())
+		return
+	}
+	previewOK := jobOK(ctx, s, "previewNormalisation", normalisation)
+	afterPreview, _ := os.ReadFile(extra.path)
+	c.expect("normalise.preview", previewOK && bytes.Equal(before, afterPreview),
+		"previewNormalisation finished and left the extra file byte-identical",
+		fmt.Sprintf("previewNormalisation ok=%v, file changed by preview=%v", previewOK, !bytes.Equal(before, afterPreview)))
+	applyOK := jobOK(ctx, s, "normaliseAudio", normalisation)
+	afterApply, _ := os.ReadFile(extra.path)
+	c.expect("normalise.apply", applyOK && !bytes.Equal(before, afterApply),
+		"normaliseAudio finished and rewrote the extra file (read back from disk)",
+		fmt.Sprintf("normaliseAudio ok=%v, file changed=%v", applyOK, !bytes.Equal(before, afterApply)))
 
 	if err := removeExtraTrack(ctx, s, extra); err != nil {
 		c.expect("analysis.remove-extra", false, "", err.Error())
