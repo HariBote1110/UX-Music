@@ -75,6 +75,7 @@ func runPairingScenario(ctx context.Context, s *Session, m fixture.Manifest) []m
 	}}))
 	if credA == nil {
 		c.expect("pairing.redeem", false, "", "redeemPairingInvitation over LAN did not pass")
+		lanBlocked(s, lanPairingBlockedReason, "rotateCredential", "startPairingSession", "confirmPairingSession")
 		return c.out
 	}
 	invAOpen = false

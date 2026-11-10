@@ -127,3 +127,16 @@ func pairLANDevice(ctx context.Context, s *Session, deviceID, displayName string
 func revokeLANDevice(ctx context.Context, s *Session, d lanDevice) {
 	s.Call(ctx, "revokeDevice", invoke.Input{PathParams: map[string]string{"id": d.id}, Body: map[string]any{"id": d.id}})
 }
+
+// lanBlocked records why LAN operations were not reached in this run. Only operations
+// with no recorded call get the note, so a call that did happen keeps its own result.
+func lanBlocked(s *Session, reason string, opIDs ...string) {
+	for _, id := range opIDs {
+		if len(s.Outcomes(id)) == 0 {
+			s.setNote(id, reason)
+		}
+	}
+}
+
+// lanPairingBlockedReason is the note used when the LAN pairing step does not pass.
+const lanPairingBlockedReason = "未到達: LAN でのペアリングが通らず（redeemPairingInvitation 失敗）、この LAN 操作を呼べなかった。製品の LAN リスナーが TLS を配線していない（REPORT の pairing.pin-matches-served を参照）"
