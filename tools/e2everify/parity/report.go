@@ -68,6 +68,7 @@ type Report struct {
 	Artwork   ArtworkSection   `json:"artwork"`
 	Media     MediaSection     `json:"media"`
 	Settings  []SettingCheck   `json:"settings"`
+	DiskFiles DiskFilesSection `json:"diskFiles"`
 }
 
 // Markdown renders the Japanese section 「実データの突き合わせ」 for REPORT.md.
@@ -99,6 +100,8 @@ func Markdown(r Report) string {
 		}
 		fmt.Fprintf(&b, "- 設定 %s: %s（%s）\n", s.Name, status, s.Message)
 	}
+	fmt.Fprintf(&b, "- ライブラリ直下の音声ファイル %d 件（%d 件の root）のうち、契約に実ファイルとして現れないもの %d 件。ローカル音声を持つ契約の曲 %d 件\n", r.DiskFiles.OnDisk, r.DiskFiles.Roots, r.DiskFiles.MissingFromContract, r.DiskFiles.TracksWithLocalFile)
+	writeList(&b, r.DiskFiles.MissingFirst)
 	b.WriteString("\n")
 	return b.String()
 }

@@ -231,6 +231,8 @@ func runParity(ctx context.Context, s *Session, _ fixture.Manifest) []matrix.Ass
 	} else {
 		rep.Settings = parity.SettingsParity(snap.Settings, settings)
 	}
+	// 9. Audio files under the configured library roots against the contract's local tracks.
+	rep.DiskFiles = diskFilesParity(snap, contract)
 	rep.ElapsedMs = time.Since(started).Milliseconds()
 	s.SetParityReport(rep)
 	return parityAssertions(rep, len(byID))
@@ -271,7 +273,54 @@ func parityAssertions(r parity.Report, contractTracks int) []matrix.Assertion {
 		settingsOK = settingsOK && c.Pass
 	}
 	add("parity.settings", settingsOK, fmt.Sprintf("%d setting checks; all equal: %t", len(r.Settings), settingsOK))
+	d := r.DiskFiles
+	add("parity.disk-files", d.Roots > 0 && d.MissingFromContract == 0,
+		fmt.Sprintf("%d audio files on disk under %d existing library root(s); %d tracks with local files; %d matched; %d missing from the contract (first %d in parity.json); %d local tracks without a disk file",
+			d.OnDisk, d.Roots, d.TracksWithLocalFile, d.Matched, d.MissingFromContract, len(d.MissingFirst), d.ContractWithoutDiskFile))
 	return out
+}
+
+// diskFilesParity walks the library roots from the legacy libraryPath setting (a string or an
+// array of strings, as the migration reads it) and compares the audio files with the contract.
+func diskFilesParity(snap *parity.Snapshot, contract map[string]parity.ContractTrack) parity.DiskFilesSection {
+	var raw []string
+	switch v := snap.Settings["libraryPath"].(type) {
+	case string:
+		raw = append(raw, v)
+	case []any:
+		for _, item := range v {
+			if p, ok := item.(string); ok {
+				raw = append(raw, p)
+			}
+		}
+	}
+	var roots []string
+	for _, p := range raw {
+		if strings.TrimSpace(p) == "" {
+			continue
+		}
+		roots = append(roots, snap.DiskPath(parity.LegacyTrack{Path: p}))
+	}
+	existing := 0
+	for _, root := range roots {
+		if info, err := os.Stat(root); err == nil && info.IsDir() {
+			existing++
+		}
+	}
+	files, _ := parity.ScanDisk(roots)
+	idByPath := map[string]string{}
+	for _, t := range snap.Library {
+		if t.Kind != "youtube" && t.Path != "" {
+			idByPath[snap.DiskPath(t)] = t.ID
+		}
+	}
+	localByID := map[string]bool{}
+	for id, c := range contract {
+		localByID[id] = c.LocalAudio
+	}
+	sec := parity.CompareDiskFiles(files, idByPath, localByID)
+	sec.Roots = existing
+	return sec
 }
 
 // contractTrack reads the fields the parity checks need from one listTracks item.
