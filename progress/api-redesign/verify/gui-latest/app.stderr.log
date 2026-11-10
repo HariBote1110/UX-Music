@@ -1,8 +1,7 @@
-2026/11/10 16:57:38 INFO legacy library migrated issues=1 already_applied=false
-2026/11/10 16:57:39 fatal error LIBUSB_ERROR_NOT_FOUND; closing connection.
-2026/11/10 16:57:48 INFO legacy library migrated issues=1 already_applied=false
-2026/11/10 16:57:50 fatal error LIBUSB_ERROR_NOT_FOUND; closing connection.
-2026/11/10 16:58:07 INFO legacy library migrated issues=1 already_applied=false
-2026/11/10 16:58:09 fatal error LIBUSB_ERROR_NOT_FOUND; closing connection.
-2026/11/10 16:58:10 INFO legacy library migrated issues=1 already_applied=false
-2026/11/10 16:58:11 fatal error LIBUSB_ERROR_NOT_FOUND; closing connection.
+2026/11/10 17:05:42 INFO legacy library migrated issues=1 already_applied=false
+2026/11/10 17:05:44 fatal error LIBUSB_ERROR_NOT_FOUND; closing connection.
+[input] started: active=false key=false selected=0 isPlaying=false shuffled=false position=0.0 current=- queue=0@-1 error=- route=section(UX_Music.SidebarSection.songs) rightPaneCollapsed=false settings=false fullscreen=false popup=false search='' hiddenColumns='' scroll=[x230w745@0]
+[input] dump library: songs=6 playlists=[Fixture Mix=0] shuffle=[] albumOrder=[Album Alpha: Alpha One#0, Alpha Three#0, Alpha Two#0 | Album Beta: Beta One#0, Beta Three#0, Beta Two#0] uiSongs=6 uiPlaylists=1 toast='-' modal=- copied=0 selected=0 route=section(UX_Music.SidebarSection.songs) scanning=false
+[input] dumped: active=false key=false selected=0 isPlaying=false shuffled=false position=0.0 current=- queue=0@-1 error=- route=section(UX_Music.SidebarSection.songs) rightPaneCollapsed=false settings=false fullscreen=false popup=false search='' hiddenColumns='' scroll=[x230w745@0]
+[input] quitting: active=false key=false selected=0 isPlaying=false shuffled=false position=0.0 current=- queue=0@-1 error=- route=section(UX_Music.SidebarSection.songs) rightPaneCollapsed=false settings=false fullscreen=false popup=false search='' hiddenColumns='' scroll=[x230w745@0]
+LLVM Profile Error: Failed to write file "default.profraw": Read-only file system

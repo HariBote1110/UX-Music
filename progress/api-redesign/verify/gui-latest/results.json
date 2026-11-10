@@ -4,11 +4,11 @@
     "binary": "/Users/yuki/GitHub/UX-Music-native-bridge/UX-Music-Mac/build/trial-DerivedData/Build/Products/Debug/UX Music Native.app/Contents/MacOS/UX Music Native",
     "dataDir": "removed after run",
     "dataDirKept": false,
-    "startedAt": "2026-11-10T16:58:09.877245+09:00",
-    "finishedAt": "2026-11-10T16:58:12.335694+09:00",
-    "processExit": "stopped pid 87642 with SIGTERM",
-    "socketRemoved": false,
-    "startMs": 2091
+    "startedAt": "2026-11-10T17:05:42.13193+09:00",
+    "finishedAt": "2026-11-10T17:05:57.553405+09:00",
+    "processExit": "stopped pid 89337 with SIGTERM",
+    "socketRemoved": true,
+    "startMs": 2313
   },
   "summary": {
     "total": 0,
@@ -22,7 +22,7 @@
     {
       "name": "gui.launch.socket",
       "pass": true,
-      "message": "IPC socket answered after 2.091s"
+      "message": "IPC socket answered after 2.313s"
     },
     {
       "name": "gui.capabilities",
@@ -48,6 +48,26 @@
       "name": "gui.no-tcp-listeners",
       "pass": true,
       "message": "the product has no TCP listeners"
+    },
+    {
+      "name": "gui.library-visible",
+      "pass": true,
+      "message": "app dump songs=6 playlists=1; contract listTracks=6 listPlaylists=1"
+    },
+    {
+      "name": "gui.quit.exit",
+      "pass": true,
+      "message": "process exited 0.4 s after the quitting marker (limit 10s)"
+    },
+    {
+      "name": "gui.quit.socket-removed",
+      "pass": true,
+      "message": "IPC socket file removed after exit"
+    },
+    {
+      "name": "gui.quit.lock-released",
+      "pass": true,
+      "message": "no process holds the instance lock file"
     }
   ],
   "operations": null,
