@@ -73,7 +73,7 @@ func run() int {
 		return harness("create output directory", err)
 	}
 	if *guiFlag {
-		return runGUI(ctx, outDir, resolvePath(root, *appFlag), *startTimeoutFlag, *keepFlag)
+		return runGUI(ctx, root, outDir, resolvePath(root, *appFlag), *startTimeoutFlag, *keepFlag)
 	}
 	known := knownTransports()
 	waivers, err := loadWaivers(filepath.Join(root, waiverPath), known)
@@ -168,8 +168,8 @@ func run() int {
 	report.LegacySummary = matrix.SummariseLegacy(report.LegacyFeatures)
 	report.Run = matrix.RunInfo{
 		Mode:          mode,
-		Binary:        binary,
-		DataDir:       dataDir,
+		Binary:        matrix.DisplayPath(root, binary),
+		DataDir:       matrix.DisplayPath(root, dataDir),
 		DataDirKept:   *keepFlag,
 		StartedAt:     started,
 		FinishedAt:    time.Now(),
@@ -185,7 +185,7 @@ func run() int {
 			return harness("write parity outputs", err)
 		}
 	}
-	printSummary(os.Stdout, report, outDir)
+	printSummary(os.Stdout, report, root, outDir)
 	code := matrix.ExitCodeFor(mode, report.Operations, report.Assertions)
 	if code == exitHarness {
 		return harness("unknown run mode", fmt.Errorf("%q", mode))
@@ -263,7 +263,7 @@ func writeOutputs(outDir string, report matrix.Report) error {
 	return matrix.WriteMarkdown(mf, report)
 }
 
-func printSummary(w io.Writer, r matrix.Report, outDir string) {
+func printSummary(w io.Writer, r matrix.Report, root, outDir string) {
 	s := r.Summary
 	fmt.Fprintf(w, "operations=%d pass=%d fail=%d unavailable=%d waived=%d uncalled=%d\n", s.Total, s.Pass, s.Fail, s.Unavailable, s.Waived, s.Uncalled)
 	if l := r.LegacySummary; l.Total > 0 {
@@ -272,7 +272,7 @@ func printSummary(w io.Writer, r matrix.Report, outDir string) {
 	for _, a := range r.Assertions {
 		fmt.Fprintf(w, "assertion %s pass=%t: %s\n", a.Name, a.Pass, a.Message)
 	}
-	fmt.Fprintf(w, "outputs: %s\n", outDir)
+	fmt.Fprintf(w, "outputs: %s\n", matrix.DisplayPath(root, outDir))
 }
 
 // resolvePath makes a relative path absolute against the repository root.

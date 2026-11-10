@@ -39,7 +39,7 @@ const (
 )
 
 // runGUI runs the G1 launch scenario and writes results.json and REPORT.md into outDir.
-func runGUI(ctx context.Context, outDir, appPath string, startTimeout time.Duration, keep bool) int {
+func runGUI(ctx context.Context, root, outDir, appPath string, startTimeout time.Duration, keep bool) int {
 	appBin := filepath.Join(appPath, guiBinaryRel)
 	if _, err := os.Stat(appBin); err != nil {
 		return harness("find app binary (build it with scripts/verify-native-mac.sh)", err)
@@ -242,7 +242,7 @@ func runGUI(ctx context.Context, outDir, appPath string, startTimeout time.Durat
 		Summary:    matrix.Summarise(nil),
 		GUI:        detail,
 		Run: matrix.RunInfo{
-			Mode: matrix.ModeGUI, Binary: appBin, DataDir: "removed after run",
+			Mode: matrix.ModeGUI, Binary: matrix.DisplayPath(root, appBin), DataDir: "removed after run",
 			StartedAt: started, FinishedAt: time.Now(), ProcessExit: exitDesc,
 			SocketRemoved: socketGone, StartMs: startDur.Milliseconds(),
 		},
@@ -253,7 +253,7 @@ func runGUI(ctx context.Context, outDir, appPath string, startTimeout time.Durat
 	if err := appendGUISection(outDir, detail); err != nil {
 		return harness("write GUI section", err)
 	}
-	printSummary(os.Stdout, report, outDir)
+	printSummary(os.Stdout, report, root, outDir)
 	return matrix.ExitCodeFor(matrix.ModeGUI, nil, assertions)
 }
 
