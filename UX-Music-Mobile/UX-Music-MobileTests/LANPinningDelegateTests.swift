@@ -89,31 +89,33 @@ final class LANPinningDelegateTests: XCTestCase {
         XCTAssertNil(request?.httpBody)
     }
 
-    func testCodePairingReducerAwaitsPhraseAfterProbeAndRedeemsOnlyAfterMatch() {
+    /// The full transition table is in the TV target's `TVPairingReducerTests` (the reducer is shared);
+    /// these pin the iPhone-facing gate: no session starts before the phrase is matched.
+    func testCodePairingReducerAwaitsPhraseAfterProbeAndStartsOnlyAfterMatch() {
         let probed = LANCodePairingReducer.reduce(.probing, .probed(spkiPin: Self.goComputedPin))
-        XCTAssertEqual(probed, .awaitingConfirmation(spkiPin: Self.goComputedPin, phrase: "2099 9012 1830"))
-        XCTAssertNil(LANCodePairingReducer.redeemPin(probed), "no secret may be sent before the match")
-
-        let confirmed = LANCodePairingReducer.reduce(probed, .confirm)
-        XCTAssertEqual(LANCodePairingReducer.redeemPin(confirmed), Self.goComputedPin)
+        XCTAssertEqual(probed, .awaitingPhraseConfirmation(spkiPin: Self.goComputedPin, phrase: "2099 9012 1830"))
+        XCTAssertEqual(LANCodePairingReducer.reduce(probed, .phraseMatched), .starting(spkiPin: Self.goComputedPin))
+        XCTAssertNil(LANCodePairingReducer.pairedPin(probed), "nothing is saved before the code is approved")
     }
 
-    func testCodePairingCancelSavesNothingAndIgnoresLaterConfirm() {
+    func testCodePairingCancelSavesNothingAndIgnoresLaterEvents() {
         let awaiting = LANCodePairingReducer.reduce(.probing, .probed(spkiPin: Self.goComputedPin))
         let cancelled = LANCodePairingReducer.reduce(awaiting, .cancel)
         XCTAssertEqual(cancelled, .cancelled)
-        XCTAssertNil(LANCodePairingReducer.redeemPin(LANCodePairingReducer.reduce(cancelled, .confirm)))
+        XCTAssertEqual(LANCodePairingReducer.reduce(cancelled, .phraseMatched), .cancelled)
+        XCTAssertNil(LANCodePairingReducer.pairedPin(LANCodePairingReducer.reduce(cancelled, .confirmSucceeded)))
     }
 
-    func testCodePairingConfirmBeforeProbeCompletesIsIgnored() {
-        XCTAssertEqual(LANCodePairingReducer.reduce(.idle, .confirm), .idle)
-        XCTAssertEqual(LANCodePairingReducer.reduce(.probing, .confirm), .probing)
-        XCTAssertNil(LANCodePairingReducer.redeemPin(.probing))
+    func testCodePairingPhraseMatchBeforeProbeCompletesIsIgnored() {
+        XCTAssertEqual(LANCodePairingReducer.reduce(.idle, .phraseMatched), .idle)
+        XCTAssertEqual(LANCodePairingReducer.reduce(.probing, .phraseMatched), .probing)
     }
 
-    func testCodePairingProbeFailureOrMalformedPinReturnsToIdle() {
-        XCTAssertEqual(LANCodePairingReducer.reduce(.probing, .probeFailed), .idle)
-        XCTAssertEqual(LANCodePairingReducer.reduce(.probing, .probed(spkiPin: "bad")), .idle)
+    func testCodePairingProbeFailureOrMalformedPinFails() {
+        XCTAssertEqual(LANCodePairingReducer.reduce(.probing, .probeFailed(message: "offline")), .failed(message: "offline"))
+        guard case .failed = LANCodePairingReducer.reduce(.probing, .probed(spkiPin: "bad")) else {
+            return XCTFail("a malformed pin must fail the probe")
+        }
     }
 
     func testPinnedSessionUsesPinningDelegateAndIsCachedPerPin() {
@@ -144,11 +146,16 @@ private final class ProbeStubProtocol: URLProtocol {
     override func stopLoading() {}
 }
 
-/// Answers every request with a fixed pairing identity or credential and records each path, so the
-/// tests can prove when the secret-bearing redeem request is (not) sent.
+/// Answers the code-pairing requests from a queue, and records each path and request body, so the
+/// tests can prove when the session is (not) started and confirmed, and that no invitation id is sent.
 private final class CodePairingStubProtocol: URLProtocol {
     nonisolated(unsafe) static var paths: [String] = []
-    nonisolated(unsafe) static var redeemBody = ""
+    nonisolated(unsafe) static var startBodies: [String] = []
+    /// Answers for `POST /v1/pairing/sessions`.
+    nonisolated(unsafe) static var startResponses: [(status: Int, json: String)] = []
+    /// Answers for `POST /v1/pairing/sessions/{id}/confirm`, consumed in order; the last one repeats.
+    nonisolated(unsafe) static var confirmResponses: [(status: Int, json: String)] = []
+    nonisolated(unsafe) static var confirmBodies: [String] = []
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -156,19 +163,49 @@ private final class CodePairingStubProtocol: URLProtocol {
     override func startLoading() {
         let path = request.url?.path ?? ""
         CodePairingStubProtocol.paths.append(path)
-        let json: String
-        if path == "/v1/pairing/redeem" {
-            json = CodePairingStubProtocol.redeemBody
-        } else {
-            json = ContractJSON.identity(deviceId: "desktop-1", displayName: "desk")
+        let body = Self.readBody(request)
+        var status = 200
+        var json = ContractJSON.identity(deviceId: "desktop-1", displayName: "desk")
+        if path == "/v1/pairing/sessions" {
+            CodePairingStubProtocol.startBodies.append(body)
+            let answer = CodePairingStubProtocol.startResponses.first ?? (200, ContractJSON.envelope("startPairingSession", result: #"{"sessionId":"pair_1","state":"awaitingCode","expiresAt":"2030-11-04T10:02:00Z"}"#))
+            status = answer.status
+            json = answer.json
+            if CodePairingStubProtocol.startResponses.count > 1 { CodePairingStubProtocol.startResponses.removeFirst() }
+        } else if path.hasSuffix("/confirm") {
+            CodePairingStubProtocol.confirmBodies.append(body)
+            let answer = CodePairingStubProtocol.confirmResponses.first ?? (200, ContractJSON.envelope("confirmPairingSession", result: #"{"deviceId":"dev_phone","scopes":["library.read"],"createdAt":"2026-11-04T10:00:00Z","expiresAt":"2027-11-04T10:00:00Z","credentialGeneration":"1"}"#))
+            status = answer.status
+            json = answer.json
+            if CodePairingStubProtocol.confirmResponses.count > 1 { CodePairingStubProtocol.confirmResponses.removeFirst() }
         }
-        let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!
+        let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Data(json.utf8))
         client?.urlProtocolDidFinishLoading(self)
     }
 
     override func stopLoading() {}
+
+    private static func readBody(_ request: URLRequest) -> String {
+        if let data = request.httpBody { return String(decoding: data, as: UTF8.self) }
+        guard let stream = request.httpBodyStream else { return "" }
+        stream.open()
+        defer { stream.close() }
+        var data = Data()
+        var buffer = [UInt8](repeating: 0, count: 4096)
+        while stream.hasBytesAvailable {
+            let n = stream.read(&buffer, maxLength: buffer.count)
+            if n <= 0 { break }
+            data.append(buffer, count: n)
+        }
+        return String(decoding: data, as: UTF8.self)
+    }
+}
+
+/// A `failure` answer as the contract sends it.
+private func failureJSON(code: String, message: String) -> String {
+    #"{"error":{"code":"\#(code)","message":"\#(message)","retryable":false}}"#
 }
 
 @MainActor
@@ -177,53 +214,163 @@ final class AppModelCodePairingTests: XCTestCase {
 
     private func makeModel() -> AppModel {
         CodePairingStubProtocol.paths = []
-        CodePairingStubProtocol.redeemBody = #"{"apiMajor":1,"requestId":"r","operation":"redeemPairingInvitation","result":{"deviceId":"dev_phone","scopes":["library.read"],"createdAt":"2026-11-04T10:00:00Z","expiresAt":"2027-11-04T10:00:00Z","credentialGeneration":"1"},"snapshotCursor":"s","eventWatermark":"0"}"#
+        CodePairingStubProtocol.startBodies = []
+        CodePairingStubProtocol.confirmBodies = []
+        CodePairingStubProtocol.startResponses = []
+        CodePairingStubProtocol.confirmResponses = []
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [CodePairingStubProtocol.self]
         let model = AppModel()
         model.urlSession = URLSession(configuration: configuration)
         model.codePairingProbe = { _ in LANPinProbeResult(spkiPin: AppModelCodePairingTests.goComputedPin, deviceId: "desktop-1") }
+        model.codePairingRetryNanoseconds = 0
         return model
     }
 
-    func testBeginCodePairingAwaitsPhraseAndSendsNoSecret() async {
+    private var sessionPaths: [String] { CodePairingStubProtocol.paths.filter { $0 == "/v1/pairing/sessions" } }
+    private var confirmPaths: [String] { CodePairingStubProtocol.paths.filter { $0.hasSuffix("/confirm") } }
+
+    private func beginAndMatch(_ model: AppModel) async {
+        await model.beginCodePairing(host: "192.168.1.5", port: 8765)
+        await model.confirmCodePhrase()
+    }
+
+    func testBeginCodePairingAwaitsPhraseAndStartsNoSession() async {
         let model = makeModel()
         let before = model.serverConfig
 
-        await model.beginCodePairing(host: "192.168.1.5", port: 8765, invitationId: "invite_abc", secret: "abc123")
+        await model.beginCodePairing(host: "192.168.1.5", port: 8765)
 
-        XCTAssertEqual(model.pendingCodePairing?.step, .awaitingConfirmation(spkiPin: Self.goComputedPin, phrase: "2099 9012 1830"))
+        XCTAssertEqual(model.pendingCodePairing?.step, .awaitingPhraseConfirmation(spkiPin: Self.goComputedPin, phrase: "2099 9012 1830"))
         XCTAssertNil(model.pairingError)
-        XCTAssertFalse(CodePairingStubProtocol.paths.contains("/v1/pairing/redeem"))
+        XCTAssertTrue(sessionPaths.isEmpty, "no session may be opened before the phrase is matched")
         XCTAssertEqual(model.serverConfig, before, "a rejected or cancelled pairing must not change the saved host")
+    }
+
+    func testPhraseMatchStartsAPinnedSessionWithoutInvitationIdAndAwaitsTheCode() async {
+        let model = makeModel()
+
+        await beginAndMatch(model)
+
+        XCTAssertEqual(sessionPaths.count, 1)
+        XCTAssertEqual(confirmPaths.count, 0, "nothing is confirmed before the code is typed")
+        let body = try? JSONSerialization.jsonObject(with: Data(CodePairingStubProtocol.startBodies.first?.utf8 ?? "{}".utf8)) as? [String: Any]
+        XCTAssertNil(body?["invitationId"], "the desktop picks the single open code invitation")
+        XCTAssertNotNil(body?["candidate"])
+        if case .awaitingCode(let pin, let sessionId, _) = model.pendingCodePairing?.step {
+            XCTAssertEqual(pin, Self.goComputedPin)
+            XCTAssertEqual(sessionId, "pair_1")
+        } else {
+            XCTFail("expected awaitingCode, got \(String(describing: model.pendingCodePairing?.step))")
+        }
+    }
+
+    func testSubmittedCodeConfirmsOverThePinnedSessionAndSavesTheProbedPin() async {
+        let model = makeModel()
+        await beginAndMatch(model)
+
+        let ok = await model.submitPairingCode(" 123456 ")
+
+        XCTAssertTrue(ok)
+        XCTAssertEqual(confirmPaths.count, 1)
+        let body = try? JSONSerialization.jsonObject(with: Data(CodePairingStubProtocol.confirmBodies.first?.utf8 ?? "{}".utf8)) as? [String: Any]
+        XCTAssertEqual(body?["code"] as? String, "123456")
+        XCTAssertEqual(model.serverConfig.spkiFingerprint, Self.goComputedPin)
+        XCTAssertFalse(model.serverConfig.token.isEmpty)
+        XCTAssertNil(model.pendingCodePairing)
+        XCTAssertNil(model.pairingError)
+    }
+
+    func testResourceBusyAtConfirmRetriesUntilTheMacApproves() async {
+        let model = makeModel()
+        CodePairingStubProtocol.confirmResponses = [
+            (409, failureJSON(code: "resource_busy", message: "Approve on the Mac.")),
+            (409, failureJSON(code: "resource_busy", message: "Approve on the Mac.")),
+            (200, ContractJSON.envelope("confirmPairingSession", result: #"{"deviceId":"dev_phone","scopes":["library.read"],"createdAt":"2026-11-04T10:00:00Z","expiresAt":"2027-11-04T10:00:00Z","credentialGeneration":"1"}"#)),
+        ]
+        await beginAndMatch(model)
+
+        let ok = await model.submitPairingCode("123456")
+
+        XCTAssertTrue(ok)
+        XCTAssertEqual(confirmPaths.count, 3)
+        XCTAssertEqual(model.serverConfig.spkiFingerprint, Self.goComputedPin)
+    }
+
+    func testResourceBusyAtStartReportsTheOtherDeviceMessageAndSavesNothing() async {
+        let model = makeModel()
+        let before = model.serverConfig
+        CodePairingStubProtocol.startResponses = [(409, failureJSON(code: "resource_busy", message: "busy"))]
+
+        await beginAndMatch(model)
+
+        XCTAssertNil(model.pendingCodePairing)
+        XCTAssertEqual(model.pairingError, LANPairingSessionError.busy.message)
+        XCTAssertTrue(confirmPaths.isEmpty)
+        XCTAssertEqual(model.serverConfig, before)
+    }
+
+    func testNotFoundAtStartTellsThePersonToOpenTheMacCodeScreen() async {
+        let model = makeModel()
+        CodePairingStubProtocol.startResponses = [(404, failureJSON(code: "not_found", message: "none"))]
+
+        await beginAndMatch(model)
+
+        XCTAssertNil(model.pendingCodePairing)
+        XCTAssertEqual(model.pairingError, LANPairingSessionError.notFound.message)
+        XCTAssertFalse(model.serverConfig.isConfigured)
     }
 
     func testCancelCodePairingSavesNothing() async {
         let model = makeModel()
         let before = model.serverConfig
-        await model.beginCodePairing(host: "192.168.1.5", port: 8765, invitationId: "invite_abc", secret: "abc123")
+        await beginAndMatch(model)
 
         model.cancelCodePairing()
 
         XCTAssertNil(model.pendingCodePairing)
-        XCTAssertFalse(CodePairingStubProtocol.paths.contains("/v1/pairing/redeem"))
-        XCTAssertEqual(model.serverConfig, before, "a rejected or cancelled pairing must not change the saved host")
-        let confirmed = await model.confirmCodePairing()
-        XCTAssertFalse(confirmed)
+        XCTAssertTrue(confirmPaths.isEmpty)
+        XCTAssertEqual(model.serverConfig, before, "a cancelled pairing must not change the saved host")
+        let ok = await model.submitPairingCode("123456")
+        XCTAssertFalse(ok)
     }
 
-    func testConfirmCodePairingRedeemsAndSavesTheProbedPin() async {
+    /// Cancel while the Mac has not approved yet stops the retry loop: no further confirm is sent.
+    func testCancelDuringApprovalStopsTheRetry() async {
         let model = makeModel()
-        let before = model.serverConfig
-        await model.beginCodePairing(host: "192.168.1.5", port: 8765, invitationId: "invite_abc", secret: "abc123")
+        model.codePairingRetryNanoseconds = 20_000_000
+        CodePairingStubProtocol.confirmResponses = [(409, failureJSON(code: "resource_busy", message: "approve"))]
+        await beginAndMatch(model)
 
-        let ok = await model.confirmCodePairing()
+        let submit = Task { await model.submitPairingCode("123456") }
+        try? await Task.sleep(nanoseconds: 100_000_000)
+        model.cancelCodePairing()
+        let ok = await submit.value
+        let callsAtCancel = confirmPaths.count
+        try? await Task.sleep(nanoseconds: 120_000_000)
 
-        XCTAssertTrue(ok)
-        XCTAssertEqual(CodePairingStubProtocol.paths.filter { $0 == "/v1/pairing/redeem" }.count, 1)
-        XCTAssertEqual(model.serverConfig.spkiFingerprint, Self.goComputedPin)
-        XCTAssertFalse(model.serverConfig.token.isEmpty)
+        XCTAssertFalse(ok)
+        XCTAssertEqual(confirmPaths.count, callsAtCancel, "no confirm is sent after cancel")
         XCTAssertNil(model.pendingCodePairing)
+        XCTAssertFalse(model.serverConfig.isConfigured)
+    }
+
+    /// Once the session's expiry passes, the retry stops and nothing is saved.
+    func testExpiredSessionStopsTheRetry() async {
+        let model = makeModel()
+        model.codePairingRetryNanoseconds = 10_000_000
+        let soon = ISO8601DateFormatter().string(from: Date(timeIntervalSinceNow: 0.3))
+        CodePairingStubProtocol.startResponses = [(200, ContractJSON.envelope("startPairingSession", result: #"{"sessionId":"pair_1","state":"awaitingCode","expiresAt":"\#(soon)"}"#))]
+        CodePairingStubProtocol.confirmResponses = [(409, failureJSON(code: "resource_busy", message: "approve"))]
+        await beginAndMatch(model)
+
+        let ok = await model.submitPairingCode("123456")
+
+        XCTAssertFalse(ok)
+        XCTAssertNil(model.pendingCodePairing)
+        XCTAssertEqual(model.pairingError, LANPairingSessionError.expired.message)
+        XCTAssertLessThan(confirmPaths.count, 1_000, "the retry stops at the session's expiry")
+        XCTAssertFalse(model.serverConfig.isConfigured)
     }
 
     func testProbeFailureSavesNothingAndReportsNetworkError() async {
@@ -231,11 +378,11 @@ final class AppModelCodePairingTests: XCTestCase {
         let before = model.serverConfig
         model.codePairingProbe = { _ in throw URLError(.cannotConnectToHost) }
 
-        await model.beginCodePairing(host: "192.168.1.5", port: 8765, invitationId: "invite_abc", secret: "abc123")
+        await model.beginCodePairing(host: "192.168.1.5", port: 8765)
 
         XCTAssertNil(model.pendingCodePairing)
         XCTAssertEqual(model.pairingError, localizedString("Could not reach the desktop app. Check that you are on the same Wi-Fi network."))
-        XCTAssertFalse(CodePairingStubProtocol.paths.contains("/v1/pairing/redeem"))
+        XCTAssertTrue(sessionPaths.isEmpty)
         XCTAssertEqual(model.serverConfig, before, "a rejected or cancelled pairing must not change the saved host")
     }
 
@@ -244,10 +391,11 @@ final class AppModelCodePairingTests: XCTestCase {
         let before = model.serverConfig
         model.codePairingProbe = { _ in throw LANIdentityProbeError.noPresentedPin }
 
-        await model.beginCodePairing(host: "192.168.1.5", port: 8765, invitationId: "invite_abc", secret: "abc123")
+        await model.beginCodePairing(host: "192.168.1.5", port: 8765)
 
         XCTAssertNil(model.pendingCodePairing)
         XCTAssertEqual(model.pairingError, localizedString("Could not verify the desktop's certificate. Nothing was saved."))
-        XCTAssertFalse(CodePairingStubProtocol.paths.contains("/v1/pairing/redeem"))
+        XCTAssertTrue(sessionPaths.isEmpty)
+        XCTAssertEqual(model.serverConfig, before)
     }
 }
