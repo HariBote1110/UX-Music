@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"net"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -98,8 +99,8 @@ func TestNetworkIsolatedReplacesPeerSeamsWithInertOnes(t *testing.T) {
 	if _, err := o.MediaPeers.Resolve(context.Background(), "dev_peer", "asset"); err == nil {
 		t.Fatal("isolated media peer must refuse to dial")
 	}
-	if spy.calls != 0 {
-		t.Fatalf("real peer seam was called %d time(s)", spy.calls)
+	if spy.calls.Load() != 0 {
+		t.Fatalf("real peer seam was called %d time(s)", spy.calls.Load())
 	}
 }
 
@@ -110,6 +111,35 @@ func TestNetworkIsolatedOffKeepsPeerSeams(t *testing.T) {
 	applyNetworkIsolation(&o)
 	if o.Discoverer != spy || o.DevicePeers != spy || o.SyncPeers != spy || o.MediaPeers != spy {
 		t.Fatal("without the switch the peer seams must be left untouched")
+	}
+}
+
+// Guard 3 at the call site (NewAPIRuntime): a discovery job run through the
+// runtime reaches the real seam only when the switch is off. The "off" case is
+// a positive control proving the observation works.
+func TestNetworkIsolatedRuntimeDiscoveryReachesSeamOnlyWhenOff(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		env       string
+		wantCalls bool
+	}{{"off", "", true}, {"isolated", "1", false}} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("UXM_NETWORK_ISOLATED", tc.env)
+			dir := runtimeData(t)
+			spy := &recordingPeers{}
+			r := runtimeFor(t, APIRuntimeOptions{DataDir: dir, Headless: true, Phase3: phase3adapters.Options{Discoverer: spy}})
+			invokeRuntime(t, r, "discoverDevices", "discover-"+tc.name, map[string]any{"body": map[string]any{"timeoutMilliseconds": 50}})
+			deadline := time.Now().Add(2 * time.Second)
+			for time.Now().Before(deadline) && spy.calls.Load() == 0 {
+				time.Sleep(20 * time.Millisecond)
+			}
+			if tc.wantCalls && spy.calls.Load() == 0 {
+				t.Fatal("positive control: discovery never reached the real seam while the switch was off")
+			}
+			if !tc.wantCalls && spy.calls.Load() != 0 {
+				t.Fatalf("real discovery seam was called %d time(s) while isolated", spy.calls.Load())
+			}
+		})
 	}
 }
 
@@ -126,69 +156,69 @@ func TestNetworkIsolatedRuntimeKeepsLocalOperations(t *testing.T) {
 
 // recordingPeers implements every real peer seam and counts calls, so a test
 // can prove the inert replacements, not these, handled each request.
-type recordingPeers struct{ calls int }
+type recordingPeers struct{ calls atomic.Int32 }
 
 func (r *recordingPeers) Discover(context.Context, time.Duration) ([]deviceservice.Host, error) {
-	r.calls++
+	r.calls.Add(1)
 	return []deviceservice.Host{{DeviceID: "dev_peer"}}, nil
 }
 
 func (r *recordingPeers) Fingerprint(context.Context, string) (string, error) {
-	r.calls++
+	r.calls.Add(1)
 	return "fp", nil
 }
 
 func (r *recordingPeers) Redeem(context.Context, string, string, api.PairingRedeem) (deviceservice.Peer, error) {
-	r.calls++
+	r.calls.Add(1)
 	return deviceservice.Peer{}, nil
 }
 
 func (r *recordingPeers) CreateSyncSnapshot(context.Context, string, application.Caller, api.CreateSyncSnapshotRequest) (api.SyncSnapshot, error) {
-	r.calls++
+	r.calls.Add(1)
 	return api.SyncSnapshot{}, nil
 }
 
 func (r *recordingPeers) ReadSyncSnapshot(context.Context, string, application.Caller, api.ReadSyncSnapshotRequest) (api.SyncSnapshotPage, error) {
-	r.calls++
+	r.calls.Add(1)
 	return api.SyncSnapshotPage{}, nil
 }
 
 func (r *recordingPeers) ListSyncChanges(context.Context, string, application.Caller, api.ListSyncChangesRequest) (api.SyncChangePage, error) {
-	r.calls++
+	r.calls.Add(1)
 	return api.SyncChangePage{}, nil
 }
 
 func (r *recordingPeers) ImportSyncChanges(context.Context, string, application.Caller, api.ImportSyncChangesRequest) (api.SyncImportResult, error) {
-	r.calls++
+	r.calls.Add(1)
 	return api.SyncImportResult{}, nil
 }
 
 func (r *recordingPeers) AckSyncChanges(context.Context, string, application.Caller, api.AckSyncChangesRequest) (api.MutationReceipt, error) {
-	r.calls++
+	r.calls.Add(1)
 	return api.MutationReceipt{}, nil
 }
 
 func (r *recordingPeers) CreateUpload(context.Context, string, application.Caller, api.CreateUploadRequest) (api.Upload, error) {
-	r.calls++
+	r.calls.Add(1)
 	return api.Upload{}, nil
 }
 
 func (r *recordingPeers) WriteUpload(context.Context, string, application.Caller, api.WriteUploadRequest, io.Reader) (api.UploadOffset, error) {
-	r.calls++
+	r.calls.Add(1)
 	return api.UploadOffset{}, nil
 }
 
 func (r *recordingPeers) CommitUpload(context.Context, string, application.Caller, api.CommitUploadRequest) (api.Asset, error) {
-	r.calls++
+	r.calls.Add(1)
 	return api.Asset{}, nil
 }
 
 func (r *recordingPeers) Resolve(context.Context, string, string) (api.MediaReady, error) {
-	r.calls++
+	r.calls.Add(1)
 	return api.MediaReady{}, nil
 }
 
 func (r *recordingPeers) Read(context.Context, string, api.MediaReady, int64) (io.ReadCloser, error) {
-	r.calls++
+	r.calls.Add(1)
 	return nil, nil
 }
