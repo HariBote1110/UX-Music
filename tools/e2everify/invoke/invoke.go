@@ -6,8 +6,13 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
+	"crypto/tls"
+	"crypto/x509"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -37,6 +42,10 @@ const (
 	requestTimeout           = 30 * time.Second
 	// The host name is not used for routing over a Unix socket; it only has to be a valid URL.
 	socketBaseURL = "http://uxm.local"
+
+	// Transport names recorded in Result.Transport and in results.json.
+	TransportIPC = "ipc"
+	TransportLAN = "lan"
 )
 
 // Input is what a caller supplies for one call.
@@ -53,6 +62,8 @@ type Input struct {
 // Result is the record of one call.
 type Result struct {
 	OperationID string
+	// Transport is TransportIPC or TransportLAN.
+	Transport   string
 	RequestID   string
 	Status      int
 	ErrorCode   string
@@ -68,13 +79,16 @@ type Result struct {
 	Decoded any
 }
 
-// Invoker sends calls to one IPC socket.
+// Invoker sends calls to one endpoint: the IPC socket or a pinned LAN origin.
 type Invoker struct {
-	ops    map[string]registry.Operation
-	doc    *openapi3.T
-	client *http.Client
-	seq    atomic.Uint64
-	nonce  string
+	ops       map[string]registry.Operation
+	doc       *openapi3.T
+	client    *http.Client
+	seq       *atomic.Uint64
+	nonce     string
+	base      string
+	token     string
+	transport string
 }
 
 // New loads the registry's operations and the embedded OpenAPI document, and
@@ -100,11 +114,108 @@ func New(socketPath string) (*Invoker, error) {
 		DisableKeepAlives: true,
 	}
 	return &Invoker{
-		ops:    ops,
-		doc:    doc,
-		client: &http.Client{Transport: transport, Timeout: requestTimeout},
-		nonce:  hex.EncodeToString(nonce[:]),
+		ops:       ops,
+		doc:       doc,
+		client:    &http.Client{Transport: transport, Timeout: requestTimeout},
+		seq:       new(atomic.Uint64),
+		nonce:     hex.EncodeToString(nonce[:]),
+		base:      socketBaseURL,
+		transport: TransportIPC,
 	}, nil
+}
+
+// NewLAN returns an invoker for the LAN origin https://<addr>. The server is
+// trusted only when its certificate's SPKI SHA-256 equals pin (unpadded base64url);
+// no CA chain is checked, and a mismatch fails the handshake before any request is sent.
+func NewLAN(addr, pin string) (*Invoker, error) {
+	if pin == "" {
+		return nil, errors.New("LAN invoker needs an SPKI pin")
+	}
+	base, err := New("")
+	if err != nil {
+		return nil, err
+	}
+	base.base = "https://" + addr
+	base.transport = TransportLAN
+	base.client = &http.Client{
+		Timeout: requestTimeout,
+		Transport: &http.Transport{
+			TLSClientConfig:   pinnedTLSConfig(pin),
+			DisableKeepAlives: true,
+		},
+	}
+	return base, nil
+}
+
+// WithBearer returns a copy of the invoker that sends token as a Bearer credential.
+// The receiver is not changed.
+func (i *Invoker) WithBearer(token string) *Invoker {
+	c := *i
+	c.token = token
+	return &c
+}
+
+// Transport reports which endpoint this invoker calls.
+func (i *Invoker) Transport() string { return i.transport }
+
+func pinnedTLSConfig(pin string) *tls.Config {
+	return &tls.Config{
+		MinVersion: tls.VersionTLS13,
+		// Chain verification is replaced by the pin check below; the pin is the only trust anchor.
+		InsecureSkipVerify: true, //nolint:gosec // trust is established by the SPKI pin in VerifyPeerCertificate
+		VerifyPeerCertificate: func(raw [][]byte, _ [][]*x509.Certificate) error {
+			if len(raw) == 0 {
+				return errors.New("TLS peer presented no certificate")
+			}
+			got, err := spkiPinFromDER(raw[0])
+			if err != nil {
+				return err
+			}
+			if got != pin {
+				return fmt.Errorf("SPKI pin mismatch: served %s, expected %s", got, pin)
+			}
+			return nil
+		},
+	}
+}
+
+// SPKIPin returns the unpadded base64url SHA-256 of the certificate's SubjectPublicKeyInfo.
+// It returns "" when der is not a certificate.
+func SPKIPin(der []byte) string {
+	pin, err := spkiPinFromDER(der)
+	if err != nil {
+		return ""
+	}
+	return pin
+}
+
+func spkiPinFromDER(der []byte) (string, error) {
+	cert, err := x509.ParseCertificate(der)
+	if err != nil {
+		return "", fmt.Errorf("parse served certificate: %w", err)
+	}
+	sum := sha256.Sum256(cert.RawSubjectPublicKeyInfo)
+	return base64.RawURLEncoding.EncodeToString(sum[:]), nil
+}
+
+// ServedPin dials addr over TLS without trusting anything and returns the SPKI pin
+// of the certificate the server actually presented. It is an assertion helper: a
+// published pin must equal this value.
+func ServedPin(addr string) (string, error) {
+	d := &net.Dialer{Timeout: requestTimeout}
+	conn, err := tls.DialWithDialer(d, "tcp", addr, &tls.Config{
+		MinVersion:         tls.VersionTLS13,
+		InsecureSkipVerify: true, //nolint:gosec // read-only probe of the served certificate
+	})
+	if err != nil {
+		return "", err
+	}
+	defer conn.Close()
+	certs := conn.ConnectionState().PeerCertificates
+	if len(certs) == 0 {
+		return "", errors.New("TLS peer presented no certificate")
+	}
+	return spkiPinFromDER(certs[0].Raw)
 }
 
 // BuildPath substitutes {name} placeholders with escaped values. A missing or
@@ -146,7 +257,7 @@ func BuildPath(template string, params map[string]string) (string, error) {
 
 // Invoke performs one call of the operation and classifies the response.
 func (i *Invoker) Invoke(ctx context.Context, operationID string, in Input) Result {
-	res := Result{OperationID: operationID, Outcome: OutcomeFail}
+	res := Result{OperationID: operationID, Outcome: OutcomeFail, Transport: i.transport}
 	op, ok := i.ops[operationID]
 	if !ok {
 		res.Message = fmt.Sprintf("unknown operation %q", operationID)
@@ -157,7 +268,7 @@ func (i *Invoker) Invoke(ctx context.Context, operationID string, in Input) Resu
 		res.Message = err.Error()
 		return res
 	}
-	target := socketBaseURL + path
+	target := i.base + path
 	if len(in.Query) > 0 {
 		target += "?" + in.Query.Encode()
 	}
@@ -189,6 +300,9 @@ func (i *Invoker) Invoke(ctx context.Context, operationID string, in Input) Resu
 	}
 	res.RequestID = i.nextRequestID()
 	req.Header.Set("X-Request-Id", res.RequestID)
+	if i.token != "" {
+		req.Header.Set("Authorization", "Bearer "+i.token)
+	}
 
 	started := time.Now()
 	resp, err := i.client.Do(req)
