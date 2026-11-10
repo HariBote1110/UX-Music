@@ -21,7 +21,8 @@ func WriteMarkdown(w io.Writer, r Report) error {
 	fmt.Fprintf(&b, "- 終了: %s\n", r.Run.FinishedAt.Format("2006-01-02 15:04:05"))
 	fmt.Fprintf(&b, "- バイナリ: `%s`\n", r.Run.Binary)
 	fmt.Fprintf(&b, "- データフォルダ: `%s`（保持: %s）\n", r.Run.DataDir, yesNo(r.Run.DataDirKept))
-	fmt.Fprintf(&b, "- プロセス終了: %s / ソケットファイル削除: %s\n\n", r.Run.ProcessExit, yesNo(r.Run.SocketRemoved))
+	fmt.Fprintf(&b, "- プロセス終了: %s / ソケットファイル削除: %s\n", r.Run.ProcessExit, yesNo(r.Run.SocketRemoved))
+	fmt.Fprintf(&b, "- 起動時間（IPC 応答まで）: %.1f s\n\n", float64(r.Run.StartMs)/1000)
 
 	s := r.Summary
 	b.WriteString("## 概要\n\n")

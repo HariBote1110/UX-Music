@@ -18,7 +18,10 @@ import (
 )
 
 const (
-	defaultStartTimeout = 30 * time.Second
+	// defaultStartTimeout covers the one-time migration of an un-migrated folder, which
+	// runs before the IPC socket appears (about 46 s on a real library).
+	defaultStartTimeout = 180 * time.Second
+	startProgressEvery  = 10 * time.Second
 	defaultStopGrace    = 10 * time.Second
 	probeInterval       = 200 * time.Millisecond
 	probeRequestTimeout = 2 * time.Second
@@ -61,6 +64,8 @@ type Process struct {
 	done    chan struct{}
 	waitErr error
 	stopped bool
+	// StartDuration is the time from launch until the IPC socket answered.
+	StartDuration time.Duration
 }
 
 // StopResult records how the child ended.
@@ -91,6 +96,7 @@ func Start(ctx context.Context, cfg Config) (*Process, error) {
 	}
 	cmd.Stdout = logFile
 	cmd.Stderr = logFile
+	launched := time.Now()
 	if err := cmd.Start(); err != nil {
 		_ = logFile.Close()
 		return nil, fmt.Errorf("start %s: %w", cfg.Binary, err)
@@ -104,6 +110,7 @@ func Start(ctx context.Context, cfg Config) (*Process, error) {
 		_ = p.Close()
 		return nil, err
 	}
+	p.StartDuration = time.Since(launched)
 	return p, nil
 }
 
@@ -117,9 +124,15 @@ func (p *Process) waitForSocket(ctx context.Context) error {
 				return d.DialContext(ctx, "unix", sock)
 			}},
 	}
-	deadline := time.Now().Add(p.cfg.StartTimeout)
+	begun := time.Now()
+	deadline := begun.Add(p.cfg.StartTimeout)
+	nextProgress := begun.Add(startProgressEvery)
 	var lastErr error
 	for {
+		if now := time.Now(); now.After(nextProgress) {
+			fmt.Printf("waiting for the product to start: %s elapsed (timeout %s)\n", now.Sub(begun).Round(time.Second), p.cfg.StartTimeout)
+			nextProgress = now.Add(startProgressEvery)
+		}
 		select {
 		case <-p.done:
 			return fmt.Errorf("product exited before the IPC socket answered: %s", p.exitDesc())

@@ -53,6 +53,7 @@ func run() int {
 	keepFlag := flag.Bool("keep", false, "keep the temp data folder for inspection")
 	ledgerFlag := flag.String("ledger", defaultLedger, "legacy feature ledger; relative paths are resolved from the repository root; empty disables the join")
 	dataFlag := flag.String("data", "", "copy mode: copy this legacy or migrated data folder and run against the copy (read-only, isolated)")
+	startTimeoutFlag := flag.Duration("start-timeout", 180*time.Second, "how long to wait for the product's IPC socket to answer; a first start on un-migrated data runs the migration first (about 46 s on a real library)")
 	flag.Parse()
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -124,7 +125,7 @@ func run() int {
 
 	started := time.Now()
 	logPath := filepath.Join(outDir, "process.log")
-	proc, err := runner.Start(ctx, runner.Config{Binary: binary, DataDir: dataDir, LogPath: logPath, Isolated: mode == matrix.ModeCopy})
+	proc, err := runner.Start(ctx, runner.Config{Binary: binary, DataDir: dataDir, LogPath: logPath, StartTimeout: *startTimeoutFlag, Isolated: mode == matrix.ModeCopy})
 	if err != nil {
 		return harness("start product", err)
 	}
@@ -137,6 +138,7 @@ func run() int {
 			_ = proc.Close()
 			return harness("copy mode isolation check", err)
 		}
+		isolation = append(isolation, startTimeAssertion(proc.StartDuration))
 	}
 
 	inv, err := invoke.New(runner.SocketPath(dataDir))
@@ -168,6 +170,7 @@ func run() int {
 		FinishedAt:    time.Now(),
 		ProcessExit:   stopResult.ExitDesc,
 		SocketRemoved: stopResult.SocketRemoved,
+		StartMs:       proc.StartDuration.Milliseconds(),
 	}
 	if err := writeOutputs(outDir, report); err != nil {
 		return harness("write outputs", err)

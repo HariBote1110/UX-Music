@@ -61,6 +61,20 @@ func isolationAssertions(logText string, listeners int, observed bool) ([]matrix
 	return as, logA.Pass && listenA.Pass
 }
 
+// maxCopyStart is the start duration above which the copy.start-time assertion fails.
+const maxCopyStart = 120 * time.Second
+
+// startTimeAssertion passes when the product answered on IPC within maxCopyStart.
+func startTimeAssertion(d time.Duration) matrix.Assertion {
+	a := matrix.Assertion{Name: "copy.start-time", Pass: d <= maxCopyStart}
+	if a.Pass {
+		a.Message = fmt.Sprintf("product answered on IPC after %s (limit %s)", d.Round(time.Millisecond), maxCopyStart)
+	} else {
+		a.Message = fmt.Sprintf("product took %s to answer on IPC (limit %s): migration or start-up regressed", d.Round(time.Millisecond), maxCopyStart)
+	}
+	return a
+}
+
 // checkIsolation runs the isolation checks against a started copy-mode child.
 func checkIsolation(pid int, logPath string) ([]matrix.Assertion, error) {
 	raw, err := os.ReadFile(logPath)

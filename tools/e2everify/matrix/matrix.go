@@ -68,6 +68,8 @@ type RunInfo struct {
 	FinishedAt    time.Time `json:"finishedAt"`
 	ProcessExit   string    `json:"processExit"`
 	SocketRemoved bool      `json:"socketRemoved"`
+	// StartMs is the time from launching the product until its IPC socket answered.
+	StartMs int64 `json:"startMs"`
 }
 
 // Summary counts classifications.
