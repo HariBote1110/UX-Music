@@ -158,15 +158,31 @@ func (c *Catalog) SetLibraryRoots(ctx context.Context, caller application.Caller
 		if e != nil {
 			return out, e
 		}
-		if c.options.ResolveGrant == nil && len(r.Body.GrantIds) > 0 {
-			return out, apicore.CapabilityUnavailable()
+		// A stored root keeps the grant it was written with. The id is valid after a migration and after a
+		// restart, when the platform grant table no longer holds it, so the stored locator answers instead.
+		stored := map[api.GrantId]string{}
+		for _, root := range old {
+			l, ok, e := read[api.FileLocator](s, storage.LibraryRootLocators, root.RootId)
+			if e != nil {
+				return out, e
+			}
+			if ok && root.GrantId != "" {
+				stored[root.GrantId] = l.Path
+			}
 		}
 		kept := map[string]bool{}
 		paths := map[string]bool{}
 		for _, g := range r.Body.GrantIds {
-			path, e := c.options.ResolveGrant(ctx, caller, g)
-			if e != nil {
-				return out, failure(e)
+			path, known := stored[g]
+			if !known {
+				if c.options.ResolveGrant == nil {
+					return out, apicore.CapabilityUnavailable()
+				}
+				var e error
+				path, e = c.options.ResolveGrant(ctx, caller, g)
+				if e != nil {
+					return out, failure(e)
+				}
 			}
 			if !filepath.IsAbs(path) || strings.ContainsRune(path, 0) {
 				return out, apicore.InvalidRequest()
