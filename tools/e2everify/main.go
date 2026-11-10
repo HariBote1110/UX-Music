@@ -3,7 +3,11 @@
 // the local IPC socket, validates responses against the OpenAPI schema, and writes
 // a coverage matrix over every registry operation.
 //
-// Usage: go run ./tools/e2everify --out <dir> [--binary <path>] [--keep] [--ledger <path>]
+// Usage: go run ./tools/e2everify --out <dir> [--binary <path>] [--keep] [--ledger <path>] [--data <dir>]
+//
+// With --data the harness copies that legacy or migrated folder to a temp folder and runs the
+// product there in copy mode: isolated (asserted), read-only (non-GET calls refused), and the
+// input folder is never opened for writing.
 //
 // The legacy-feature ledger is joined with the matrix for reporting only; its
 // statuses do not change the exit code.
@@ -29,6 +33,7 @@ import (
 	"ux-music-sidecar/tools/e2everify/fixture"
 	"ux-music-sidecar/tools/e2everify/invoke"
 	"ux-music-sidecar/tools/e2everify/matrix"
+	"ux-music-sidecar/tools/e2everify/parity"
 	"ux-music-sidecar/tools/e2everify/runner"
 	"ux-music-sidecar/tools/e2everify/scenarios"
 )
@@ -47,6 +52,7 @@ func run() int {
 	binaryFlag := flag.String("binary", "", "existing product binary; when empty the root package is built into a temp dir")
 	keepFlag := flag.Bool("keep", false, "keep the temp data folder for inspection")
 	ledgerFlag := flag.String("ledger", defaultLedger, "legacy feature ledger; relative paths are resolved from the repository root; empty disables the join")
+	dataFlag := flag.String("data", "", "copy mode: copy this legacy or migrated data folder and run against the copy (read-only, isolated)")
 	flag.Parse()
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -83,25 +89,54 @@ func run() int {
 	}
 	defer cleanupBinary()
 
-	dataDir, err := os.MkdirTemp("/tmp", "uxv-")
-	if err != nil {
-		return harness("create data folder", err)
+	mode := matrix.ModeSynthetic
+	var manifest fixture.Manifest
+	var dataDir string
+	if *dataFlag != "" {
+		mode = matrix.ModeCopy
+		dataDir, err = prepareCopy(*dataFlag)
+		if err != nil {
+			return harness("prepare copy of data folder", err)
+		}
+	} else {
+		dataDir, err = os.MkdirTemp("/tmp", "uxv-")
+		if err != nil {
+			return harness("create data folder", err)
+		}
+		manifest, err = fixture.Generate(dataDir)
+		if err != nil {
+			return harness("generate fixture", err)
+		}
 	}
 	if !*keepFlag {
 		defer os.RemoveAll(dataDir)
 	}
-	manifest, err := fixture.Generate(dataDir)
+	// The legacy inputs are read before the product starts: a started product rewrites the legacy JSON mirrors.
+	legacyDir, err := parity.ResolveLegacyDir(dataDir)
 	if err != nil {
-		return harness("generate fixture", err)
+		return harness("find legacy inputs", err)
+	}
+	legacy, err := parity.Load(legacyDir)
+	if err != nil {
+		return harness("read legacy inputs", err)
 	}
 
 	started := time.Now()
 	logPath := filepath.Join(outDir, "process.log")
-	proc, err := runner.Start(ctx, runner.Config{Binary: binary, DataDir: dataDir, LogPath: logPath})
+	proc, err := runner.Start(ctx, runner.Config{Binary: binary, DataDir: dataDir, LogPath: logPath, Isolated: mode == matrix.ModeCopy})
 	if err != nil {
 		return harness("start product", err)
 	}
 	defer proc.Close()
+
+	var isolation []matrix.Assertion
+	if mode == matrix.ModeCopy {
+		isolation, err = checkIsolation(proc.PID(), logPath)
+		if err != nil {
+			_ = proc.Close()
+			return harness("copy mode isolation check", err)
+		}
+	}
 
 	inv, err := invoke.New(runner.SocketPath(dataDir))
 	if err != nil {
@@ -109,7 +144,9 @@ func run() int {
 	}
 	sess := scenarios.NewSession(inv)
 	sess.WatchProcess(proc)
-	assertions := scenarios.Run(ctx, sess, manifest, logPath)
+	sess.SetReadOnly(mode == matrix.ModeCopy)
+	sess.SetParityInput(legacy, dataDir)
+	assertions := append(isolation, scenarios.Run(ctx, sess, manifest, logPath)...)
 	if ctx.Err() != nil {
 		return harness("interrupted", ctx.Err())
 	}
@@ -122,6 +159,7 @@ func run() int {
 	report.LegacyFeatures = matrix.ComputeLegacyFeatures(ledgerRows, report.Operations)
 	report.LegacySummary = matrix.SummariseLegacy(report.LegacyFeatures)
 	report.Run = matrix.RunInfo{
+		Mode:          mode,
 		Binary:        binary,
 		DataDir:       dataDir,
 		DataDirKept:   *keepFlag,
@@ -133,8 +171,17 @@ func run() int {
 	if err := writeOutputs(outDir, report); err != nil {
 		return harness("write outputs", err)
 	}
+	if pr := sess.ParityReport(); pr != nil {
+		if err := writeParity(outDir, *pr); err != nil {
+			return harness("write parity outputs", err)
+		}
+	}
 	printSummary(os.Stdout, report, outDir)
-	return matrix.ExitCode(report.Operations, report.Assertions)
+	code := matrix.ExitCodeFor(mode, report.Operations, report.Assertions)
+	if code == exitHarness {
+		return harness("unknown run mode", fmt.Errorf("%q", mode))
+	}
+	return code
 }
 
 // callCounts returns how many calls were recorded for each waived operation.
