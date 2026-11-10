@@ -40,11 +40,14 @@ func (p *planner) library(ctx context.Context) error {
 	// library song, and kept only the first remote track per key. The first local
 	// track in library order wins a shared key.
 	localKeys := map[string]string{}
+	localByParts := map[string][]string{}
 	for _, id := range p.trackOrder {
 		key := legacyMatchKey(p.songs[id])
 		if _, exists := localKeys[key]; !exists {
 			localKeys[key] = id
 		}
+		parts := legacyMatchParts(p.songs[id])
+		localByParts[parts] = append(localByParts[parts], id)
 	}
 	remoteKeys := map[string]string{}
 	for _, deviceID := range sortedKeys(p.root("sync-remote-catalog")) {
@@ -89,6 +92,19 @@ func (p *planner) library(ctx context.Context) error {
 			if id, ok := remoteKeys[key]; ok {
 				p.remoteCounts(id, song, 0, false)
 				continue
+			}
+			// An unknown duration (0) cannot take part in the exact key, so it is
+			// matched on the remaining parts. Only a single local candidate merges;
+			// several candidates stay separate and are recorded as ambiguous.
+			if d, _ := number(song["duration"]); d == 0 {
+				candidates := localByParts[legacyMatchParts(song)]
+				if len(candidates) == 1 {
+					p.remoteCounts(candidates[0], song, 0, false)
+					continue
+				}
+				if len(candidates) > 1 {
+					p.issue("sync-remote-catalog", "ambiguous", textValue(raw["id"]), "duration unknown; several local tracks share title, artist and album; kept as remote replica")
+				}
 			}
 			delete(song, "path")
 			before := len(p.trackOrder)
@@ -399,14 +415,20 @@ func youtubeURL(raw string) (string, string, bool) {
 	}
 	return id, "https://www.youtube.com/watch?v=" + id, true
 }
-func legacyMatchKey(song map[string]any) string {
+
+// legacyMatchParts is the normalised artist, album and title (with the path
+// base name for untitled songs) that legacyMatchKey hashes before the duration.
+func legacyMatchParts(song map[string]any) string {
 	normal := func(s string) string { return strings.Join(strings.Fields(strings.ToLower(norm.NFKC.String(s))), " ") }
 	artist, album, title := normal(textValue(song["artist"])), normal(textValue(song["album"])), normal(textValue(song["title"]))
 	if artist == "" && album == "" && title == "" {
 		title = normal(filepath.Base(textValue(song["path"])))
 	}
+	return fmt.Sprintf("%s|%s|%s", artist, album, title)
+}
+func legacyMatchKey(song map[string]any) string {
 	duration, _ := number(song["duration"])
-	sum := sha1.Sum([]byte(fmt.Sprintf("%s|%s|%s|%.0f", artist, album, title, math.Round(duration))))
+	sum := sha1.Sum([]byte(fmt.Sprintf("%s|%.0f", legacyMatchParts(song), math.Round(duration))))
 	return hex.EncodeToString(sum[:])
 }
 func (p *planner) artwork(track *apitypes.Track, song map[string]any) {
