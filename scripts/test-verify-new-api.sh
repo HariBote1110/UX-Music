@@ -50,4 +50,42 @@ explicit_output="$(cd / && "${script}" --dry-run --data /tmp/example-data --out 
 grep -Fq "my-copy" <<<"${explicit_output}"
 ! grep -Fq "copy-latest" <<<"${explicit_output}"
 
+# --start-timeout は harness へそのまま渡す（dry-run の表示で確認する）。
+timeout_output="$(cd / && "${script}" --dry-run --data /tmp/example-data --start-timeout 300s 2>&1)"
+grep -Fq -- "--start-timeout 300s" <<<"${timeout_output}"
+
+# 実行経路：go run ではなく一度ビルドしたバイナリを直接起動する（終了コード 2 を保つため）。
+# go を偽物に差し替え、偽の harness が受け取った引数と終了コードで判定する。
+stub_dir="$(mktemp -d "${TMPDIR:-/tmp}/verify-stub.XXXXXX")"
+trap 'rm -rf "${stub_dir}"' EXIT
+cat >"${stub_dir}/go" <<'STUB'
+#!/usr/bin/env bash
+# 本物の go run は子の終了コード 2 を 1 に変える。偽の go run もそれを真似る。
+if [[ "$1" == "build" ]]; then
+  out=""
+  while [[ $# -gt 0 ]]; do
+    if [[ "$1" == "-o" ]]; then out="$2"; fi
+    shift
+  done
+  printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >"%s/harness-args.txt"\nexit 2\n' "${STUB_DIR}" >"${out}"
+  chmod +x "${out}"
+  exit 0
+fi
+if [[ "$1" == "run" ]]; then
+  echo "go run: child exited" >&2
+  exit 1
+fi
+exit 0
+STUB
+chmod +x "${stub_dir}/go"
+stub_status=0
+(cd / && STUB_DIR="${stub_dir}" PATH="${stub_dir}:${PATH}" "${script}" --out "${stub_dir}/out" --skip-strict --start-timeout 300s >"${stub_dir}/console.txt" 2>&1) || stub_status=$?
+if [[ "${stub_status}" -ne 2 ]]; then
+  echo "FAIL: ハーネスの基盤エラー（終了コード 2）が 1 に変わりました（終了コード: ${stub_status}）" >&2
+  cat "${stub_dir}/console.txt" >&2
+  exit 1
+fi
+grep -Fq -- "--start-timeout 300s" "${stub_dir}/harness-args.txt"
+grep -Fq -- "--out ${stub_dir}/out" "${stub_dir}/harness-args.txt"
+
 echo "PASS: verify-new-api.sh の引数解析と dry-run（コピーモードを含む）を確認しました"
