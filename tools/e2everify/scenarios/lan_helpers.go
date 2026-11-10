@@ -1,6 +1,7 @@
 package scenarios
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/base64"
 	"errors"
@@ -77,4 +78,52 @@ func rejectedWith(res invoke.Result, codes ...string) bool {
 		}
 	}
 	return false
+}
+
+// lanDevice is a device paired over LAN during a scenario: its Bearer invoker and the
+// cleanup that revokes it, so the baseline device count holds.
+type lanDevice struct {
+	id      string
+	token   string
+	invoker *invoke.Invoker
+}
+
+// pairLANDevice pairs one device through the QR invitation flow. The host creates the
+// invitation locally; the pin is taken from it, checked against the served certificate,
+// and the device redeems over LAN with a fresh replacement token.
+func pairLANDevice(ctx context.Context, s *Session, deviceID, displayName string) (lanDevice, error) {
+	inv := resultOf(s.Call(ctx, "createPairingInvitation", invoke.Input{Body: map[string]any{
+		"mode": "qr", "grantedScopes": lanScopes, "candidate": candidateBody(deviceID, displayName),
+	}}))
+	if inv == nil {
+		return lanDevice{}, errors.New("createPairingInvitation did not pass")
+	}
+	invID, secret, pin := str(inv, "invitationId"), str(inv, "secret"), str(inv, "spkiFingerprint")
+	addr, err := lanAddr(s)
+	if err != nil {
+		return lanDevice{}, err
+	}
+	served, err := invoke.ServedPin(addr)
+	if err != nil || served != pin {
+		return lanDevice{}, fmt.Errorf("published pin %q does not match served %q (%v)", pin, served, err)
+	}
+	anon, err := invoke.NewLAN(addr, pin)
+	if err != nil {
+		return lanDevice{}, err
+	}
+	token := newToken()
+	cred := resultOf(s.CallLAN(ctx, anon, "redeemPairingInvitation", invoke.Input{Body: map[string]any{
+		"invitationId": invID, "candidate": candidateBody(deviceID, displayName),
+		"secret": secret, "replacementToken": token, "nonce": newNonce(),
+	}}))
+	if cred == nil {
+		cancelOpenInvitation(ctx, s, invID)
+		return lanDevice{}, errors.New("redeemPairingInvitation over LAN did not pass")
+	}
+	return lanDevice{id: deviceID, token: token, invoker: anon.WithBearer(token)}, nil
+}
+
+// revokeLANDevice revokes a device paired by pairLANDevice. Best effort; failures are visible in the matrix.
+func revokeLANDevice(ctx context.Context, s *Session, d lanDevice) {
+	s.Call(ctx, "revokeDevice", invoke.Input{PathParams: map[string]string{"id": d.id}, Body: map[string]any{"id": d.id}})
 }
