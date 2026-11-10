@@ -261,7 +261,7 @@ func TestServiceCLIPairingDecisions(t *testing.T) {
 		t.Run(verb, func(t *testing.T) {
 			r := cliRuntime(t)
 			inv := cliInvitation(t, r)
-			session := cliValue[api.PairingSession](t, r, "startPairingSession", api.StartPairingSessionRequest{Body: api.PairingStart{InvitationId: inv.InvitationId, Candidate: api.DeviceCandidate{DeviceId: "dev_cli_decision", DisplayName: "CLI decision", Roles: []api.DeviceCandidateRoles{"host"}}, Nonce: "cli-decision"}})
+			session := cliValue[api.PairingSession](t, r, "startPairingSession", api.StartPairingSessionRequest{Body: api.PairingStart{InvitationId: invitationRef(inv.InvitationId), Candidate: api.DeviceCandidate{DeviceId: "dev_cli_decision", DisplayName: "CLI decision", Roles: []api.DeviceCandidateRoles{"host"}}, Nonce: "cli-decision"}})
 			out, err := cliRun(t, r, "", verb, session.SessionId)
 			decided := cliValue[api.PairingSession](t, r, "getPairingSession", api.GetPairingSessionRequest{Path: api.GetPairingSessionPath{Id: session.SessionId}})
 			if err != nil || decided.State == session.State || !strings.Contains(out, session.SessionId) || !strings.Contains(out, string(decided.State)) {
@@ -274,7 +274,7 @@ func TestServiceCLIPairingDecisions(t *testing.T) {
 func TestServiceCLIPairingSessions(t *testing.T) {
 	r := cliRuntime(t)
 	inv := cliInvitation(t, r)
-	start := api.StartPairingSessionRequest{Body: api.PairingStart{InvitationId: inv.InvitationId, Candidate: api.DeviceCandidate{DeviceId: "dev_cli_candidate", DisplayName: "CLI candidate", Roles: []api.DeviceCandidateRoles{"host"}}, Nonce: "cli-nonce"}}
+	start := api.StartPairingSessionRequest{Body: api.PairingStart{InvitationId: invitationRef(inv.InvitationId), Candidate: api.DeviceCandidate{DeviceId: "dev_cli_candidate", DisplayName: "CLI candidate", Roles: []api.DeviceCandidateRoles{"host"}}, Nonce: "cli-nonce"}}
 	session := cliValue[api.PairingSession](t, r, "startPairingSession", start)
 	out, err := cliRun(t, r, "", "--pairing-list")
 	if err != nil || !strings.Contains(out, inv.InvitationId) || !strings.Contains(out, session.SessionId) || !strings.Contains(out, start.Body.Candidate.DisplayName) || !strings.Contains(out, start.Body.Candidate.DeviceId) {
@@ -301,7 +301,7 @@ func TestServiceCLIPairingSessions(t *testing.T) {
 	}
 
 	inv = cliInvitation(t, r)
-	start.Body.InvitationId = inv.InvitationId
+	start.Body.InvitationId = invitationRef(inv.InvitationId)
 	session = cliValue[api.PairingSession](t, r, "startPairingSession", start)
 	out, err = cliRun(t, r, "", "--pairing-reject", session.SessionId)
 	rejected := cliValue[api.PairingSession](t, r, "getPairingSession", api.GetPairingSessionRequest{Path: api.GetPairingSessionPath{Id: session.SessionId}})
@@ -359,3 +359,5 @@ type cliTicker struct {
 
 func (t *cliTicker) C() <-chan time.Time { return t.ticks }
 func (t *cliTicker) Stop()               { t.stopped.Store(true) }
+
+func invitationRef(id api.InvitationId) *api.InvitationId { return &id }

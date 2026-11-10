@@ -205,7 +205,7 @@ func (f *fixture) invite(t *testing.T, mode string) api.PairingInvitation {
 }
 func (f *fixture) start(t *testing.T, v api.PairingInvitation) api.PairingSession {
 	t.Helper()
-	out, e := f.s.StartPairingSession(ctx, f.caller(false), api.StartPairingSessionRequest{Body: api.PairingStart{InvitationId: v.InvitationId, Candidate: candidate(), Nonce: "nonce"}})
+	out, e := f.s.StartPairingSession(ctx, f.caller(false), api.StartPairingSessionRequest{Body: api.PairingStart{InvitationId: invitationRef(v.InvitationId), Candidate: candidate(), Nonce: "nonce"}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -281,7 +281,7 @@ func TestInvitationExpiry(t *testing.T) {
 			if mode == "qr" {
 				_, e = f.s.RedeemPairingInvitation(ctx, f.caller(false), redeemRequest(v))
 			} else {
-				_, e = f.s.StartPairingSession(ctx, f.caller(false), api.StartPairingSessionRequest{Body: api.PairingStart{InvitationId: v.InvitationId, Candidate: candidate(), Nonce: "nonce"}})
+				_, e = f.s.StartPairingSession(ctx, f.caller(false), api.StartPairingSessionRequest{Body: api.PairingStart{InvitationId: invitationRef(v.InvitationId), Candidate: candidate(), Nonce: "nonce"}})
 			}
 			code(t, e, "not_found")
 			verifyCommits(t, f)
@@ -310,7 +310,7 @@ func TestAttemptsAndRateLimit(t *testing.T) {
 		t.Fatal(secret.AttemptsRemaining)
 	}
 	address := WithSourceAddress(ctx, netip.MustParseAddr("192.0.2.1"))
-	request := api.StartPairingSessionRequest{Body: api.PairingStart{InvitationId: "missing", Candidate: candidate(), Nonce: "nonce"}}
+	request := api.StartPairingSessionRequest{Body: api.PairingStart{InvitationId: invitationRef("missing"), Candidate: candidate(), Nonce: "nonce"}}
 	for i := 0; i < 10; i++ {
 		_, e = f.s.StartPairingSession(address, f.caller(false), request)
 		code(t, e, "not_found")
@@ -338,17 +338,17 @@ func TestStartHidesCode(t *testing.T) {
 	if _, err := f.s.ApprovePairingSession(ctx, f.caller(true), api.ApprovePairingSessionRequest{Path: api.ApprovePairingSessionPath{Id: session.SessionId}}); err != nil {
 		t.Fatal(err)
 	}
-	req := api.StartPairingSessionRequest{Body: api.PairingStart{InvitationId: "missing", Candidate: candidate(), Nonce: "nonce"}}
+	req := api.StartPairingSessionRequest{Body: api.PairingStart{InvitationId: invitationRef("missing"), Candidate: candidate(), Nonce: "nonce"}}
 	_, unknown := f.s.StartPairingSession(ctx, f.caller(false), req)
 	_, e := f.s.ConfirmPairingSession(ctx, f.caller(false), api.ConfirmPairingSessionRequest{Path: api.ConfirmPairingSessionPath{Id: session.SessionId}, Body: api.PairingConfirm{SessionId: session.SessionId, Code: *v.Code, ReplacementToken: token(1)}})
 	if e != nil {
 		t.Fatal(e)
 	}
-	req.Body.InvitationId = v.InvitationId
+	req.Body.InvitationId = invitationRef(v.InvitationId)
 	_, consumed := f.s.StartPairingSession(ctx, f.caller(false), req)
 	expired := f.invite(t, "code")
 	f.now.Store(expired.ExpiresAt.UnixNano())
-	req.Body.InvitationId = expired.InvitationId
+	req.Body.InvitationId = invitationRef(expired.InvitationId)
 	_, expiry := f.s.StartPairingSession(ctx, f.caller(false), req)
 	if !reflect.DeepEqual(unknown, consumed) || !reflect.DeepEqual(unknown, expiry) {
 		t.Fatal("public error reveals invitation state", unknown, consumed, expiry)
@@ -659,3 +659,5 @@ func TestStartWithoutInvitationAmbiguousIsResourceBusy(t *testing.T) {
 		t.Fatal("a session was created for an ambiguous start")
 	}
 }
+
+func invitationRef(id api.InvitationId) *api.InvitationId { return &id }

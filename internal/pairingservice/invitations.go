@@ -170,12 +170,37 @@ func (s *Service) active(snap repository.Snapshot, id, mode string) (api.Pairing
 	}
 	return v, secret, nil
 }
+// codeInvitation resolves the code-mode invitation a start binds to. An explicit id is checked as before. An omitted or empty
+// id selects the single active code invitation: none is not_found and several are resource_busy.
+func (s *Service) codeInvitation(snap repository.Snapshot, id *api.InvitationId) (api.PairingInvitation, api.PairingSecretRecord, error) {
+	if id != nil && *id != "" {
+		return s.active(snap, string(*id), "code")
+	}
+	invitations, e := all[api.PairingInvitation](snap, storage.PairingInvites)
+	if e != nil {
+		return api.PairingInvitation{}, api.PairingSecretRecord{}, e
+	}
+	var matches []string
+	for _, v := range invitations {
+		if _, _, e := s.active(snap, v.InvitationId, "code"); e == nil {
+			matches = append(matches, v.InvitationId)
+		}
+	}
+	switch len(matches) {
+	case 0:
+		return api.PairingInvitation{}, api.PairingSecretRecord{}, apicore.NotFound()
+	case 1:
+		return s.active(snap, matches[0], "code")
+	default:
+		return api.PairingInvitation{}, api.PairingSecretRecord{}, apicore.ResourceBusy()
+	}
+}
 func (s *Service) StartPairingSession(ctx context.Context, c application.Caller, r api.StartPairingSessionRequest) (api.PairingSession, error) {
 	return mutate(ctx, s, c, "startPairingSession", r, func(snap repository.Snapshot, _ string, tx *transaction) (api.PairingSession, error) {
 		if !validCandidate(r.Body.Candidate) || strings.TrimSpace(r.Body.Nonce) == "" {
 			return api.PairingSession{}, apicore.InvalidRequest()
 		}
-		v, _, e := s.active(snap, r.Body.InvitationId, "code")
+		v, _, e := s.codeInvitation(snap, r.Body.InvitationId)
 		if e != nil {
 			return api.PairingSession{}, e
 		}

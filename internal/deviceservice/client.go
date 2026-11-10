@@ -172,7 +172,7 @@ func (p *PinningClient) Redeem(ctx context.Context, address, pin string, r api.P
 	var credential api.DeviceCredential
 	if isCode(r.Secret) {
 		var session api.StartPairingSessionResponse
-		e = p.request(ctx, address, pin, http.MethodPost, "/v1/pairing/sessions", api.PairingStart{InvitationId: r.InvitationId, Candidate: r.Candidate, Nonce: r.Nonce}, &session)
+		e = p.request(ctx, address, pin, http.MethodPost, "/v1/pairing/sessions", api.PairingStart{InvitationId: &r.InvitationId, Candidate: r.Candidate, Nonce: r.Nonce}, &session)
 		if e != nil {
 			return Peer{}, e
 		}

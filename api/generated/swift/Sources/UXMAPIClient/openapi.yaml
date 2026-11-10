@@ -12002,6 +12002,9 @@ components:
       - nonce
     PairingStart:
       type: object
+      description: When invitationId is omitted, the session binds to the single unexpired, unconsumed code-mode invitation.
+        No such invitation gives not_found; more than one gives resource_busy. Code confirmation still requires local
+        approvePairingSession first.
       properties:
         invitationId:
           $ref: '#/components/schemas/InvitationId'
@@ -12010,7 +12013,6 @@ components:
         nonce:
           type: string
       required:
-      - invitationId
       - candidate
       - nonce
     PairingSession:

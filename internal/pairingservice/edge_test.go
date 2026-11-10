@@ -67,7 +67,7 @@ func TestConcurrentLimiter(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, e := f.s.StartPairingSession(address, f.caller(false), api.StartPairingSessionRequest{Body: api.PairingStart{Candidate: candidate(), Nonce: "nonce", InvitationId: "missing"}})
+			_, e := f.s.StartPairingSession(address, f.caller(false), api.StartPairingSessionRequest{Body: api.PairingStart{Candidate: candidate(), Nonce: "nonce", InvitationId: invitationRef("missing")}})
 			var a *apicore.APIError
 			if !errors.As(e, &a) {
 				t.Error(e)

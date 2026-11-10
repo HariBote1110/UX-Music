@@ -44,7 +44,7 @@ func TestRunSyncCLIResidentUsesIPCWithoutRecoveringHostJobs(t *testing.T) {
 			defer release()
 			host := runtimeFor(t, APIRuntimeOptions{DataDir: dir, Headless: true})
 			invitation := cliInvitation(t, host)
-			session := cliValue[api.PairingSession](t, host, "startPairingSession", api.StartPairingSessionRequest{Body: api.PairingStart{InvitationId: invitation.InvitationId, Candidate: api.DeviceCandidate{DeviceId: "dev_cli_resident", DisplayName: "CLI resident", Roles: []api.DeviceCandidateRoles{"host"}}, Nonce: "cli-resident-nonce"}})
+			session := cliValue[api.PairingSession](t, host, "startPairingSession", api.StartPairingSessionRequest{Body: api.PairingStart{InvitationId: invitationRef(invitation.InvitationId), Candidate: api.DeviceCandidate{DeviceId: "dev_cli_resident", DisplayName: "CLI resident", Roles: []api.DeviceCandidateRoles{"host"}}, Nonce: "cli-resident-nonce"}})
 			owner := apicore.LocalPrincipal()
 			owner.DeviceID = cliValue[api.Identity](t, host, "getIdentity", api.GetIdentityRequest{}).DeviceId
 			job, err := host.Jobs.Accept(context.Background(), jobs.AcceptRequest{OperationID: "scanLibrary", Owner: owner})
@@ -97,7 +97,7 @@ func TestRunSyncCLIResidentUsesIPCWithoutRecoveringHostJobs(t *testing.T) {
 				t.Fatalf("resident approval: %+v %s %v", approved, approval, err)
 			}
 			invitation = cliInvitation(t, host)
-			session = cliValue[api.PairingSession](t, host, "startPairingSession", api.StartPairingSessionRequest{Body: api.PairingStart{InvitationId: invitation.InvitationId, Candidate: api.DeviceCandidate{DeviceId: "dev_cli_reject", DisplayName: "CLI reject", Roles: []api.DeviceCandidateRoles{"host"}}, Nonce: "cli-reject-nonce"}})
+			session = cliValue[api.PairingSession](t, host, "startPairingSession", api.StartPairingSessionRequest{Body: api.PairingStart{InvitationId: invitationRef(invitation.InvitationId), Candidate: api.DeviceCandidate{DeviceId: "dev_cli_reject", DisplayName: "CLI reject", Roles: []api.DeviceCandidateRoles{"host"}}, Nonce: "cli-reject-nonce"}})
 			rejection, err := captureCLI(t, []string{"--pairing-reject", session.SessionId})
 			rejected := cliValue[api.PairingSession](t, host, "getPairingSession", api.GetPairingSessionRequest{Path: api.GetPairingSessionPath{Id: session.SessionId}})
 			unchanged := cliValue[api.PairingInvitation](t, host, "getPairingInvitation", api.GetPairingInvitationRequest{Path: api.GetPairingInvitationPath{Id: invitation.InvitationId}})

@@ -99,7 +99,7 @@ func TestServiceCLIIPCJobAndPagination(t *testing.T) {
 	}
 	pending := []api.PairingSession{}
 	for i, inv := range []api.PairingInvitation{first, second} {
-		pending = append(pending, cliValue[api.PairingSession](t, a, "startPairingSession", api.StartPairingSessionRequest{Body: api.PairingStart{InvitationId: inv.InvitationId, Candidate: api.DeviceCandidate{DeviceId: fmt.Sprintf("dev_cli_page_%d", i), DisplayName: fmt.Sprintf("CLI page %d", i), Roles: []api.DeviceCandidateRoles{"host"}}, Nonce: inv.InvitationId}}))
+		pending = append(pending, cliValue[api.PairingSession](t, a, "startPairingSession", api.StartPairingSessionRequest{Body: api.PairingStart{InvitationId: invitationRef(inv.InvitationId), Candidate: api.DeviceCandidate{DeviceId: fmt.Sprintf("dev_cli_page_%d", i), DisplayName: fmt.Sprintf("CLI page %d", i), Roles: []api.DeviceCandidateRoles{"host"}}, Nonce: inv.InvitationId}}))
 	}
 	pages := &cliSingleItemPages{cliTransport: client, pages: map[string]int{}}
 	out, err = cliRun(t, pages, "", "--pairing-list")
