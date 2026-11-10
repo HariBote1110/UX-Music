@@ -30,6 +30,8 @@ final class SyncStore {
     private(set) var pairingMode = PairingMode.qr
     private(set) var pairingCode: PairingCodePresentation?
     private(set) var verificationPhrase = ""
+    private(set) var pairingSessionRows: [PairingSessionRow] = []
+    private(set) var pairingSessionStatus = ""
 
     // UX Sync sheet
     private(set) var isSheetOpen = false
@@ -66,6 +68,8 @@ final class SyncStore {
     @ObservationIgnored private let client = CoreClient()
     @ObservationIgnored private let contract = ContractClient.make(transport: UXCore.shared.transport)
     @ObservationIgnored private weak var settings: SettingsStore?
+    @ObservationIgnored private var lastPairingSessions: [PairingSessionSnapshot] = []
+    @ObservationIgnored private var pairingSessionBoard = PairingSessionBoard()
     @ObservationIgnored var onLibraryChanged: (@MainActor () async -> Void)?
     @ObservationIgnored var notify: (@MainActor (String) -> Void)?
 
@@ -108,6 +112,7 @@ final class SyncStore {
     /// A code invitation shows the `code` and the `verificationPhrase` from the same result.
     func refreshPairing(mode: PairingMode = .qr) async {
         qrError = nil
+        if mode == .code { resetPairingSessions() }
         let label = mode == .qr ? "QR" : "コード"
         do {
             let body = Components.Schemas.PairingInvitationCreate(mode: mode == .qr ? .qr : .code)
@@ -136,6 +141,62 @@ final class SyncStore {
         }
         lanStatus = try? await client.getLANServerStatus()
         fillAddressIfEmpty()
+    }
+
+    // MARK: - Code-mode sessions
+
+    /// Reads the code sessions waiting for this Mac's approval (`listPairingSessions`). The pairing screen polls this
+    /// every few seconds while code mode is selected.
+    func refreshPairingSessions() async {
+        guard pairingMode == .code else { return }
+        do {
+            let page = try await contract.listPairingSessions(.init()).ok.body.json.result
+            lastPairingSessions = page.items.map(Self.snapshot)
+            pairingSessionStatus = ""
+            publishPairingSessionRows()
+        } catch {
+            pairingSessionStatus = "承認待ちの一覧を取得できませんでした: \(error.localizedDescription)"
+        }
+    }
+
+    /// Approves a session shown in the code-mode list (`approvePairingSession`).
+    func approvePairingSession(_ id: String) async {
+        do {
+            let session = try await contract.approvePairingSession(.init(path: .init(id: id))).ok.body.json.result
+            lastPairingSessions.removeAll { $0.sessionId == id }
+            pairingSessionBoard.approve(Self.snapshot(session))
+            pairingSessionStatus = ""
+        } catch {
+            pairingSessionStatus = "承認できませんでした: \(error.localizedDescription)"
+        }
+        publishPairingSessionRows()
+    }
+
+    /// Rejects a session shown in the code-mode list (`rejectPairingSession`).
+    func rejectPairingSession(_ id: String) async {
+        do {
+            _ = try await contract.rejectPairingSession(.init(path: .init(id: id))).ok.body.json.result
+            lastPairingSessions.removeAll { $0.sessionId == id }
+            pairingSessionStatus = ""
+        } catch {
+            pairingSessionStatus = "拒否できませんでした: \(error.localizedDescription)"
+        }
+        publishPairingSessionRows()
+    }
+
+    private func resetPairingSessions() {
+        pairingSessionBoard.reset()
+        lastPairingSessions = []
+        publishPairingSessionRows()
+    }
+
+    private func publishPairingSessionRows() {
+        pairingSessionRows = pairingSessionBoard.rows(for: lastPairingSessions)
+    }
+
+    private static func snapshot(_ session: Components.Schemas.PairingSession) -> PairingSessionSnapshot {
+        PairingSessionSnapshot(sessionId: session.sessionId, state: session.state.rawValue,
+                               candidateName: session.candidate?.displayName ?? "")
     }
 
     /// The LAN address stands in for the pairing URL while that is empty (`renderLANServerStatus`).

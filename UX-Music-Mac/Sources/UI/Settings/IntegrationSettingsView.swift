@@ -66,6 +66,26 @@ struct MobilePairingView: View {
                 .padding(.vertical, 12)
                 .accessibilityElement(children: .contain)
             }
+            if sync.pairingMode == .code, !sync.pairingSessionRows.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(sync.pairingSessionRows) { row in
+                        HStack(spacing: 12) {
+                            Text(row.message)
+                                .font(.system(size: 13))
+                                .foregroundStyle(Theme.textPrimary)
+                            Spacer(minLength: 8)
+                            if row.phase == .awaitingApproval {
+                                PillButton(title: "承認") { Task { await sync.approvePairingSession(row.id) } }
+                                PillButton(title: "拒否") { Task { await sync.rejectPairingSession(row.id) } }
+                            }
+                        }
+                    }
+                }
+                .padding(.vertical, 8)
+            }
+            if sync.pairingMode == .code, !sync.pairingSessionStatus.isEmpty {
+                Text(sync.pairingSessionStatus).font(.system(size: 12)).foregroundStyle(Color(hex: 0xF87171)).padding(.top, 4)
+            }
             if sync.pairingMode == .qr, let image = sync.qrImage {
                 Image(nsImage: image)
                     .interpolation(.none)
@@ -113,6 +133,14 @@ struct MobilePairingView: View {
             }
         }
         .task { await sync.refreshPairing(mode: sync.pairingMode) }
+        // Polls the code sessions while code mode is shown; the task is cancelled when the screen goes away.
+        .task(id: sync.pairingMode) {
+            guard sync.pairingMode == .code else { return }
+            while !Task.isCancelled {
+                await sync.refreshPairingSessions()
+                try? await Task.sleep(for: .seconds(3))
+            }
+        }
     }
 }
 
