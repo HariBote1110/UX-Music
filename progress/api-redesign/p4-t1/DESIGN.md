@@ -58,6 +58,23 @@
   - 旧 sync の端末記録には pin がないので、pin を照合する client は作っていない。システムのルート証明書で検証するので、自己署名の peer には失敗する（安全な側に倒れる）。
   - 旧 sync（`StartSyncPairing`・`DiscoverSyncDevices`・`Pull/PushSyncLibraryAssets` など）は、Mac の `CoreClient.swift` がまだ名前で呼んでいる。Mac の同期画面を契約の `pairPeer`・`discoverDevices`・`runSync` に移すまで、Mac から LAN への同期は動かない。移したあとで、旧 sync・`normaliseSyncBaseURL` の http 受理・呼ばれていない `startSyncAutoLoop` をまとめて消す。
 
+- T3・T4（2c708756・378c177c）：iOS と TV は、pin を照合する `LANPinningDelegate` を共有し、LAN の通信をすべてそこに通す。QR v2 を読む。pin のない保存データは「再ペアリングが必要」にする。
+  - iOS から TV の受信側（8766）へは平文のまま。これは TV の listener の単位で扱う。
+
+## T6：コード方式のペアリング（2026-11-11）
+
+- QR を読めない端末（TV）と、iPhone のコード入力では、`contract-decisions.md:210` に従う。両方の画面に確認用の語句を出し、ユーザーが一致を確かめてから pin を保存する。
+- `verificationPhrase` は、いまは仮の値 `"UX Music"` になっている。次の導き方に決める。
+  - SPKI pin を base64url から戻した 32 バイト（＝SPKI の SHA-256）の、先頭 6 バイトを big-endian の整数にする。
+  - それを 10^12 で割った余りを 12 桁の 10 進数にし、0 で埋めて 4 桁ずつ空白で区切る（例：`0123 4567 8901`）。
+  - Go と Swift が同じ式で計算する。人が見比べられる長さで、約 40 bit ある。
+- 相手端末の流れ：
+  1. 接続先に TLS でつなぎ、pin は照合しない。示された証明書の pin だけを取り出す。このとき secret も token も送らない。
+  2. その pin から語句を計算して表示する。ユーザーが Mac の画面の語句と同じだと確かめる。
+  3. 確かめたら pin を固定した session に切り替え、そこで初めて secret を送って redeem する。
+  4. 一致しない、または取り消されたら、何も保存しない。
+- Mac のペアリング画面は、コード方式ではコードと語句を出す。
+
 ## ユーザーに残るもの
 
 - 実機（iPhone・TV）で QR からペアリングして、再生できること。
