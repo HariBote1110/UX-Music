@@ -167,7 +167,7 @@ func smoke(ctx context.Context, s *Session) {
 		}
 		ids := idsByCollection[collection]
 		if len(ids) == 0 {
-			s.setNote(op.ID, fmt.Sprintf("no id from list operation for %q", collection))
+			s.setNote(op.ID, fmt.Sprintf("no id: the list operation for %q returned no items in this run", collection))
 			continue
 		}
 		s.Call(ctx, op.ID, invoke.Input{PathParams: map[string]string{name: ids[0]}})
