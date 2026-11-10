@@ -78,19 +78,17 @@ func syncPolicyRoundTrip(ctx context.Context, s *Session, c *checks) {
 		"the original sync policy is restored", "setSyncPolicy could not restore the original catalogueOnly")
 }
 
-// syncRunAbsentPeer runs a sync against a peer that does not exist. The run is a job; reaching a
-// terminal state is the contract-defined outcome here, and the job must not stay pending.
+// syncRunAbsentPeer asks runSync for a peer that does not exist. The product checks the peer before it
+// accepts the job, so the answer is a synchronous 404 not_found (declared for runSync in api/openapi.yaml),
+// not a job. This is a deliberate error path: it is probed, so the operation stays uncalled in the matrix.
 func syncRunAbsentPeer(ctx context.Context, s *Session, c *checks) {
-	started := s.Call(ctx, "runSync", invoke.Input{Body: map[string]any{
+	res := s.Probe(ctx, "runSync", invoke.Input{Body: map[string]any{
 		"peerIds": []string{absentPeerDevice}, "direction": "pull", "catalogueOnly": true, "encoding": map[string]any{"format": "flac"},
 	}})
-	id, err := startJob(started, "runSync")
-	if err != nil {
-		c.expect("sync.run-absent-peer", false, "", err.Error())
-		return
-	}
-	job, err := awaitJob(ctx, s, id)
-	c.expect("sync.run-absent-peer-terminal", err == nil && job != nil, fmt.Sprintf("runSync against an absent peer ends in terminal status %q", str(job, "status")), fmt.Sprintf("runSync did not reach a terminal job: %v", err))
+	c.expect("sync.run-absent-peer-not-found", res.Status == 404 && res.ErrorCode == "not_found",
+		"runSync against an absent peer answers 404 not_found before any job starts",
+		fmt.Sprintf("runSync against an absent peer answered status %d code %q: %s", res.Status, res.ErrorCode, res.Message))
+	s.noteIfUnset("runSync", "only the absent-peer error path is probed: a 404 not_found for an unknown peer (declared in api/openapi.yaml); no real sync peer is created headlessly, so the successful run is not called")
 }
 
 // peerPairingAbsent starts pairPeer with an invitation that does not exist. The job must end terminal, not pending.
