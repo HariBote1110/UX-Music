@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestIsolationAssertionsPassWhenLoggedAndNoListeners(t *testing.T) {
 	as, ok := isolationAssertions("[Serve] network isolated: LAN, mDNS and sync are disabled\n", 0, true)
@@ -31,5 +34,17 @@ func TestIsolationAssertionsFailWhenNotObserved(t *testing.T) {
 	}
 	if as[1].Pass || as[1].Message == "" {
 		t.Errorf("listener assertion should record not observed: %+v", as[1])
+	}
+}
+
+func TestStartTimeAssertionFailsAbove120Seconds(t *testing.T) {
+	if a := startTimeAssertion(46 * time.Second); !a.Pass || a.Name != "copy.start-time" {
+		t.Errorf("46 s must pass: %+v", a)
+	}
+	if a := startTimeAssertion(120 * time.Second); !a.Pass {
+		t.Errorf("exactly 120 s must pass: %+v", a)
+	}
+	if a := startTimeAssertion(121 * time.Second); a.Pass || a.Message == "" {
+		t.Errorf("121 s must fail with a message: %+v", a)
 	}
 }

@@ -26,3 +26,13 @@ func TestRunInfoCarriesMode(t *testing.T) {
 		t.Errorf("RunInfo.Mode = %q, want copy", r.Mode)
 	}
 }
+
+func TestReportStatesStartDuration(t *testing.T) {
+	var buf bytes.Buffer
+	if err := WriteMarkdown(&buf, Report{Run: RunInfo{Mode: ModeCopy, StartMs: 46123}}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(buf.String(), "- 起動時間（IPC 応答まで）: 46.1 s") {
+		t.Errorf("report does not state the start duration:\n%s", buf.String())
+	}
+}
