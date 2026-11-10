@@ -83,6 +83,9 @@ func runParity(ctx context.Context, s *Session, _ fixture.Manifest) []matrix.Ass
 		Contract:            ids.ContractCount,
 		MissingFromContract: ids.MissingFromContract,
 		MissingFromLegacy:   ids.MissingFromLegacy,
+		// Contract tracks the legacy library never had (added after migration) are not a parity failure
+		// when the disk-files check accounts for them; see parityAssertions.
+		MissingFromLegacyCount: ids.MissingFromLegacyAll,
 	}
 
 	// 2. Per-track fields and availability.
@@ -317,9 +320,11 @@ func parityAssertions(r parity.Report, contractTracks int) []matrix.Assertion {
 	add := func(name string, pass bool, msg string) {
 		out = append(out, matrix.Assertion{Name: name, Pass: pass, Message: msg})
 	}
-	add("parity.tracks", r.Tracks.Legacy == r.Tracks.Contract && len(missing) == 0 && len(r.Tracks.MissingFromLegacy) == 0,
-		fmt.Sprintf("legacy library %d, listTracks %d (contract items %d); missing from contract %d, missing from legacy %d",
-			r.Tracks.Legacy, r.Tracks.Contract, contractTracks, len(missing), len(r.Tracks.MissingFromLegacy)))
+	// Every legacy track must be in the contract. Contract tracks without a legacy id must each be a local
+	// audio file that the disk-files check counts as not in the legacy library (ContractWithoutLegacyID).
+	add("parity.tracks", len(missing) == 0 && r.Tracks.MissingFromLegacyCount == r.DiskFiles.ContractWithoutLegacyID,
+		fmt.Sprintf("legacy library %d, listTracks %d (contract items %d); missing from contract %d; contract tracks without a legacy id %d, of which local audio %d (counted by the disk-files check)",
+			r.Tracks.Legacy, r.Tracks.Contract, contractTracks, len(missing), r.Tracks.MissingFromLegacyCount, r.DiskFiles.ContractWithoutLegacyID))
 	add("parity.track-fields", r.Tracks.FieldMismatchCount == 0,
 		fmt.Sprintf("%d field mismatches over %d legacy tracks (title, artist, album, duration, availability)", r.Tracks.FieldMismatchCount, r.Tracks.Legacy))
 	matched := 0

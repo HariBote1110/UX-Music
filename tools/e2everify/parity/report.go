@@ -11,8 +11,10 @@ type TrackSection struct {
 	Contract            int      `json:"contract"`
 	MissingFromContract []string `json:"missingFromContract"`
 	MissingFromLegacy   []string `json:"missingFromLegacy"`
-	FieldMismatchCount  int      `json:"fieldMismatchCount"`
-	FieldMismatches     []string `json:"fieldMismatches"`
+	// MissingFromLegacyCount is the full count of contract ids absent from the legacy library (the list above is capped).
+	MissingFromLegacyCount int      `json:"missingFromLegacyCount"`
+	FieldMismatchCount     int      `json:"fieldMismatchCount"`
+	FieldMismatches        []string `json:"fieldMismatches"`
 }
 
 // PlaylistRow is one legacy playlist compared with the contract playlist of the same title.
