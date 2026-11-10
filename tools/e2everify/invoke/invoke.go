@@ -44,6 +44,10 @@ type Input struct {
 	PathParams map[string]string
 	Query      url.Values
 	Body       any
+	// Raw, when non-nil, is sent as the request body instead of Body (for upload bytes).
+	Raw []byte
+	// Headers are extra request headers, such as Upload-Offset.
+	Headers map[string]string
 }
 
 // Result is the record of one call.
@@ -158,7 +162,10 @@ func (i *Invoker) Invoke(ctx context.Context, operationID string, in Input) Resu
 		target += "?" + in.Query.Encode()
 	}
 	var body io.Reader
-	if in.Body != nil {
+	switch {
+	case in.Raw != nil:
+		body = bytes.NewReader(in.Raw)
+	case in.Body != nil:
 		raw, err := json.Marshal(in.Body)
 		if err != nil {
 			res.Message = "marshal request body: " + err.Error()
@@ -171,8 +178,14 @@ func (i *Invoker) Invoke(ctx context.Context, operationID string, in Input) Resu
 		res.Message = err.Error()
 		return res
 	}
-	if in.Body != nil {
+	switch {
+	case in.Raw != nil:
+		req.Header.Set("Content-Type", "application/octet-stream")
+	case in.Body != nil:
 		req.Header.Set("Content-Type", "application/json")
+	}
+	for k, v := range in.Headers {
+		req.Header.Set(k, v)
 	}
 	res.RequestID = i.nextRequestID()
 	req.Header.Set("X-Request-Id", res.RequestID)

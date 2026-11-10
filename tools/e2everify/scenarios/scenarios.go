@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"sort"
 	"strings"
 	"time"
 
@@ -72,11 +73,58 @@ func (s *Session) Note(opID string) string { return s.notes[opID] }
 
 func (s *Session) setNote(opID, note string) { s.notes[opID] = note }
 
-// Run executes the read-only scenarios and returns their assertions.
+// Scenario is one write-flow check registered by a domain file's init.
+type Scenario struct {
+	Name string
+	Run  func(ctx context.Context, s *Session, m fixture.Manifest) []matrix.Assertion
+}
+
+var registered []Scenario
+
+// register adds a scenario. It is called from init in each domain file.
+func register(sc Scenario) { registered = append(registered, sc) }
+
+// Run executes the migration check, every registered scenario in name order,
+// and the read-only smoke last, so that smoke also sees the jobs and ids the
+// scenarios created. It returns the assertions of the migration check and the scenarios.
 func Run(ctx context.Context, s *Session, m fixture.Manifest, processLog string) []matrix.Assertion {
 	assertions := migrationCheck(ctx, s, m, processLog)
+	assertions = append(assertions, runScenarios(ctx, s, m, registered)...)
 	smoke(ctx, s)
 	return assertions
+}
+
+// runScenarios runs the scenarios sorted by name. A panic in one scenario becomes
+// a failed "<name>.panic" assertion and does not stop the others.
+func runScenarios(ctx context.Context, s *Session, m fixture.Manifest, list []Scenario) []matrix.Assertion {
+	sorted := append([]Scenario(nil), list...)
+	sort.SliceStable(sorted, func(i, j int) bool { return sorted[i].Name < sorted[j].Name })
+	var out []matrix.Assertion
+	for _, sc := range sorted {
+		out = append(out, runOne(ctx, s, m, sc)...)
+	}
+	return out
+}
+
+func runOne(ctx context.Context, s *Session, m fixture.Manifest, sc Scenario) (out []matrix.Assertion) {
+	defer func() {
+		if r := recover(); r != nil {
+			out = append(out, matrix.Assertion{
+				Name:    sc.Name + ".panic",
+				Pass:    false,
+				Message: fmt.Sprintf("scenario panicked: %v", r),
+			})
+		}
+	}()
+	return sc.Run(ctx, s, m)
+}
+
+// Probe calls an operation without recording it in the matrix. Use it only for a
+// deliberate error path, so that an expected failure is not counted as the operation's result.
+func (s *Session) Probe(ctx context.Context, opID string, in invoke.Input) invoke.Result {
+	cctx, cancel := context.WithTimeout(ctx, callTimeout)
+	defer cancel()
+	return s.inv.Invoke(cctx, opID, in)
 }
 
 func migrationCheck(ctx context.Context, s *Session, m fixture.Manifest, processLog string) []matrix.Assertion {
