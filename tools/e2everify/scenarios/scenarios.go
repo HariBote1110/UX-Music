@@ -1,0 +1,229 @@
+// Package scenarios drives the read-only smoke run: the migration check, then
+// every parameterless GET query operation, then GET query operations keyed by a
+// single {id} whose id comes from the matching list operation.
+package scenarios
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"strings"
+	"time"
+
+	"ux-music-sidecar/api/generated/registry"
+	"ux-music-sidecar/tools/e2everify/fixture"
+	"ux-music-sidecar/tools/e2everify/invoke"
+	"ux-music-sidecar/tools/e2everify/matrix"
+)
+
+const (
+	callTimeout        = 20 * time.Second
+	legacyMigratedLine = "legacy library migrated"
+	queryCallClass     = "query"
+	getMethod          = "GET"
+	maxPageLimit       = "200"
+)
+
+// Session records every call made during a run, keyed by operationId.
+type Session struct {
+	inv      *invoke.Invoker
+	calls    map[string][]matrix.Call
+	outcomes map[string][]string
+	notes    map[string]string
+}
+
+// NewSession wraps an invoker and starts an empty record.
+func NewSession(inv *invoke.Invoker) *Session {
+	return &Session{
+		inv:      inv,
+		calls:    map[string][]matrix.Call{},
+		outcomes: map[string][]string{},
+		notes:    map[string]string{},
+	}
+}
+
+// Call invokes one operation, records the outcome, and returns the raw result.
+func (s *Session) Call(ctx context.Context, opID string, in invoke.Input) invoke.Result {
+	cctx, cancel := context.WithTimeout(ctx, callTimeout)
+	defer cancel()
+	res := s.inv.Invoke(cctx, opID, in)
+	s.calls[opID] = append(s.calls[opID], matrix.Call{
+		RequestID:   res.RequestID,
+		Status:      res.Status,
+		ErrorCode:   res.ErrorCode,
+		DurationMs:  res.Duration.Milliseconds(),
+		Outcome:     string(res.Outcome),
+		SchemaError: res.SchemaError,
+		Message:     res.Message,
+	})
+	s.outcomes[opID] = append(s.outcomes[opID], string(res.Outcome))
+	return res
+}
+
+// Calls returns the recorded calls of one operation.
+func (s *Session) Calls(opID string) []matrix.Call { return s.calls[opID] }
+
+// Outcomes returns the recorded outcomes of one operation.
+func (s *Session) Outcomes(opID string) []string { return s.outcomes[opID] }
+
+// Note explains why an operation was not called, when that is not obvious.
+func (s *Session) Note(opID string) string { return s.notes[opID] }
+
+func (s *Session) setNote(opID, note string) { s.notes[opID] = note }
+
+// Run executes the read-only scenarios and returns their assertions.
+func Run(ctx context.Context, s *Session, m fixture.Manifest, processLog string) []matrix.Assertion {
+	assertions := migrationCheck(ctx, s, m, processLog)
+	smoke(ctx, s)
+	return assertions
+}
+
+func migrationCheck(ctx context.Context, s *Session, m fixture.Manifest, processLog string) []matrix.Assertion {
+	var out []matrix.Assertion
+	counts := []struct {
+		name, op string
+		want     int
+	}{
+		{"migration.tracks", "listTracks", m.TrackCount},
+		{"migration.albums", "listAlbums", m.AlbumCount},
+		{"migration.artists", "listArtists", m.ArtistCount},
+		{"migration.playlists", "listPlaylists", m.PlaylistCount},
+	}
+	for _, c := range counts {
+		res := s.Call(ctx, c.op, invoke.Input{Query: map[string][]string{"limit": {maxPageLimit}}})
+		out = append(out, countAssertion(c.name, c.op, res, c.want))
+	}
+	out = append(out, logAssertion(processLog))
+	return out
+}
+
+func countAssertion(name, op string, res invoke.Result, want int) matrix.Assertion {
+	if res.Outcome != invoke.OutcomePass {
+		return matrix.Assertion{Name: name, Pass: false, Message: fmt.Sprintf("%s did not succeed: %s (code %q)", op, res.Message, res.ErrorCode)}
+	}
+	items, ok := itemIDs(res.Decoded)
+	if !ok {
+		return matrix.Assertion{Name: name, Pass: false, Message: op + ": response has no items array"}
+	}
+	if next := nextCursor(res.Decoded); next != "" {
+		return matrix.Assertion{Name: name, Pass: false, Message: fmt.Sprintf("%s returned a nextCursor; %d items fit in one page of %s", op, len(items), maxPageLimit)}
+	}
+	if len(items) != want {
+		return matrix.Assertion{Name: name, Pass: false, Message: fmt.Sprintf("%s returned %d items, fixture has %d", op, len(items), want)}
+	}
+	return matrix.Assertion{Name: name, Pass: true, Message: fmt.Sprintf("%s returned %d items as the fixture defines", op, want)}
+}
+
+func logAssertion(processLog string) matrix.Assertion {
+	raw, err := os.ReadFile(processLog)
+	if err != nil {
+		return matrix.Assertion{Name: "migration.log", Pass: false, Message: "read process log: " + err.Error()}
+	}
+	if !strings.Contains(string(raw), legacyMigratedLine) {
+		return matrix.Assertion{Name: "migration.log", Pass: false, Message: fmt.Sprintf("process log has no %q line", legacyMigratedLine)}
+	}
+	return matrix.Assertion{Name: "migration.log", Pass: true, Message: fmt.Sprintf("process log contains %q", legacyMigratedLine)}
+}
+
+// smoke calls every parameterless GET query operation, follows one page, and then
+// calls {id} operations using ids from their list operation.
+func smoke(ctx context.Context, s *Session) {
+	idsByCollection := map[string][]string{}
+	for _, op := range registry.Operations {
+		if ctx.Err() != nil {
+			return
+		}
+		if !isReadQuery(op) || strings.Contains(op.Path, "{") {
+			continue
+		}
+		res := s.Call(ctx, op.ID, invoke.Input{})
+		if cursor := nextCursor(res.Decoded); cursor != "" {
+			s.Call(ctx, op.ID, invoke.Input{Query: map[string][]string{"cursor": {cursor}}})
+		}
+		if ids, ok := itemIDs(res.Decoded); ok {
+			idsByCollection[strings.TrimPrefix(op.Path, "/v1/")] = ids
+		}
+	}
+	for _, op := range registry.Operations {
+		if ctx.Err() != nil {
+			return
+		}
+		if !isReadQuery(op) || !strings.Contains(op.Path, "{") {
+			continue
+		}
+		name, collection, ok := singleIDPath(op.Path)
+		if !ok {
+			s.setNote(op.ID, "path has more than one parameter; id source not obvious")
+			continue
+		}
+		ids := idsByCollection[collection]
+		if len(ids) == 0 {
+			s.setNote(op.ID, fmt.Sprintf("no id from list operation for %q", collection))
+			continue
+		}
+		s.Call(ctx, op.ID, invoke.Input{PathParams: map[string]string{name: ids[0]}})
+	}
+}
+
+func isReadQuery(op registry.Operation) bool {
+	return op.CallClass == queryCallClass && op.Method == getMethod
+}
+
+// singleIDPath recognises /v1/<collection>/{name} and /v1/<collection>/{name}/<static...>
+// with exactly one placeholder, and returns the placeholder name and the collection.
+func singleIDPath(path string) (name, collection string, ok bool) {
+	segs := strings.Split(strings.TrimPrefix(path, "/"), "/")
+	if len(segs) < 3 || segs[0] != "v1" {
+		return "", "", false
+	}
+	if strings.Count(path, "{") != 1 {
+		return "", "", false
+	}
+	seg := segs[2]
+	if !strings.HasPrefix(seg, "{") || !strings.HasSuffix(seg, "}") {
+		return "", "", false
+	}
+	return strings.TrimSuffix(strings.TrimPrefix(seg, "{"), "}"), segs[1], true
+}
+
+// itemIDs extracts result.items[].id from a page envelope.
+func itemIDs(decoded any) ([]string, bool) {
+	result, ok := resultObject(decoded)
+	if !ok {
+		return nil, false
+	}
+	raw, ok := result["items"].([]any)
+	if !ok {
+		return nil, false
+	}
+	ids := make([]string, 0, len(raw))
+	for _, item := range raw {
+		obj, ok := item.(map[string]any)
+		if !ok {
+			continue
+		}
+		if id, ok := obj["id"].(string); ok && id != "" {
+			ids = append(ids, id)
+		}
+	}
+	return ids, true
+}
+
+// nextCursor returns result.nextCursor, or "" when absent.
+func nextCursor(decoded any) string {
+	result, ok := resultObject(decoded)
+	if !ok {
+		return ""
+	}
+	c, _ := result["nextCursor"].(string)
+	return c
+}
+
+func resultObject(decoded any) (map[string]any, bool) {
+	env, ok := decoded.(map[string]any)
+	if !ok {
+		return nil, false
+	}
+	result, ok := env["result"].(map[string]any)
+	return result, ok
+}

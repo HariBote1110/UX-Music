@@ -43,6 +43,7 @@ type OperationResult struct {
 	Transports     []string `json:"transports"`
 	Classification string   `json:"classification"`
 	WaiverReason   string   `json:"waiverReason,omitempty"`
+	Note           string   `json:"note,omitempty"`
 	Calls          []Call   `json:"calls"`
 }
 
