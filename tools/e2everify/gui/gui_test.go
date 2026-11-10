@@ -127,3 +127,20 @@ func TestScriptBuilderCallJoinsArguments(t *testing.T) {
 		t.Fatalf("script mismatch:\n got %q\nwant %q", got, want)
 	}
 }
+
+func TestParseDumpUISongsReadsTheUILibraryCount(t *testing.T) {
+	line := "dump after-drop: songs=6 playlists=[Mix=2] shuffle=[] albumOrder=[] uiSongs=7 uiPlaylists=1 toast='-' modal=- copied=0 selected=0 route=library scanning=false"
+	uiSongs, ok := ParseDumpUISongs(line)
+	if !ok || uiSongs != 7 {
+		t.Fatalf("got uiSongs=%d ok=%v, want 7 true", uiSongs, ok)
+	}
+}
+
+func TestParseDumpUISongsRejectsLinesWithoutTheField(t *testing.T) {
+	if _, ok := ParseDumpUISongs("dump x: songs=7 playlists=[]"); ok {
+		t.Fatal("a dump line without uiSongs must not parse")
+	}
+	if _, ok := ParseDumpUISongs("state x: uiSongs=7"); ok {
+		t.Fatal("a non-dump line must not parse")
+	}
+}
