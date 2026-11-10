@@ -90,10 +90,10 @@ func TestPlayCountMismatches(t *testing.T) {
 
 func TestMatchLyricsFollowsLegacyRule(t *testing.T) {
 	files := map[string]string{
-		"My Song.lrc":  "[00:01.00]hi",
-		"Other.txt":    "plain",
-		"Blank.lrc":    "   ",
-		"Blank.txt":    "fallback",
+		"My Song.lrc":     "[00:01.00]hi",
+		"Other.txt":       "plain",
+		"Blank.lrc":       "   ",
+		"Blank.txt":       "fallback",
 		"Under Score.txt": "x",
 	}
 	cases := []struct {
