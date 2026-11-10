@@ -121,8 +121,9 @@ func (t *transaction) source(src api.QueueSource) ([]string, error) {
 		}
 		parents := map[string]string{}
 		for _, m := range mappings {
-			if strings.HasPrefix(m.LegacyKey, "playlistEntryParent:") {
-				parents[strings.TrimPrefix(m.LegacyKey, "playlistEntryParent:")] = m.NewId
+			// Migration stores the mapping as Kind "playlistEntryParent" with the bare entry ID as LegacyKey.
+			if m.Kind == "playlistEntryParent" {
+				parents[m.LegacyKey] = m.NewId
 			}
 		}
 		selected := []api.PlaylistEntry{}
