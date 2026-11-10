@@ -4,11 +4,11 @@
     "binary": "/Users/yuki/GitHub/UX-Music-native-bridge/UX-Music-Mac/build/trial-DerivedData/Build/Products/Debug/UX Music Native.app/Contents/MacOS/UX Music Native",
     "dataDir": "removed after run",
     "dataDirKept": false,
-    "startedAt": "2026-11-10T17:05:42.13193+09:00",
-    "finishedAt": "2026-11-10T17:05:57.553405+09:00",
-    "processExit": "stopped pid 89337 with SIGTERM",
+    "startedAt": "2026-11-10T17:10:55.544786+09:00",
+    "finishedAt": "2026-11-10T17:11:17.465332+09:00",
+    "processExit": "stopped pid 90584 with SIGTERM",
     "socketRemoved": true,
-    "startMs": 2313
+    "startMs": 2514
   },
   "summary": {
     "total": 0,
@@ -22,7 +22,7 @@
     {
       "name": "gui.launch.socket",
       "pass": true,
-      "message": "IPC socket answered after 2.313s"
+      "message": "IPC socket answered after 2.515s"
     },
     {
       "name": "gui.capabilities",
@@ -55,9 +55,34 @@
       "message": "app dump songs=6 playlists=1; contract listTracks=6 listPlaylists=1"
     },
     {
+      "name": "gui.play.playing",
+      "pass": true,
+      "message": "16 session reads during the play window; playing observed: true"
+    },
+    {
+      "name": "gui.play.position-advances",
+      "pass": true,
+      "message": "position moved 0.19 s -\u003e 1.00 s between two playing reads"
+    },
+    {
+      "name": "gui.play.queue-order",
+      "pass": true,
+      "message": "observed entries 16 (distinct run 3) against queue of 6; follows queue order: true"
+    },
+    {
+      "name": "gui.play.paused",
+      "pass": true,
+      "message": "session phase after the Space pause: \"paused\" (want paused)"
+    },
+    {
+      "name": "gui.play.play-count",
+      "pass": false,
+      "message": "highest statistics.playCount among queued tracks: 0 (want \u003e= 1, polled up to 5s)"
+    },
+    {
       "name": "gui.quit.exit",
       "pass": true,
-      "message": "process exited 0.4 s after the quitting marker (limit 10s)"
+      "message": "process exited 0.0 s after the quitting marker (limit 10s)"
     },
     {
       "name": "gui.quit.socket-removed",

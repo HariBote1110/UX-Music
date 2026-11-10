@@ -2,12 +2,12 @@
 
 実行モード: gui
 
-- 開始: 2026-11-10 17:05:42
-- 終了: 2026-11-10 17:05:57
+- 開始: 2026-11-10 17:10:55
+- 終了: 2026-11-10 17:11:17
 - バイナリ: `/Users/yuki/GitHub/UX-Music-native-bridge/UX-Music-Mac/build/trial-DerivedData/Build/Products/Debug/UX Music Native.app/Contents/MacOS/UX Music Native`
 - データフォルダ: `removed after run`（保持: いいえ）
-- プロセス終了: stopped pid 89337 with SIGTERM / ソケットファイル削除: はい
-- 起動時間（IPC 応答まで）: 2.3 s
+- プロセス終了: stopped pid 90584 with SIGTERM / ソケットファイル削除: はい
+- 起動時間（IPC 応答まで）: 2.5 s
 
 ## 概要
 
@@ -24,14 +24,19 @@
 
 | 名前 | 結果 | 内容 |
 |---|---|---|
-| gui.launch.socket | 合格 | IPC socket answered after 2.313s |
+| gui.launch.socket | 合格 | IPC socket answered after 2.515s |
 | gui.capabilities | 合格 | getCapabilities reports 146 operations: 146 available, 0 unavailable |
 | gui.launch.tracks | 合格 | listTracks returns 6 tracks (want 6) |
 | gui.volume-zero | 合格 | playback.defaultVolume = 0 (want 0 before any playback) |
 | gui.isolated-log | 合格 | process log contains the network isolation line |
 | gui.no-tcp-listeners | 合格 | the product has no TCP listeners |
 | gui.library-visible | 合格 | app dump songs=6 playlists=1; contract listTracks=6 listPlaylists=1 |
-| gui.quit.exit | 合格 | process exited 0.4 s after the quitting marker (limit 10s) |
+| gui.play.playing | 合格 | 16 session reads during the play window; playing observed: true |
+| gui.play.position-advances | 合格 | position moved 0.19 s -> 1.00 s between two playing reads |
+| gui.play.queue-order | 合格 | observed entries 16 (distinct run 3) against queue of 6; follows queue order: true |
+| gui.play.paused | 合格 | session phase after the Space pause: "paused" (want paused) |
+| gui.play.play-count | 不合格 | highest statistics.playCount among queued tracks: 0 (want >= 1, polled up to 5s) |
+| gui.quit.exit | 合格 | process exited 0.0 s after the quitting marker (limit 10s) |
 | gui.quit.socket-removed | 合格 | IPC socket file removed after exit |
 | gui.quit.lock-released | 合格 | no process holds the instance lock file |
 
