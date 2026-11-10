@@ -12,8 +12,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
-	"strconv"
 	"strings"
 	"time"
 
@@ -166,21 +164,20 @@ func dropImportAssertions(ctx context.Context, inv *invoke.Invoker, sock, tmp, d
 	return out
 }
 
-var uiSongsPattern = regexp.MustCompile(`uiSongs=(\d+)`)
-
-// dropDumpAssertion reads the app's own dump line labelled after-drop and checks songs=7.
+// dropDumpAssertion reads the app's own dump line labelled after-drop and checks uiSongs=7, the
+// count the UI shows. songs= (the legacy store) is reported as information only.
 func dropDumpAssertion(lines []gui.InputLine) matrix.Assertion {
 	a := matrix.Assertion{Name: "gui.drop-import.dump"}
 	for _, l := range lines {
 		if l.Label == "dump" && strings.HasPrefix(l.Body, "after-drop:") {
-			songs, _, ok := gui.ParseDumpCounts("dump " + l.Body)
-			a.Pass = ok && songs == guiDropTrackCount
-			// songs is GetLibrarySongs (the legacy store); uiSongs is the app's own library index.
-			uiSongs := -1
-			if m := uiSongsPattern.FindStringSubmatch(l.Body); m != nil {
-				uiSongs, _ = strconv.Atoi(m[1])
+			line := "dump " + l.Body
+			uiSongs, ok := gui.ParseDumpUISongs(line)
+			a.Pass = ok && uiSongs == guiDropTrackCount
+			legacy := -1
+			if songs, _, parsed := gui.ParseDumpCounts(line); parsed {
+				legacy = songs
 			}
-			a.Message = fmt.Sprintf("app dump after the drop: songs=%d (want %d); uiSongs=%d", songs, guiDropTrackCount, uiSongs)
+			a.Message = fmt.Sprintf("app dump after the drop: uiSongs=%d (want %d); legacy songs=%d (information only)", uiSongs, guiDropTrackCount, legacy)
 			return a
 		}
 	}

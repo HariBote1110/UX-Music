@@ -74,6 +74,25 @@ func ParseDumpCounts(line string) (songs, playlists int, ok bool) {
 	return songs, playlists, true
 }
 
+var uiSongsPattern = regexp.MustCompile(`uiSongs=(\d+)`)
+
+// ParseDumpUISongs reads uiSongs, the count of the app's own library index (what the UI shows),
+// from a `dump` line. The songs= field is the legacy store's count and is not the UI count.
+func ParseDumpUISongs(line string) (int, bool) {
+	if !strings.HasPrefix(line, "dump ") {
+		return 0, false
+	}
+	m := uiSongsPattern.FindStringSubmatch(line)
+	if m == nil {
+		return 0, false
+	}
+	n, err := strconv.Atoi(m[1])
+	if err != nil {
+		return 0, false
+	}
+	return n, true
+}
+
 // ScriptBuilder writes the line-based input script read by DebugInputScript.
 // Arguments that would break the one-command-per-line format are an error.
 type ScriptBuilder struct {
