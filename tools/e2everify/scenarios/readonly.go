@@ -6,6 +6,7 @@ import (
 
 	"ux-music-sidecar/api/generated/registry"
 	"ux-music-sidecar/tools/e2everify/matrix"
+	"ux-music-sidecar/tools/e2everify/parity"
 )
 
 // copyAllowedNonGET lists the only non-GET operations that copy mode may send.
@@ -68,3 +69,25 @@ func violationAssertion(r any) (matrix.Assertion, bool) {
 	}
 	return matrix.Assertion{Name: "copy.write-attempted", Pass: false, Message: v.Error()}, true
 }
+
+// parityState carries the copy-mode inputs and the parity result between main and the 05-parity scenario.
+type parityState struct {
+	legacy  *parity.Snapshot
+	dataDir string
+	report  *parity.Report
+}
+
+// SetParityInput gives the parity scenario the pre-start legacy snapshot and the data folder it runs against.
+func (s *Session) SetParityInput(snap *parity.Snapshot, dataDir string) {
+	s.parity.legacy = snap
+	s.parity.dataDir = dataDir
+}
+
+// ParityInput returns the legacy snapshot and the data folder, or nil and "" when not set.
+func (s *Session) ParityInput() (*parity.Snapshot, string) { return s.parity.legacy, s.parity.dataDir }
+
+// SetParityReport stores the parity result for the caller to write out.
+func (s *Session) SetParityReport(r parity.Report) { s.parity.report = &r }
+
+// ParityReport returns the stored parity result, or nil when the scenario did not run.
+func (s *Session) ParityReport() *parity.Report { return s.parity.report }

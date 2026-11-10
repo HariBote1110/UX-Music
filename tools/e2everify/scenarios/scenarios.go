@@ -34,6 +34,7 @@ type Session struct {
 	outcomes map[string][]string
 	notes    map[string]string
 	readOnly bool
+	parity   parityState
 }
 
 // ProcessState is what a scenario may ask about the product child it is testing.
@@ -128,7 +129,10 @@ type Scenario struct {
 	Name string
 	// Final scenarios run after the smoke, last, because they end the product process.
 	Final bool
-	Run   func(ctx context.Context, s *Session, m fixture.Manifest) []matrix.Assertion
+	// ReadOnly marks a scenario that only sends GET, HEAD or the copy-mode allow-list.
+	// Copy mode runs only these scenarios (plus the migration check and the smoke).
+	ReadOnly bool
+	Run      func(ctx context.Context, s *Session, m fixture.Manifest) []matrix.Assertion
 }
 
 var registered []Scenario
@@ -142,11 +146,38 @@ func register(sc Scenario) { registered = append(registered, sc) }
 func Run(ctx context.Context, s *Session, m fixture.Manifest, processLog string) []matrix.Assertion {
 	s.logPath = processLog
 	assertions := migrationCheck(ctx, s, m, processLog)
-	normal, final := orderScenarios(registered)
+	normal, final := selectScenarios(registered, s.ReadOnly())
 	assertions = append(assertions, runScenarios(ctx, s, m, normal)...)
-	smoke(ctx, s)
+	guardSection(ctx, s, func() { smoke(ctx, s) }, &assertions)
 	assertions = append(assertions, runScenarios(ctx, s, m, final)...)
 	return assertions
+}
+
+// selectScenarios splits the registered scenarios into normal and final groups. In
+// copy mode (readOnly) only the ReadOnly scenarios are kept.
+func selectScenarios(list []Scenario, readOnly bool) (normal, final []Scenario) {
+	kept := make([]Scenario, 0, len(list))
+	for _, sc := range list {
+		if readOnly && !sc.ReadOnly {
+			continue
+		}
+		kept = append(kept, sc)
+	}
+	return orderScenarios(kept)
+}
+
+// guardSection runs fn and turns a copy-mode violation or any panic into a failed assertion.
+func guardSection(ctx context.Context, s *Session, fn func(), out *[]matrix.Assertion) {
+	defer func() {
+		if r := recover(); r != nil {
+			if a, ok := violationAssertion(r); ok {
+				*out = append(*out, a)
+				return
+			}
+			*out = append(*out, matrix.Assertion{Name: "smoke.panic", Pass: false, Message: fmt.Sprintf("smoke panicked: %v", r)})
+		}
+	}()
+	fn()
 }
 
 // orderScenarios splits the scenarios into those that run before the smoke and the

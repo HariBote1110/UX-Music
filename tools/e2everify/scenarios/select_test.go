@@ -13,19 +13,19 @@ func TestSelectScenariosOnlyReadOnlyInCopyMode(t *testing.T) {
 	}
 	normal, final := selectScenarios(list, true)
 	if len(normal) != 1 || normal[0].Name != "05-parity" {
-		t.Errorf("copy mode normal = %v, want only 05-parity", names(normal))
+		t.Errorf("copy mode normal = %v, want only 05-parity", scenarioNames(normal))
 	}
 	if len(final) != 1 || final[0].Name != "30-final-read" {
-		t.Errorf("copy mode final = %v, want only 30-final-read", names(final))
+		t.Errorf("copy mode final = %v, want only 30-final-read", scenarioNames(final))
 	}
 
 	normal, final = selectScenarios(list, false)
-	if len(normal) != 2 || len(final) != 1 {
-		t.Errorf("synthetic mode: normal %v final %v; want all scenarios kept", names(normal), names(final))
+	if len(normal) != 2 || len(final) != 2 {
+		t.Errorf("synthetic mode: normal %v final %v; want all scenarios kept", scenarioNames(normal), scenarioNames(final))
 	}
 }
 
-func names(list []Scenario) []string {
+func scenarioNames(list []Scenario) []string {
 	out := make([]string, 0, len(list))
 	for _, sc := range list {
 		out = append(out, sc.Name)
