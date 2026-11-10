@@ -333,3 +333,23 @@ func TestLegacyMigrationLibraryRootGrantsAcceptedAfterRestart(t *testing.T) {
 		t.Fatalf("setLibraryRoots roots = %+v", result.Roots)
 	}
 }
+
+func TestLegacyMigrationScanAcceptsRootIDAfterIdenticalSetLibraryRoots(t *testing.T) {
+	dir, _ := legacyFixture(t)
+	r := startLegacyRuntime(t, dir)
+	roots := invokeRuntime(t, r, "getLibraryRoots", "legacy-id-get", apitypes.GetLibraryRootsRequest{}).Body.(apicore.ResponseEnvelope).Result.(apitypes.LibraryRoots)
+	if len(roots.Roots) != 1 {
+		t.Fatalf("migrated roots = %d; want 1", len(roots.Roots))
+	}
+	original := roots.Roots[0].RootId
+	set := apitypes.SetLibraryRootsRequest{Body: apitypes.LibraryRootsSet{ExpectedRevision: roots.Revision, GrantIds: []apitypes.GrantId{roots.Roots[0].GrantId}}}
+	after := invokeRuntime(t, r, "setLibraryRoots", "legacy-id-set", set).Body.(apicore.ResponseEnvelope).Result.(apitypes.LibraryRoots)
+	if len(after.Roots) != 1 || after.Roots[0].RootId != original {
+		t.Fatalf("root id after identical setLibraryRoots = %+v; want %s", after.Roots, original)
+	}
+	ids := []apitypes.RootId{original}
+	job := invokeRuntime(t, r, "scanLibrary", "legacy-id-scan", apitypes.ScanLibraryRequest{Body: apitypes.ScanRequest{RootIds: &ids}}).Body.(apicore.ResponseEnvelope).Result.(apitypes.Job)
+	if job.JobId == "" {
+		t.Fatal("scanLibrary with the original root id created no job")
+	}
+}
