@@ -6,7 +6,7 @@ import (
 )
 
 func TestParseLANPortTakesTheLastListenerLine(t *testing.T) {
-	logText := "starting\n[LAN] HTTP server listening on :8765\nnoise\n[LAN] HTTP server listening on :8766\n"
+	logText := "starting\n[LAN] HTTPS server listening on :8765\nnoise\n[LAN] HTTPS server listening on :8766\n"
 	got, err := parseLANPort(logText)
 	if err != nil {
 		t.Fatalf("parseLANPort: %v", err)
