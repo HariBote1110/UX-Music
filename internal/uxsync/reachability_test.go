@@ -53,8 +53,28 @@ func TestMDNSPeerCandidateBaseURLs_includesAllHostsInOrder(t *testing.T) {
 	if len(got) != 20 {
 		t.Fatalf("expected stored port plus ten fallback ports for two hosts, got %#v", got)
 	}
-	if got[0] != "http://192.168.1.182:8765" || got[1] != "http://192.168.0.226:8765" || got[2] != "http://192.168.1.182:8766" {
+	if got[0] != "https://192.168.1.182:8765" || got[1] != "https://192.168.0.226:8765" || got[2] != "https://192.168.1.182:8766" {
 		t.Fatalf("unexpected candidate order: %#v", got[:3])
+	}
+}
+
+func TestResolveReachablePeerDoesNotTrustPlainHTTPIdentity(t *testing.T) {
+	identityServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"deviceId":"dev_expected"}`))
+	}))
+	defer identityServer.Close()
+	withCandidatePorts(t, nil)
+
+	peer := MDNSPeer{
+		DeviceID: "dev_expected",
+		Host:     "127.0.0.1",
+		Hosts:    []string{"127.0.0.1"},
+		Port:     mustPortFromURL(t, identityServer.URL),
+	}
+	resolved, err := ResolveReachablePeer(peer, nil)
+	if err == nil {
+		t.Fatalf("a plain HTTP identity endpoint must not make the peer reachable, got %q", resolved.ReachableBaseURL)
 	}
 }
 

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 
@@ -111,5 +112,16 @@ func TestSyncContactRecoversAndPersistsStalePeerPort(t *testing.T) {
 	if len(known) != 1 || known[0].BaseURL != remote.URL {
 		raw, _ := json.Marshal(known)
 		t.Fatalf("expected recovered base URL to be persisted, got %s", raw)
+	}
+}
+
+func TestSyncBaseURLBuildersUseHTTPS(t *testing.T) {
+	if got := syncLocalBaseURL(); !strings.HasPrefix(got, "https://") {
+		t.Fatalf("syncLocalBaseURL must use https, got %q", got)
+	}
+	req := httptest.NewRequest(http.MethodPost, "/v1/pairing/start", nil)
+	req.RemoteAddr = "192.0.2.10:5555"
+	if got := syncRemoteBaseURL(req); !strings.HasPrefix(got, "https://192.0.2.10:") {
+		t.Fatalf("syncRemoteBaseURL must use https, got %q", got)
 	}
 }
