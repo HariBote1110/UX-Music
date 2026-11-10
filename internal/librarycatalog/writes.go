@@ -160,20 +160,31 @@ func (c *Catalog) SetLibraryRoots(ctx context.Context, caller application.Caller
 		}
 		// A stored root keeps the grant it was written with. The id is valid after a migration and after a
 		// restart, when the platform grant table no longer holds it, so the stored locator answers instead.
-		stored := map[api.GrantId]string{}
+		type storedRoot struct {
+			root api.LibraryRoot
+			path string
+		}
+		byGrant := map[api.GrantId]storedRoot{}
+		byPath := map[string]storedRoot{}
 		for _, root := range old {
 			l, ok, e := read[api.FileLocator](s, storage.LibraryRootLocators, root.RootId)
 			if e != nil {
 				return out, e
 			}
-			if ok && root.GrantId != "" {
-				stored[root.GrantId] = l.Path
+			if !ok {
+				continue
+			}
+			stored := storedRoot{root: root, path: l.Path}
+			byPath[filepath.Clean(l.Path)] = stored
+			if root.GrantId != "" {
+				byGrant[root.GrantId] = stored
 			}
 		}
 		kept := map[string]bool{}
 		paths := map[string]bool{}
 		for _, g := range r.Body.GrantIds {
-			path, known := stored[g]
+			existing, known := byGrant[g]
+			path := existing.path
 			if !known {
 				if c.options.ResolveGrant == nil {
 					return out, apicore.CapabilityUnavailable()
@@ -192,13 +203,23 @@ func (c *Catalog) SetLibraryRoots(ctx context.Context, caller application.Caller
 				return out, apicore.InvalidRequest()
 			}
 			paths[path] = true
-			id := "root_" + digest(path)[:24]
+			if !known {
+				existing, known = byPath[path]
+			}
+			var root api.LibraryRoot
+			var id string
+			if known {
+				root = existing.root
+				id = root.RootId
+			} else {
+				id = "root_" + digest(path)[:24]
+				root = api.LibraryRoot{RootId: id, GrantId: g, DisplayName: filepath.Base(path)}
+				put(q, storage.LibraryRootLocators, id, api.FileLocator{Path: path})
+			}
 			kept[id] = true
-			root := api.LibraryRoot{RootId: id, GrantId: g, DisplayName: filepath.Base(path)}
 			info, e := c.options.Stat(path)
 			root.Available = e == nil && info != nil && info.IsDir()
 			put(q, storage.LibraryRoots, id, root)
-			put(q, storage.LibraryRootLocators, id, api.FileLocator{Path: path})
 			out.Roots = append(out.Roots, root)
 		}
 		for _, root := range old {
