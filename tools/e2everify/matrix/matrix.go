@@ -82,6 +82,9 @@ type Report struct {
 	Summary    Summary           `json:"summary"`
 	Assertions []Assertion       `json:"assertions"`
 	Operations []OperationResult `json:"operations"`
+	// LegacyFeatures has one entry per legacy ledger row; empty when the ledger is disabled.
+	LegacyFeatures []LegacyFeature `json:"legacyFeatures"`
+	LegacySummary  LegacySummary   `json:"legacyFeatureSummary"`
 }
 
 // Classify returns the classification for an operation given the outcomes of its

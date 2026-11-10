@@ -91,6 +91,7 @@ func WriteMarkdown(w io.Writer, r Report) error {
 	if !found {
 		b.WriteString("（なし）\n")
 	}
+	writeLegacySection(&b, r)
 	_, err := io.WriteString(w, b.String())
 	return err
 }
@@ -169,4 +170,104 @@ func codeOrDash(code string) string {
 func escape(s string) string {
 	s = strings.ReplaceAll(s, "|", "\\|")
 	return strings.ReplaceAll(s, "\n", " ")
+}
+
+// writeLegacySection writes 「旧機能との突き合わせ」: counts, then the features that
+// are broken, unavailable, unverified (by source), unknown-target, and deleted.
+func writeLegacySection(b *strings.Builder, r Report) {
+	b.WriteString("\n## 旧機能との突き合わせ\n\n")
+	if len(r.LegacyFeatures) == 0 {
+		b.WriteString("（台帳なし：`--ledger \"\"` で無効化された）\n")
+		return
+	}
+	s := r.LegacySummary
+	b.WriteString("| 状態 | 件数 |\n|---|---|\n")
+	fmt.Fprintf(b, "| 合計（台帳の行） | %d |\n", s.Total)
+	fmt.Fprintf(b, "| verified（全ての目標が pass） | %d |\n", s.Verified)
+	fmt.Fprintf(b, "| broken（目標に fail がある） | %d |\n", s.Broken)
+	fmt.Fprintf(b, "| unavailable（目標が capability_unavailable） | %d |\n", s.Unavailable)
+	fmt.Fprintf(b, "| unverified（目標が未呼び出しまたは waived） | %d |\n", s.Unverified)
+	fmt.Fprintf(b, "| unknown-target（台帳の目標が registry にない） | %d |\n", s.UnknownTarget)
+	fmt.Fprintf(b, "| not-applicable（operation 以外の disposition） | %d |\n\n", s.NotApplicable)
+	b.WriteString("disposition 別: ")
+	disp := make([]string, 0, len(s.ByDisposition))
+	for d := range s.ByDisposition {
+		disp = append(disp, d)
+	}
+	sort.Strings(disp)
+	for i, d := range disp {
+		if i > 0 {
+			b.WriteString(", ")
+		}
+		fmt.Fprintf(b, "%s %d", d, s.ByDisposition[d])
+	}
+	b.WriteString("\n\n")
+
+	writeFeatureTable(b, "### broken（旧機能の目標が fail）", r.LegacyFeatures, FeatureBroken)
+	writeFeatureTable(b, "### unavailable（目標が GUI 専用などで headless では評価不能）", r.LegacyFeatures, FeatureUnavailable)
+	writeFeatureGroups(b, "### unverified（目標が未呼び出しまたは waived・source 別）", r.LegacyFeatures, FeatureUnverified)
+	writeFeatureTable(b, "### unknown-target（台帳の目標が registry に存在しない）", r.LegacyFeatures, FeatureUnknownTarget)
+
+	b.WriteString("### deleted（意図的に削除された旧機能）\n\n")
+	var deleted []LegacyFeature
+	for _, f := range r.LegacyFeatures {
+		if f.Disposition == "deleted" {
+			deleted = append(deleted, f)
+		}
+	}
+	if len(deleted) == 0 {
+		b.WriteString("（なし）\n\n")
+		return
+	}
+	b.WriteString("| 旧名 | 参照 | 理由 |\n|---|---|---|\n")
+	for _, f := range deleted {
+		fmt.Fprintf(b, "| %s | %s | %s |\n", escape(f.LegacyName), escape(f.LegacyRef), escape(f.Reason))
+	}
+	b.WriteString("\n")
+}
+
+func writeFeatureTable(b *strings.Builder, heading string, features []LegacyFeature, status string) {
+	b.WriteString(heading + "\n\n")
+	var rows []LegacyFeature
+	for _, f := range features {
+		if f.Status == status {
+			rows = append(rows, f)
+		}
+	}
+	if len(rows) == 0 {
+		b.WriteString("（なし）\n\n")
+		return
+	}
+	b.WriteString("| 旧名 | source | 参照 | 目標 | 未知の目標 |\n|---|---|---|---|---|\n")
+	for _, f := range rows {
+		fmt.Fprintf(b, "| %s | %s | %s | %s | %s |\n", escape(f.LegacyName), f.Source, escape(f.LegacyRef), escape(strings.Join(f.Targets, ", ")), escape(strings.Join(f.UnknownTargets, ", ")))
+	}
+	b.WriteString("\n")
+}
+
+func writeFeatureGroups(b *strings.Builder, heading string, features []LegacyFeature, status string) {
+	b.WriteString(heading + "\n\n")
+	groups := map[string][]LegacyFeature{}
+	var sources []string
+	for _, f := range features {
+		if f.Status != status {
+			continue
+		}
+		if _, ok := groups[f.Source]; !ok {
+			sources = append(sources, f.Source)
+		}
+		groups[f.Source] = append(groups[f.Source], f)
+	}
+	if len(sources) == 0 {
+		b.WriteString("（なし）\n\n")
+		return
+	}
+	sort.Strings(sources)
+	for _, src := range sources {
+		fmt.Fprintf(b, "#### %s（%d 件）\n\n", src, len(groups[src]))
+		for _, f := range groups[src] {
+			fmt.Fprintf(b, "- %s（%s）→ %s\n", escape(f.LegacyName), escape(f.LegacyRef), escape(strings.Join(f.Targets, ", ")))
+		}
+		b.WriteString("\n")
+	}
 }
