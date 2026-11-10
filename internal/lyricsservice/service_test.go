@@ -371,7 +371,8 @@ func TestAtomicMutations(t *testing.T) {
 	expectCode(t, e, "precondition_failed")
 	f.c.RequestID = "invalid-format"
 	q.Body.ExpectedRevision = first.Revision
-	q.Body.Text = set("broken timestamp")
+	q.Body.Format = "srt"
+	q.Body.Text = set("1\n00:00:02,000 --> 00:00:01,000\nbroken cue")
 	_, e = f.s.PutLyrics(ctx, f.c, q)
 	expectCode(t, e, "invalid_request")
 	if len(r.commits) != 1 {
