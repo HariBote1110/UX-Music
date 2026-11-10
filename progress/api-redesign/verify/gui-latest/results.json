@@ -1,14 +1,14 @@
 {
   "run": {
     "mode": "gui",
-    "binary": "/Users/yuki/GitHub/UX-Music-native-bridge/UX-Music-Mac/build/trial-DerivedData/Build/Products/Debug/UX Music Native.app/Contents/MacOS/UX Music Native",
+    "binary": "UX-Music-Mac/build/trial-DerivedData/Build/Products/Debug/UX Music Native.app/Contents/MacOS/UX Music Native",
     "dataDir": "removed after run",
     "dataDirKept": false,
-    "startedAt": "2026-11-10T21:35:54.861626+09:00",
-    "finishedAt": "2026-11-10T21:36:33.981866+09:00",
-    "processExit": "pid 15293 exited by itself (script quit)",
+    "startedAt": "2026-11-11T02:54:35.346263+09:00",
+    "finishedAt": "2026-11-11T02:55:12.733978+09:00",
+    "processExit": "pid 96766 exited by itself (script quit)",
     "socketRemoved": true,
-    "startMs": 3419
+    "startMs": 2124
   },
   "summary": {
     "total": 0,
@@ -22,7 +22,7 @@
     {
       "name": "gui.launch.socket",
       "pass": true,
-      "message": "IPC socket answered after 3.42s"
+      "message": "IPC socket answered after 2.124s"
     },
     {
       "name": "gui.capabilities",
@@ -62,7 +62,7 @@
     {
       "name": "gui.play.position-advances",
       "pass": true,
-      "message": "position moved 0.19 s -\u003e 1.00 s between two playing reads"
+      "message": "position moved 0.19 s -\u003e 0.56 s between two playing reads"
     },
     {
       "name": "gui.play.queue-order",
@@ -77,7 +77,7 @@
     {
       "name": "gui.outputs.current",
       "pass": true,
-      "message": "session ps_995ffc267a0f71807e28febd4364adc2 reports output \"hostAudio\" (listed as host audio: true)"
+      "message": "session ps_e8b3d4cb0f799301c898c0cee7378e99 reports output \"hostAudio\" (listed as host audio: true)"
     },
     {
       "name": "gui.outputs.set-same",
@@ -107,12 +107,12 @@
     {
       "name": "gui.drop-import.new-track",
       "pass": true,
-      "message": "tracks added by the drop: 1 ([track_58b8c529f87888b748a88a9c3bfc8cd3]), want 1"
+      "message": "tracks added by the drop: 1 ([track_3410bba09075ecf443fdb33355dbaf7c]), want 1"
     },
     {
       "name": "gui.drop-import.bytes",
       "pass": true,
-      "message": "resolveMedia for track_58b8c529f87888b748a88a9c3bfc8cd3: lease read status 200, sha256 b32f598c4c36d912df509909b290e4d1b0795ded1b1a07aca5a8c9006ea38f73, want b32f598c4c36d912df509909b290e4d1b0795ded1b1a07aca5a8c9006ea38f73 (err \u003cnil\u003e). Files with the same bytes under the temp folder: the dropped file itself"
+      "message": "resolveMedia for track_3410bba09075ecf443fdb33355dbaf7c: lease read status 200, sha256 b32f598c4c36d912df509909b290e4d1b0795ded1b1a07aca5a8c9006ea38f73, want b32f598c4c36d912df509909b290e4d1b0795ded1b1a07aca5a8c9006ea38f73 (err \u003cnil\u003e). Files with the same bytes under the temp folder: the dropped file itself"
     },
     {
       "name": "gui.drop-import.dump",

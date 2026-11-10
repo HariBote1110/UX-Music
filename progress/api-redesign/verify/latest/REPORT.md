@@ -2,10 +2,10 @@
 
 実行モード: synthetic
 
-- 開始: 2026-11-10 21:33:49
-- 終了: 2026-11-10 21:33:59
-- バイナリ: `/tmp/uxvbin-3819785439/uxm`
-- データフォルダ: `/tmp/uxv-2039899535`（保持: いいえ）
+- 開始: 2026-11-11 02:54:03
+- 終了: 2026-11-11 02:54:13
+- バイナリ: `uxm`
+- データフォルダ: `uxv-2179838327`（保持: いいえ）
 - プロセス終了: exit status 0 / ソケットファイル削除: はい
 - 起動時間（IPC 応答まで）: 2.4 s
 
@@ -14,11 +14,11 @@
 | 分類 | 件数 |
 |---|---|
 | 合計（registry の operation） | 150 |
-| pass（期待どおり・schema 適合） | 108 |
-| fail | 1 |
-| unavailable（capability_unavailable） | 23 |
+| pass（期待どおり・schema 適合） | 112 |
+| fail | 0 |
+| unavailable（capability_unavailable） | 24 |
 | waived（lan-only・IPC 不可） | 0 |
-| uncalled（呼べていない） | 18 |
+| uncalled（呼べていない） | 14 |
 
 ## シナリオの主張
 
@@ -29,7 +29,8 @@
 | migration.artists | 合格 | listArtists returned 2 items as the fixture defines |
 | migration.playlists | 合格 | listPlaylists returned 1 items as the fixture defines |
 | migration.log | 合格 | process log contains "legacy library migrated" |
-| parity.tracks | 合格 | legacy library 6, listTracks 6 (contract items 6); missing from contract 0, missing from legacy 0 |
+| parity.startup-scan | 合格 | start-up scan job 9add1e04-c024-479b-a189-1eaeb35bcd45 reached succeeded after 0s before the parity phase |
+| parity.tracks | 合格 | legacy library 6, listTracks 6 (contract items 6); missing from contract 0; contract tracks without a legacy id 0, of which local audio 0 (counted by the disk-files check) |
 | parity.track-fields | 合格 | 0 field mismatches over 6 legacy tracks (title, artist, album, duration, availability) |
 | parity.playlists | 合格 | 1 of 1 legacy playlists match by name, resolvable entries and order |
 | parity.play-counts | 合格 | 0 play count mismatches over 6 legacy tracks |
@@ -38,7 +39,7 @@
 | parity.artwork | 合格 | 0 of 0 referenced artwork ids resolve; 0 of 0 legacy tracks with artwork are unlinked (legacy Artworks files 1) |
 | parity.media | 合格 | 6 of 6 sampled tracks: resolve, 64 KiB range and size equal to disk (0 skipped, no file) |
 | parity.settings | 合格 | 0 setting checks; all equal: true |
-| parity.disk-files | 合格 | 6 audio files on disk under 1 existing library root(s); 6 tracks with local files; 6 matched; 0 missing from the contract (first 0 in parity.json); 0 local tracks without a disk file |
+| parity.disk-files | 合格 | 6 audio files on disk under 1 existing library root(s); 6 tracks with local files; 6 matched; 0 missing from the contract (first 0 in parity.json); 0 files not in the legacy library, 0 contract tracks with local audio and no legacy id (counts only); 0 local tracks without a disk file |
 | library.baseline-count | 合格 | library has the 6 fixture tracks before the scenario |
 | library.roots-readback | 合格 | library roots read back unchanged after setLibraryRoots |
 | library.roots-identity-stable | 合格 | setting the identical grant list keeps every root id |
@@ -95,7 +96,7 @@
 | playback.stale-revision-refused | 合格 | commandPlayback with a stale revision is refused with precondition_failed |
 | playback.close-readback | 合格 | closePlaybackSession closes the scenario session |
 | events.stream-frame | 合格 | subscribeEvents delivered 1 valid EventEnvelope frame(s) within 3s |
-| events.batch-monotonic | 合格 | readEventBatch returned 4 events after the snapshot, sequence non-decreasing above 409 with unique eventIds |
+| events.batch-monotonic | 合格 | readEventBatch returned 4 events after the snapshot, sequence non-decreasing above 410 with unique eventIds |
 | events.batch-has-mutations | 合格 | readEventBatch returns the queue and playback events of the mutation |
 | events.batch-next-page | 合格 |  |
 | media.resolve-readback | 合格 | resolveMedia reports the fixture file's size and sha256 |
@@ -112,10 +113,17 @@
 | offline.stale-revision-refused | 合格 | a stale plan revision is refused with precondition_failed |
 | offline.remove-current-refused | 合格 | removing the current entry from a plan is refused with invalid_request |
 | pairing.invitation-carries-secret-and-pin | 合格 | invitation carries secret and SPKI pin |
-| pairing.pin-matches-served | 不合格 | served "", published "Rm1o9XPTDXbE7U0IRkiwcCC5Pp8UYnK5fNQ_cuDNkSk", err tls: first record does not look like a TLS handshake |
+| pairing.pin-matches-served | 合格 | published pin equals the SPKI SHA-256 of the served certificate |
 | pairing.pin-matches-network-status | 合格 | network status publishes the same pin |
-| pairing.wrong-pin-rejected | 不合格 | wrong pin was not rejected: "Get \"https://127.0.0.1:8766/v1/identity\": http: server gave HTTP response to HTTPS client" |
-| pairing.redeem | 不合格 | redeemPairingInvitation over LAN did not pass |
+| pairing.wrong-pin-rejected | 合格 | a wrong pin fails the TLS handshake before any request |
+| pairing.redeem | 合格 | redeem returned the candidate device credential |
+| pairing.lan-token-reads-tracks | 合格 | LAN listTracks with the paired token returns 6 tracks, as IPC does |
+| pairing.lan-unauthenticated-rejected | 合格 | unauthenticated LAN listTracks rejected (401 unauthenticated) |
+| pairing.local-only-over-lan-rejected | 合格 | local-only listDevices over LAN rejected (404 not_found) |
+| pairing.second-redeem-rejected | 合格 | second redeem of the same invitation rejected (404 not_found) |
+| pairing.rotate-advances-generation | 合格 | rotation advanced the credential generation |
+| pairing.old-token-rejected-after-rotate | 合格 | old token rejected after rotation (401 unauthenticated) |
+| pairing.new-token-works-after-rotate | 合格 | new token reads tracks |
 | pairing.invitation-listed | 合格 | listPairingInvitations shows the new invitation |
 | pairing.invitation-get | 合格 | getPairingInvitation reports awaitingCandidate |
 | pairing.session-get | 合格 | getPairingSession reports awaitingCode |
@@ -125,12 +133,13 @@
 | pairing.session-rejected | 合格 | rejectPairingSession moved the session out of approved |
 | pairing.confirm-after-reject-rejected | 合格 | confirm after reject rejected (404 not_found) |
 | pairing.invitation-cancelled | 合格 | cancelPairingInvitation cancelled the invitation |
-| pairing.devices-listed | 合格 | 1 paired device(s) listed |
+| pairing.devices-listed | 合格 | 2 paired device(s) listed |
 | pairing.device-renamed | 合格 | updateDevice renamed the device |
 | pairing.peer-authorisation-unknown-not-found | 合格 | setSyncPeerAuthorisation for a device without a sync peer record answers not_found |
+| pairing.revoke-dev_e2everify_pair_a | 合格 | revokeDevice passed |
 | pairing.revoke-dev_e2everify_pair_b | 合格 | revokeDevice passed |
 | pairing.devices-back-to-baseline | 合格 | device list is at baseline after revocation |
-| lan-parity.pair | 不合格 | pairing for parity failed: published pin "Rm1o9XPTDXbE7U0IRkiwcCC5Pp8UYnK5fNQ_cuDNkSk" does not match served "" (tls: first record does not look like a TLS handshake) |
+| lan-parity.classification | 合格 | IPC and LAN agree on 16 parameterless GET query operations |
 | sync.policy-readback | 合格 | setSyncPolicy toggles catalogueOnly |
 | sync.policy-restored | 合格 | the original sync policy is restored |
 | sync.run-absent-peer-not-found | 合格 | runSync against an absent peer answers 404 not_found before any job starts |
@@ -138,19 +147,25 @@
 | sync.discover-terminal | 合格 | discoverDevices ends in terminal status "failed" |
 | sync.sidecar-cleared | 合格 | setSidecarAssignment clears the receiver |
 | sync.device-preference-import | 合格 | legacy device preferences imported |
-| sync.lan-peer | 不合格 | pairing a sync peer over LAN failed: published pin "Rm1o9XPTDXbE7U0IRkiwcCC5Pp8UYnK5fNQ_cuDNkSk" does not match served "" (tls: first record does not look like a TLS handshake) |
+| sync.lan-snapshot | 合格 | createSyncSnapshot over LAN returned a snapshot |
+| sync.lan-snapshot-read | 合格 | readSyncSnapshot over LAN returned the page |
+| sync.lan-changes | 合格 | listSyncChanges over LAN passed |
+| sync.lan-ack-without-stream-rejected | 合格 | ackSyncChanges without a peer stream rejected (400 invalid_request) |
+| sync.lan-import-empty-rejected | 合格 | importSyncChanges with no peer-origin changes rejected (400 invalid_request) |
+| sync.propose-unauthorised-peer-denied | 合格 | proposeSyncMutation from an unauthorised peer denied (403 permission_denied) |
+| relay.create-gated | 合格 | createRelay over LAN answers capability_unavailable (relay.source) headless |
 | platform.cache-policy-readback | 合格 | setCachePolicy keeps the quota, read back |
 | platform.cache-evict-terminal | 合格 | evictCache with a 1-byte target ends in terminal status "succeeded" |
 | platform.youtube-resolve-terminal | 合格 | resolveYouTube (nonexistent video, once) ends in "failed" |
-| platform.lan-upload-pair | 不合格 | pairing an upload device over LAN failed: published pin "Rm1o9XPTDXbE7U0IRkiwcCC5Pp8UYnK5fNQ_cuDNkSk" does not match served "" (tls: first record does not look like a TLS handshake) |
+| platform.lan-upload-write | 合格 | writeUpload over LAN accepted the byte |
+| platform.lan-upload-commit | 合格 | commitUpload over LAN returned an asset |
+| platform.lan-upload-cancel | 合格 | cancelUpload over LAN passed |
 | shutdown.exits | 合格 | process exited by itself within 10s: true, with exit status 0: true |
 | shutdown.socket-removed | 合格 | IPC socket file removed after shutdown: true |
 
 ## fail の operation
 
-| operationId | 呼び出し | transport | status | error code | 最初の問題 |
-|---|---|---|---|---|---|
-| redeemPairingInvitation | POST /v1/pairing/redeem | lan | 0 | - | transport: Post "https://127.0.0.1:8766/v1/pairing/redeem": http: server gave HTTP response to HTTPS client |
+（なし）
 
 ## unavailable の operation
 
@@ -159,6 +174,7 @@
 | beginEmbedSession | POST /v1/local/embed-sessions | 409 | capability_unavailable |
 | closeMtpSession | DELETE /v1/local/mtp-sessions/{id} | 409 | capability_unavailable |
 | createMtpDirectory | POST /v1/local/mtp-sessions/{id}/directories | 409 | capability_unavailable |
+| createRelay | POST /v1/relays | 409 | capability_unavailable |
 | deleteMtpEntry | DELETE /v1/local/mtp-sessions/{id}/entries/{entryId} | 409 | capability_unavailable |
 | ejectDisc | POST /v1/local/discs/{id}/eject | 409 | capability_unavailable |
 | ejectMtpDevice | POST /v1/local/mtp-sessions/{id}/eject | 409 | capability_unavailable |
@@ -186,10 +202,6 @@
 
 - `setAlbumArtwork` PUT /v1/albums/{id}/artwork: needs an uploaded artwork asset id; the synthetic fixture's artwork is not uploaded through the contract in this run, so the call is not made
 
-### /v1/credentials（1 件）
-
-- `rotateCredential` POST /v1/credentials/rotate: 未到達: LAN でのペアリングが通らず（redeemPairingInvitation 失敗）、この LAN 操作を呼べなかった。製品の LAN リスナーが TLS を配線していない（REPORT の pairing.pin-matches-served を参照）
-
 ### /v1/downloads（1 件）
 
 - `downloadTracks` POST /v1/downloads: 書き込み系（非 GET）で、どのシナリオも呼んでいない
@@ -210,19 +222,16 @@
 - `activateOfflinePlaybackPlan` POST /v1/offline-playback-plans/{id}/activations: not called: activation needs a verified plan, and the verification is the receiver ack that this harness cannot send over IPC (the ack is refused, so activate would only return 412 plan_not_verified)
 - `retireOfflinePlaybackPlan` DELETE /v1/offline-playback-plans/{id}: not called: retire needs the engine's stop confirmation (plan_not_retirable 412 for a plan that never reached a stopped state), which depends on the receiver reconcile above; the plan stays in the temporary data folder
 
-### /v1/relays（3 件）
+### /v1/relays（2 件）
 
-- `createRelay` POST /v1/relays: 未到達: LAN でのペアリングが通らず（redeemPairingInvitation 失敗）、この LAN 操作を呼べなかった。製品の LAN リスナーが TLS を配線していない（REPORT の pairing.pin-matches-served を参照）
-- `readRelay` GET /v1/relays/{id}/stream: 未到達: LAN でのペアリングが通らず（redeemPairingInvitation 失敗）、この LAN 操作を呼べなかった。製品の LAN リスナーが TLS を配線していない（REPORT の pairing.pin-matches-served を参照）
-- `stopRelay` DELETE /v1/relays/{id}: 未到達: LAN でのペアリングが通らず（redeemPairingInvitation 失敗）、この LAN 操作を呼べなかった。製品の LAN リスナーが TLS を配線していない（REPORT の pairing.pin-matches-served を参照）
+- `readRelay` GET /v1/relays/{id}/stream: relay の作成（createRelay）が headless では capability_unavailable（relay.source）のため、読むリレーがない
+- `stopRelay` DELETE /v1/relays/{id}: relay の作成（createRelay）が headless では capability_unavailable（relay.source）のため、止めるリレーがない
 
-### /v1/sync（5 件）
+### /v1/sync（3 件）
 
-- `ackSyncChanges` POST /v1/sync/acks: 未到達: LAN でのペアリングが通らず（redeemPairingInvitation 失敗）、この LAN 操作を呼べなかった。製品の LAN リスナーが TLS を配線していない（REPORT の pairing.pin-matches-served を参照）
-- `createSyncSnapshot` POST /v1/sync/snapshots: 未到達: LAN でのペアリングが通らず（redeemPairingInvitation 失敗）、この LAN 操作を呼べなかった。製品の LAN リスナーが TLS を配線していない（REPORT の pairing.pin-matches-served を参照）
-- `importSyncChanges` POST /v1/sync/imports: 未到達: LAN でのペアリングが通らず（redeemPairingInvitation 失敗）、この LAN 操作を呼べなかった。製品の LAN リスナーが TLS を配線していない（REPORT の pairing.pin-matches-served を参照）
-- `proposeSyncMutation` POST /v1/sync/mutation-proposals: 未到達: LAN でのペアリングが通らず（redeemPairingInvitation 失敗）、この LAN 操作を呼べなかった。製品の LAN リスナーが TLS を配線していない（REPORT の pairing.pin-matches-served を参照）
-- `readSyncSnapshot` GET /v1/sync/snapshots/{id}: 未到達: LAN でのペアリングが通らず（redeemPairingInvitation 失敗）、この LAN 操作を呼べなかった。製品の LAN リスナーが TLS を配線していない（REPORT の pairing.pin-matches-served を参照）
+- `ackSyncChanges` POST /v1/sync/acks: 確認対象の change stream（peer 由来）が headless では作れないため、存在しない stream への確認を Probe で行い documented な拒否を確かめる（sync.lan-ack-without-stream-rejected）
+- `importSyncChanges` POST /v1/sync/imports: peer 由来の change が headless では作れないため、空の batch への documented な拒否を Probe で確かめる（sync.lan-import-empty-rejected）
+- `proposeSyncMutation` POST /v1/sync/mutation-proposals: オーナーが peer を許可する必要があり、peer 記録は headless で作れないため、未許可 peer への permission_denied を Probe で確かめる（sync.propose-unauthorised-peer-denied）
 
 ## waived の operation
 
@@ -233,10 +242,10 @@
 | 状態 | 件数 |
 |---|---|
 | 合計（台帳の行） | 369 |
-| verified（全ての目標が pass） | 143 |
-| broken（目標に fail がある） | 1 |
+| verified（全ての目標が pass） | 145 |
+| broken（目標に fail がある） | 0 |
 | unavailable（目標が capability_unavailable） | 37 |
-| unverified（目標が未呼び出しまたは waived） | 15 |
+| unverified（目標が未呼び出しまたは waived） | 14 |
 | unknown-target（台帳の目標が registry にない） | 0 |
 | not-applicable（operation 以外の disposition） | 173 |
 
@@ -244,9 +253,7 @@ disposition 別: deleted 26, event 36, operation 196, schema 71, transportIntern
 
 ### broken（旧機能の目標が fail）
 
-| 旧名 | source | 参照 | 目標 | 未知の目標 |
-|---|---|---|---|---|
-| /v1/pairing/redeem | lanRoute | server/app_pairing.go:195 | redeemPairingInvitation |  |
+（なし）
 
 ### unavailable（目標が GUI 専用などで headless では評価不能）
 
@@ -303,12 +310,11 @@ disposition 別: deleted 26, event 36, operation 196, schema 71, transportIntern
 - PushSyncLibraryAssetsWithOptions（server/app_sync_assets.go:376）→ runSync
 - RefreshSyncRemoteCatalog（server/app_sync_unified.go:15）→ runSync
 
-#### lanRoute（4 件）
+#### lanRoute（3 件）
 
 - /v1/remote/relay（server/app_remote_relay.go:322）→ readRelay
 - /v1/sync/library/events（server/app_sync.go:494）→ appendPlayObservations, importSyncChanges, ackSyncChanges
 - /v1/sync/library/import（server/app_sync_assets.go:247）→ createUpload, writeUpload, commitUpload, importSyncChanges
-- /v1/sync/library/snapshot（server/app_sync_assets.go:113）→ createSyncSnapshot, readSyncSnapshot
 
 #### musicApi（3 件）
 
@@ -361,5 +367,58 @@ disposition 別: deleted 26, event 36, operation 196, schema 71, transportIntern
 - 歌詞 6 件中 6 件が本文を返す。timed cue のない .lrc 0 件
 - 旧の artwork ファイル 1・参照された ID 0 件のうち解決できた 0 件
 - 媒体の抜き取り 6 件中 6 件（ファイルがない 0 件は除く）
-- ライブラリ直下の音声ファイル 6 件（1 件の root）のうち、契約に実ファイルとして現れないもの 0 件。ローカル音声を持つ契約の曲 6 件
+- ライブラリ直下の音声ファイル 6 件（1 件の root）のうち、契約に実ファイルとして現れないもの 0 件。移行後に追加されたため旧ライブラリに無いファイル 0 件（契約側で旧 id を持たないローカル音声の曲 0 件と一致すべき）。ローカル音声を持つ契約の曲 6 件
+
+
+## 既存の台帳検査
+
+| 検査 | 結果 | 出力 |
+|---|---|---|
+| UXM_LEDGER_STRICT=1 TestLegacyCoverageLedger（旧機能の台帳） | PASS | strict-ledger.txt |
+| UXM_DECISIONS_STRICT=1 TestClientDecisionLedger（クライアントの判断台帳） | FAIL | strict-decisions.txt |
+
+### decisions の未解決の行（最大 40 行）
+
+```
+--- FAIL: TestClientDecisionLedger (0.19s)
+    client_decisions_test.go:123: open D013 [mac/embedPolicy] UX-Music-Mac/Sources/UI/Stores/YouTubeEmbedSession.swift:receive -> delegate:reportEmbedEngine
+    client_decisions_test.go:123: open D014 [mac/embedPolicy] UX-Music-Mac/Sources/Core/YouTube/EmbedSessionMachine.swift:observe -> delegate:reportEmbedEngine
+    client_decisions_test.go:123: open D019 [ios/selection] UX-Music-Mobile/UX-Music-Mobile/Services/MusicPlayerService.swift:play -> delegate:replaceQueue
+    client_decisions_test.go:123: open D023 [ios/next] UX-Music-Mobile/UX-Music-Mobile/Core/WatchPlaybackLogic.swift:nextIndex -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D024 [ios/previous] UX-Music-Mobile/UX-Music-Mobile/Core/WatchPlaybackLogic.swift:previousIndex -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D025 [ios/previous] UX-Music-Mobile/UX-Music-Mobile/Core/WatchPlaybackLogic.swift:shouldRestartOnPrevious -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D026 [ios/repeat] UX-Music-Mobile/UX-Music-Mobile/Core/WatchPlaybackLogic.swift:autoAdvance -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D027 [ios/repeat] UX-Music-Mobile/UX-Music-Mobile/Core/WatchPlaybackLogic.swift:PlaybackRepeatMode -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D028 [ios/shuffle] UX-Music-Mobile/UX-Music-Mobile/Core/WatchPlaybackLogic.swift:applyShuffle -> delegate:listOfflinePlanEntries
+    client_decisions_test.go:123: open D039 [ios/downloadFirst] UX-Music-Mobile/UX-Music-Mobile/Services/WatchTransferBridge.swift:WatchTransferRestoreReconciliation -> delegate:createOfflinePlaybackPlan
+    client_decisions_test.go:123: open D040 [ios/downloadFirst] UX-Music-Mobile/UX-Music-Mobile/Services/WatchTransferBridge.swift:send -> delegate:createOfflinePlaybackPlan
+    client_decisions_test.go:123: open D041 [ios/downloadFirst] UX-Music-Mobile/UX-Music-Mobile/Services/WatchTransferBridge.swift:downloadThenQueue -> delegate:downloadTracks
+    client_decisions_test.go:123: open D042 [ios/selection] UX-Music-Mobile/UX-Music-Mobile/Core/SituationPlaylistResolver.swift:resolve -> delegate:createOfflinePlaybackPlan
+    client_decisions_test.go:123: open D043 [watch/selection] UX-Music-Mobile/UX-Music-Watch/WatchAudioPlayerService.swift:play -> delegate:createOfflinePlaybackPlan
+    client_decisions_test.go:123: open D044 [watch/next] UX-Music-Mobile/UX-Music-Watch/WatchAudioPlayerService.swift:next -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D045 [watch/previous] UX-Music-Mobile/UX-Music-Watch/WatchAudioPlayerService.swift:previous -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D046 [watch/repeat] UX-Music-Mobile/UX-Music-Watch/WatchAudioPlayerService.swift:cycleRepeatMode -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D047 [watch/shuffle] UX-Music-Mobile/UX-Music-Watch/WatchAudioPlayerService.swift:toggleShuffle -> delegate:listOfflinePlanTransitions
+    client_decisions_test.go:123: open D048 [watch/selection] UX-Music-Mobile/UX-Music-Watch/WatchPlaylistModel.swift:queue -> delegate:createOfflinePlaybackPlan
+    client_decisions_test.go:123: open D049 [tv/next] UX-Music-Mobile/UX-Music-TV/TVPlaybackController.swift:advanceStreamingQueue -> delegate:commandPlayback
+    client_decisions_test.go:123: open D050 [tv/next] UX-Music-Mobile/UX-Music-TV/TVPlaybackController.swift:advanceAfterStreamEnd -> delegate:reportPlaybackEngine
+    client_decisions_test.go:123: open D051 [tv/gain] UX-Music-Mobile/UX-Music-TV/TVPlaybackController.swift:linearLoudnessGain -> delegate:listPlaybackDirectives
+    client_decisions_test.go:123: open D052 [tv/prefetch] UX-Music-Mobile/UX-Music-TV/TVPrefetchPlanner.swift:songIdsToPrefetch -> delegate:planPrefetch
+    client_decisions_test.go:123: open D053 [tv/cacheEviction] UX-Music-Mobile/UX-Music-TV/TVPlaybackCache.swift:entriesToEvict -> delegate:evictCache
+    client_decisions_test.go:123: open D054 [tv/downloadFirst] UX-Music-Mobile/UX-Music-TV/TVSongStreamPlaybackReducer.swift:shouldStream -> delegate:resolveMedia
+    client_decisions_test.go:123: open D055 [tv/selection] UX-Music-Mobile/UX-Music-TV/TVPlaylistQueueBuilder.swift:TVPlaylistQueueBuilder -> delegate:replaceQueue
+    client_decisions_test.go:130: client mac: 14 rows
+    client_decisions_test.go:130: client ios: 28 rows
+    client_decisions_test.go:130: client watch: 6 rows
+    client_decisions_test.go:130: client tv: 7 rows
+    client_decisions_test.go:130: client wails: 16 rows
+    client_decisions_test.go:133: kind selection: 10 rows
+    client_decisions_test.go:133: kind order: 4 rows
+    client_decisions_test.go:133: kind next: 7 rows
+    client_decisions_test.go:133: kind previous: 5 rows
+    client_decisions_test.go:133: kind shuffle: 9 rows
+    client_decisions_test.go:133: kind repeat: 9 rows
+    client_decisions_test.go:133: kind gain: 14 rows
+    client_decisions_test.go:133: kind prefetch: 2 rows
+```
 

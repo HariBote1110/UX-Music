@@ -1,12 +1,13 @@
 {
   "mode": "synthetic",
-  "legacyDir": "/tmp/uxv-2039899535",
-  "elapsedMs": 40,
+  "legacyDir": "/tmp/uxv-2179838327",
+  "elapsedMs": 34,
   "tracks": {
     "legacy": 6,
     "contract": 6,
     "missingFromContract": null,
     "missingFromLegacy": null,
+    "missingFromLegacyCount": 0,
     "fieldMismatchCount": 0,
     "fieldMismatches": null
   },
@@ -51,6 +52,8 @@
     "matched": 6,
     "missingFromContract": 0,
     "missingFromContractFirst": null,
-    "localTracksWithoutDiskFile": 0
+    "localTracksWithoutDiskFile": 0,
+    "notInLegacy": 0,
+    "contractLocalWithoutLegacyId": 0
   }
 }
