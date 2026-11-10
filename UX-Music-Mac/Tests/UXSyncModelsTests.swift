@@ -1,3 +1,5 @@
+import AppKit
+import CoreImage
 import Foundation
 import Testing
 @testable import UX_Music
@@ -125,12 +127,12 @@ struct UXSyncModelsTests {
         #expect(lan.lanStatus()?.error == "busy")
     }
 
-    @Test func aDataURLPNGDecodesToItsBytes() {
-        let png = Data([0x89, 0x50, 0x4E, 0x47])
-        let url = "data:image/png;base64," + png.base64EncodedString()
-        #expect(DataURL.decode(url) == png)
-        #expect(DataURL.decode("data:image/png;base64,") == nil)
-        #expect(DataURL.decode("https://example.invalid/x.png") == nil)
-        #expect(DataURL.decode("data:image/png;base64,@@@") == nil)
+    @Test func thePairingQRDecodesBackToTheURIGoBuilt() throws {
+        let uri = "uxmusic://pair?v=2&hosts=192.168.1.182%2C192.168.0.140&port=8765&invitation=invite_abc&secret=s3cret&spki=pin"
+        let image = try #require(PairingQR.image(for: uri))
+        let cgImage = try #require(image.cgImage(forProposedRect: nil, context: nil, hints: nil))
+        let detector = try #require(CIDetector(ofType: CIDetectorTypeQRCode, context: nil, options: nil))
+        let messages = detector.features(in: CIImage(cgImage: cgImage)).compactMap { ($0 as? CIQRCodeFeature)?.messageString }
+        #expect(messages == [uri])
     }
 }
