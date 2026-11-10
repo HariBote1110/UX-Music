@@ -79,3 +79,16 @@ func TestLoadReadsLegacyRootsAndPlaylists(t *testing.T) {
 		t.Errorf("settings = %v", snap.Settings)
 	}
 }
+
+func TestDiskPathResolvesAgainstDataFolderNotBackup(t *testing.T) {
+	// Pre-migration inputs live in migration-backup/<id>/, but audio paths are relative to the data folder.
+	snap := &Snapshot{Dir: "/data/migration-backup/migration_x", DiskBase: "/data"}
+	got := snap.DiskPath(LegacyTrack{Path: "Music/a.wav"})
+	if got != "/data/Music/a.wav" {
+		t.Errorf("DiskPath = %q, want /data/Music/a.wav", got)
+	}
+	abs := snap.DiskPath(LegacyTrack{Path: "/elsewhere/b.wav"})
+	if abs != "/elsewhere/b.wav" {
+		t.Errorf("absolute DiskPath = %q", abs)
+	}
+}
