@@ -40,6 +40,26 @@ func listedDeviceID(stored string) string {
 	}
 	return "dev_" + stored
 }
+
+// deviceKey resolves an incoming device id to the key its record is stored under.
+// Records migrated from the legacy app are stored under the raw legacy id while
+// listDevices shows them as dev_<raw>, so both spellings resolve to the same record.
+func deviceKey(snap repository.Snapshot, id string) (string, bool, error) {
+	candidates := []string{id}
+	if raw := strings.TrimPrefix(id, "dev_"); raw != id && raw != "" {
+		candidates = append(candidates, raw)
+	}
+	for _, key := range candidates {
+		_, ok, e := read[api.Device](snap, storage.Devices, key)
+		if e != nil {
+			return "", false, e
+		}
+		if ok {
+			return key, true, nil
+		}
+	}
+	return "", false, nil
+}
 func (s *Service) ListDevices(ctx context.Context, c application.Caller, r api.ListDevicesRequest) (api.DevicePage, error) {
 	var out api.DevicePage
 	if e := authorised(c); e != nil {
@@ -157,12 +177,16 @@ func (s *Service) UpdateDevice(ctx context.Context, c application.Caller, r api.
 		return api.Device{}, e
 	}
 	return mutate(ctx, s, c, "updateDevice", r, func(snap repository.Snapshot, rev string, q *repository.CommitRequest) (api.Device, error) {
-		d, ok, e := read[api.Device](snap, storage.Devices, r.Path.Id)
+		key, found, e := deviceKey(snap, r.Path.Id)
+		if e != nil {
+			return api.Device{}, e
+		}
+		if !found {
+			return api.Device{}, apicore.NotFound()
+		}
+		d, _, e := read[api.Device](snap, storage.Devices, key)
 		if e != nil {
 			return d, e
-		}
-		if !ok {
-			return d, apicore.NotFound()
 		}
 		if d.Revision != r.Body.ExpectedRevision {
 			return d, conflict(d.Revision)
@@ -186,7 +210,7 @@ func (s *Service) UpdateDevice(ctx context.Context, c application.Caller, r api.
 					return d, apicore.InvalidRequest()
 				}
 			}
-			cr, ok, e := read[api.CredentialRecord](snap, storage.Credentials, d.DeviceId)
+			cr, ok, e := read[api.CredentialRecord](snap, storage.Credentials, key)
 			if e != nil {
 				return d, e
 			}
@@ -194,16 +218,18 @@ func (s *Service) UpdateDevice(ctx context.Context, c application.Caller, r api.
 				return d, apicore.PreconditionFailed()
 			}
 			cr.Scopes = d.Scopes
+			cr.DeviceId = listedDeviceID(key)
 			if e = s.validate("CredentialRecord", cr); e != nil {
 				return d, e
 			}
-			put(q, storage.Credentials, d.DeviceId, cr)
+			put(q, storage.Credentials, key, cr)
 		}
 		d.Revision = rev
+		d.DeviceId = listedDeviceID(key)
 		if e = s.validate("Device", d); e != nil {
 			return d, e
 		}
-		put(q, storage.Devices, d.DeviceId, d)
+		put(q, storage.Devices, key, d)
 		return d, nil
 	})
 }
@@ -239,14 +265,19 @@ func (s *Service) SetSidecarAssignment(ctx context.Context, c application.Caller
 		}
 		id := r.Body.PrimaryReceiverDeviceId
 		if id != "" {
-			d, ok, e := read[api.Device](snap, storage.Devices, id)
+			key, found, e := deviceKey(snap, id)
 			if e != nil {
 				return v, e
 			}
-			if !ok || d.RevokedAt != nil || !s.options.Clock().Before(d.CredentialExpiresAt) {
+			d, ok, e := read[api.Device](snap, storage.Devices, key)
+			if e != nil {
+				return v, e
+			}
+			if !found || !ok || d.RevokedAt != nil || !s.options.Clock().Before(d.CredentialExpiresAt) {
 				return v, apicore.NotFound()
 			}
-			v.PrimaryReceiverDeviceId = &id
+			listed := listedDeviceID(key)
+			v.PrimaryReceiverDeviceId = &listed
 		} else {
 			v.PrimaryReceiverDeviceId = nil
 		}
