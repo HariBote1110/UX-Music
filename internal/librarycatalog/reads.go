@@ -268,13 +268,24 @@ func (c *Catalog) ListTracks(ctx context.Context, caller application.Caller, r a
 	if e != nil {
 		return p, e
 	}
-	for i := range p.Items {
-		p.Items[i], e = c.project(ctx, s, caller, p.Items[i])
+	p.Items, e = c.projectPage(ctx, s, caller, p.Items)
+	return p, e
+}
+
+// projectPage overlays the statistics of a page from one snapshot read, then projects availability.
+func (c *Catalog) projectPage(ctx context.Context, s repository.Snapshot, caller application.Caller, items []api.Track) ([]api.Track, error) {
+	index, e := application.ReadTrackStatisticsIndex(s)
+	if e != nil {
+		return items, failure(e)
+	}
+	index.Overlay(items)
+	for i := range items {
+		items[i], e = application.ProjectTrackAvailability(ctx, s, caller, items[i], inventoryProjection{c: c, s: s})
 		if e != nil {
-			return p, e
+			return items, failure(e)
 		}
 	}
-	return p, nil
+	return items, nil
 }
 func (c *Catalog) albumTracks(ctx context.Context, s repository.Snapshot, caller application.Caller, id string) (api.Album, []api.Track, error) {
 	a, ok, e := read[api.Album](s, storage.Albums, id)
@@ -332,13 +343,8 @@ func (c *Catalog) ListAlbumTracks(ctx context.Context, caller application.Caller
 	if e != nil {
 		return p, e
 	}
-	for i := range p.Items {
-		p.Items[i], e = c.project(ctx, s, caller, p.Items[i])
-		if e != nil {
-			return p, e
-		}
-	}
-	return p, nil
+	p.Items, e = c.projectPage(ctx, s, caller, p.Items)
+	return p, e
 }
 func (c *Catalog) ListAlbums(ctx context.Context, caller application.Caller, r api.ListAlbumsRequest) (api.AlbumPage, error) {
 	if e := scope(caller, "library.read"); e != nil {

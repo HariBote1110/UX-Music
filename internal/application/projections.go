@@ -54,8 +54,21 @@ func ReadJob(s repository.Snapshot, id apitypes.JobId) (apitypes.Job, error) {
 	return value, err
 }
 
-// ProjectTrack discards every stored availability field, including asset and job IDs.
+// ProjectTrack overlays the stored statistics for one track, then projects availability.
 func ProjectTrack(ctx context.Context, snap repository.Snapshot, caller Caller, value apitypes.Track, library LibraryService) (apitypes.Track, error) {
+	stat, ok, err := ReadTrackStatistics(snap, string(value.Id))
+	if err != nil {
+		return value, err
+	}
+	if ok {
+		value.Statistics = stat
+	}
+	return ProjectTrackAvailability(ctx, snap, caller, value, library)
+}
+
+// ProjectTrackAvailability discards every stored availability field, including asset and job IDs.
+// It leaves statistics untouched so that list callers can overlay them in bulk.
+func ProjectTrackAvailability(ctx context.Context, snap repository.Snapshot, caller Caller, value apitypes.Track, library LibraryService) (apitypes.Track, error) {
 	var locator *apitypes.FileLocator
 	raw, ok := snap.Get(storage.FileLocators, string(value.Id))
 	if err := snap.Err(); err != nil {
@@ -190,9 +203,14 @@ func (f *Facade) projectTracks(ctx context.Context, caller Caller, tracks []apit
 		return nil, err
 	}
 	defer snap.Close()
-	items := make([]apitypes.Track, len(tracks))
-	for i, item := range tracks {
-		items[i], err = ProjectTrack(ctx, snap, caller, item, f.deps.Library)
+	index, err := ReadTrackStatisticsIndex(snap)
+	if err != nil {
+		return nil, err
+	}
+	items := append([]apitypes.Track{}, tracks...)
+	index.Overlay(items)
+	for i := range items {
+		items[i], err = ProjectTrackAvailability(ctx, snap, caller, items[i], f.deps.Library)
 		if err != nil {
 			return nil, err
 		}
