@@ -3,7 +3,8 @@
 [MTP Monitor] Started USB hotplug monitoring
 [MTP Monitor] Hotplug initial connection attempt
 [Wails] GetMTPDevices called
-[Audio] Playing: /tmp/uxg-3331940720/fixture-data/Music/alpha-01.wav on YukiAirPods Pro (SR: 22050, CH: 1)
-[Audio] Playing: /tmp/uxg-3331940720/fixture-data/Music/alpha-03.wav on YukiAirPods Pro (SR: 22050, CH: 1)
-[Audio] Playing: /tmp/uxg-3331940720/fixture-data/Music/alpha-02.wav on YukiAirPods Pro (SR: 22050, CH: 1)
-[Audio] Playing: /tmp/uxg-3331940720/fixture-data/Music/beta-01.wav on YukiAirPods Pro (SR: 22050, CH: 1)
+[Audio] Playing: /tmp/uxg-3554378404/fixture-data/Music/alpha-01.wav on YukiAirPods Pro (SR: 22050, CH: 1)
+[Audio] Playing: /tmp/uxg-3554378404/fixture-data/Music/alpha-03.wav on YukiAirPods Pro (SR: 22050, CH: 1)
+[Audio] Playing: /tmp/uxg-3554378404/fixture-data/Music/alpha-02.wav on YukiAirPods Pro (SR: 22050, CH: 1)
+[Audio] Playing: /tmp/uxg-3554378404/fixture-data/Music/beta-01.wav on YukiAirPods Pro (SR: 22050, CH: 1)
+[Audio] Playing: /tmp/uxg-3554378404/fixture-data/Music/beta-03.wav on YukiAirPods Pro (SR: 22050, CH: 1)

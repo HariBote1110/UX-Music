@@ -4,11 +4,11 @@
     "binary": "/Users/yuki/GitHub/UX-Music-native-bridge/UX-Music-Mac/build/trial-DerivedData/Build/Products/Debug/UX Music Native.app/Contents/MacOS/UX Music Native",
     "dataDir": "removed after run",
     "dataDirKept": false,
-    "startedAt": "2026-11-10T17:10:55.544786+09:00",
-    "finishedAt": "2026-11-10T17:11:17.465332+09:00",
-    "processExit": "stopped pid 90584 with SIGTERM",
+    "startedAt": "2026-11-10T17:11:41.998862+09:00",
+    "finishedAt": "2026-11-10T17:12:03.006891+09:00",
+    "processExit": "pid 90843 exited by itself (script quit)",
     "socketRemoved": true,
-    "startMs": 2514
+    "startMs": 2746
   },
   "summary": {
     "total": 0,
@@ -22,7 +22,7 @@
     {
       "name": "gui.launch.socket",
       "pass": true,
-      "message": "IPC socket answered after 2.515s"
+      "message": "IPC socket answered after 2.746s"
     },
     {
       "name": "gui.capabilities",
@@ -67,12 +67,12 @@
     {
       "name": "gui.play.queue-order",
       "pass": true,
-      "message": "observed entries 16 (distinct run 3) against queue of 6; follows queue order: true"
+      "message": "observed entries 16 (distinct run 4) against queue of 6; follows queue order: true"
     },
     {
       "name": "gui.play.paused",
       "pass": true,
-      "message": "session phase after the Space pause: \"paused\" (want paused)"
+      "message": "session phase after the pause call (toggle-play): \"paused\" (want paused)"
     },
     {
       "name": "gui.play.play-count",
