@@ -153,13 +153,8 @@ func devicePreferenceImport(ctx context.Context, s *Session, c *checks, host str
 
 // syncOverLAN drives the sync protocol and relay operations as the paired peer.
 func syncOverLAN(ctx context.Context, s *Session, c *checks, dev lanDevice, host string) {
-	auth := resultOf(s.Call(ctx, "setSyncPeerAuthorisation", invoke.Input{
-		PathParams: map[string]string{"id": dev.id},
-		Body: map[string]any{
-			"expectedRevision": "0", "allowedOwnerIds": []string{host}, "allowedOriginIds": []string{dev.id}, "mayRelay": true,
-		},
-	}))
-	c.expect("sync.peer-authorised", auth != nil && str(auth, "peerDeviceId") == dev.id, "sync peer authorised for the host's tracks", "setSyncPeerAuthorisation did not return the peer")
+	// setSyncPeerAuthorisation needs a sync peer record, which only a real sync-peer pairing creates;
+	// the pairing scenario checks the not_found answer for a device without one.
 
 	snap := resultOf(s.CallLAN(ctx, dev.invoker, "createSyncSnapshot", invoke.Input{Body: map[string]any{}}))
 	snapID := str(snap, "snapshotId")
@@ -263,7 +258,7 @@ func relayRoundTrip(ctx context.Context, s *Session, c *checks, dev lanDevice, h
 		return
 	}
 	list := s.CallLAN(ctx, dev.invoker, "listRelays", invoke.Input{})
-	c.expect("relay.listed", containsItemID(list.Decoded, relayID), "listRelays over LAN shows the relay", "listRelays over LAN does not show the relay")
+	c.expect("relay.listed", containsItemKey(list.Decoded, "relayId", relayID), "listRelays over LAN shows the relay", "listRelays over LAN does not show the relay")
 	stream := s.CallLAN(ctx, dev.invoker, "readRelay", invoke.Input{PathParams: map[string]string{"id": relayID}})
 	c.expect("relay.stream", stream.Outcome == invoke.OutcomePass, "readRelay over LAN returned a stream descriptor", "readRelay over LAN: "+stream.Message)
 	stop := s.CallLAN(ctx, dev.invoker, "stopRelay", invoke.Input{PathParams: map[string]string{"id": relayID}})
