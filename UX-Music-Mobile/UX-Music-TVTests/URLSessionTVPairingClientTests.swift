@@ -4,6 +4,7 @@ import XCTest
 /// Exercises `URLSessionTVPairingClient` against stubbed `startPairingSession` /
 /// `confirmPairingSession` responses.
 final class URLSessionTVPairingClientTests: XCTestCase {
+    static let pin = "-zYmWDlmX5OgHENRZDNt6S_TQj4h3KlpDKHBjjJ3BwU"
     private final class Stub: URLProtocol {
         nonisolated(unsafe) static var handler: ((URLRequest, Data) -> (Int, String))?
         nonisolated(unsafe) static var seen: [(request: URLRequest, body: Data)] = []
@@ -53,6 +54,7 @@ final class URLSessionTVPairingClientTests: XCTestCase {
 
         let started = try await makeClient().start(
             baseURL: "http://192.168.1.5:8765",
+            spkiFingerprint: Self.pin,
             invitationId: "invite_abc",
             deviceId: "dev_tv",
             displayName: "Living room"
@@ -81,6 +83,7 @@ final class URLSessionTVPairingClientTests: XCTestCase {
 
         let confirmed = try await makeClient().confirm(
             baseURL: "http://192.168.1.5:8765",
+            spkiFingerprint: Self.pin,
             sessionId: "pair_1",
             code: "654321",
             replacementToken: token
@@ -100,7 +103,7 @@ final class URLSessionTVPairingClientTests: XCTestCase {
             (404, #"{"error":{"code":"not_found","message":"Invitation expired.","retryable":false}}"#)
         }
         do {
-            _ = try await makeClient().start(baseURL: "http://192.168.1.5:8765", invitationId: "invite_x", deviceId: "dev_tv", displayName: "TV")
+            _ = try await makeClient().start(baseURL: "http://192.168.1.5:8765", spkiFingerprint: Self.pin, invitationId: "invite_x", deviceId: "dev_tv", displayName: "TV")
             XCTFail("expected a failure")
         } catch {
             XCTAssertEqual(error as? TVPairingError, .network("Invitation expired."))
@@ -110,7 +113,7 @@ final class URLSessionTVPairingClientTests: XCTestCase {
     func testMalformedSuccessBodyIsAnInvalidResponse() async {
         Stub.handler = { _, _ in (200, #"{"unexpected":true}"#) }
         do {
-            _ = try await makeClient().start(baseURL: "http://192.168.1.5:8765", invitationId: "invite_x", deviceId: "dev_tv", displayName: "TV")
+            _ = try await makeClient().start(baseURL: "http://192.168.1.5:8765", spkiFingerprint: Self.pin, invitationId: "invite_x", deviceId: "dev_tv", displayName: "TV")
             XCTFail("expected a failure")
         } catch {
             XCTAssertEqual(error as? TVPairingError, .invalidResponse)
