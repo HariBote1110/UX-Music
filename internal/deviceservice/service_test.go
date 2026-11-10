@@ -352,6 +352,22 @@ func TestSidecarAssignment(t *testing.T) {
 	code(t, e, "not_found")
 }
 
+func TestSidecarAssignmentReadableByPairedDevice(t *testing.T) {
+	f := setup(t)
+	d := seed(t, f)
+	_, e := f.s.SetSidecarAssignment(ctx, caller("assign"), api.SetSidecarAssignmentRequest{Body: api.SidecarAssignmentSet{ExpectedRevision: "0", PrimaryReceiverDeviceId: d.DeviceId}})
+	must(t, e)
+	want, e := f.s.GetSidecarAssignment(ctx, caller(""), nil)
+	must(t, e)
+	paired := application.Caller{Principal: apicore.DevicePrincipal("dev_phone", apicore.ScopeSet{"playback.read": {}}), RequestID: "paired"}
+	got, e := f.s.GetSidecarAssignment(ctx, paired, nil)
+	must(t, e)
+	validate(t, "SidecarAssignment", got)
+	if string(raw(got)) != string(raw(want)) {
+		t.Fatalf("paired read differs: got %s want %s", raw(got), raw(want))
+	}
+}
+
 func TestPeerRePairingGeneration(t *testing.T) {
 	f := setup(t)
 	for i := 1; i <= 2; i++ {
