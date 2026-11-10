@@ -8,7 +8,6 @@ import (
 	"go/token"
 	"net"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"sync/atomic"
@@ -87,13 +86,8 @@ func TestProductionLocalIPCLifetime(t *testing.T) {
 }
 
 func TestProductionContractIdentityHandoff(t *testing.T) {
-	dir := runtimeData(t)
-	r := runtimeFor(t, APIRuntimeOptions{DataDir: dir, Headless: true})
-	identity := httptest.NewRecorder()
-	r.LANHandler().ServeHTTP(identity, httptest.NewRequest(http.MethodGet, "/v1/identity", nil))
-	if identity.Code != http.StatusOK {
-		t.Fatalf("identity: %d %s", identity.Code, identity.Body)
-	}
+	dir := shortSocketDir(t)
+	useDataFolder(t, dir)
 	residentRelease, err := instancelock.Acquire(dir, instancelock.Holder{App: "native", Mode: "serve"})
 	if err != nil {
 		t.Fatal(err)
@@ -102,20 +96,11 @@ func TestProductionContractIdentityHandoff(t *testing.T) {
 	stub := &stubLaunchAgentRunner{bootoutErr: errBootoutFailedForTest}
 	withStubLaunchAgentRunner(t, stub)
 	var stopped atomic.Bool
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-		if stopped.Load() {
-			http.NotFound(w, req)
-			return
-		}
-		if req.URL.Path == localShutdownPath && req.Method == http.MethodPost {
-			stopped.Store(true)
-			residentRelease()
-			return
-		}
-		w.Write(identity.Body.Bytes())
-	}))
-	defer srv.Close()
-	withHandoffProbeTargets(t, []string{srv.URL})
+	// The resident's contract identity over IPC advertises the host role only.
+	startHandoffFakeIPC(t, dir, []string{"host"}, func() {
+		stopped.Store(true)
+		residentRelease()
+	})
 	// A contract host without a headless lock must never trigger takeover.
 	if performGUIHandoff() || len(stub.bootoutCalls) != 0 {
 		t.Fatal("contract identity alone triggered takeover")

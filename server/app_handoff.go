@@ -1,62 +1,59 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/http"
 	"os"
+	"path/filepath"
 	"strconv"
-	"sync"
 	"time"
+	"ux-music-sidecar/internal/config"
 	"ux-music-sidecar/internal/instancelock"
 )
 
-// handoffProbeBaseURLsFunc returns every loopback candidate the GUI probes at
-// startup. It is a function seam so tests can provide httptest servers and
-// deliberately slow TCP listeners without changing production candidates.
-var handoffProbeBaseURLsFunc = defaultHandoffProbeBaseURLs
+// handoffSocketPathFunc returns the same-machine IPC socket of the resident
+// instance. It is a function seam so tests can point it at a temporary data
+// folder.
+var handoffSocketPathFunc = defaultHandoffSocketPath
 
 const (
 	handoffHTTPTimeout      = 1500 * time.Millisecond
 	handoffPortPollTimeout  = 10 * time.Second
 	handoffPortPollInterval = 100 * time.Millisecond
+	// handoffDrainDeadlineMilliseconds bounds the resident instance's drain
+	// when the fallback shutdown is used. It matches handoffPortPollTimeout.
+	handoffDrainDeadlineMilliseconds = 10000
 )
 
-// identityProbeResult is the outcome of probing GET /v1/identity.
+// identityProbeResult is the outcome of probing the resident instance's identity.
 type identityProbeResult struct {
 	reachable bool
 	roles     []string
 }
 
-// probeIdentity queries baseURL's /v1/identity and reports whether it
-// answered and what roles it reported. Any failure (connection refused,
-// timeout, non-200, malformed body) is treated as "not reachable" — from the
-// caller's point of view an unreachable port and a port nothing is
-// listening on are the same thing (nobody to hand off to/from).
-func probeIdentity(baseURL string) identityProbeResult {
-	client := &http.Client{Timeout: handoffHTTPTimeout}
-	resp, err := client.Get(baseURL + "/v1/identity")
+// probeIdentity asks the IPC socket at socketPath for its identity. The LAN
+// listener is TLS-only and may be disabled, so the same-UID IPC transport is the
+// only same-machine path. Any failure (no socket, refused, timeout, malformed
+// reply) means "not reachable": from the caller's point of view there is nobody
+// to hand off to or from.
+func probeIdentity(socketPath string) identityProbeResult {
+	client := newCLIIPCClient(socketPath)
+	defer client.transport.CloseIdleConnections()
+	ctx, cancel := context.WithTimeout(context.Background(), handoffHTTPTimeout)
+	defer cancel()
+	raw, err := client.invokeCLI(ctx, "getIdentity", "handoff-identity", json.RawMessage("{}"))
 	if err != nil {
 		return identityProbeResult{}
 	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
+	var identity struct {
+		Roles []string `json:"roles"`
+	}
+	if err := json.Unmarshal(raw, &identity); err != nil {
 		return identityProbeResult{}
 	}
-	var body struct {
-		Roles  []string `json:"roles"`
-		Result *struct {
-			Roles []string `json:"roles"`
-		} `json:"result"`
-	}
-	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
-		return identityProbeResult{}
-	}
-	if body.Result != nil {
-		body.Roles = body.Result.Roles
-	}
-	return identityProbeResult{reachable: true, roles: body.Roles}
+	return identityProbeResult{reachable: true, roles: identity.Roles}
 }
 
 func rolesContain(roles []string, target string) bool {
@@ -68,113 +65,76 @@ func rolesContain(roles []string, target string) bool {
 	return false
 }
 
-func defaultHandoffProbeBaseURLs() []string {
-	ports := lanServerCandidatePorts()
-	urls := make([]string, 0, len(ports))
-	for _, port := range ports {
-		urls = append(urls, fmt.Sprintf("http://127.0.0.1:%d", port))
-	}
-	return urls
-}
-
-type handoffProbeResult struct {
-	baseURL string
-	result  identityProbeResult
-}
-
-func probeHandoffTargets(baseURLs []string) []handoffProbeResult {
-	results := make([]handoffProbeResult, len(baseURLs))
-	var wg sync.WaitGroup
-	for i, baseURL := range baseURLs {
-		results[i].baseURL = baseURL
-		wg.Add(1)
-		go func(index int, target string) {
-			defer wg.Done()
-			results[index].result = probeIdentity(target)
-		}(i, baseURL)
-	}
-	wg.Wait()
-	return results
+func defaultHandoffSocketPath() string {
+	return filepath.Join(config.GetUserDataPath(), "ipc", "api.sock")
 }
 
 // performGUIHandoff is called from Startup, before StartLANServer binds. It
-// probes every candidate port's /v1/identity concurrently to see who (if
-// anyone) is already holding a candidate:
+// probes the IPC socket to see whether a resident instance holds this data
+// folder:
 //   - Nobody reachable: nothing to do, GUI proceeds to bind normally.
 //   - A resident headless (`--serve`) instance: take over — bootout via
 //     launchctl (through currentLaunchAgentRunner), falling back to
-//     POST /v1/local/shutdown if the bootout call itself fails (e.g. the
-//     agent was never installed via --install-agent), then poll until the
-//     port is free. Returns true so Startup can remember to bootstrap the
-//     agent again on Shutdown.
+//     shutdownLocalInstance over IPC if the bootout call itself fails (e.g.
+//     the agent was never installed via --install-agent), then poll until the
+//     socket stops answering. Returns true so Startup can remember to
+//     bootstrap the agent again on Shutdown.
 //   - Another GUI instance: do NOT take over (there is nothing to hand off
 //     — a second GUI has no business evicting the first one). Log a
-//     warning and return false; StartLANServer's own bind failure handling
-//     (ListenAndServe's error is logged, not fatal — see app_remote.go)
-//     means the caller ends up running without a LAN server, which is the
-//     intended degraded state.
+//     warning and return false; the caller then runs without the handoff.
 func performGUIHandoff() bool {
 	return performGUIHandoffWithResident(false)
 }
 
 func performGUIHandoffWithResident(knownHeadless bool) bool {
-	results := probeHandoffTargets(handoffProbeBaseURLsFunc())
-	var headlessBaseURL string
-	for _, candidate := range results {
-		if !candidate.result.reachable {
-			continue
-		}
-		if rolesContain(candidate.result.roles, ModeGUI) {
-			fmt.Println("[Handoff] another GUI instance already holds a LAN server port; not attempting takeover, starting without it")
-			return false
-		}
-		// Contract identity advertises "host", not the process mode. Only an
-		// existing headless instance lock authorises taking over that host.
-		isHeadless := rolesContain(candidate.result.roles, ModeHeadless) ||
-			(knownHeadless && rolesContain(candidate.result.roles, "host"))
-		if headlessBaseURL == "" && isHeadless {
-			headlessBaseURL = candidate.baseURL
-		}
+	socketPath := handoffSocketPathFunc()
+	resident := probeIdentity(socketPath)
+	if !resident.reachable {
+		return false
 	}
-	if headlessBaseURL == "" {
+	if rolesContain(resident.roles, ModeGUI) {
+		fmt.Println("[Handoff] another GUI instance already answers on the IPC socket; not attempting takeover")
+		return false
+	}
+	// Contract identity advertises "host", not the process mode. Only an
+	// existing headless instance lock authorises taking over that host.
+	isHeadless := rolesContain(resident.roles, ModeHeadless) ||
+		(knownHeadless && rolesContain(resident.roles, "host"))
+	if !isHeadless {
 		return false
 	}
 
-	fmt.Printf("[Handoff] resident headless instance detected at %s; taking over\n", headlessBaseURL)
+	fmt.Printf("[Handoff] resident headless instance detected on the IPC socket; taking over\n")
 	uid := strconv.Itoa(os.Getuid())
 	if err := currentLaunchAgentRunner.Bootout(uid, launchAgentLabel); err != nil {
-		fmt.Printf("[Handoff] launchctl bootout failed (%v); falling back to POST /v1/local/shutdown\n", err)
-		requestLocalShutdown(headlessBaseURL)
+		fmt.Printf("[Handoff] launchctl bootout failed (%v); falling back to shutdownLocalInstance over IPC\n", err)
+		requestLocalShutdown(socketPath)
 	}
-	waitForPortFree(headlessBaseURL)
+	waitForResidentExit(socketPath)
 	return true
 }
 
-// requestLocalShutdown POSTs the loopback-only fallback shutdown endpoint
-// (server/app_local.go). Used only when launchctl bootout fails, e.g.
-// because the resident instance was started manually rather than via
-// --install-agent.
-func requestLocalShutdown(baseURL string) {
-	client := &http.Client{Timeout: handoffHTTPTimeout}
-	req, err := http.NewRequest(http.MethodPost, baseURL+"/v1/local/shutdown", nil)
-	if err != nil {
-		return
-	}
-	resp, err := client.Do(req)
-	if err != nil {
-		return
-	}
-	resp.Body.Close()
+// requestLocalShutdown asks the resident instance to shut down through the
+// shutdownLocalInstance operation on its IPC socket. Used only when launchctl
+// bootout fails, e.g. because the resident instance was started manually
+// rather than via --install-agent.
+func requestLocalShutdown(socketPath string) {
+	client := newCLIIPCClient(socketPath)
+	defer client.transport.CloseIdleConnections()
+	ctx, cancel := context.WithTimeout(context.Background(), handoffHTTPTimeout)
+	defer cancel()
+	input := fmt.Sprintf(`{"body":{"drainDeadlineMilliseconds":%d}}`, handoffDrainDeadlineMilliseconds)
+	_, _ = client.invokeCLI(ctx, "shutdownLocalInstance", "handoff-shutdown", json.RawMessage(input))
 }
 
-// waitForPortFree polls baseURL's /v1/identity until it stops answering or
-// handoffPortPollTimeout elapses, whichever comes first. Either outcome lets
-// Startup proceed to bind: if the timeout is hit, StartLANServer's own bind
-// failure handling takes over (logged, non-fatal).
-func waitForPortFree(baseURL string) {
+// waitForResidentExit polls the IPC socket until the resident instance stops
+// answering or handoffPortPollTimeout elapses, whichever comes first. Either
+// outcome lets Startup proceed: if the timeout is hit, the lock retry in
+// acquireGUIInstanceLock reports the conflict.
+func waitForResidentExit(socketPath string) {
 	deadline := time.Now().Add(handoffPortPollTimeout)
 	for time.Now().Before(deadline) {
-		if !probeIdentity(baseURL).reachable {
+		if !probeIdentity(socketPath).reachable {
 			return
 		}
 		time.Sleep(handoffPortPollInterval)
