@@ -180,7 +180,7 @@ private func wearRemoteArtworkLoadDirect(
     do {
         var request = URLRequest(url: url)
         request.cachePolicy = .returnCacheDataElseLoad
-        let (data, response) = try await RemoteLANURLSession.shared.data(for: request)
+        let (data, response) = try await RemoteArtworkSource.shared.session.data(for: request)
         guard let http = response as? HTTPURLResponse else {
             return RemoteDefaultArtwork.uiImage()
         }

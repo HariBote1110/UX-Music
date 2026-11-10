@@ -463,7 +463,7 @@ struct TVTransportButtonStyle: ButtonStyle {
 /// `TVNowPlayingStageLayout` is IDENTICAL between the two states, not just non-animated.
 struct TVNowPlayingPreviewHarness: View {
     private let player = MusicPlayerService()
-    private let client = RemoteAPIClient(baseURLString: "http://198.51.100.1:9999")
+    private let client = RemoteAPIClient(baseURLString: "https://198.51.100.1:9999")
     private let lines: [TranslatedTimedLine]
 
     /// Includes a 和訳 pairing and an `[間奏]` marker so the harness screenshots exercise both
@@ -510,7 +510,7 @@ struct TVNowPlayingPreviewHarness: View {
 /// on the artwork-centric layout (the one whose disappearance was reported) rather than hanging.
 struct TVNowPlayingAmbientPreviewHarness: View {
     private let player = MusicPlayerService()
-    private let client = RemoteAPIClient(baseURLString: "http://198.51.100.1:9999")
+    private let client = RemoteAPIClient(baseURLString: "https://198.51.100.1:9999")
 
     var body: some View {
         TVNowPlayingView(player: player, client: client)

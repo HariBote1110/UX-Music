@@ -77,9 +77,34 @@ enum RemoteLANProxyKeys {
     static let proxyAutoConfigEnable = kCFNetworkProxiesProxyAutoConfigEnable as String
 }
 
-/// Dedicated session so `http://192.168.x.x:8765` is not sent through relay (`502 … unreachable through proxy`).
+/// Dedicated sessions for the desktop's LAN HTTPS listener. They bypass system proxies (a relay
+/// answers RFC1918 addresses with `502 … unreachable through proxy`) and pin the desktop's SPKI
+/// through `LANPinningDelegate`.
 enum RemoteLANURLSession {
-    static let shared = URLSession(configuration: makeConfiguration())
+    /// Fail-closed default: no pin, so every LAN challenge is cancelled. Call sites that talk to a
+    /// paired desktop must use `pinned(spkiFingerprint:)` with the saved pin instead.
+    static let shared = pinned(spkiFingerprint: nil)
+
+    private static let lock = NSLock()
+    private static var pinnedSessions: [String: URLSession] = [:]
+
+    /// Session that accepts only the desktop certificate whose SPKI pin is `spkiFingerprint`.
+    /// Sessions are cached per pin, so repeated requests share one connection pool.
+    static func pinned(spkiFingerprint: String?) -> URLSession {
+        let key = spkiFingerprint ?? ""
+        lock.lock()
+        defer { lock.unlock() }
+        if let existing = pinnedSessions[key] {
+            return existing
+        }
+        let session = URLSession(
+            configuration: makeConfiguration(),
+            delegate: LANPinningDelegate(expectedSPKIPin: spkiFingerprint),
+            delegateQueue: nil
+        )
+        pinnedSessions[key] = session
+        return session
+    }
 
     static func makeConfiguration(
         requestTimeout: TimeInterval = 10,
@@ -102,7 +127,7 @@ enum RemoteLANURLSession {
 }
 
 private extension URLSessionConfiguration {
-    /// The LAN API uses plain `http://` to the desktop and must never be routed through a system relay.
+    /// The LAN API talks to the desktop directly and must never be routed through a system relay.
     func applyRemoteLANProxyBypass() {
         connectionProxyDictionary = [
             RemoteLANProxyKeys.httpEnable: 0,
@@ -243,6 +268,9 @@ struct RemoteAPIClient: Sendable {
     /// as a relay's receiver.
     let deviceId: String
     private let session: URLSession
+
+    /// The session this client sends through. Its pin (if any) is what a download uses.
+    var lanSession: URLSession { session }
 
     init(
         baseURLString: String,
@@ -535,7 +563,12 @@ struct RemoteAPIClient: Sendable {
         progress: @escaping @Sendable (Int64, Int64) -> Void
     ) async throws {
         let source = try await downloadURL(songId: songId, profile: profile)
-        try await ProgressDownloadSession.shared.download(from: source, to: destinationURL, progress: progress)
+        try await ProgressDownloadSession.shared.download(
+            from: source,
+            to: destinationURL,
+            progress: progress,
+            spkiFingerprint: (session.delegate as? LANPinningDelegate)?.expectedSPKIPin
+        )
     }
 
     /// Opaque locator for image loaders that only accept a URL string. It carries no host and no
@@ -862,6 +895,9 @@ final class RemoteArtworkSource: @unchecked Sendable {
         return client
     }
 
+    /// Pinned session of the configured desktop, for loaders that fetch artwork URLs directly.
+    var session: URLSession { current?.lanSession ?? RemoteLANURLSession.shared }
+
     func data(artworkId: String) async throws -> Data {
         guard let current else { throw URLError(.notConnectedToInternet) }
         return try await current.artworkData(artworkId: artworkId)
@@ -938,12 +974,15 @@ private final class ProgressDownloadSession: NSObject, URLSessionDownloadDelegat
         let destination: URL
         let continuation: CheckedContinuation<Void, Error>
         let progress: @Sendable (Int64, Int64) -> Void
+        /// Pin of the desktop this download belongs to; a challenge is judged against it.
+        let spkiFingerprint: String?
     }
 
     func download(
         from source: URL,
         to destination: URL,
-        progress: @escaping @Sendable (Int64, Int64) -> Void
+        progress: @escaping @Sendable (Int64, Int64) -> Void,
+        spkiFingerprint: String?
     ) async throws {
         try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
             let task = session.downloadTask(with: source)
@@ -951,11 +990,34 @@ private final class ProgressDownloadSession: NSObject, URLSessionDownloadDelegat
             tasks[task.taskIdentifier] = DownloadState(
                 destination: destination,
                 continuation: cont,
-                progress: progress
+                progress: progress,
+                spkiFingerprint: spkiFingerprint
             )
             lock.unlock()
             task.resume()
         }
+    }
+
+    /// Server-trust challenges are judged per task against that download's pin.
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        didReceive challenge: URLAuthenticationChallenge,
+        completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
+    ) {
+        lock.lock()
+        let pin = tasks[task.taskIdentifier]?.spkiFingerprint
+        lock.unlock()
+        LANPinningDelegate(expectedSPKIPin: pin).urlSession(session, didReceive: challenge, completionHandler: completionHandler)
+    }
+
+    /// Session-level challenges are never expected for these downloads; refuse them.
+    func urlSession(
+        _ session: URLSession,
+        didReceive challenge: URLAuthenticationChallenge,
+        completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
+    ) {
+        completionHandler(.cancelAuthenticationChallenge, nil)
     }
 
     func urlSession(

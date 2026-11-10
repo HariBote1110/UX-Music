@@ -14,7 +14,11 @@ struct AddYouTubeLinkSheet: View {
     @State private var errorMessage: String?
 
     private var client: RemoteAPIClient {
-        RemoteAPIClient(baseURLString: model.serverConfig.baseURLString, token: model.serverConfig.token)
+        RemoteAPIClient(
+            baseURLString: model.serverConfig.baseURLString,
+            token: model.serverConfig.token,
+            session: model.lanSession(spkiFingerprint: model.serverConfig.spkiFingerprint)
+        )
     }
 
     var body: some View {

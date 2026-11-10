@@ -86,6 +86,8 @@ class TVRelayStreamPlayer: NSObject {
 
     private let jitterBufferSeconds: Double
     private let session: URLSession
+    /// Pin of the desktop the relay stream comes from; a challenge is judged against it.
+    private let spkiFingerprint: String?
     private var task: URLSessionDataTask?
     private var parser = ADTSFrameParser()
     private var decoder: TVAACDecoder?
@@ -216,10 +218,12 @@ class TVRelayStreamPlayer: NSObject {
     init(
         jitterBufferSeconds: Double = 0.75,
         sessionConfiguration: URLSessionConfiguration = .default,
-        muteOutput: Bool = TVRelayStreamPlayer.isRunningUnderPreviewOrTestHarness
+        muteOutput: Bool = TVRelayStreamPlayer.isRunningUnderPreviewOrTestHarness,
+        spkiFingerprint: String? = nil
     ) {
         self.jitterBufferSeconds = jitterBufferSeconds
         self.muteOutput = muteOutput
+        self.spkiFingerprint = spkiFingerprint
         sessionConfiguration.timeoutIntervalForRequest = 30
         sessionConfiguration.timeoutIntervalForResource = 0 // long-lived stream
         self.session = URLSession(configuration: sessionConfiguration)
@@ -522,6 +526,16 @@ class TVRelayStreamPlayer: NSObject {
 }
 
 extension TVRelayStreamPlayer: URLSessionDataDelegate {
+    /// The stream is a task-level delegate, so the desktop certificate is judged here, against the pin.
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        didReceive challenge: URLAuthenticationChallenge,
+        completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
+    ) {
+        LANPinningDelegate(expectedSPKIPin: spkiFingerprint).urlSession(session, didReceive: challenge, completionHandler: completionHandler)
+    }
+
     func urlSession(
         _ session: URLSession,
         dataTask: URLSessionDataTask,

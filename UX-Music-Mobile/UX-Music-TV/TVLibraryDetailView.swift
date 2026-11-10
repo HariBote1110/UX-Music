@@ -186,7 +186,7 @@ private struct TVTrackRow: View {
 /// `TVLibraryDetailView` with stub tracks so the detail layout can be screenshotted without
 /// pairing. See `progress/tvos-design.md`.
 struct TVLibraryDetailPreviewHarness: View {
-    private let client = RemoteAPIClient(baseURLString: "http://198.51.100.1:9999")
+    private let client = RemoteAPIClient(baseURLString: "https://198.51.100.1:9999")
 
     private static let content = TVLibraryDetailContent(
         id: "preview-album",
@@ -214,7 +214,7 @@ struct TVLibraryDetailPreviewHarness: View {
 /// so `TVRemotePlayBadge` (the small "PC" marker on `TVTrackRow`) can be screenshotted without
 /// pairing/network.
 struct TVYouTubeBadgePreviewHarness: View {
-    private let client = RemoteAPIClient(baseURLString: "http://198.51.100.1:9999")
+    private let client = RemoteAPIClient(baseURLString: "https://198.51.100.1:9999")
 
     private static let content = TVLibraryDetailContent(
         id: "preview-youtubebadge",

@@ -369,7 +369,8 @@ struct SettingsScreen: View {
             host: host,
             port: port,
             invitationId: credential.invitationId,
-            secret: credential.secret
+            secret: credential.secret,
+            spkiFingerprint: nil
         )
         testing = false
         if ok {
@@ -401,11 +402,17 @@ struct SettingsScreen: View {
         pingResult = nil
         testing = true
         let existingToken = model.serverConfig.token
+        // A discovered address is never a source of trust: only the desktop already paired (same
+        // device id) keeps its saved pin. Any other desktop is probed without a pin and fails closed.
+        let pin = !peer.deviceId.isEmpty && model.serverConfig.serverDeviceId == peer.deviceId
+            ? model.serverConfig.spkiFingerprint
+            : nil
+        let session = model.lanSession(spkiFingerprint: pin)
         Task {
             let candidates = RemoteConnectionCandidates.hosts(manualHost: peer.host, discoveredHosts: peer.connectionHosts)
-                .map { ServerConfig(host: $0, port: peer.port, token: existingToken) }
+                .map { ServerConfig(host: $0, port: peer.port, token: existingToken, spkiFingerprint: pin) }
             let resolved = await RemoteConnectionResolver.resolve(candidates: candidates) { candidate in
-                try await RemoteAPIClient(baseURLString: candidate.baseURLString, token: candidate.token).ping()
+                try await RemoteAPIClient(baseURLString: candidate.baseURLString, token: candidate.token, session: session).ping()
             }
             guard let resolved else {
                 await MainActor.run {
@@ -416,7 +423,7 @@ struct SettingsScreen: View {
                 return
             }
             let authorised = await RemoteConnectionResolver.checkAuthorised(
-                client: RemoteAPIClient(baseURLString: resolved.config.baseURLString, token: existingToken)
+                client: RemoteAPIClient(baseURLString: resolved.config.baseURLString, token: existingToken, session: session)
             )
             await MainActor.run {
                 testing = false
@@ -424,6 +431,7 @@ struct SettingsScreen: View {
                 portText = String(resolved.config.port)
                 var config = resolved.config
                 config.token = existingToken
+                config.spkiFingerprint = pin
                 config.serverDeviceId = peer.deviceId.isEmpty ? nil : peer.deviceId
                 config.fallbackHosts = candidates
                     .map(\.host)
@@ -508,7 +516,10 @@ struct SettingsScreen: View {
     private func probeReachability(of knownHost: String) async {
         hostReachability[knownHost] = .checking
         let candidate = ServerConfig(host: knownHost, port: model.serverConfig.port)
-        let client = RemoteAPIClient(baseURLString: candidate.baseURLString, session: model.urlSession)
+        let client = RemoteAPIClient(
+            baseURLString: candidate.baseURLString,
+            session: model.lanSession(spkiFingerprint: model.serverConfig.spkiFingerprint)
+        )
         let ok = (try? await client.ping()) != nil
         hostReachability[knownHost] = ok ? .reachable : .unreachable
     }
@@ -562,7 +573,8 @@ struct SettingsScreen: View {
                 host: host,
                 port: port,
                 invitationId: credential.invitationId,
-                secret: credential.secret
+                secret: credential.secret,
+                spkiFingerprint: nil
             )
             if ok {
                 hostText = model.serverConfig.host
@@ -577,10 +589,17 @@ struct SettingsScreen: View {
             return
         }
 
+        if model.serverConfig.requiresRepairing {
+            pingResult = String(localized: "Re-pairing is required.")
+            pingIsHealthy = false
+            return
+        }
         let token = model.serverConfig.token
-        let candidates = connectionTestCandidates(token: token)
+        let pin = model.serverConfig.spkiFingerprint
+        let session = model.lanSession(spkiFingerprint: pin)
+        let candidates = connectionTestCandidates(token: token, spkiFingerprint: pin)
         let resolved = await RemoteConnectionResolver.resolve(candidates: candidates) { candidate in
-            try await RemoteAPIClient(baseURLString: candidate.baseURLString, token: candidate.token).ping()
+            try await RemoteAPIClient(baseURLString: candidate.baseURLString, token: candidate.token, session: session).ping()
         }
         guard let resolved else {
             await MainActor.run {
@@ -590,13 +609,14 @@ struct SettingsScreen: View {
             return
         }
         let authorised = await RemoteConnectionResolver.checkAuthorised(
-            client: RemoteAPIClient(baseURLString: resolved.config.baseURLString, token: token)
+            client: RemoteAPIClient(baseURLString: resolved.config.baseURLString, token: token, session: session)
         )
         await MainActor.run {
             hostText = resolved.config.host
             portText = String(resolved.config.port)
             var config = resolved.config
             config.token = token
+            config.spkiFingerprint = pin
             config.fallbackHosts = candidates
                 .map(\.host)
                 .filter { $0 != resolved.config.host }
@@ -618,15 +638,15 @@ struct SettingsScreen: View {
             : String(format: String(localized: "Connected to %@ via %@"), serverName, config.host)
     }
 
-    private func connectionTestCandidates(token: String) -> [ServerConfig] {
+    private func connectionTestCandidates(token: String, spkiFingerprint: String?) -> [ServerConfig] {
         let host = hostText.trimmingCharacters(in: .whitespacesAndNewlines)
         let port = Int(portText) ?? AppConstants.defaultServerPort
-        let manual = ServerConfig(host: host, port: port, token: token)
+        let manual = ServerConfig(host: host, port: port, token: token, spkiFingerprint: spkiFingerprint)
         guard let peer = selectedDiscoveryPeer, peer.port == port else {
             return [manual]
         }
         let candidateHosts = RemoteConnectionCandidates.hosts(manualHost: host, discoveredHosts: peer.connectionHosts)
-        return candidateHosts.map { ServerConfig(host: $0, port: port, token: token) }
+        return candidateHosts.map { ServerConfig(host: $0, port: port, token: token, spkiFingerprint: spkiFingerprint) }
     }
 }
 

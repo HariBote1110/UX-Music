@@ -16,7 +16,13 @@ final class TVAppModel: ObservableObject {
     @Published private(set) var isStoredConnectionReady: Bool
 
     let discovery: LANDiscoveryService
-    var urlSession: URLSession
+    /// Test seam: when set, every LAN request uses this session instead of the pinned one.
+    var urlSession: URLSession?
+
+    /// The session for a LAN request to the desktop pinned by `spkiFingerprint`.
+    func lanSession(spkiFingerprint: String?) -> URLSession {
+        urlSession ?? RemoteLANURLSession.pinned(spkiFingerprint: spkiFingerprint)
+    }
     private let pairingClient: TVPairingClient
     private let store: TVServerConfigStore
     private var discoveryForwarding: AnyCancellable?
@@ -28,7 +34,7 @@ final class TVAppModel: ObservableObject {
         discovery: LANDiscoveryService = LANDiscoveryService(),
         pairingClient: TVPairingClient = URLSessionTVPairingClient(),
         store: TVServerConfigStore = TVServerConfigStore(),
-        urlSession: URLSession = RemoteLANURLSession.shared,
+        urlSession: URLSession? = nil,
         successAdvanceDelayNanoseconds: UInt64 = 1_500_000_000
     ) {
         self.discovery = discovery
@@ -83,7 +89,7 @@ final class TVAppModel: ObservableObject {
         let storedConfig = serverConfig
         let outcome = try await RemoteConnectionResolver.withFailover(
             config: storedConfig,
-            session: urlSession,
+            session: lanSession(spkiFingerprint: storedConfig.spkiFingerprint),
             discover: { await self.storedDesktopEndpoint(for: storedConfig) },
             persistRecoveredConfig: {
                 self.serverConfig = $0
@@ -103,7 +109,9 @@ final class TVAppModel: ObservableObject {
     /// registers it at confirmation.
     func pair(with peer: LANDiscoveryPeer, invitationId: String, code: String) async {
         pairingState = TVPairingReducer.reduce(pairingState, .selectedHost(displayName: peer.displayName))
-        let baseURL = "http://\(peer.host):\(peer.port)"
+        // A discovered peer carries no certificate pin (mDNS is never a source of trust), so this
+        // connection fails closed until the pin comes from the desktop's pairing QR.
+        let baseURL = ServerConfig(host: peer.host, port: peer.port).baseURLString
 
         do {
             let started = try await pairingClient.start(

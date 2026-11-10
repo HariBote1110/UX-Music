@@ -240,8 +240,11 @@ struct TVConnectedView: View {
     init(model: TVAppModel) {
         self.model = model
         let config = model.serverConfig
-        let baseURL = "http://\(config.activeHost):\(config.port)"
-        let apiClient = RemoteAPIClient(baseURLString: baseURL, token: config.token)
+        let apiClient = RemoteAPIClient(
+            baseURLString: config.baseURLString,
+            token: config.token,
+            session: RemoteLANURLSession.pinned(spkiFingerprint: config.spkiFingerprint)
+        )
         self.client = apiClient
         let sharedPlayer = MusicPlayerService()
         _browseModel = StateObject(wrappedValue: TVBrowseModel(client: apiClient))

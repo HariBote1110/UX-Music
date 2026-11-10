@@ -80,7 +80,7 @@ struct UXMusicTVApp: App {
 struct TVDetailPlayPreviewHarness: View {
     @State private var presentation: TVBrowsePresentation? = .detail(Self.content)
     private let player = MusicPlayerService()
-    private let client = RemoteAPIClient(baseURLString: "http://198.51.100.1:9999")
+    private let client = RemoteAPIClient(baseURLString: "https://198.51.100.1:9999")
 
     private static let stubSong = Song(
         id: "stub-1", path: "", title: "検証用スタブ曲", artist: "UX Music Demo", artworkId: "preview-1"
@@ -131,7 +131,11 @@ struct TVRelayStreamPreviewHarness: View {
         let host = env["UXTV_RELAY_HOST"] ?? "127.0.0.1"
         let port = env["UXTV_RELAY_PORT"] ?? "8765"
         let token = env["UXTV_RELAY_TOKEN"] ?? ""
-        let client = RemoteAPIClient(baseURLString: "http://\(host):\(port)", token: token)
+        let client = RemoteAPIClient(
+            baseURLString: "https://\(host):\(port)",
+            token: token,
+            session: RemoteLANURLSession.pinned(spkiFingerprint: env["UXTV_RELAY_SPKI"])
+        )
         _controller = StateObject(wrappedValue: TVRelayPlaybackController(client: client))
     }
 
@@ -169,7 +173,11 @@ struct TVLiveNowPlayingHarness: View {
         let host = env["UXTV_LIVE_HOST"] ?? "127.0.0.1"
         let port = env["UXTV_LIVE_PORT"] ?? "8765"
         let token = env["UXTV_LIVE_TOKEN"] ?? ""
-        let apiClient = RemoteAPIClient(baseURLString: "http://\(host):\(port)", token: token)
+        let apiClient = RemoteAPIClient(
+            baseURLString: "https://\(host):\(port)",
+            token: token,
+            session: RemoteLANURLSession.pinned(spkiFingerprint: env["UXTV_LIVE_SPKI"])
+        )
         client = apiClient
         songId = env["UXTV_LIVE_SONG_ID"]
         let sharedPlayer = player
@@ -231,7 +239,7 @@ struct TVSongStreamPreviewHarness: View {
         // failing fast — everything else (`fetchLoudness()`/background cache download) still fails
         // fast against the real unreachable port, as before.
         let apiClient = RemoteAPIClient(
-            baseURLString: "http://127.0.0.1:1",
+            baseURLString: "https://127.0.0.1:1",
             session: URLSession(configuration: UXTVSongStreamMockURLProtocol.sessionConfiguration())
         )
         client = apiClient

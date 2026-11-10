@@ -21,6 +21,11 @@ struct ServerConfig: Codable, Sendable {
     /// (the default) means "auto": try `host`, then each `fallbackHosts` entry in order. Not part
     /// of `Equatable` — see below.
     var preferredHost: String?
+    /// SPKI pin of the desktop's LAN HTTPS certificate (`base64url`, no padding, SHA-256 of the
+    /// SubjectPublicKeyInfo), taken from the pairing QR's `spki=`. Every LAN connection is judged
+    /// against it. `nil` for data saved before pinning existed: such a host must be paired again.
+    /// It is never updated from mDNS.
+    var spkiFingerprint: String?
 
     init(
         host: String = "",
@@ -28,7 +33,8 @@ struct ServerConfig: Codable, Sendable {
         fallbackHosts: [String] = [],
         token: String = "",
         preferredHost: String? = nil,
-        serverDeviceId: String? = nil
+        serverDeviceId: String? = nil,
+        spkiFingerprint: String? = nil
     ) {
         self.host = host
         self.port = port
@@ -36,6 +42,7 @@ struct ServerConfig: Codable, Sendable {
         self.token = token
         self.preferredHost = preferredHost
         self.serverDeviceId = serverDeviceId
+        self.spkiFingerprint = spkiFingerprint
     }
 
     /// The host actually used for connections: `preferredHost` when fixed mode is on (non-blank),
@@ -45,17 +52,23 @@ struct ServerConfig: Codable, Sendable {
         return trimmed.isEmpty ? host : trimmed
     }
 
-    /// Base URL without trailing slash (matches Flutter `ServerConfig.baseUrl`).
+    /// Base URL without trailing slash. The LAN listener is HTTPS only; there is no plain-HTTP form.
     var baseURLString: String {
         let h = activeHost.isEmpty ? "localhost" : activeHost
-        return "http://\(h):\(port)"
+        return "https://\(h):\(port)"
     }
 
     var isConfigured: Bool { !host.isEmpty }
 
+    /// A configured host with no pin (saved before pinning) cannot be reached safely: the user must
+    /// pair again by QR to obtain the pin.
+    var requiresRepairing: Bool {
+        isConfigured && (spkiFingerprint?.isEmpty ?? true)
+    }
+
     /// `token` is intentionally absent: it is stored in the Keychain, never in `UserDefaults`.
     private enum CodingKeys: String, CodingKey {
-        case host, port, fallbackHosts, preferredHost, serverDeviceId
+        case host, port, fallbackHosts, preferredHost, serverDeviceId, spkiFingerprint
     }
 
     /// Custom decode so older persisted JSON (missing any of these keys) still decodes: the
@@ -68,6 +81,7 @@ struct ServerConfig: Codable, Sendable {
         fallbackHosts = try container.decodeIfPresent([String].self, forKey: .fallbackHosts) ?? []
         preferredHost = try container.decodeIfPresent(String.self, forKey: .preferredHost)
         serverDeviceId = try container.decodeIfPresent(String.self, forKey: .serverDeviceId)
+        spkiFingerprint = try container.decodeIfPresent(String.self, forKey: .spkiFingerprint)
     }
 
 }
@@ -85,37 +99,56 @@ struct PairingRequest: Equatable, Sendable {
     /// A desktop with several NICs (Wi-Fi/Ethernet/Tailscale) may only be reachable from the phone
     /// on one of these — falls back to `[host]` for older QR codes without `hosts=`.
     var hosts: [String]
+    /// The desktop certificate's SPKI pin (`spki=`, QR v2). `nil` for legacy QR codes, which carry
+    /// no pin, so the desktop cannot be reached over HTTPS until a v2 code is scanned.
+    var spkiFingerprint: String? = nil
 }
 
 extension ServerConfig {
-    /// Parses `uxmusic://pair?host=&hosts=&port=&invitation=&secret=` (QR from desktop). A scanned
-    /// secret must be redeemed via `RemoteAPIClient.redeemPairingSecret`. A combined
+    /// Whether `value` has the shape of an SPKI pin: SHA-256 digest (32 bytes) as unpadded
+    /// base64url, which is always 43 characters.
+    static func isValidSPKIFingerprint(_ value: String) -> Bool {
+        value.count == 43 && value.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") }
+    }
+
+    /// Parses the desktop QR payloads. v2 (`uxmusic://pair?v=2&hosts=&port=&invitation=&secret=&spki=`)
+    /// must carry a valid `spki=`; the primary host is the first of `hosts=`. The legacy form
+    /// (`uxmusic://pair?host=&hosts=&port=&invitation=&secret=`, no `v=`) is still read but has no
+    /// pin. A scanned secret must be redeemed via `RemoteAPIClient.redeemPairingSecret`. A combined
     /// `<invitationId>.<secret>` value in `secret=` is accepted when `invitation=` is absent.
     static func pairingRequest(fromPairingURL url: URL) -> PairingRequest? {
         guard (url.scheme ?? "").lowercased() == "uxmusic" else { return nil }
         guard url.host?.lowercased() == "pair" else { return nil }
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
-        let host = (items.first { $0.name == "host" }?.value ?? "")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        let port = items.first { $0.name == "port" }?.value.flatMap { Int($0) } ?? AppConstants.defaultServerPort
-        let rawSecret = (items.first { $0.name == "secret" }?.value ?? "")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        let rawInvitation = (items.first { $0.name == "invitation" }?.value ?? "")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !host.isEmpty,
-              let credential = PairingCredential.parse(invitationId: rawInvitation, secret: rawSecret)
-        else { return nil }
-        let hostsRaw = items.first { $0.name == "hosts" }?.value ?? ""
-        let hosts = hostsRaw
+        func value(_ name: String) -> String {
+            (items.first { $0.name == name }?.value ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        let version = value("v")
+        guard version.isEmpty || version == "2" else { return nil }
+
+        let hosts = value("hosts")
             .split(separator: ",")
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
+        let host = value("host").isEmpty ? (hosts.first ?? "") : value("host")
+        let port = items.first { $0.name == "port" }?.value.flatMap { Int($0) } ?? AppConstants.defaultServerPort
+        let spki = value("spki")
+        let spkiFingerprint: String? = spki.isEmpty ? nil : spki
+        if version == "2" {
+            guard let spkiFingerprint, isValidSPKIFingerprint(spkiFingerprint) else { return nil }
+        } else if let spkiFingerprint, !isValidSPKIFingerprint(spkiFingerprint) {
+            return nil
+        }
+        guard !host.isEmpty,
+              let credential = PairingCredential.parse(invitationId: value("invitation"), secret: value("secret"))
+        else { return nil }
         return PairingRequest(
             host: host,
             port: port,
             invitationId: credential.invitationId,
             secret: credential.secret,
-            hosts: hosts.isEmpty ? [host] : hosts
+            hosts: hosts.isEmpty ? [host] : hosts,
+            spkiFingerprint: spkiFingerprint
         )
     }
 }

@@ -101,6 +101,7 @@ final class AppModelLibraryFeaturesTests: XCTestCase {
         let model = AppModel()
         model.urlSession = sessionWithMock()
         model.serverConfig = ServerConfig(host: "127.0.0.1", port: 8765)
+        model.serverConfig.spkiFingerprint = "-zYmWDlmX5OgHENRZDNt6S_TQj4h3KlpDKHBjjJ3BwU"
 
         LibraryFeaturesMockURLProtocol.handler = { req in
             let data = Data(#"[{"name":"最近追加した曲","songIds":["a"]}]"#.utf8)
@@ -116,6 +117,7 @@ final class AppModelLibraryFeaturesTests: XCTestCase {
         let model = AppModel()
         model.urlSession = sessionWithMock()
         model.serverConfig = ServerConfig(host: "127.0.0.1", port: 8765)
+        model.serverConfig.spkiFingerprint = "-zYmWDlmX5OgHENRZDNt6S_TQj4h3KlpDKHBjjJ3BwU"
 
         LibraryFeaturesMockURLProtocol.handler = { req in
             let res = HTTPURLResponse(url: req.url!, statusCode: 404, httpVersion: nil, headerFields: nil)!

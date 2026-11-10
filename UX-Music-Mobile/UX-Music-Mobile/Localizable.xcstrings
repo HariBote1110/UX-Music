@@ -1,6 +1,38 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Re-pairing is required." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Re-pairing is required."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再ペアリングが必要です"
+          }
+        }
+      }
+    },
+    "Scan the QR code shown by the desktop app to pair securely." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan the QR code shown by the desktop app to pair securely."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デスクトップアプリに表示された QR コードを読み取って、安全にペアリングしてください"
+          }
+        }
+      }
+    },
     "\"Omit\" adds only the songs already on this device, in order. \"Download\" fetches the missing ones from the desktop first, in the same order, then adds them (songs that fail to download are skipped)." : {
       "localizations" : {
         "en" : {

@@ -770,7 +770,7 @@ private struct TVRemotePlaySongWaitingView: View {
 /// cinematic focus treatment (`TVCinematicCardStyle`) can be screenshotted without pairing. See
 /// `progress/tvos-design.md`.
 struct TVBrowsePreviewHarness: View {
-    private let client = RemoteAPIClient(baseURLString: "http://198.51.100.1:9999")
+    private let client = RemoteAPIClient(baseURLString: "https://198.51.100.1:9999")
 
     private static let albums: [Album] = (1 ... 4).map { i in
         Album(

@@ -488,15 +488,20 @@ final class AppModel {
         Self.configStore.save(serverConfig)
     }
 
-    /// Overridable in tests to inject a mocked `URLSession` (see `RemoteLANURLSession`).
-    var urlSession: URLSession = RemoteLANURLSession.shared
+    /// Test seam: when set, every LAN request uses this session instead of the pinned one.
+    var urlSession: URLSession?
+
+    /// The session for a LAN request to the desktop pinned by `spkiFingerprint`.
+    func lanSession(spkiFingerprint: String?) -> URLSession {
+        urlSession ?? RemoteLANURLSession.pinned(spkiFingerprint: spkiFingerprint)
+    }
 
     func client() -> RemoteAPIClient {
         RemoteAPIClient(
             baseURLString: serverConfig.baseURLString,
             token: serverConfig.token,
             deviceId: DeviceIdentity.deviceId,
-            session: urlSession
+            session: lanSession(spkiFingerprint: serverConfig.spkiFingerprint)
         )
     }
 
@@ -506,9 +511,13 @@ final class AppModel {
     /// they are not retried against fallback hosts.
     func withFailover<T>(_ operation: @Sendable (RemoteAPIClient) async throws -> T) async throws -> T {
         let storedConfig = serverConfig
+        // A host saved without a pin is never tried over plain HTTP or unpinned TLS.
+        if storedConfig.requiresRepairing {
+            throw RemoteRepairRequiredError()
+        }
         let outcome = try await RemoteConnectionResolver.withFailover(
             config: storedConfig,
-            session: urlSession,
+            session: lanSession(spkiFingerprint: storedConfig.spkiFingerprint),
             discover: { await self.storedDesktopEndpoint(for: storedConfig) },
             persistRecoveredConfig: { self.serverConfig = $0 },
             operation: operation
@@ -553,7 +562,8 @@ final class AppModel {
             hosts: request.hosts,
             port: request.port,
             invitationId: request.invitationId,
-            secret: request.secret
+            secret: request.secret,
+            spkiFingerprint: request.spkiFingerprint
         )
     }
 
@@ -561,8 +571,14 @@ final class AppModel {
     /// it as `serverConfig`. Uses `DeviceIdentity` for `deviceId`/`displayName` so the desktop can
     /// identify and later revoke this specific device.
     @discardableResult
-    func redeemPairing(host: String, port: Int, invitationId: String, secret: String) async -> Bool {
+    func redeemPairing(host: String, port: Int, invitationId: String, secret: String, spkiFingerprint: String?) async -> Bool {
+        // A typed code carries no certificate pin, so it cannot reach the desktop safely: scan the QR.
+        guard let spkiFingerprint else {
+            pairingError = String(localized: "Scan the QR code shown by the desktop app to pair securely.")
+            return false
+        }
         let baseURLString = ServerConfig(host: host, port: port).baseURLString
+        let session = lanSession(spkiFingerprint: spkiFingerprint)
         do {
             let result = try await RemoteAPIClient.redeemPairingSecret(
                 baseURLString: baseURLString,
@@ -570,18 +586,19 @@ final class AppModel {
                 secret: secret,
                 deviceId: DeviceIdentity.deviceId,
                 displayName: DeviceIdentity.displayName,
-                session: urlSession
+                session: session
             )
             let remoteDeviceId = try? await RemoteAPIClient(
                 baseURLString: baseURLString,
                 deviceId: DeviceIdentity.deviceId,
-                session: urlSession
+                session: session
             ).fetchIdentity().deviceId
             serverConfig = ServerConfig(
                 host: host,
                 port: port,
                 token: result.token,
-                serverDeviceId: remoteDeviceId?.isEmpty == false ? remoteDeviceId : nil
+                serverDeviceId: remoteDeviceId?.isEmpty == false ? remoteDeviceId : nil,
+                spkiFingerprint: spkiFingerprint
             )
             pairingError = nil
             return true
@@ -595,9 +612,9 @@ final class AppModel {
     /// `GET /v1/identity`, then redeems the secret against that reachable host. On success, the
     /// remaining candidates are kept as `fallbackHosts` so later requests can fail over too.
     @discardableResult
-    func redeemPairing(hosts: [String], port: Int, invitationId: String, secret: String) async -> Bool {
+    func redeemPairing(hosts: [String], port: Int, invitationId: String, secret: String, spkiFingerprint: String?) async -> Bool {
         let candidates = hosts.map { ServerConfig(host: $0, port: port) }
-        let session = urlSession
+        let session = lanSession(spkiFingerprint: spkiFingerprint)
         let resolved = await RemoteConnectionResolver.resolve(candidates: candidates) { candidate in
             try await RemoteAPIClient(baseURLString: candidate.baseURLString, session: session).ping()
         }
@@ -605,7 +622,13 @@ final class AppModel {
             pairingError = String(localized: "Could not reach the desktop app. Check that you are on the same Wi-Fi network.")
             return false
         }
-        let ok = await redeemPairing(host: resolved.config.host, port: port, invitationId: invitationId, secret: secret)
+        let ok = await redeemPairing(
+            host: resolved.config.host,
+            port: port,
+            invitationId: invitationId,
+            secret: secret,
+            spkiFingerprint: spkiFingerprint
+        )
         if ok {
             serverConfig.fallbackHosts = hosts.filter { $0 != resolved.config.host }
         }

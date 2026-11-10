@@ -43,6 +43,7 @@ final class AppModelFailoverTests: XCTestCase {
         let model = AppModel()
         model.urlSession = sessionWithMock()
         model.serverConfig = ServerConfig(host: "primary.invalid", port: 8765)
+        model.serverConfig.spkiFingerprint = "-zYmWDlmX5OgHENRZDNt6S_TQj4h3KlpDKHBjjJ3BwU"
         model.serverConfig.fallbackHosts = ["fallback.invalid"]
 
         FailoverMockURLProtocol.handler = { req in
@@ -66,6 +67,7 @@ final class AppModelFailoverTests: XCTestCase {
         let model = AppModel()
         model.urlSession = sessionWithMock()
         model.serverConfig = ServerConfig(host: "primary.invalid", port: 8765)
+        model.serverConfig.spkiFingerprint = "-zYmWDlmX5OgHENRZDNt6S_TQj4h3KlpDKHBjjJ3BwU"
         model.serverConfig.fallbackHosts = ["fallback.invalid"]
 
         var attemptedHosts: [String] = []
@@ -95,6 +97,7 @@ final class AppModelFailoverTests: XCTestCase {
         let model = AppModel()
         model.urlSession = sessionWithMock()
         model.serverConfig = ServerConfig(host: "primary.invalid", port: 8765)
+        model.serverConfig.spkiFingerprint = "-zYmWDlmX5OgHENRZDNt6S_TQj4h3KlpDKHBjjJ3BwU"
 
         FailoverMockURLProtocol.handler = { _ in
             throw URLError(.cannotConnectToHost)
@@ -127,6 +130,7 @@ final class AppModelFailoverTests: XCTestCase {
             token: "stored-token",
             serverDeviceId: "desktop-1"
         )
+        model.serverConfig.spkiFingerprint = "-zYmWDlmX5OgHENRZDNt6S_TQj4h3KlpDKHBjjJ3BwU"
 
         FailoverMockURLProtocol.handler = { req in
             let port = req.url?.port
@@ -166,6 +170,7 @@ final class AppModelFailoverTests: XCTestCase {
             token: "stored-token",
             serverDeviceId: "desktop-1"
         )
+        model.serverConfig.spkiFingerprint = "-zYmWDlmX5OgHENRZDNt6S_TQj4h3KlpDKHBjjJ3BwU"
         var attemptedPorts: [Int] = []
         FailoverMockURLProtocol.handler = { req in
             attemptedPorts.append(req.url?.port ?? 0)
@@ -193,6 +198,7 @@ final class AppModelFailoverTests: XCTestCase {
         let model = AppModel()
         model.urlSession = sessionWithMock()
         model.serverConfig = ServerConfig(host: "192.168.1.182", port: 8765)
+        model.serverConfig.spkiFingerprint = "-zYmWDlmX5OgHENRZDNt6S_TQj4h3KlpDKHBjjJ3BwU"
         model.serverConfig.fallbackHosts = ["192.168.0.140"]
         model.serverConfig.preferredHost = "100.116.252.72"
 
@@ -226,6 +232,7 @@ final class AppModelFailoverTests: XCTestCase {
             token: "stored-token",
             preferredHost: "100.116.252.72"
         )
+        model.serverConfig.spkiFingerprint = "-zYmWDlmX5OgHENRZDNt6S_TQj4h3KlpDKHBjjJ3BwU"
         model.serverConfig.fallbackHosts = ["192.168.0.140"]
 
         var attemptedHosts: [String] = []
@@ -261,6 +268,7 @@ final class AppModelFailoverTests: XCTestCase {
         let model = AppModel()
         model.urlSession = sessionWithMock()
         model.serverConfig = ServerConfig(host: "192.168.1.182", port: 8765)
+        model.serverConfig.spkiFingerprint = "-zYmWDlmX5OgHENRZDNt6S_TQj4h3KlpDKHBjjJ3BwU"
         model.serverConfig.fallbackHosts = ["192.168.0.140"]
         model.serverConfig.preferredHost = "100.116.252.72"
 
@@ -302,7 +310,7 @@ final class AppModelFailoverTests: XCTestCase {
             return (data, res)
         }
 
-        let url = try XCTUnwrap(URL(string: "uxmusic://pair?host=192.168.1.182&hosts=192.168.1.182,192.168.0.140&port=8765&invitation=invite_abc&secret=abc123"))
+        let url = try XCTUnwrap(URL(string: "uxmusic://pair?v=2&hosts=192.168.1.182,192.168.0.140&port=8765&invitation=invite_abc&secret=abc123&spki=-zYmWDlmX5OgHENRZDNt6S_TQj4h3KlpDKHBjjJ3BwU"))
         let ok = await model.applyPairingURL(url)
 
         XCTAssertTrue(ok)
@@ -324,7 +332,7 @@ final class AppModelFailoverTests: XCTestCase {
             throw URLError(.cannotConnectToHost)
         }
 
-        let url = try XCTUnwrap(URL(string: "uxmusic://pair?host=192.168.1.182&hosts=192.168.1.182,192.168.0.140&port=8765&invitation=invite_abc&secret=abc123"))
+        let url = try XCTUnwrap(URL(string: "uxmusic://pair?v=2&hosts=192.168.1.182,192.168.0.140&port=8765&invitation=invite_abc&secret=abc123&spki=-zYmWDlmX5OgHENRZDNt6S_TQj4h3KlpDKHBjjJ3BwU"))
         let ok = await model.applyPairingURL(url)
 
         XCTAssertFalse(ok)
@@ -342,5 +350,24 @@ final class AppModelFailoverTests: XCTestCase {
 
         XCTAssertFalse(ok)
         XCTAssertEqual(model.pairingError, localizedString("Could not read the QR code. Please update the desktop app to the latest version."))
+    }
+
+    /// A saved desktop without an SPKI pin (saved before pinning) is never contacted: the caller
+    /// gets the re-pair error instead of a connection attempt.
+    func testWithFailover_savedHostWithoutPinRequiresRepairing() async {
+        let model = AppModel()
+        model.serverConfig = ServerConfig(host: "192.168.1.182", port: 8765, token: "tok")
+        var contacted = false
+        do {
+            _ = try await model.withFailover { _ -> Bool in
+                contacted = true
+                return true
+            }
+            XCTFail("expected re-pair error")
+        } catch is RemoteRepairRequiredError {
+            XCTAssertFalse(contacted)
+        } catch {
+            XCTFail("unexpected error \(error)")
+        }
     }
 }
