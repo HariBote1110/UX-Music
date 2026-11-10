@@ -134,6 +134,9 @@ func TestUnexpectedFailureStatusFailsWithErrorCode(t *testing.T) {
 	if res.Outcome != OutcomeFail || res.ErrorCode != "internal" || res.Status != http.StatusInternalServerError {
 		t.Fatalf("result = %+v, want fail with code internal", res)
 	}
+	if res.ErrorMessage != "test" {
+		t.Fatalf("ErrorMessage = %q, want the product's error.message verbatim", res.ErrorMessage)
+	}
 }
 
 func TestCapabilityUnavailableIsUnavailable(t *testing.T) {
