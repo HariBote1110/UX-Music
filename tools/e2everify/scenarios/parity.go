@@ -38,6 +38,8 @@ func runParity(ctx context.Context, s *Session, _ fixture.Manifest) []matrix.Ass
 		mode = "copy"
 	}
 	rep := parity.Report{Mode: mode, LegacyDir: snap.Dir}
+	// The start-up scan runs after the servers are up; the contract is only complete once it has finished.
+	scanAssertion := waitStartupScan(ctx, s)
 
 	tracks, err := pageAll(ctx, s, "listTracks", nil)
 	if err != nil {
@@ -235,7 +237,77 @@ func runParity(ctx context.Context, s *Session, _ fixture.Manifest) []matrix.Ass
 	rep.DiskFiles = diskFilesParity(snap, contract)
 	rep.ElapsedMs = time.Since(started).Milliseconds()
 	s.SetParityReport(rep)
-	return parityAssertions(rep, len(byID))
+	return append([]matrix.Assertion{scanAssertion}, parityAssertions(rep, len(byID))...)
+}
+
+// Bounds for waiting on the start-up library scan job before the parity phase reads the contract.
+const (
+	startupScanAppearWait = 30 * time.Second
+	startupScanWait       = 300 * time.Second
+	startupScanPoll       = 2 * time.Second
+)
+
+// waitStartupScan polls listJobs until the scanLibrary job reaches a terminal state, bounded by
+// startupScanWait (and startupScanAppearWait for the job to be listed at all). It returns the
+// parity.startup-scan assertion, which passes only when the scan succeeded.
+func waitStartupScan(ctx context.Context, s *Session) matrix.Assertion {
+	started := time.Now()
+	a := matrix.Assertion{Name: "parity.startup-scan"}
+	for {
+		if err := ctx.Err(); err != nil {
+			a.Message = "interrupted while waiting for the start-up scan: " + err.Error()
+			return a
+		}
+		res := s.Call(ctx, "listJobs", invoke.Input{Query: map[string][]string{"limit": {maxPageLimit}}})
+		if r := resultOf(res); r != nil {
+			id, status, found := startupScanJob(objectsOf(r["items"]))
+			elapsed := time.Since(started).Round(time.Second)
+			if found && scanJobTerminal(status) {
+				a.Pass = status == "succeeded"
+				a.Message = fmt.Sprintf("start-up scan job %s reached %s after %s before the parity phase", id, status, elapsed)
+				return a
+			}
+			if !found && time.Since(started) >= startupScanAppearWait {
+				a.Message = fmt.Sprintf("no scanLibrary job was listed within %s", startupScanAppearWait)
+				return a
+			}
+			if found && time.Since(started) >= startupScanWait {
+				a.Message = fmt.Sprintf("start-up scan job %s still %s after %s; parity ran against a partial contract", id, status, elapsed)
+				return a
+			}
+		} else if time.Since(started) >= startupScanWait {
+			a.Message = "listJobs did not answer: " + res.Message
+			return a
+		}
+		select {
+		case <-ctx.Done():
+		case <-time.After(startupScanPoll):
+		}
+	}
+}
+
+// startupScanJob picks the scanLibrary job from a listJobs page: an active job is preferred over a
+// terminal one, otherwise the first one listed. found is false when the page has no scanLibrary job.
+func startupScanJob(items []map[string]any) (id, status string, found bool) {
+	for _, j := range items {
+		if str(j, "operationId") != "scanLibrary" {
+			continue
+		}
+		st := str(j, "status")
+		if !found || (scanJobTerminal(status) && !scanJobTerminal(st)) {
+			id, status, found = str(j, "jobId"), st, true
+		}
+	}
+	return id, status, found
+}
+
+// scanJobTerminal reports whether a job status is final (the job-status values of api/openapi.yaml).
+func scanJobTerminal(status string) bool {
+	switch status {
+	case "succeeded", "partiallySucceeded", "failed", "cancelled":
+		return true
+	}
+	return false
 }
 
 // parityAssertions turns the report into the named assertions, each with its counts.
@@ -274,9 +346,11 @@ func parityAssertions(r parity.Report, contractTracks int) []matrix.Assertion {
 	}
 	add("parity.settings", settingsOK, fmt.Sprintf("%d setting checks; all equal: %t", len(r.Settings), settingsOK))
 	d := r.DiskFiles
-	add("parity.disk-files", d.Roots > 0 && d.MissingFromContract == 0,
-		fmt.Sprintf("%d audio files on disk under %d existing library root(s); %d tracks with local files; %d matched; %d missing from the contract (first %d in parity.json); %d local tracks without a disk file",
-			d.OnDisk, d.Roots, d.TracksWithLocalFile, d.Matched, d.MissingFromContract, len(d.MissingFirst), d.ContractWithoutDiskFile))
+	// Files with a legacy track must all be in the contract; files without a legacy track must correspond
+	// one to one, by count, to contract tracks with local audio that have no legacy id.
+	add("parity.disk-files", d.Roots > 0 && d.MissingFromContract == 0 && d.NotInLegacy == d.ContractWithoutLegacyID,
+		fmt.Sprintf("%d audio files on disk under %d existing library root(s); %d tracks with local files; %d matched; %d missing from the contract (first %d in parity.json); %d files not in the legacy library, %d contract tracks with local audio and no legacy id (counts only); %d local tracks without a disk file",
+			d.OnDisk, d.Roots, d.TracksWithLocalFile, d.Matched, d.MissingFromContract, len(d.MissingFirst), d.NotInLegacy, d.ContractWithoutLegacyID, d.ContractWithoutDiskFile))
 	return out
 }
 

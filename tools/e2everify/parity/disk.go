@@ -32,6 +32,11 @@ type DiskFilesSection struct {
 	MissingFromContract     int      `json:"missingFromContract"`
 	MissingFirst            []string `json:"missingFromContractFirst"`
 	ContractWithoutDiskFile int      `json:"localTracksWithoutDiskFile"`
+	// NotInLegacy counts disk files with no legacy track: files the library gained after migration.
+	NotInLegacy int `json:"notInLegacy"`
+	// ContractWithoutLegacyID counts contract tracks with local audio whose id is not a legacy id.
+	// The contract exposes no file path, so these cannot be matched to a file; only the counts are compared.
+	ContractWithoutLegacyID int `json:"contractLocalWithoutLegacyId"`
 }
 
 // ScanDisk walks every root and returns the absolute, sorted paths of the audio files the
@@ -59,8 +64,10 @@ func ScanDisk(roots []string) ([]string, error) {
 
 // CompareDiskFiles matches each disk file to the contract through the legacy library: idByPath maps
 // the disk path of a legacy track to its id, and localByID holds the contract's localAudio flag per
-// track id. A file is matched when its track is in the contract with local audio; every other file is
-// missing from the contract. MissingFirst keeps at most listCap paths.
+// track id. A file whose legacy track has local audio in the contract is matched. A file whose legacy
+// track does not have local audio is missing from the contract. A file with no legacy track is counted
+// as NotInLegacy. Contract tracks with local audio and no legacy id are counted as ContractWithoutLegacyID.
+// MissingFirst keeps at most listCap paths of the missing files.
 func CompareDiskFiles(files []string, idByPath map[string]string, localByID map[string]bool) DiskFilesSection {
 	var sec DiskFilesSection
 	sec.OnDisk = len(files)
@@ -69,20 +76,33 @@ func CompareDiskFiles(files []string, idByPath map[string]string, localByID map[
 			sec.TracksWithLocalFile++
 		}
 	}
+	legacyIDs := map[string]bool{}
+	for _, id := range idByPath {
+		legacyIDs[id] = true
+	}
 	matchedIDs := map[string]bool{}
 	for _, f := range files {
-		if id, ok := idByPath[f]; ok && localByID[id] {
+		id, ok := idByPath[f]
+		switch {
+		case !ok:
+			sec.NotInLegacy++
+		case localByID[id]:
 			sec.Matched++
 			matchedIDs[id] = true
-			continue
-		}
-		sec.MissingFromContract++
-		if len(sec.MissingFirst) < listCap {
-			sec.MissingFirst = append(sec.MissingFirst, f)
+		default:
+			sec.MissingFromContract++
+			if len(sec.MissingFirst) < listCap {
+				sec.MissingFirst = append(sec.MissingFirst, f)
+			}
 		}
 	}
 	for id, local := range localByID {
-		if local && !matchedIDs[id] {
+		if !local {
+			continue
+		}
+		if !legacyIDs[id] {
+			sec.ContractWithoutLegacyID++
+		} else if !matchedIDs[id] {
 			sec.ContractWithoutDiskFile++
 		}
 	}

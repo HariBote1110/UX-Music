@@ -100,7 +100,7 @@ func Markdown(r Report) string {
 		}
 		fmt.Fprintf(&b, "- 設定 %s: %s（%s）\n", s.Name, status, s.Message)
 	}
-	fmt.Fprintf(&b, "- ライブラリ直下の音声ファイル %d 件（%d 件の root）のうち、契約に実ファイルとして現れないもの %d 件。ローカル音声を持つ契約の曲 %d 件\n", r.DiskFiles.OnDisk, r.DiskFiles.Roots, r.DiskFiles.MissingFromContract, r.DiskFiles.TracksWithLocalFile)
+	fmt.Fprintf(&b, "- ライブラリ直下の音声ファイル %d 件（%d 件の root）のうち、契約に実ファイルとして現れないもの %d 件。移行後に追加されたため旧ライブラリに無いファイル %d 件（契約側で旧 id を持たないローカル音声の曲 %d 件と一致すべき）。ローカル音声を持つ契約の曲 %d 件\n", r.DiskFiles.OnDisk, r.DiskFiles.Roots, r.DiskFiles.MissingFromContract, r.DiskFiles.NotInLegacy, r.DiskFiles.ContractWithoutLegacyID, r.DiskFiles.TracksWithLocalFile)
 	writeList(&b, r.DiskFiles.MissingFirst)
 	b.WriteString("\n")
 	return b.String()
