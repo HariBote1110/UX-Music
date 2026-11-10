@@ -44,6 +44,8 @@ type Config struct {
 	LogPath      string
 	StartTimeout time.Duration
 	StopGrace    time.Duration
+	// Isolated sets UXM_NETWORK_ISOLATED=1: no LAN listener, no mDNS, no outbound peers.
+	Isolated bool
 }
 
 // SocketPath is where the product's local IPC listens for a given data folder.
@@ -84,6 +86,9 @@ func Start(ctx context.Context, cfg Config) (*Process, error) {
 	}
 	cmd := exec.Command(cfg.Binary, "--serve")
 	cmd.Env = append(os.Environ(), "UXM_USER_DATA_PATH="+cfg.DataDir)
+	if cfg.Isolated {
+		cmd.Env = append(cmd.Env, IsolatedEnv)
+	}
 	cmd.Stdout = logFile
 	cmd.Stderr = logFile
 	if err := cmd.Start(); err != nil {
@@ -137,6 +142,9 @@ func (p *Process) waitForSocket(ctx context.Context) error {
 		time.Sleep(probeInterval)
 	}
 }
+
+// PID is the child process id.
+func (p *Process) PID() int { return p.cmd.Process.Pid }
 
 // Exited reports whether the child has ended.
 func (p *Process) Exited() bool {
