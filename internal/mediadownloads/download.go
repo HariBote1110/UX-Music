@@ -533,7 +533,15 @@ func (s *Service) commitItem(ctx context.Context, id string, index int, p prepar
 	}
 	return apicore.ResourceBusy()
 }
+
+// assetReferenced reports whether a locator still references the asset's bytes, comparing contents.
 func assetReferenced(snap repository.Snapshot, a api.Asset) (bool, error) {
+	return assetReferencedBy(snap, a, true)
+}
+
+// assetReferencedBy checks durable references. With byContent false it compares locator identity
+// only (the locator path is the blob name) and opens no locator file.
+func assetReferencedBy(snap repository.Snapshot, a api.Asset, byContent bool) (bool, error) {
 	tracks, e := list[api.Track](snap, storage.Tracks)
 	if e != nil {
 		return false, e
@@ -557,6 +565,9 @@ func assetReferenced(snap repository.Snapshot, a api.Asset) (bool, error) {
 	for _, v := range locators {
 		if filepath.Base(v.Path) == a.Sha256 {
 			return true, nil
+		}
+		if !byContent {
+			continue
 		}
 		f, e := os.Open(v.Path)
 		if e != nil {

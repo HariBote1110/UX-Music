@@ -111,7 +111,7 @@ func (s *Service) Reconcile(ctx context.Context) (ReconcileReport, error) {
 				return err
 			}
 			a := api.Asset{AssetId: assetID(hash), Sha256: hash}
-			referenced, err := blobReferenced(snap, a, true)
+			referenced, err := blobReferenced(snap, a, true, false)
 			snap.Close()
 			if err != nil {
 				return err
