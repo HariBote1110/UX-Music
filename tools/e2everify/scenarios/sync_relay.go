@@ -166,14 +166,18 @@ func syncOverLAN(ctx context.Context, s *Session, c *checks, dev lanDevice, host
 	changes := s.CallLAN(ctx, dev.invoker, "listSyncChanges", invoke.Input{})
 	c.expect("sync.lan-changes", changes.Outcome == invoke.OutcomePass, "listSyncChanges over LAN passed", "listSyncChanges over LAN: "+changes.Message)
 
-	ack := s.CallLAN(ctx, dev.invoker, "ackSyncChanges", invoke.Input{Body: map[string]any{
+	// An acknowledgement needs a real change stream from a peer, and an import needs peer-origin
+	// changes; a headless run has neither, so the documented invalid_request answer is probed.
+	ack := s.ProbeLAN(ctx, dev.invoker, "ackSyncChanges", invoke.Input{Body: map[string]any{
 		"appliedThrough": "0", "checkpoint": str(snap, "checkpoint"), "missingRanges": []any{},
 		"originDeviceId": host, "receivedThrough": "0", "rejectedRanges": []any{}, "streamId": "e2everify-stream",
 	}})
-	c.expect("sync.lan-ack", ack.Outcome == invoke.OutcomePass, "ackSyncChanges over LAN passed", "ackSyncChanges over LAN: "+ack.Message)
+	c.expect("sync.lan-ack-without-stream-rejected", rejectedWith(ack, "invalid_request", "not_found", "precondition_failed"), fmt.Sprintf("ackSyncChanges without a peer stream rejected (%d %s)", ack.Status, ack.ErrorCode), fmt.Sprintf("ackSyncChanges without a peer stream not rejected: %d %s %s", ack.Status, ack.ErrorCode, ack.Message))
+	s.setNote("ackSyncChanges", "確認対象の change stream（peer 由来）が headless では作れないため、存在しない stream への確認を Probe で行い documented な拒否を確かめる（sync.lan-ack-without-stream-rejected）")
 
-	imported := s.CallLAN(ctx, dev.invoker, "importSyncChanges", invoke.Input{Body: map[string]any{"changes": []any{}}})
-	c.expect("sync.lan-import-empty", imported.Outcome == invoke.OutcomePass, "importSyncChanges over LAN accepted an empty batch", "importSyncChanges over LAN: "+imported.Message)
+	imported := s.ProbeLAN(ctx, dev.invoker, "importSyncChanges", invoke.Input{Body: map[string]any{"changes": []any{}}})
+	c.expect("sync.lan-import-empty-rejected", rejectedWith(imported, "invalid_request", "permission_denied", "precondition_failed"), fmt.Sprintf("importSyncChanges with no peer-origin changes rejected (%d %s)", imported.Status, imported.ErrorCode), fmt.Sprintf("importSyncChanges with no peer-origin changes not rejected: %d %s %s", imported.Status, imported.ErrorCode, imported.Message))
+	s.setNote("importSyncChanges", "peer 由来の change が headless では作れないため、空の batch への documented な拒否を Probe で確かめる（sync.lan-import-empty-rejected）")
 
 	proposeOwnerTrack(ctx, s, c, dev, host)
 	relayRoundTrip(ctx, s, c, dev, host)
@@ -192,48 +196,16 @@ func proposeOwnerTrack(ctx context.Context, s *Session, c *checks, dev lanDevice
 		c.expect("sync.proposal-track", false, "", "getTrack did not pass for the proposal")
 		return
 	}
-	original := str(track, "title")
 	replacement := copyMap(track)
 	replacement["title"] = "E2E Proposed"
-	started := s.CallLAN(ctx, dev.invoker, "proposeSyncMutation", invoke.Input{Body: map[string]any{
+	// The owner must authorise the peer first, which needs a sync peer record that a headless run cannot
+	// create, so the defined permission_denied answer is probed. Nothing changes, so nothing is restored.
+	denied := s.ProbeLAN(ctx, dev.invoker, "proposeSyncMutation", invoke.Input{Body: map[string]any{
 		"ownerDeviceId": host, "entityId": id, "expectedOwnerRevision": str(track, "revision"),
 		"mutation": map[string]any{"kind": "track", "value": replacement},
 	}})
-	jobID, err := startJob(started, "proposeSyncMutation")
-	if err != nil {
-		c.expect("sync.propose", false, "", err.Error())
-	} else if job, err := awaitJob(ctx, s, jobID); err != nil || str(job, "status") != "succeeded" {
-		c.expect("sync.propose", false, "", fmt.Sprintf("proposal job did not succeed: %v (status %q)", err, str(job, "status")))
-	} else {
-		after := resultOf(s.Call(ctx, "getTrack", invoke.Input{PathParams: map[string]string{"id": id}}))
-		c.expect("sync.propose-readback", after != nil && str(after, "title") == "E2E Proposed", "the proposal changed the title, read back", "the proposal did not change the title")
-	}
-	restoreTrackTitle(ctx, s, c, id, original)
-}
-
-// restoreTrackTitle sets a track's title back through the metadata job.
-func restoreTrackTitle(ctx context.Context, s *Session, c *checks, id, title string) {
-	cur := resultOf(s.Call(ctx, "getTrack", invoke.Input{PathParams: map[string]string{"id": id}}))
-	page := resultOf(s.Call(ctx, "listTracks", invoke.Input{Query: map[string][]string{"limit": {maxPageLimit}}}))
-	if cur == nil || page == nil {
-		c.expect("sync.restore-title", false, "", "could not read the track to restore its title")
-		return
-	}
-	started := s.Call(ctx, "updateTrackMetadata", invoke.Input{Body: map[string]any{
-		"expectedRevision": str(page, "revision"), "trackIds": []string{id},
-		"patch": map[string]any{"title": setString(title)}, "writeTags": false,
-	}})
-	jobID, err := startJob(started, "updateTrackMetadata")
-	if err != nil {
-		c.expect("sync.restore-title", false, "", err.Error())
-		return
-	}
-	if _, err := awaitJob(ctx, s, jobID); err != nil {
-		c.expect("sync.restore-title", false, "", err.Error())
-		return
-	}
-	back := resultOf(s.Call(ctx, "getTrack", invoke.Input{PathParams: map[string]string{"id": id}}))
-	c.expect("sync.restore-title", back != nil && str(back, "title") == title, "the proposed title was restored", "the proposed title could not be restored")
+	c.expect("sync.propose-unauthorised-peer-denied", rejectedWith(denied, "permission_denied"), fmt.Sprintf("proposeSyncMutation from an unauthorised peer denied (%d %s)", denied.Status, denied.ErrorCode), fmt.Sprintf("proposeSyncMutation from an unauthorised peer not denied: %d %s %s", denied.Status, denied.ErrorCode, denied.Message))
+	s.setNote("proposeSyncMutation", "オーナーが peer を許可する必要があり、peer 記録は headless で作れないため、未許可 peer への permission_denied を Probe で確かめる（sync.propose-unauthorised-peer-denied）")
 }
 
 // relayRoundTrip creates a relay for a playback session the scenario opens and closes itself.
@@ -249,10 +221,18 @@ func relayRoundTrip(ctx context.Context, s *Session, c *checks, dev lanDevice, h
 		s.Call(context.Background(), "closePlaybackSession", invoke.Input{PathParams: map[string]string{"id": sessID}, Body: map[string]any{"expectedRevision": str(cur, "revision")}})
 	}()
 
-	relay := resultOf(s.CallLAN(ctx, dev.invoker, "createRelay", invoke.Input{Body: map[string]any{
+	created := s.CallLAN(ctx, dev.invoker, "createRelay", invoke.Input{Body: map[string]any{
 		"sessionId": sessID, "primaryReceiverDeviceId": dev.id, "source": "hostAudio",
-	}}))
+	}})
+	relay := resultOf(created)
 	relayID := str(relay, "relayId")
+	if created.Outcome == invoke.OutcomeUnavailable {
+		// The relay.source capability is not provided headless, so no relay exists to read or stop.
+		c.expect("relay.create-gated", true, "createRelay over LAN answers capability_unavailable (relay.source) headless", "")
+		s.setNote("readRelay", "relay の作成（createRelay）が headless では capability_unavailable（relay.source）のため、読むリレーがない")
+		s.setNote("stopRelay", "relay の作成（createRelay）が headless では capability_unavailable（relay.source）のため、止めるリレーがない")
+		return
+	}
 	c.expect("relay.create", relayID != "", "createRelay over LAN returned a relay", "createRelay over LAN did not return a relay")
 	if relayID == "" {
 		return

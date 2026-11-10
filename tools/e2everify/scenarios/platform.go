@@ -172,7 +172,7 @@ func uploadsOverLAN(ctx context.Context, s *Session, c *checks) {
 		"byteSize": "1", "contentType": "text/plain", "purpose": "lyrics", "sha256": sha256Hex([]byte("y")),
 	}}))
 	if cancelID := str(second, "uploadId"); cancelID != "" {
-		cancelled := s.CallLAN(ctx, dev.invoker, "cancelUpload", invoke.Input{PathParams: map[string]string{"id": cancelID}})
+		cancelled := s.CallLAN(ctx, dev.invoker, "cancelUpload", invoke.Input{PathParams: map[string]string{"id": cancelID}, Body: map[string]any{"id": cancelID}})
 		c.expect("platform.lan-upload-cancel", cancelled.Outcome == invoke.OutcomePass, "cancelUpload over LAN passed", "cancelUpload over LAN: "+cancelled.Message)
 	}
 }
