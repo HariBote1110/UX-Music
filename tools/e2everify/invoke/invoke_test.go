@@ -189,3 +189,19 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.WriteHeader(status)
 	_, _ = w.Write(raw)
 }
+
+func TestRequiredQueryParams(t *testing.T) {
+	inv, err := New(filepath.Join(shortSocketDir(t), "unused.sock"))
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	if got := inv.RequiredQueryParams("readEventBatch"); len(got) != 1 || got[0] != "topics" {
+		t.Errorf("readEventBatch required query = %v, want [topics]", got)
+	}
+	if got := inv.RequiredQueryParams("listTracks"); len(got) != 0 {
+		t.Errorf("listTracks required query = %v, want none", got)
+	}
+	if got := inv.RequiredQueryParams("noSuchOperation"); got != nil {
+		t.Errorf("unknown operation required query = %v, want nil", got)
+	}
+}
