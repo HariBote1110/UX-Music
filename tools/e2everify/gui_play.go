@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -205,8 +206,12 @@ func playCountAssertion(ctx context.Context, inv *invoke.Invoker, tracks map[str
 				continue
 			}
 			stats, _ := resultObject(res.Decoded)["statistics"].(map[string]any)
-			if count, _ := stats["playCount"].(float64); count > best {
-				best = count
+			count, err := sequenceCount(stats["playCount"])
+			if err != nil {
+				continue
+			}
+			if float64(count) > best {
+				best = float64(count)
 			}
 		}
 		if best >= guiPlayCountMin || time.Now().After(deadline) {
@@ -220,6 +225,23 @@ func playCountAssertion(ctx context.Context, inv *invoke.Invoker, tracks map[str
 		a.Message += "; " + playCountEvidence(ctx, inv, tracks, queue)
 	}
 	return a
+}
+
+// sequenceCount reads a contract Sequence (a canonical decimal string such as "1") as an int.
+// A missing value counts as 0; any other type or a non-decimal string is an error.
+func sequenceCount(v any) (int, error) {
+	if v == nil {
+		return 0, nil
+	}
+	s, ok := v.(string)
+	if !ok {
+		return 0, fmt.Errorf("sequence is %T, want a decimal string", v)
+	}
+	n, err := strconv.Atoi(s)
+	if err != nil {
+		return 0, fmt.Errorf("sequence %q is not decimal: %w", s, err)
+	}
+	return n, nil
 }
 
 // playCountEvidence reads, through the contract only, what the history and the first queued
