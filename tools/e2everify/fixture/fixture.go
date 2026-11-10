@@ -129,7 +129,9 @@ func Generate(dir string) (Manifest, error) {
 	for _, p := range spec.Playlists {
 		lines := []string{"#EXTM3U"}
 		for _, id := range p.TrackIDs {
-			lines = append(lines, byID[id].Path())
+			tr := byID[id]
+			// Legacy writer format: "#EXTINF:<seconds>,<artist> - <title>" before each path.
+			lines = append(lines, fmt.Sprintf("#EXTINF:%d,%s - %s", clipSeconds, tr.Artist, tr.Title), tr.Path())
 		}
 		if err := os.WriteFile(filepath.Join(dir, "Playlists", p.Title+".m3u8"), []byte(strings.Join(lines, "\n")+"\n"), 0o644); err != nil {
 			return Manifest{}, err
