@@ -56,6 +56,11 @@ func (p *planner) library(ctx context.Context) error {
 		if !ok {
 			return fmt.Errorf("invalid remote catalog tracks %s", deviceID)
 		}
+		origin := p.deviceRef(deviceID)
+		if origin == "" {
+			p.issue("A04a", "invalid", deviceID, "remote catalogue of an empty or all-zero device skipped; original archived in backup")
+			continue
+		}
 		for i, value := range tracks {
 			raw, ok := value.(map[string]any)
 			if !ok {
@@ -69,7 +74,7 @@ func (p *planner) library(ctx context.Context) error {
 			song["syncSourceTrackId"] = textValue(raw["id"])
 			song["syncSourcePeerName"] = textValue(catalog["displayName"])
 			// Only explicit replica provenance can link a remote identity to a local one.
-			replicaKey := deviceID + "\x00" + textValue(raw["id"])
+			replicaKey := origin + "\x00" + textValue(raw["id"])
 			if ids := p.replicas[replicaKey]; len(ids) == 1 {
 				p.remoteCounts(ids[0], song, 0, false)
 				continue
@@ -317,14 +322,15 @@ func (p *planner) track(ctx context.Context, song map[string]any, key string) er
 		_ = track.Source.FromYouTubeTrackSource(apitypes.YouTubeTrackSource{Kind: "youtube", VideoId: videoID, CanonicalUrl: canonical, PresentationHint: hint, Playback: "officialEmbed"})
 		track.Availability.State = "officialPlayerRequired"
 	}
-	if origin := p.legacyText(song, "syncSourceDeviceId", "F28"); origin != "" {
+	if rawOrigin := p.legacyText(song, "syncSourceDeviceId", "F28"); p.deviceRef(rawOrigin) != "" {
+		origin := p.deviceRef(rawOrigin)
 		name := p.legacyText(song, "syncSourcePeerName", "F29")
-		if saved := textValue(objectValue(p.root("settings")["remoteDeviceNames"])[origin]); saved != "" {
+		if saved := textValue(objectValue(p.root("settings")["remoteDeviceNames"])[rawOrigin]); saved != "" {
 			name = saved
 		}
 		for _, peer := range arrayValue(p.root("settings")["syncKnownPeers"]) {
 			m := objectValue(peer)
-			if textValue(m["deviceId"]) == origin && textValue(m["displayName"]) != "" {
+			if textValue(m["deviceId"]) == rawOrigin && textValue(m["displayName"]) != "" {
 				name = textValue(m["displayName"])
 			}
 		}

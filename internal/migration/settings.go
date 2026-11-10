@@ -8,6 +8,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -15,6 +16,34 @@ import (
 	apitypes "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/internal/storage"
 )
+
+// contractDeviceID is the id pattern every stored device must match.
+var contractDeviceID = regexp.MustCompile(`^dev_.+$`)
+
+// allZeroDeviceID matches the all-zero UUID the legacy app wrote for no device.
+var allZeroDeviceID = regexp.MustCompile(`^(dev_)?0{8}-0{4}-0{4}-0{4}-0{12}$`)
+
+// deviceRef maps a legacy device id to the contract id stored for that device and
+// records the pair in the migration id mappings. Ids already in contract form are
+// kept; others get a dev_ prefix. It returns "" for an empty or all-zero id, which
+// names no device. The mapping is idempotent, so every reference gets the same id.
+func (p *planner) deviceRef(legacy string) string {
+	if legacy == "" || allZeroDeviceID.MatchString(legacy) {
+		return ""
+	}
+	id := legacy
+	if !contractDeviceID.MatchString(id) {
+		id = "dev_" + legacy
+	}
+	p.result.IDMappings["device:"+legacy] = id
+	return id
+}
+
+// remoteOrigin returns the contract id of the device a song was synced from, or ""
+// when the song is local or its origin names no device.
+func (p *planner) remoteOrigin(song map[string]any) string {
+	return p.deviceRef(textValue(song["syncSourceDeviceId"]))
+}
 
 func defaultSettings() apitypes.Settings {
 	return apitypes.Settings{Revision: "0",
@@ -140,12 +169,12 @@ func (p *planner) settings() error {
 	}
 	p.add(storage.Settings, storage.SingletonID, s)
 	p.add(storage.UiPreferences, storage.SingletonID, ui)
-	deviceID := textValue(raw["syncDeviceId"])
-	if deviceID == "" {
-		deviceID = "dev_" + p.result.Migration.InputDigest[:32]
+	p.localDevice = p.deviceRef(textValue(raw["syncDeviceId"]))
+	if p.localDevice == "" {
+		p.localDevice = "dev_" + p.result.Migration.InputDigest[:32]
 		p.issue("F37", "missing", nil, "created deterministic local identity")
 	}
-	p.add(storage.LocalIdentity, storage.SingletonID, apitypes.LocalIdentity{DeviceId: deviceID})
+	p.add(storage.LocalIdentity, storage.SingletonID, apitypes.LocalIdentity{DeviceId: p.localDevice})
 	if v, exists := raw["libraryPath"]; exists {
 		paths := []any{v}
 		if a, ok := v.([]any); ok {
@@ -255,19 +284,31 @@ func (p *planner) devices(raw map[string]any) error {
 		}
 	}
 	now := p.result.Migration.CompletedAt
-	for _, id := range sortedKeys(names) {
-		p.add(storage.Devices, id, apitypes.Device{DeviceId: id, DisplayName: names[id], CredentialExpiresAt: now, RevokedAt: &now, Revision: "0", Roles: []apitypes.DeviceRoles{}, Scopes: []apitypes.FeatureScope{}, ReportRelayDeviceIds: []string{}})
+	seen := map[string]string{}
+	for _, legacyID := range sortedKeys(names) {
+		// Storage and every reference use the contract id; the legacy id stays in the mapping.
+		id := p.deviceRef(legacyID)
+		if id == "" {
+			p.issue("A04a", "invalid", legacyID, "empty or all-zero device id names no device; no record created, original archived in backup")
+			continue
+		}
+		if prior, clash := seen[id]; clash {
+			p.issue("A04a", "ambiguous", legacyID, "device id collides with "+prior+" after contract prefixing; no record created")
+			continue
+		}
+		seen[id] = legacyID
+		p.add(storage.Devices, id, apitypes.Device{DeviceId: id, DisplayName: names[legacyID], CredentialExpiresAt: now, RevokedAt: &now, Revision: "0", Roles: []apitypes.DeviceRoles{}, Scopes: []apitypes.FeatureScope{}, ReportRelayDeviceIds: []string{}})
 		legacy := apitypes.LegacyDeviceRecord{DeviceId: id, NeedsPairing: true}
-		if address := textValue(peers[id]["baseUrl"]); address != "" {
+		if address := textValue(peers[legacyID]["baseUrl"]); address != "" {
 			legacy.LegacyAddress = &address
 		}
 		p.add(storage.LegacyDevices, id, legacy)
 		// Both directions' old credentials are revoked, never granted new scopes.
 		secrets := map[string]string{}
-		if token := textValue(tokens[id]); token != "" {
+		if token := textValue(tokens[legacyID]); token != "" {
 			secrets["deviceAuthToken"] = token
 		}
-		if token := textValue(peers[id]["token"]); token != "" {
+		if token := textValue(peers[legacyID]["token"]); token != "" {
 			secrets["peerToken"] = token
 		}
 		if len(secrets) > 0 {

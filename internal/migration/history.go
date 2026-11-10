@@ -98,7 +98,7 @@ func (p *planner) history(ctx context.Context) error {
 		at, validTime := parseTime(raw["playedAt"])
 		elapsed, validElapsed := unsigned(raw["durationPlayedMs"])
 		seq, validSequence := unsigned(raw["deviceSequence"])
-		device := textValue(raw["deviceId"])
+		device := p.deviceRef(textValue(raw["deviceId"]))
 		completed, validCompleted := raw["completed"].(bool)
 		id := ""
 		if validCompleted && validElapsed && elapsed <= 9007199254740991 && (completed || elapsed >= 30000) {
@@ -332,10 +332,7 @@ func (p *planner) legacyHistory(trackID, path string, raw map[string]any, eventT
 		if matched {
 			continue
 		}
-		observation := apitypes.PlayObservation{ObservationId: id, TrackId: trackID, OriginDeviceId: textValue(p.root("settings")["syncDeviceId"]), DeviceSequence: "0", OccurredAt: at, ElapsedMilliseconds: 0, FinishReason: "unknown"}
-		if observation.OriginDeviceId == "" {
-			observation.OriginDeviceId = "dev_" + p.result.Migration.InputDigest[:32]
-		}
+		observation := apitypes.PlayObservation{ObservationId: id, TrackId: trackID, OriginDeviceId: p.localDevice, DeviceSequence: "0", OccurredAt: at, ElapsedMilliseconds: 0, FinishReason: "unknown"}
 		p.result.Appends = append(p.result.Appends, repository.AppendRecord{Stream: storage.HistoryStream, Value: encode(apitypes.PlayHistoryEntry{Observation: observation, CountContribution: "baseCovered"})})
 	}
 }
@@ -347,7 +344,7 @@ func (p *planner) remoteCounts(trackID string, song map[string]any, counted uint
 		}
 		return
 	}
-	origin := textValue(song["syncSourceDeviceId"])
+	origin := p.remoteOrigin(song)
 	if origin == "" {
 		p.issue("F58", "ambiguous", nil, "remote display snapshot isolated; unknown origin; never added to local count")
 		p.unresolved("syncPlayCount", 0, map[string]any{"trackId": trackID, "snapshot": raw}, "remote cumulative snapshot has unknown origin")

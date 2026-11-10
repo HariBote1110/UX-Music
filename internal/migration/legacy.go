@@ -493,6 +493,8 @@ type planner struct {
 	outputIDs       map[string]string
 	remoteSnapshots map[string]bool
 	written         map[string]bool
+	// localDevice is the contract id of this sidecar's own device.
+	localDevice string
 }
 
 func (p *planner) root(name string) map[string]any { return objectValue(p.roots[name]) }

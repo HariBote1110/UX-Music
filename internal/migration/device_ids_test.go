@@ -156,7 +156,8 @@ func TestMigrationRecordsIssueForAllZeroDeviceAndStoresNothingForIt(t *testing.T
 		t.Fatalf("no issue recorded for the all-zero device: %+v", r.Issues)
 	}
 	for _, e := range r.Entities {
-		if bytes.Contains(e.Value, []byte(nullDeviceUUID)) {
+		// The migration marker keeps the issue, which quotes the legacy value as evidence.
+		if e.Collection != storage.Migrations && bytes.Contains(e.Value, []byte(nullDeviceUUID)) {
 			t.Fatalf("entity %s/%s stores the all-zero device id", e.Collection, e.ID)
 		}
 	}
