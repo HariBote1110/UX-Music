@@ -173,6 +173,11 @@ func (p *Process) Stop() StopResult {
 	return res
 }
 
+// ExitedCleanly reports whether the child has ended with exit status 0.
+func (p *Process) ExitedCleanly() bool {
+	return p.Exited() && p.cmd.ProcessState != nil && p.cmd.ProcessState.Success()
+}
+
 // Close stops the child if it is still running and releases the log file. Safe to call repeatedly.
 func (p *Process) Close() error {
 	if p.logFile == nil {

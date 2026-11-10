@@ -28,10 +28,27 @@ const (
 // Session records every call made during a run, keyed by operationId.
 type Session struct {
 	inv      *invoke.Invoker
+	logPath  string
+	process  ProcessState
 	calls    map[string][]matrix.Call
 	outcomes map[string][]string
 	notes    map[string]string
 }
+
+// ProcessState is what a scenario may ask about the product child it is testing.
+type ProcessState interface {
+	Exited() bool
+	ExitedCleanly() bool
+}
+
+// WatchProcess gives scenarios access to the product child, for lifecycle assertions.
+func (s *Session) WatchProcess(p ProcessState) { s.process = p }
+
+// LogPath is the product's combined stdout and stderr log, for assertions about startup lines.
+func (s *Session) LogPath() string { return s.logPath }
+
+// Process returns the watched product child, or nil.
+func (s *Session) Process() ProcessState { return s.process }
 
 // NewSession wraps an invoker and starts an empty record.
 func NewSession(inv *invoke.Invoker) *Session {
@@ -43,12 +60,35 @@ func NewSession(inv *invoke.Invoker) *Session {
 	}
 }
 
-// Call invokes one operation, records the outcome, and returns the raw result.
+// Call invokes one operation over IPC, records the outcome, and returns the raw result.
 func (s *Session) Call(ctx context.Context, opID string, in invoke.Input) invoke.Result {
+	return s.do(ctx, s.inv, opID, in, true)
+}
+
+// CallLAN invokes one operation over the given LAN invoker and records it in the same matrix.
+func (s *Session) CallLAN(ctx context.Context, lan *invoke.Invoker, opID string, in invoke.Input) invoke.Result {
+	return s.do(ctx, lan, opID, in, true)
+}
+
+// ProbeLAN is Probe over a LAN invoker: the call is not recorded in the matrix.
+func (s *Session) ProbeLAN(ctx context.Context, lan *invoke.Invoker, opID string, in invoke.Input) invoke.Result {
+	return s.do(ctx, lan, opID, in, false)
+}
+
+// do runs one call through inv with the call timeout and, when record is set, adds it to the matrix.
+func (s *Session) do(ctx context.Context, inv *invoke.Invoker, opID string, in invoke.Input, record bool) invoke.Result {
 	cctx, cancel := context.WithTimeout(ctx, callTimeout)
 	defer cancel()
-	res := s.inv.Invoke(cctx, opID, in)
+	res := inv.Invoke(cctx, opID, in)
+	if record {
+		s.recordResult(opID, res)
+	}
+	return res
+}
+
+func (s *Session) recordResult(opID string, res invoke.Result) {
 	s.calls[opID] = append(s.calls[opID], matrix.Call{
+		Transport:    res.Transport,
 		RequestID:    res.RequestID,
 		Status:       res.Status,
 		ErrorCode:    res.ErrorCode,
@@ -59,7 +99,6 @@ func (s *Session) Call(ctx context.Context, opID string, in invoke.Input) invoke
 		Message:      res.Message,
 	})
 	s.outcomes[opID] = append(s.outcomes[opID], string(res.Outcome))
-	return res
 }
 
 // Calls returns the recorded calls of one operation.
@@ -76,7 +115,9 @@ func (s *Session) setNote(opID, note string) { s.notes[opID] = note }
 // Scenario is one write-flow check registered by a domain file's init.
 type Scenario struct {
 	Name string
-	Run  func(ctx context.Context, s *Session, m fixture.Manifest) []matrix.Assertion
+	// Final scenarios run after the smoke, last, because they end the product process.
+	Final bool
+	Run   func(ctx context.Context, s *Session, m fixture.Manifest) []matrix.Assertion
 }
 
 var registered []Scenario
@@ -88,10 +129,28 @@ func register(sc Scenario) { registered = append(registered, sc) }
 // and the read-only smoke last, so that smoke also sees the jobs and ids the
 // scenarios created. It returns the assertions of the migration check and the scenarios.
 func Run(ctx context.Context, s *Session, m fixture.Manifest, processLog string) []matrix.Assertion {
+	s.logPath = processLog
 	assertions := migrationCheck(ctx, s, m, processLog)
-	assertions = append(assertions, runScenarios(ctx, s, m, registered)...)
+	normal, final := orderScenarios(registered)
+	assertions = append(assertions, runScenarios(ctx, s, m, normal)...)
 	smoke(ctx, s)
+	assertions = append(assertions, runScenarios(ctx, s, m, final)...)
 	return assertions
+}
+
+// orderScenarios splits the scenarios into those that run before the smoke and the
+// Final ones that run after it. Each group is sorted by name.
+func orderScenarios(list []Scenario) (normal, final []Scenario) {
+	sorted := append([]Scenario(nil), list...)
+	sort.SliceStable(sorted, func(i, j int) bool { return sorted[i].Name < sorted[j].Name })
+	for _, sc := range sorted {
+		if sc.Final {
+			final = append(final, sc)
+		} else {
+			normal = append(normal, sc)
+		}
+	}
+	return normal, final
 }
 
 // runScenarios runs the scenarios sorted by name. A panic in one scenario becomes
@@ -122,9 +181,7 @@ func runOne(ctx context.Context, s *Session, m fixture.Manifest, sc Scenario) (o
 // Probe calls an operation without recording it in the matrix. Use it only for a
 // deliberate error path, so that an expected failure is not counted as the operation's result.
 func (s *Session) Probe(ctx context.Context, opID string, in invoke.Input) invoke.Result {
-	cctx, cancel := context.WithTimeout(ctx, callTimeout)
-	defer cancel()
-	return s.inv.Invoke(cctx, opID, in)
+	return s.do(ctx, s.inv, opID, in, false)
 }
 
 func migrationCheck(ctx context.Context, s *Session, m fixture.Manifest, processLog string) []matrix.Assertion {

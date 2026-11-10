@@ -108,9 +108,13 @@ func run() int {
 		return harness("create invoker", err)
 	}
 	sess := scenarios.NewSession(inv)
+	sess.WatchProcess(proc)
 	assertions := scenarios.Run(ctx, sess, manifest, logPath)
 	if ctx.Err() != nil {
 		return harness("interrupted", ctx.Err())
+	}
+	if called := matrix.CalledWaivers(waivers, callCounts(sess, waivers)); len(called) > 0 {
+		return harness("waived operations were called", fmt.Errorf("%s", strings.Join(called, ", ")))
 	}
 	stopResult := proc.Stop()
 
@@ -131,6 +135,15 @@ func run() int {
 	}
 	printSummary(os.Stdout, report, outDir)
 	return matrix.ExitCode(report.Operations, report.Assertions)
+}
+
+// callCounts returns how many calls were recorded for each waived operation.
+func callCounts(sess *scenarios.Session, waivers map[string]string) map[string]int {
+	out := make(map[string]int, len(waivers))
+	for id := range waivers {
+		out[id] = len(sess.Outcomes(id))
+	}
+	return out
 }
 
 func buildReport(sess *scenarios.Session, ops []registry.Operation, waivers map[string]string, assertions []matrix.Assertion) matrix.Report {
@@ -163,12 +176,12 @@ func buildReport(sess *scenarios.Session, ops []registry.Operation, waivers map[
 // uncalledNote explains why V1-a did not call an operation.
 func uncalledNote(op registry.Operation, scenarioNote string) string {
 	switch {
+	case scenarioNote != "":
+		return scenarioNote
 	case op.Method != "GET":
 		return "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う"
 	case op.CallClass != registry.Query:
 		return fmt.Sprintf("call class %q は V1-a の対象外（V1-b 以降）", op.CallClass)
-	case scenarioNote != "":
-		return scenarioNote
 	default:
 		return "V1-a の読み取りスモークで呼ばれていない"
 	}

@@ -25,6 +25,8 @@ const transportBridge = "bridge"
 
 // Call is the recorded outcome of one invocation.
 type Call struct {
+	// Transport is "ipc" or "lan".
+	Transport    string `json:"transport"`
 	RequestID    string `json:"requestId"`
 	Status       int    `json:"status"`
 	ErrorCode    string `json:"errorCode,omitempty"`
@@ -106,6 +108,19 @@ func Classify(outcomes []string, waived bool) string {
 		}
 	}
 	return worst
+}
+
+// CalledWaivers returns the sorted operationIds that have a waiver and at least one
+// recorded call. A waiver states that an operation is not run; calling it is a harness error.
+func CalledWaivers(waivers map[string]string, calls map[string]int) []string {
+	var out []string
+	for id := range waivers {
+		if calls[id] > 0 {
+			out = append(out, id)
+		}
+	}
+	sort.Strings(out)
+	return out
 }
 
 // ExitCode returns 0 only when no operation is fail or uncalled and no assertion failed.
