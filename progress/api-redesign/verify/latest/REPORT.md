@@ -1,21 +1,24 @@
 # 実プロセス検証レポート（生成物）
 
-- 開始: 2026-11-10 12:25:09
-- 終了: 2026-11-10 12:25:16
-- バイナリ: `/tmp/uxvbin-504098060/uxm`
-- データフォルダ: `/tmp/uxv-1287853415`（保持: いいえ）
+実行モード: synthetic
+
+- 開始: 2026-11-10 21:33:49
+- 終了: 2026-11-10 21:33:59
+- バイナリ: `/tmp/uxvbin-3819785439/uxm`
+- データフォルダ: `/tmp/uxv-2039899535`（保持: いいえ）
 - プロセス終了: exit status 0 / ソケットファイル削除: はい
+- 起動時間（IPC 応答まで）: 2.4 s
 
 ## 概要
 
 | 分類 | 件数 |
 |---|---|
 | 合計（registry の operation） | 150 |
-| pass（期待どおり・schema 適合） | 59 |
-| fail | 2 |
-| unavailable（capability_unavailable） | 6 |
-| waived（lan-only・IPC 不可） | 4 |
-| uncalled（呼べていない） | 79 |
+| pass（期待どおり・schema 適合） | 108 |
+| fail | 1 |
+| unavailable（capability_unavailable） | 23 |
+| waived（lan-only・IPC 不可） | 0 |
+| uncalled（呼べていない） | 18 |
 
 ## シナリオの主張
 
@@ -26,8 +29,19 @@
 | migration.artists | 合格 | listArtists returned 2 items as the fixture defines |
 | migration.playlists | 合格 | listPlaylists returned 1 items as the fixture defines |
 | migration.log | 合格 | process log contains "legacy library migrated" |
+| parity.tracks | 合格 | legacy library 6, listTracks 6 (contract items 6); missing from contract 0, missing from legacy 0 |
+| parity.track-fields | 合格 | 0 field mismatches over 6 legacy tracks (title, artist, album, duration, availability) |
+| parity.playlists | 合格 | 1 of 1 legacy playlists match by name, resolvable entries and order |
+| parity.play-counts | 合格 | 0 play count mismatches over 6 legacy tracks |
+| parity.lyrics | 合格 | 6 of 6 assigned lyrics return non-empty text |
+| parity.lyrics-timed | 合格 | 0 .lrc lyrics come back without timed cues |
+| parity.artwork | 合格 | 0 of 0 referenced artwork ids resolve; 0 of 0 legacy tracks with artwork are unlinked (legacy Artworks files 1) |
+| parity.media | 合格 | 6 of 6 sampled tracks: resolve, 64 KiB range and size equal to disk (0 skipped, no file) |
+| parity.settings | 合格 | 0 setting checks; all equal: true |
+| parity.disk-files | 合格 | 6 audio files on disk under 1 existing library root(s); 6 tracks with local files; 6 matched; 0 missing from the contract (first 0 in parity.json); 0 local tracks without a disk file |
 | library.baseline-count | 合格 | library has the 6 fixture tracks before the scenario |
 | library.roots-readback | 合格 | library roots read back unchanged after setLibraryRoots |
+| library.roots-identity-stable | 合格 | setting the identical grant list keeps every root id |
 | library.rescan-no-duplicates | 合格 | rescanning the unchanged folder keeps the track count |
 | library.add-extra-count | 合格 | one added file gives one more track after rescan |
 | library.track-readback | 合格 | getTrack returns the added track |
@@ -57,176 +71,172 @@
 | analysis.loudness-readback | 合格 | analyseLoudness stores a measurement for the extra track |
 | normalise.preview | 合格 | previewNormalisation finished and left the extra file byte-identical |
 | normalise.apply | 合格 | normaliseAudio finished and rewrote the extra file (read back from disk) |
+| playback.create | 合格 | createPlaybackSession opens an idle session for the host target |
+| playback.attach | 合格 | attachPlaybackEngine returns an attachment that is idle or already claimed |
+| playback.claim | 合格 | claimPlaybackTarget makes the engine the target |
+| playback.replace-inline-readback | 合格 | replaceQueue (inline) yields the given tracks in play order |
+| playback.replace-album-readback | 合格 | replaceQueue (album) queues the album tracks |
+| playback.replace-playlist-readback | 合格 | replaceQueue (playlist) queues the playlist entries in playlist order |
+| playback.play-readback | 合格 | play starts the first entry of the play order |
+| playback.seek-readback | 合格 | seek moves the engine to 2.5 s |
+| playback.pause-readback | 合格 | pause moves the session to paused |
+| playback.next-readback | 合格 | next advances to the second entry of the play order |
+| playback.previous-readback | 合格 | previous returns to the first entry |
+| playback.jump-readback | 合格 | jump selects the given entry |
+| playback.set-volume-readback | 合格 | setVolume sets the session and engine volume to 0 |
+| playback.repeat-one-stays | 合格 | with repeat one a finished track stays on the same entry |
+| playback.ended-advances | 合格 | with repeat off a finished track advances to the next entry |
+| playback.shuffle-readback | 合格 | setQueuePolicy shuffle on keeps the same entries in a new play order |
+| playback.edit-insert-readback | 合格 | editQueue insert adds the track to the queue |
+| playback.edit-move-readback | 合格 | editQueue move places the entry before the given entry |
+| playback.edit-remove-readback | 合格 | editQueue remove takes the entry out again |
+| playback.processing-readback | 合格 | setPlaybackProcessing reaches the engine with the preamp |
+| playback.list-readback | 合格 | listPlaybackSessions lists the scenario session |
+| playback.stale-revision-refused | 合格 | commandPlayback with a stale revision is refused with precondition_failed |
+| playback.close-readback | 合格 | closePlaybackSession closes the scenario session |
+| events.stream-frame | 合格 | subscribeEvents delivered 1 valid EventEnvelope frame(s) within 3s |
+| events.batch-monotonic | 合格 | readEventBatch returned 4 events after the snapshot, sequence non-decreasing above 409 with unique eventIds |
+| events.batch-has-mutations | 合格 | readEventBatch returns the queue and playback events of the mutation |
+| events.batch-next-page | 合格 |  |
+| media.resolve-readback | 合格 | resolveMedia reports the fixture file's size and sha256 |
+| media.read-full | 合格 | readMedia returns the fixture bytes (sha256 equal) |
+| media.read-range | 合格 | readMedia answers the first 1024 bytes with 206 |
+| media.inspect-headers | 合格 | inspectMedia returns the Content-Length and ETag of the resolution |
+| media.prefetch-plan | 合格 | planPrefetch returns a plan with a planId and items for the queue |
+| media.observation-receipt | 合格 | appendPlayObservations applies the observation |
+| media.history-readback | 合格 | listPlayHistory shows the observation as counted |
+| media.play-count-readback | 合格 | getTrack playCount rises by one after the observation |
+| offline.create-plan | 合格 | createOfflinePlaybackPlan builds a plan for the session |
+| offline.manifest-entries | 合格 | the plan manifest references queue entry ids |
+| offline.revise-readback | 合格 | reviseOfflinePlaybackPlan appends one entry to the manifest |
+| offline.stale-revision-refused | 合格 | a stale plan revision is refused with precondition_failed |
+| offline.remove-current-refused | 合格 | removing the current entry from a plan is refused with invalid_request |
+| pairing.invitation-carries-secret-and-pin | 合格 | invitation carries secret and SPKI pin |
+| pairing.pin-matches-served | 不合格 | served "", published "Rm1o9XPTDXbE7U0IRkiwcCC5Pp8UYnK5fNQ_cuDNkSk", err tls: first record does not look like a TLS handshake |
+| pairing.pin-matches-network-status | 合格 | network status publishes the same pin |
+| pairing.wrong-pin-rejected | 不合格 | wrong pin was not rejected: "Get \"https://127.0.0.1:8766/v1/identity\": http: server gave HTTP response to HTTPS client" |
+| pairing.redeem | 不合格 | redeemPairingInvitation over LAN did not pass |
+| pairing.invitation-listed | 合格 | listPairingInvitations shows the new invitation |
+| pairing.invitation-get | 合格 | getPairingInvitation reports awaitingCandidate |
+| pairing.session-get | 合格 | getPairingSession reports awaitingCode |
+| pairing.confirm-before-approval-rejected | 合格 | confirm before local approval rejected (409 resource_busy) |
+| pairing.session-approved | 合格 | local approval moved the session to approved |
+| pairing.session-confirm | 合格 | confirm returned a device credential |
+| pairing.session-rejected | 合格 | rejectPairingSession moved the session out of approved |
+| pairing.confirm-after-reject-rejected | 合格 | confirm after reject rejected (404 not_found) |
+| pairing.invitation-cancelled | 合格 | cancelPairingInvitation cancelled the invitation |
+| pairing.devices-listed | 合格 | 1 paired device(s) listed |
+| pairing.device-renamed | 合格 | updateDevice renamed the device |
+| pairing.peer-authorisation-unknown-not-found | 合格 | setSyncPeerAuthorisation for a device without a sync peer record answers not_found |
+| pairing.revoke-dev_e2everify_pair_b | 合格 | revokeDevice passed |
+| pairing.devices-back-to-baseline | 合格 | device list is at baseline after revocation |
+| lan-parity.pair | 不合格 | pairing for parity failed: published pin "Rm1o9XPTDXbE7U0IRkiwcCC5Pp8UYnK5fNQ_cuDNkSk" does not match served "" (tls: first record does not look like a TLS handshake) |
+| sync.policy-readback | 合格 | setSyncPolicy toggles catalogueOnly |
+| sync.policy-restored | 合格 | the original sync policy is restored |
+| sync.run-absent-peer-not-found | 合格 | runSync against an absent peer answers 404 not_found before any job starts |
+| sync.pair-peer-absent-terminal | 合格 | pairPeer with an absent invitation ends in terminal status "failed" |
+| sync.discover-terminal | 合格 | discoverDevices ends in terminal status "failed" |
+| sync.sidecar-cleared | 合格 | setSidecarAssignment clears the receiver |
+| sync.device-preference-import | 合格 | legacy device preferences imported |
+| sync.lan-peer | 不合格 | pairing a sync peer over LAN failed: published pin "Rm1o9XPTDXbE7U0IRkiwcCC5Pp8UYnK5fNQ_cuDNkSk" does not match served "" (tls: first record does not look like a TLS handshake) |
+| platform.cache-policy-readback | 合格 | setCachePolicy keeps the quota, read back |
+| platform.cache-evict-terminal | 合格 | evictCache with a 1-byte target ends in terminal status "succeeded" |
+| platform.youtube-resolve-terminal | 合格 | resolveYouTube (nonexistent video, once) ends in "failed" |
+| platform.lan-upload-pair | 不合格 | pairing an upload device over LAN failed: published pin "Rm1o9XPTDXbE7U0IRkiwcCC5Pp8UYnK5fNQ_cuDNkSk" does not match served "" (tls: first record does not look like a TLS handshake) |
+| shutdown.exits | 合格 | process exited by itself within 10s: true, with exit status 0: true |
+| shutdown.socket-removed | 合格 | IPC socket file removed after shutdown: true |
 
 ## fail の operation
 
-| operationId | 呼び出し | status | error code | 最初の問題 |
-|---|---|---|---|---|
-| getNetworkStatus | GET /v1/local/network-status | 503 | dependency_unavailable | product: dependency unavailable |
-| setLibraryRoots | PUT /v1/local/library-roots | 404 | not_found | product: not found |
+| operationId | 呼び出し | transport | status | error code | 最初の問題 |
+|---|---|---|---|---|---|
+| redeemPairingInvitation | POST /v1/pairing/redeem | lan | 0 | - | transport: Post "https://127.0.0.1:8766/v1/pairing/redeem": http: server gave HTTP response to HTTPS client |
 
 ## unavailable の operation
 
 | operationId | 呼び出し | status | error code |
 |---|---|---|---|
+| beginEmbedSession | POST /v1/local/embed-sessions | 409 | capability_unavailable |
+| closeMtpSession | DELETE /v1/local/mtp-sessions/{id} | 409 | capability_unavailable |
+| createMtpDirectory | POST /v1/local/mtp-sessions/{id}/directories | 409 | capability_unavailable |
+| deleteMtpEntry | DELETE /v1/local/mtp-sessions/{id}/entries/{entryId} | 409 | capability_unavailable |
+| ejectDisc | POST /v1/local/discs/{id}/eject | 409 | capability_unavailable |
+| ejectMtpDevice | POST /v1/local/mtp-sessions/{id}/eject | 409 | capability_unavailable |
+| endEmbedSession | DELETE /v1/local/embed-sessions/{id} | 409 | capability_unavailable |
 | getLocalInstanceStatus | GET /v1/local/instance-status | 409 | capability_unavailable |
 | getVisualisation | GET /v1/local/visualisation | 409 | capability_unavailable |
 | grantDroppedFiles | POST /v1/local/dropped-files | 409 | capability_unavailable |
 | listDiscs | GET /v1/local/discs | 409 | capability_unavailable |
 | listMtpDevices | GET /v1/local/mtp-devices | 409 | capability_unavailable |
+| listMtpEntries | GET /v1/local/mtp-sessions/{id}/entries | 409 | capability_unavailable |
+| listMtpStorages | GET /v1/local/mtp-sessions/{id}/storages | 409 | capability_unavailable |
+| openMtpSession | POST /v1/local/mtp-sessions | 409 | capability_unavailable |
+| planMtpTransfer | POST /v1/local/mtp-transfer-plans | 409 | capability_unavailable |
+| reportEmbedEngine | POST /v1/local/embed-sessions/{id}/reports | 409 | capability_unavailable |
+| ripDisc | POST /v1/local/disc-rips | 409 | capability_unavailable |
+| searchDiscMetadata | POST /v1/local/disc-metadata/searches | 409 | capability_unavailable |
+| selectDiscMetadata | POST /v1/local/disc-metadata/selections | 409 | capability_unavailable |
 | selectLocalFiles | POST /v1/local/file-selections | 409 | capability_unavailable |
+| setPlaybackOutput | PUT /v1/playback-sessions/{id}/output | 409 | capability_unavailable |
+| transferMtpFiles | POST /v1/local/mtp-transfers | 409 | capability_unavailable |
 
 ## uncalled の operation（パス接頭辞ごと）
 
 ### /v1/albums（1 件）
 
-- `setAlbumArtwork` PUT /v1/albums/{id}/artwork: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
+- `setAlbumArtwork` PUT /v1/albums/{id}/artwork: needs an uploaded artwork asset id; the synthetic fixture's artwork is not uploaded through the contract in this run, so the call is not made
 
-### /v1/assets（2 件）
+### /v1/credentials（1 件）
 
-- `inspectMedia` HEAD /v1/assets/{id}/renditions/{renditionId}: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `readMedia` GET /v1/assets/{id}/renditions/{renditionId}: call class "transfer" は V1-a の対象外（V1-b 以降）
-
-### /v1/device-preference-imports（1 件）
-
-- `importLegacyDevicePreferences` POST /v1/device-preference-imports: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
+- `rotateCredential` POST /v1/credentials/rotate: 未到達: LAN でのペアリングが通らず（redeemPairingInvitation 失敗）、この LAN 操作を呼べなかった。製品の LAN リスナーが TLS を配線していない（REPORT の pairing.pin-matches-served を参照）
 
 ### /v1/downloads（1 件）
 
-- `downloadTracks` POST /v1/downloads: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-
-### /v1/event-batches（1 件）
-
-- `readEventBatch` GET /v1/event-batches: required query parameter(s) topics not supplied by the V1-a default input
-
-### /v1/events（1 件）
-
-- `subscribeEvents` GET /v1/events: call class "subscription" は V1-a の対象外（V1-b 以降）
+- `downloadTracks` POST /v1/downloads: 書き込み系（非 GET）で、どのシナリオも呼んでいない
 
 ### /v1/jobs（1 件）
 
-- `cancelJob` POST /v1/jobs/{id}/cancel: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
+- `cancelJob` POST /v1/jobs/{id}/cancel: only a finished job was available: the contract rejects it with 412 precondition_failed (probed, not recorded); a successful cancel needs a running job, which the sub-second fixture jobs never are
 
-### /v1/local（33 件）
+### /v1/local（3 件）
 
-- `approvePairingSession` POST /v1/local/pairing-sessions/{id}/approve: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `beginEmbedSession` POST /v1/local/embed-sessions: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `cancelPairingInvitation` DELETE /v1/local/pairing-invitations/{id}: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `closeMtpSession` DELETE /v1/local/mtp-sessions/{id}: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `createMtpDirectory` POST /v1/local/mtp-sessions/{id}/directories: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `createPairingInvitation` POST /v1/local/pairing-invitations: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `deleteMtpEntry` DELETE /v1/local/mtp-sessions/{id}/entries/{entryId}: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `discoverDevices` POST /v1/local/discoveries: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `ejectDisc` POST /v1/local/discs/{id}/eject: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `ejectMtpDevice` POST /v1/local/mtp-sessions/{id}/eject: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `endEmbedSession` DELETE /v1/local/embed-sessions/{id}: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `evictCache` POST /v1/local/cache/evictions: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `getPairingInvitation` GET /v1/local/pairing-invitations/{id}: path has more than one parameter; id source not obvious
-- `importLocalFiles` POST /v1/local/file-imports: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `listMtpEntries` GET /v1/local/mtp-sessions/{id}/entries: path has more than one parameter; id source not obvious
-- `listMtpStorages` GET /v1/local/mtp-sessions/{id}/storages: path has more than one parameter; id source not obvious
-- `openMtpSession` POST /v1/local/mtp-sessions: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `pairPeer` POST /v1/local/peer-pairings: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `planMtpTransfer` POST /v1/local/mtp-transfer-plans: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `rejectPairingSession` POST /v1/local/pairing-sessions/{id}/reject: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `reportEmbedEngine` POST /v1/local/embed-sessions/{id}/reports: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `revokeDevice` DELETE /v1/local/devices/{id}: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `ripDisc` POST /v1/local/disc-rips: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `runSync` POST /v1/local/sync/runs: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `searchDiscMetadata` POST /v1/local/disc-metadata/searches: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `selectDiscMetadata` POST /v1/local/disc-metadata/selections: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `setCachePolicy` PATCH /v1/local/cache/policy: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `setSidecarAssignment` PUT /v1/local/sidecar-assignment: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `setSyncPeerAuthorisation` PUT /v1/local/sync-peers/{id}/authorisation: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `setSyncPolicy` PUT /v1/local/sync/policy: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `shutdownLocalInstance` POST /v1/local/shutdown: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `transferMtpFiles` POST /v1/local/mtp-transfers: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `updateDevice` PATCH /v1/local/devices/{id}: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
+- `importLocalFiles` POST /v1/local/file-imports: grant ids come only from selectLocalFiles or grantDroppedFiles, both platform.gui and capability_unavailable headless; no grant can be made, so the import is not called
+- `runSync` POST /v1/local/sync/runs: only the absent-peer error path is probed: a 404 not_found for an unknown peer (declared in api/openapi.yaml); no real sync peer is created headlessly, so the successful run is not called
+- `setSyncPeerAuthorisation` PUT /v1/local/sync-peers/{id}/authorisation: sync peer record は実際の同期ペア作成（pairPeer、headless では不可）でしか生まれない。この run では未登録端末に対する not_found だけを Probe で確認（pairing.peer-authorisation-unknown-not-found）
 
-### /v1/media-resolutions（1 件）
+### /v1/offline-playback-plans（3 件）
 
-- `resolveMedia` POST /v1/media-resolutions: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
+- `ackOfflinePlaybackPlan` POST /v1/offline-playback-plans/{id}/acks: refused over IPC with status 403 "permission_denied": the bridge caller is the host (roles [host]), which is not the receiver that acknowledges the transfer; needs a paired receiver over LAN
+- `activateOfflinePlaybackPlan` POST /v1/offline-playback-plans/{id}/activations: not called: activation needs a verified plan, and the verification is the receiver ack that this harness cannot send over IPC (the ack is refused, so activate would only return 412 plan_not_verified)
+- `retireOfflinePlaybackPlan` DELETE /v1/offline-playback-plans/{id}: not called: retire needs the engine's stop confirmation (plan_not_retirable 412 for a plan that never reached a stopped state), which depends on the receiver reconcile above; the plan stays in the temporary data folder
 
-### /v1/offline-playback-plans（8 件）
+### /v1/relays（3 件）
 
-- `ackOfflinePlaybackPlan` POST /v1/offline-playback-plans/{id}/acks: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `activateOfflinePlaybackPlan` POST /v1/offline-playback-plans/{id}/activations: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `createOfflinePlaybackPlan` POST /v1/offline-playback-plans: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `getOfflinePlaybackPlan` GET /v1/offline-playback-plans/{id}: no id: the list operation for "offline-playback-plans" returned no items in this run
-- `listOfflinePlanEntries` GET /v1/offline-playback-plans/{id}/manifest: no id: the list operation for "offline-playback-plans" returned no items in this run
-- `listOfflinePlanTransitions` GET /v1/offline-playback-plans/{id}/transitions: no id: the list operation for "offline-playback-plans" returned no items in this run
-- `retireOfflinePlaybackPlan` DELETE /v1/offline-playback-plans/{id}: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `reviseOfflinePlaybackPlan` POST /v1/offline-playback-plans/{id}/revisions: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
+- `createRelay` POST /v1/relays: 未到達: LAN でのペアリングが通らず（redeemPairingInvitation 失敗）、この LAN 操作を呼べなかった。製品の LAN リスナーが TLS を配線していない（REPORT の pairing.pin-matches-served を参照）
+- `readRelay` GET /v1/relays/{id}/stream: 未到達: LAN でのペアリングが通らず（redeemPairingInvitation 失敗）、この LAN 操作を呼べなかった。製品の LAN リスナーが TLS を配線していない（REPORT の pairing.pin-matches-served を参照）
+- `stopRelay` DELETE /v1/relays/{id}: 未到達: LAN でのペアリングが通らず（redeemPairingInvitation 失敗）、この LAN 操作を呼べなかった。製品の LAN リスナーが TLS を配線していない（REPORT の pairing.pin-matches-served を参照）
 
-### /v1/pairing（3 件）
+### /v1/sync（5 件）
 
-- `confirmPairingSession` POST /v1/pairing/sessions/{id}/confirm: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `getPairingSession` GET /v1/pairing/sessions/{id}: path has more than one parameter; id source not obvious
-- `startPairingSession` POST /v1/pairing/sessions: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-
-### /v1/play-observations（1 件）
-
-- `appendPlayObservations` POST /v1/play-observations: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-
-### /v1/playback-engines（2 件）
-
-- `attachPlaybackEngine` POST /v1/playback-engines: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `detachPlaybackEngine` DELETE /v1/playback-engines/{id}: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-
-### /v1/playback-sessions（13 件）
-
-- `claimPlaybackTarget` POST /v1/playback-sessions/{id}/target-claims: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `closePlaybackSession` DELETE /v1/playback-sessions/{id}: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `commandPlayback` POST /v1/playback-sessions/{id}/commands: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `createPlaybackSession` POST /v1/playback-sessions: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `editQueue` POST /v1/playback-sessions/{id}/queue-edits: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `getPlaybackSession` GET /v1/playback-sessions/{id}: no id: the list operation for "playback-sessions" returned no items in this run
-- `getQueue` GET /v1/playback-sessions/{id}/queue: no id: the list operation for "playback-sessions" returned no items in this run
-- `listPlaybackDirectives` GET /v1/playback-sessions/{id}/directives: no id: the list operation for "playback-sessions" returned no items in this run
-- `replaceQueue` PUT /v1/playback-sessions/{id}/queue: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `reportPlaybackEngine` POST /v1/playback-sessions/{id}/reports: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `setPlaybackOutput` PUT /v1/playback-sessions/{id}/output: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `setPlaybackProcessing` PUT /v1/playback-sessions/{id}/processing: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `setQueuePolicy` PATCH /v1/playback-sessions/{id}/queue-policy: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-
-### /v1/prefetch-plans（1 件）
-
-- `planPrefetch` POST /v1/prefetch-plans: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-
-### /v1/relays（2 件）
-
-- `createRelay` POST /v1/relays: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `stopRelay` DELETE /v1/relays/{id}: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-
-### /v1/sync（4 件）
-
-- `ackSyncChanges` POST /v1/sync/acks: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `createSyncSnapshot` POST /v1/sync/snapshots: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `importSyncChanges` POST /v1/sync/imports: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `readSyncSnapshot` GET /v1/sync/snapshots/{id}: path has more than one parameter; id source not obvious
-
-### /v1/youtube（3 件）
-
-- `importYouTubePlaylist` POST /v1/youtube/playlist-imports: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `registerYouTube` POST /v1/youtube/registrations: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
-- `resolveYouTube` POST /v1/youtube/resolutions: V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う
+- `ackSyncChanges` POST /v1/sync/acks: 未到達: LAN でのペアリングが通らず（redeemPairingInvitation 失敗）、この LAN 操作を呼べなかった。製品の LAN リスナーが TLS を配線していない（REPORT の pairing.pin-matches-served を参照）
+- `createSyncSnapshot` POST /v1/sync/snapshots: 未到達: LAN でのペアリングが通らず（redeemPairingInvitation 失敗）、この LAN 操作を呼べなかった。製品の LAN リスナーが TLS を配線していない（REPORT の pairing.pin-matches-served を参照）
+- `importSyncChanges` POST /v1/sync/imports: 未到達: LAN でのペアリングが通らず（redeemPairingInvitation 失敗）、この LAN 操作を呼べなかった。製品の LAN リスナーが TLS を配線していない（REPORT の pairing.pin-matches-served を参照）
+- `proposeSyncMutation` POST /v1/sync/mutation-proposals: 未到達: LAN でのペアリングが通らず（redeemPairingInvitation 失敗）、この LAN 操作を呼べなかった。製品の LAN リスナーが TLS を配線していない（REPORT の pairing.pin-matches-served を参照）
+- `readSyncSnapshot` GET /v1/sync/snapshots/{id}: 未到達: LAN でのペアリングが通らず（redeemPairingInvitation 失敗）、この LAN 操作を呼べなかった。製品の LAN リスナーが TLS を配線していない（REPORT の pairing.pin-matches-served を参照）
 
 ## waived の operation
 
-- `proposeSyncMutation` POST /v1/sync/mutation-proposals: lan-only (V1-b)
-- `readRelay` GET /v1/relays/{id}/stream: lan-only (V1-b)
-- `redeemPairingInvitation` POST /v1/pairing/redeem: lan-only (V1-b)
-- `rotateCredential` POST /v1/credentials/rotate: lan-only (V1-b)
+（なし）
 
 ## 旧機能との突き合わせ
 
 | 状態 | 件数 |
 |---|---|
 | 合計（台帳の行） | 369 |
-| verified（全ての目標が pass） | 75 |
-| broken（目標に fail がある） | 3 |
-| unavailable（目標が capability_unavailable） | 10 |
-| unverified（目標が未呼び出しまたは waived） | 108 |
+| verified（全ての目標が pass） | 143 |
+| broken（目標に fail がある） | 1 |
+| unavailable（目標が capability_unavailable） | 37 |
+| unverified（目標が未呼び出しまたは waived） | 15 |
 | unknown-target（台帳の目標が registry にない） | 0 |
 | not-applicable（operation 以外の disposition） | 173 |
 
@@ -236,146 +246,75 @@ disposition 別: deleted 26, event 36, operation 196, schema 71, transportIntern
 
 | 旧名 | source | 参照 | 目標 | 未知の目標 |
 |---|---|---|---|---|
-| GetLANAddress | appMethod | server/app_remote.go:1043 | getNetworkStatus |  |
-| GetLANServerStatus | appMethod | server/app_remote.go:1048 | getNetworkStatus |  |
-| SetLibraryPath | appMethod | server/app_scanner.go:108 | selectLocalFiles, setLibraryRoots |  |
+| /v1/pairing/redeem | lanRoute | server/app_pairing.go:195 | redeemPairingInvitation |  |
 
 ### unavailable（目標が GUI 専用などで headless では評価不能）
 
 | 旧名 | source | 参照 | 目標 | 未知の目標 |
 |---|---|---|---|---|
 | AudioGetFrequencyData | appMethod | server/app_audio.go:333 | getVisualisation |  |
+| AudioSetDevice | appMethod | server/app_audio.go:45 | setPlaybackOutput |  |
+| CDApplyMetadata | appMethod | server/app_cdrip.go:25 | selectDiscMetadata |  |
+| CDApplyVocaDBMetadata | appMethod | server/app_cdrip.go:40 | selectDiscMetadata |  |
+| CDEject | appMethod | server/app_cdrip.go:200 | ejectDisc |  |
 | CDScan | appMethod | server/app_cdrip.go:13 | listDiscs |  |
+| CDSearchTOC | appMethod | server/app_cdrip.go:17 | searchDiscMetadata |  |
+| CDSearchText | appMethod | server/app_cdrip.go:21 | searchDiscMetadata |  |
+| CDSearchVocaDB | appMethod | server/app_cdrip.go:36 | searchDiscMetadata |  |
+| CDStartRip | appMethod | server/app_cdrip.go:51 | ripDisc |  |
+| EmbedReportEnded | appMethod | server/app_embed_native.go:409 | reportEmbedEngine |  |
+| EmbedReportError | appMethod | server/app_embed_native.go:430 | reportEmbedEngine |  |
+| EmbedSessionBegin | appMethod | server/app_embed_native.go:164 | beginEmbedSession |  |
+| EmbedSessionEnd | appMethod | server/app_embed_native.go:399 | endEmbedSession |  |
 | GetMTPDevices | appMethod | server/app_mtp.go:368 | listMtpDevices |  |
+| GetYouTubeEmbedURL | appMethod | server/embed_host.go:172 | beginEmbedSession |  |
+| MTPDeleteFile | appMethod | server/app_mtp.go:215 | deleteMtpEntry |  |
+| MTPDispose | appMethod | server/app_mtp.go:235 | closeMtpSession |  |
+| MTPDownloadFiles | appMethod | server/app_mtp.go:70 | planMtpTransfer, transferMtpFiles |  |
+| MTPEject | appMethod | server/app_mtp.go:239 | ejectMtpDevice |  |
 | MTPFetchDeviceInfo | appMethod | server/app_mtp.go:23 | listMtpDevices |  |
+| MTPFetchStorages | appMethod | server/app_mtp.go:27 | listMtpStorages |  |
+| MTPGetUntransferredSongs | appMethod | server/app_mtp.go:265 | planMtpTransfer |  |
+| MTPInitialize | appMethod | server/app_mtp.go:19 | openMtpSession |  |
+| MTPMakeDirectory | appMethod | server/app_mtp.go:225 | createMtpDirectory |  |
 | MTPSelectDownloadFolder | appMethod | server/app_mtp.go:229 | selectLocalFiles |  |
+| MTPUploadFiles | appMethod | server/app_mtp.go:55 | planMtpTransfer, transferMtpFiles |  |
+| MTPUploadFilesWithStructure | appMethod | server/app_mtp.go:128 | planMtpTransfer, transferMtpFiles |  |
+| MTPWalk | appMethod | server/app_mtp.go:31 | listMtpEntries |  |
+| NotifyYouTubePlaybackState | appMethod | server/app_remote_relay_notify.go:43 | reportEmbedEngine |  |
+| ReportEmbedPlaybackState | appMethod | server/app_remote_embed_state.go:65 | reportEmbedEngine |  |
 | SelectAndChangeAlbumArtwork | appMethod | server/app_artwork.go:17 | selectLocalFiles, importLocalFiles, setAlbumArtwork |  |
 | SelectFilesForNormalize | appMethod | server/app_normalize.go:331 | selectLocalFiles |  |
 | SelectFolderForNormalize | appMethod | server/app_normalize.go:354 | selectLocalFiles |  |
 | SelectMTPDownloadFolder | appMethod | server/app_mtp.go:219 | selectLocalFiles |  |
 | SelectNormalizeOutputFolder | appMethod | server/app_normalize.go:344 | selectLocalFiles |  |
+| SetLibraryPath | appMethod | server/app_scanner.go:108 | selectLocalFiles, setLibraryRoots |  |
 
 ### unverified（目標が未呼び出しまたは waived・source 別）
 
-#### appMethod（75 件）
+#### appMethod（8 件）
 
-- AddYouTubeLink（server/app_youtube.go:94）→ registerYouTube
-- AudioGetCurrentDevice（server/app_audio.go:53）→ getPlaybackSession
-- AudioGetDuration（server/app_audio.go:300）→ getPlaybackSession
-- AudioGetPosition（server/app_audio.go:289）→ getPlaybackSession
-- AudioGetStatus（server/app_audio.go:342）→ getPlaybackSession
-- AudioIsLocalMuted（server/app_audio.go:82）→ getPlaybackSession
-- AudioIsPaused（server/app_audio.go:322）→ getPlaybackSession
-- AudioIsPlaying（server/app_audio.go:311）→ getPlaybackSession
-- AudioPause（server/app_audio.go:109）→ commandPlayback
-- AudioPlay（server/app_audio.go:90）→ createPlaybackSession, replaceQueue, commandPlayback
-- AudioResume（server/app_audio.go:125）→ commandPlayback
-- AudioSeek（server/app_audio.go:208）→ commandPlayback
-- AudioSetDevice（server/app_audio.go:45）→ setPlaybackOutput
-- AudioSetEqualizer（server/app_audio.go:281）→ setPlaybackProcessing
-- AudioSetVolume（server/app_audio.go:219）→ commandPlayback
-- AudioStartLiveLoudnessCorrection（server/app_live_loudness.go:33）→ setPlaybackProcessing
-- AudioStop（server/app_audio.go:141）→ commandPlayback
-- AudioStopLiveLoudnessCorrection（server/app_live_loudness.go:41）→ setPlaybackProcessing
 - AutoSyncPairedDevices（server/app_sync_auto.go:37）→ runSync
-- CDApplyMetadata（server/app_cdrip.go:25）→ selectDiscMetadata
-- CDApplyVocaDBMetadata（server/app_cdrip.go:40）→ selectDiscMetadata
 - CDCancelRip（server/app_cdrip.go:197）→ cancelJob
-- CDEject（server/app_cdrip.go:200）→ ejectDisc
-- CDSearchTOC（server/app_cdrip.go:17）→ searchDiscMetadata
-- CDSearchText（server/app_cdrip.go:21）→ searchDiscMetadata
-- CDSearchVocaDB（server/app_cdrip.go:36）→ searchDiscMetadata
-- CDStartRip（server/app_cdrip.go:51）→ ripDisc
-- ConfirmSyncPairing（server/app_sync.go:159）→ confirmPairingSession
-- DiscoverSyncDevices（server/app_sync.go:111）→ discoverDevices
 - DownloadSyncTrack（server/app_sync_unified.go:26）→ downloadTracks
-- EmbedReportEnded（server/app_embed_native.go:409）→ reportEmbedEngine
-- EmbedReportError（server/app_embed_native.go:430）→ reportEmbedEngine
-- EmbedSessionBegin（server/app_embed_native.go:164）→ beginEmbedSession
-- EmbedSessionEnd（server/app_embed_native.go:399）→ endEmbedSession
-- GetPairingQRDataURL（server/app_remote.go:1058）→ createPairingInvitation
-- GetPairingURL（server/app_remote.go:1053）→ createPairingInvitation
-- GetYouTubeEmbedLoudness（server/app_youtube.go:313）→ resolveYouTube
-- GetYouTubeEmbedURL（server/embed_host.go:172）→ beginEmbedSession
-- GetYouTubeInfo（server/app_youtube.go:23）→ resolveYouTube
-- ImportYouTubePlaylist（server/app_youtube_playlist.go:99）→ importYouTubePlaylist
-- IncrementPlayCount（server/app_playlist.go:83）→ appendPlayObservations
-- MTPDeleteFile（server/app_mtp.go:215）→ deleteMtpEntry
-- MTPDispose（server/app_mtp.go:235）→ closeMtpSession
-- MTPDownloadFiles（server/app_mtp.go:70）→ planMtpTransfer, transferMtpFiles
-- MTPEject（server/app_mtp.go:239）→ ejectMtpDevice
-- MTPFetchStorages（server/app_mtp.go:27）→ listMtpStorages
-- MTPGetUntransferredSongs（server/app_mtp.go:265）→ planMtpTransfer
-- MTPInitialize（server/app_mtp.go:19）→ openMtpSession
-- MTPMakeDirectory（server/app_mtp.go:225）→ createMtpDirectory
-- MTPUploadFiles（server/app_mtp.go:55）→ planMtpTransfer, transferMtpFiles
-- MTPUploadFilesWithStructure（server/app_mtp.go:128）→ planMtpTransfer, transferMtpFiles
-- MTPWalk（server/app_mtp.go:31）→ listMtpEntries
 - NormalizeCancelJob（server/app_normalize.go:143）→ cancelJob
-- NotifyYouTubePlaybackState（server/app_remote_relay_notify.go:43）→ reportEmbedEngine
-- PrefetchSyncTracks（server/app_sync_unified.go:83）→ planPrefetch
 - PullSyncLibraryAssets（server/app_sync_assets.go:301）→ runSync
 - PushSyncLibraryAssets（server/app_sync_assets.go:372）→ runSync
 - PushSyncLibraryAssetsWithOptions（server/app_sync_assets.go:376）→ runSync
-- QueueAdvanceFinished（server/app_queue.go:503）→ reportPlaybackEngine
-- QueueGetState（server/app_queue.go:490）→ getQueue
-- QueueJump（server/app_queue.go:454）→ commandPlayback
-- QueueNext（server/app_queue.go:417）→ commandPlayback
-- QueuePlaySongIDs（server/native_ui_api.go:86）→ replaceQueue
-- QueuePrev（server/app_queue.go:436）→ commandPlayback
-- QueueSet（server/app_queue.go:363）→ replaceQueue
-- QueueSetLoopMode（server/app_queue.go:480）→ setQueuePolicy
-- QueueSetShuffle（server/app_queue.go:471）→ setQueuePolicy
-- QueueSetWithShuffle（server/app_queue.go:378）→ replaceQueue
-- QueueStartCollection（server/app_queue.go:392）→ replaceQueue
 - RefreshSyncRemoteCatalog（server/app_sync_unified.go:15）→ runSync
-- ReportEmbedPlaybackState（server/app_remote_embed_state.go:65）→ reportEmbedEngine
-- SetSidecarTargetDevice（server/app_sidecar.go:167）→ setSidecarAssignment
-- SongFinished（server/app_playlist.go:163）→ reportPlaybackEngine
-- SongSkipped（server/app_playlist.go:185）→ reportPlaybackEngine
-- StartSyncPairing（server/app_sync.go:123）→ pairPeer, startPairingSession
 
-#### dto（3 件）
+#### lanRoute（4 件）
 
-- server.YouTubeEmbedLoudness（server/app_youtube.go:305）→ resolveYouTube
-- youtube.CaptionTrackInfo（internal/youtube/youtube.go:59）→ resolveYouTube
-- youtube.YouTubeVideoInfo（internal/youtube/youtube.go:22）→ resolveYouTube
-
-#### lanRoute（19 件）
-
-- /v1/local/shutdown（server/app_local.go:42）→ shutdownLocalInstance
-- /v1/pairing/confirm（server/app_pairing.go:134）→ confirmPairingSession
-- /v1/pairing/redeem（server/app_pairing.go:195）→ redeemPairingInvitation
-- /v1/pairing/start（server/app_pairing.go:92）→ startPairingSession
-- /v1/remote/artwork/（server/app_remote.go:394）→ resolveMedia, readMedia
-- /v1/remote/command（server/app_remote.go:523）→ commandPlayback, replaceQueue, setQueuePolicy
-- /v1/remote/file（server/app_remote.go:309）→ resolveMedia, readMedia, inspectMedia
-- /v1/remote/file/（server/app_remote.go:309）→ resolveMedia, readMedia, inspectMedia
-- /v1/remote/play-event（server/app_remote_play_event.go:38）→ appendPlayObservations
-- /v1/remote/queue（server/app_remote_queue.go:24）→ getQueue
 - /v1/remote/relay（server/app_remote_relay.go:322）→ readRelay
-- /v1/remote/state（server/app_remote.go:458）→ getPlaybackSession, getSidecarAssignment
-- /v1/remote/youtube/add（server/app_remote_youtube.go:46）→ registerYouTube
-- /v1/remote/youtube/resolve（server/app_remote_youtube.go:17）→ resolveYouTube
-- /v1/sync/assets/（server/app_sync_assets.go:171）→ resolveMedia, readMedia
-- /v1/sync/discover（server/app_sync.go:96）→ discoverDevices
 - /v1/sync/library/events（server/app_sync.go:494）→ appendPlayObservations, importSyncChanges, ackSyncChanges
 - /v1/sync/library/import（server/app_sync_assets.go:247）→ createUpload, writeUpload, commitUpload, importSyncChanges
 - /v1/sync/library/snapshot（server/app_sync_assets.go:113）→ createSyncSnapshot, readSyncSnapshot
 
-#### musicApi（11 件）
+#### musicApi（3 件）
 
-- confirmSyncPairing（src/renderer/js/core/bridge.ts:244）→ confirmPairingSession
-- discoverSyncDevices（src/renderer/js/core/bridge.ts:202）→ discoverDevices
 - downloadSyncTrack（src/renderer/js/core/bridge.ts:258）→ downloadTracks
-- playbackStarted（src/renderer/js/core/bridge.ts:94）→ appendPlayObservations
-- prefetchSyncTracks（src/renderer/js/core/bridge.ts:266）→ planPrefetch
 - pullSyncLibraryAssets（src/renderer/js/core/bridge.ts:251）→ runSync
 - pushSyncLibraryAssets（src/renderer/js/core/bridge.ts:274）→ runSync
-- setSidecarTargetDevice（src/renderer/js/core/bridge.ts:223）→ setSidecarAssignment
-- songFinished（src/renderer/js/core/bridge.ts:101）→ reportPlaybackEngine
-- songSkipped（src/renderer/js/core/bridge.ts:108）→ reportPlaybackEngine
-- startSyncPairing（src/renderer/js/core/bridge.ts:237）→ pairPeer, startPairingSession
 
 ### unknown-target（台帳の目標が registry に存在しない）
 
@@ -411,4 +350,16 @@ disposition 別: deleted 26, event 36, operation 196, schema 71, transportIntern
 | getArtworksDir | src/renderer/js/core/bridge.ts:138 | README §2.1・contract-decisions §3.1 A01・§3.2・astra-proposal §4.5：artwork の directory/path/base64 公開を廃止し Asset/Rendition と lease の byte adapter へ統一 |
 | loadLibrary | src/renderer/js/core/bridge.ts:57 | contract-decisions §1 E11・§3.2：全件 emit 専用 API を廃止し listTracks と snapshotCursor で初期読込 |
 | onForceReloadPlaylist | src/renderer/js/core/bridge.ts:291 | contract-decisions §1 E46：旧 listener を削除し library.playlistChanged で失効 |
+
+
+## 実データの突き合わせ
+
+- 旧の曲数 6 / 契約の曲数 6（旧にだけある 0・契約にだけある 0。先頭 20 件まで）
+- 曲の項目の不一致 0 件（先頭 20 件まで）
+- プレイリスト 1 件中 1 件が順序まで一致
+- 再生回数の不一致 0 件
+- 歌詞 6 件中 6 件が本文を返す。timed cue のない .lrc 0 件
+- 旧の artwork ファイル 1・参照された ID 0 件のうち解決できた 0 件
+- 媒体の抜き取り 6 件中 6 件（ファイルがない 0 件は除く）
+- ライブラリ直下の音声ファイル 6 件（1 件の root）のうち、契約に実ファイルとして現れないもの 0 件。ローカル音声を持つ契約の曲 6 件
 

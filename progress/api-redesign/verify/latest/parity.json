@@ -1,0 +1,56 @@
+{
+  "mode": "synthetic",
+  "legacyDir": "/tmp/uxv-2039899535",
+  "elapsedMs": 40,
+  "tracks": {
+    "legacy": 6,
+    "contract": 6,
+    "missingFromContract": null,
+    "missingFromLegacy": null,
+    "fieldMismatchCount": 0,
+    "fieldMismatches": null
+  },
+  "playlists": [
+    {
+      "name": "Fixture Mix",
+      "found": true,
+      "legacyResolvableEntries": 4,
+      "contractEntries": 4,
+      "orderMismatch": ""
+    }
+  ],
+  "playCounts": {
+    "mismatches": 0,
+    "first": null
+  },
+  "lyrics": {
+    "assigned": 6,
+    "fetched": 6,
+    "lrcWithoutTimedCues": 0,
+    "firstFailures": null
+  },
+  "artwork": {
+    "legacyFiles": 1,
+    "referencedIds": 0,
+    "legacyTracksWithArtwork": 0,
+    "unlinkedLegacyArtwork": 0,
+    "resolved": 0,
+    "firstFailures": null
+  },
+  "media": {
+    "sampled": 6,
+    "passed": 6,
+    "skippedMissingFile": 0,
+    "firstFailures": null
+  },
+  "settings": null,
+  "diskFiles": {
+    "roots": 1,
+    "filesOnDisk": 6,
+    "tracksWithLocalFile": 6,
+    "matched": 6,
+    "missingFromContract": 0,
+    "missingFromContractFirst": null,
+    "localTracksWithoutDiskFile": 0
+  }
+}

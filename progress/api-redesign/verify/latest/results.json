@@ -1,20 +1,22 @@
 {
   "run": {
-    "binary": "/tmp/uxvbin-504098060/uxm",
-    "dataDir": "/tmp/uxv-1287853415",
+    "mode": "synthetic",
+    "binary": "/tmp/uxvbin-3819785439/uxm",
+    "dataDir": "/tmp/uxv-2039899535",
     "dataDirKept": false,
-    "startedAt": "2026-11-10T12:25:09.722978+09:00",
-    "finishedAt": "2026-11-10T12:25:16.12875+09:00",
+    "startedAt": "2026-11-10T21:33:49.339471+09:00",
+    "finishedAt": "2026-11-10T21:33:59.027323+09:00",
     "processExit": "exit status 0",
-    "socketRemoved": true
+    "socketRemoved": true,
+    "startMs": 2414
   },
   "summary": {
     "total": 150,
-    "pass": 59,
-    "fail": 2,
-    "unavailable": 6,
-    "waived": 4,
-    "uncalled": 79
+    "pass": 108,
+    "fail": 1,
+    "unavailable": 23,
+    "waived": 0,
+    "uncalled": 18
   },
   "assertions": [
     {
@@ -43,6 +45,56 @@
       "message": "process log contains \"legacy library migrated\""
     },
     {
+      "name": "parity.tracks",
+      "pass": true,
+      "message": "legacy library 6, listTracks 6 (contract items 6); missing from contract 0, missing from legacy 0"
+    },
+    {
+      "name": "parity.track-fields",
+      "pass": true,
+      "message": "0 field mismatches over 6 legacy tracks (title, artist, album, duration, availability)"
+    },
+    {
+      "name": "parity.playlists",
+      "pass": true,
+      "message": "1 of 1 legacy playlists match by name, resolvable entries and order"
+    },
+    {
+      "name": "parity.play-counts",
+      "pass": true,
+      "message": "0 play count mismatches over 6 legacy tracks"
+    },
+    {
+      "name": "parity.lyrics",
+      "pass": true,
+      "message": "6 of 6 assigned lyrics return non-empty text"
+    },
+    {
+      "name": "parity.lyrics-timed",
+      "pass": true,
+      "message": "0 .lrc lyrics come back without timed cues"
+    },
+    {
+      "name": "parity.artwork",
+      "pass": true,
+      "message": "0 of 0 referenced artwork ids resolve; 0 of 0 legacy tracks with artwork are unlinked (legacy Artworks files 1)"
+    },
+    {
+      "name": "parity.media",
+      "pass": true,
+      "message": "6 of 6 sampled tracks: resolve, 64 KiB range and size equal to disk (0 skipped, no file)"
+    },
+    {
+      "name": "parity.settings",
+      "pass": true,
+      "message": "0 setting checks; all equal: true"
+    },
+    {
+      "name": "parity.disk-files",
+      "pass": true,
+      "message": "6 audio files on disk under 1 existing library root(s); 6 tracks with local files; 6 matched; 0 missing from the contract (first 0 in parity.json); 0 local tracks without a disk file"
+    },
+    {
       "name": "library.baseline-count",
       "pass": true,
       "message": "library has the 6 fixture tracks before the scenario"
@@ -51,6 +103,11 @@
       "name": "library.roots-readback",
       "pass": true,
       "message": "library roots read back unchanged after setLibraryRoots"
+    },
+    {
+      "name": "library.roots-identity-stable",
+      "pass": true,
+      "message": "setting the identical grant list keeps every root id"
     },
     {
       "name": "library.rescan-no-duplicates",
@@ -196,6 +253,376 @@
       "name": "normalise.apply",
       "pass": true,
       "message": "normaliseAudio finished and rewrote the extra file (read back from disk)"
+    },
+    {
+      "name": "playback.create",
+      "pass": true,
+      "message": "createPlaybackSession opens an idle session for the host target"
+    },
+    {
+      "name": "playback.attach",
+      "pass": true,
+      "message": "attachPlaybackEngine returns an attachment that is idle or already claimed"
+    },
+    {
+      "name": "playback.claim",
+      "pass": true,
+      "message": "claimPlaybackTarget makes the engine the target"
+    },
+    {
+      "name": "playback.replace-inline-readback",
+      "pass": true,
+      "message": "replaceQueue (inline) yields the given tracks in play order"
+    },
+    {
+      "name": "playback.replace-album-readback",
+      "pass": true,
+      "message": "replaceQueue (album) queues the album tracks"
+    },
+    {
+      "name": "playback.replace-playlist-readback",
+      "pass": true,
+      "message": "replaceQueue (playlist) queues the playlist entries in playlist order"
+    },
+    {
+      "name": "playback.play-readback",
+      "pass": true,
+      "message": "play starts the first entry of the play order"
+    },
+    {
+      "name": "playback.seek-readback",
+      "pass": true,
+      "message": "seek moves the engine to 2.5 s"
+    },
+    {
+      "name": "playback.pause-readback",
+      "pass": true,
+      "message": "pause moves the session to paused"
+    },
+    {
+      "name": "playback.next-readback",
+      "pass": true,
+      "message": "next advances to the second entry of the play order"
+    },
+    {
+      "name": "playback.previous-readback",
+      "pass": true,
+      "message": "previous returns to the first entry"
+    },
+    {
+      "name": "playback.jump-readback",
+      "pass": true,
+      "message": "jump selects the given entry"
+    },
+    {
+      "name": "playback.set-volume-readback",
+      "pass": true,
+      "message": "setVolume sets the session and engine volume to 0"
+    },
+    {
+      "name": "playback.repeat-one-stays",
+      "pass": true,
+      "message": "with repeat one a finished track stays on the same entry"
+    },
+    {
+      "name": "playback.ended-advances",
+      "pass": true,
+      "message": "with repeat off a finished track advances to the next entry"
+    },
+    {
+      "name": "playback.shuffle-readback",
+      "pass": true,
+      "message": "setQueuePolicy shuffle on keeps the same entries in a new play order"
+    },
+    {
+      "name": "playback.edit-insert-readback",
+      "pass": true,
+      "message": "editQueue insert adds the track to the queue"
+    },
+    {
+      "name": "playback.edit-move-readback",
+      "pass": true,
+      "message": "editQueue move places the entry before the given entry"
+    },
+    {
+      "name": "playback.edit-remove-readback",
+      "pass": true,
+      "message": "editQueue remove takes the entry out again"
+    },
+    {
+      "name": "playback.processing-readback",
+      "pass": true,
+      "message": "setPlaybackProcessing reaches the engine with the preamp"
+    },
+    {
+      "name": "playback.list-readback",
+      "pass": true,
+      "message": "listPlaybackSessions lists the scenario session"
+    },
+    {
+      "name": "playback.stale-revision-refused",
+      "pass": true,
+      "message": "commandPlayback with a stale revision is refused with precondition_failed"
+    },
+    {
+      "name": "playback.close-readback",
+      "pass": true,
+      "message": "closePlaybackSession closes the scenario session"
+    },
+    {
+      "name": "events.stream-frame",
+      "pass": true,
+      "message": "subscribeEvents delivered 1 valid EventEnvelope frame(s) within 3s"
+    },
+    {
+      "name": "events.batch-monotonic",
+      "pass": true,
+      "message": "readEventBatch returned 4 events after the snapshot, sequence non-decreasing above 409 with unique eventIds"
+    },
+    {
+      "name": "events.batch-has-mutations",
+      "pass": true,
+      "message": "readEventBatch returns the queue and playback events of the mutation"
+    },
+    {
+      "name": "events.batch-next-page",
+      "pass": true,
+      "message": ""
+    },
+    {
+      "name": "media.resolve-readback",
+      "pass": true,
+      "message": "resolveMedia reports the fixture file's size and sha256"
+    },
+    {
+      "name": "media.read-full",
+      "pass": true,
+      "message": "readMedia returns the fixture bytes (sha256 equal)"
+    },
+    {
+      "name": "media.read-range",
+      "pass": true,
+      "message": "readMedia answers the first 1024 bytes with 206"
+    },
+    {
+      "name": "media.inspect-headers",
+      "pass": true,
+      "message": "inspectMedia returns the Content-Length and ETag of the resolution"
+    },
+    {
+      "name": "media.prefetch-plan",
+      "pass": true,
+      "message": "planPrefetch returns a plan with a planId and items for the queue"
+    },
+    {
+      "name": "media.observation-receipt",
+      "pass": true,
+      "message": "appendPlayObservations applies the observation"
+    },
+    {
+      "name": "media.history-readback",
+      "pass": true,
+      "message": "listPlayHistory shows the observation as counted"
+    },
+    {
+      "name": "media.play-count-readback",
+      "pass": true,
+      "message": "getTrack playCount rises by one after the observation"
+    },
+    {
+      "name": "offline.create-plan",
+      "pass": true,
+      "message": "createOfflinePlaybackPlan builds a plan for the session"
+    },
+    {
+      "name": "offline.manifest-entries",
+      "pass": true,
+      "message": "the plan manifest references queue entry ids"
+    },
+    {
+      "name": "offline.revise-readback",
+      "pass": true,
+      "message": "reviseOfflinePlaybackPlan appends one entry to the manifest"
+    },
+    {
+      "name": "offline.stale-revision-refused",
+      "pass": true,
+      "message": "a stale plan revision is refused with precondition_failed"
+    },
+    {
+      "name": "offline.remove-current-refused",
+      "pass": true,
+      "message": "removing the current entry from a plan is refused with invalid_request"
+    },
+    {
+      "name": "pairing.invitation-carries-secret-and-pin",
+      "pass": true,
+      "message": "invitation carries secret and SPKI pin"
+    },
+    {
+      "name": "pairing.pin-matches-served",
+      "pass": false,
+      "message": "served \"\", published \"Rm1o9XPTDXbE7U0IRkiwcCC5Pp8UYnK5fNQ_cuDNkSk\", err tls: first record does not look like a TLS handshake"
+    },
+    {
+      "name": "pairing.pin-matches-network-status",
+      "pass": true,
+      "message": "network status publishes the same pin"
+    },
+    {
+      "name": "pairing.wrong-pin-rejected",
+      "pass": false,
+      "message": "wrong pin was not rejected: \"Get \\\"https://127.0.0.1:8766/v1/identity\\\": http: server gave HTTP response to HTTPS client\""
+    },
+    {
+      "name": "pairing.redeem",
+      "pass": false,
+      "message": "redeemPairingInvitation over LAN did not pass"
+    },
+    {
+      "name": "pairing.invitation-listed",
+      "pass": true,
+      "message": "listPairingInvitations shows the new invitation"
+    },
+    {
+      "name": "pairing.invitation-get",
+      "pass": true,
+      "message": "getPairingInvitation reports awaitingCandidate"
+    },
+    {
+      "name": "pairing.session-get",
+      "pass": true,
+      "message": "getPairingSession reports awaitingCode"
+    },
+    {
+      "name": "pairing.confirm-before-approval-rejected",
+      "pass": true,
+      "message": "confirm before local approval rejected (409 resource_busy)"
+    },
+    {
+      "name": "pairing.session-approved",
+      "pass": true,
+      "message": "local approval moved the session to approved"
+    },
+    {
+      "name": "pairing.session-confirm",
+      "pass": true,
+      "message": "confirm returned a device credential"
+    },
+    {
+      "name": "pairing.session-rejected",
+      "pass": true,
+      "message": "rejectPairingSession moved the session out of approved"
+    },
+    {
+      "name": "pairing.confirm-after-reject-rejected",
+      "pass": true,
+      "message": "confirm after reject rejected (404 not_found)"
+    },
+    {
+      "name": "pairing.invitation-cancelled",
+      "pass": true,
+      "message": "cancelPairingInvitation cancelled the invitation"
+    },
+    {
+      "name": "pairing.devices-listed",
+      "pass": true,
+      "message": "1 paired device(s) listed"
+    },
+    {
+      "name": "pairing.device-renamed",
+      "pass": true,
+      "message": "updateDevice renamed the device"
+    },
+    {
+      "name": "pairing.peer-authorisation-unknown-not-found",
+      "pass": true,
+      "message": "setSyncPeerAuthorisation for a device without a sync peer record answers not_found"
+    },
+    {
+      "name": "pairing.revoke-dev_e2everify_pair_b",
+      "pass": true,
+      "message": "revokeDevice passed"
+    },
+    {
+      "name": "pairing.devices-back-to-baseline",
+      "pass": true,
+      "message": "device list is at baseline after revocation"
+    },
+    {
+      "name": "lan-parity.pair",
+      "pass": false,
+      "message": "pairing for parity failed: published pin \"Rm1o9XPTDXbE7U0IRkiwcCC5Pp8UYnK5fNQ_cuDNkSk\" does not match served \"\" (tls: first record does not look like a TLS handshake)"
+    },
+    {
+      "name": "sync.policy-readback",
+      "pass": true,
+      "message": "setSyncPolicy toggles catalogueOnly"
+    },
+    {
+      "name": "sync.policy-restored",
+      "pass": true,
+      "message": "the original sync policy is restored"
+    },
+    {
+      "name": "sync.run-absent-peer-not-found",
+      "pass": true,
+      "message": "runSync against an absent peer answers 404 not_found before any job starts"
+    },
+    {
+      "name": "sync.pair-peer-absent-terminal",
+      "pass": true,
+      "message": "pairPeer with an absent invitation ends in terminal status \"failed\""
+    },
+    {
+      "name": "sync.discover-terminal",
+      "pass": true,
+      "message": "discoverDevices ends in terminal status \"failed\""
+    },
+    {
+      "name": "sync.sidecar-cleared",
+      "pass": true,
+      "message": "setSidecarAssignment clears the receiver"
+    },
+    {
+      "name": "sync.device-preference-import",
+      "pass": true,
+      "message": "legacy device preferences imported"
+    },
+    {
+      "name": "sync.lan-peer",
+      "pass": false,
+      "message": "pairing a sync peer over LAN failed: published pin \"Rm1o9XPTDXbE7U0IRkiwcCC5Pp8UYnK5fNQ_cuDNkSk\" does not match served \"\" (tls: first record does not look like a TLS handshake)"
+    },
+    {
+      "name": "platform.cache-policy-readback",
+      "pass": true,
+      "message": "setCachePolicy keeps the quota, read back"
+    },
+    {
+      "name": "platform.cache-evict-terminal",
+      "pass": true,
+      "message": "evictCache with a 1-byte target ends in terminal status \"succeeded\""
+    },
+    {
+      "name": "platform.youtube-resolve-terminal",
+      "pass": true,
+      "message": "resolveYouTube (nonexistent video, once) ends in \"failed\""
+    },
+    {
+      "name": "platform.lan-upload-pair",
+      "pass": false,
+      "message": "pairing an upload device over LAN failed: published pin \"Rm1o9XPTDXbE7U0IRkiwcCC5Pp8UYnK5fNQ_cuDNkSk\" does not match served \"\" (tls: first record does not look like a TLS handshake)"
+    },
+    {
+      "name": "shutdown.exits",
+      "pass": true,
+      "message": "process exited by itself within 10s: true, with exit status 0: true"
+    },
+    {
+      "name": "shutdown.socket-removed",
+      "pass": true,
+      "message": "IPC socket file removed after shutdown: true"
     }
   ],
   "operations": [
@@ -210,7 +637,7 @@
         "wails"
       ],
       "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "note": "refused over IPC with status 403 \"permission_denied\": the bridge caller is the host (roles [host]), which is not the receiver that acknowledges the transfer; needs a paired receiver over LAN",
       "calls": null
     },
     {
@@ -224,7 +651,7 @@
         "wails"
       ],
       "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "note": "未到達: LAN でのペアリングが通らず（redeemPairingInvitation 失敗）、この LAN 操作を呼べなかった。製品の LAN リスナーが TLS を配線していない（REPORT の pairing.pin-matches-served を参照）",
       "calls": null
     },
     {
@@ -238,7 +665,7 @@
         "wails"
       ],
       "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "note": "not called: activation needs a verified plan, and the verification is the receiver ack that this harness cannot send over IPC (the ack is refused, so activate would only return 412 plan_not_verified)",
       "calls": null
     },
     {
@@ -254,7 +681,8 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-35",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-51",
           "status": 200,
           "durationMs": 7,
           "outcome": "pass",
@@ -274,9 +702,10 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-121",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-137",
           "status": 202,
-          "durationMs": 8,
+          "durationMs": 11,
           "outcome": "pass",
           "message": "ok"
         }
@@ -292,9 +721,17 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-302",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "approvePairingSession",
@@ -305,9 +742,17 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-342",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "attachPlaybackEngine",
@@ -319,9 +764,25 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-153",
+          "status": 200,
+          "durationMs": 7,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-313",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "beginEmbedSession",
@@ -332,9 +793,19 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "unavailable",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-398",
+          "status": 409,
+          "errorCode": "capability_unavailable",
+          "durationMs": 0,
+          "outcome": "unavailable",
+          "errorMessage": "capability unavailable",
+          "message": "status 409: capability_unavailable"
+        }
+      ]
     },
     {
       "id": "cancelJob",
@@ -347,7 +818,7 @@
         "wails"
       ],
       "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "note": "only a finished job was available: the contract rejects it with 412 precondition_failed (probed, not recorded); a successful cancel needs a running job, which the sub-second fixture jobs never are",
       "calls": null
     },
     {
@@ -359,9 +830,25 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-335",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-349",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "cancelUpload",
@@ -376,9 +863,10 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-64",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-80",
           "status": 200,
-          "durationMs": 9,
+          "durationMs": 10,
           "outcome": "pass",
           "message": "ok"
         }
@@ -394,9 +882,25 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-155",
+          "status": 200,
+          "durationMs": 6,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-315",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "closeMtpSession",
@@ -407,9 +911,19 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "unavailable",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-392",
+          "status": 409,
+          "errorCode": "capability_unavailable",
+          "durationMs": 0,
+          "outcome": "unavailable",
+          "errorMessage": "capability unavailable",
+          "message": "status 409: capability_unavailable"
+        }
+      ]
     },
     {
       "id": "closePlaybackSession",
@@ -421,9 +935,41 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-285",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-292",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-307",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-330",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "commandPlayback",
@@ -435,9 +981,81 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-176",
+          "status": 200,
+          "durationMs": 6,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-187",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-191",
+          "status": 200,
+          "durationMs": 6,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-196",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-204",
+          "status": 200,
+          "durationMs": 10,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-212",
+          "status": 200,
+          "durationMs": 6,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-220",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-227",
+          "status": 200,
+          "durationMs": 6,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-244",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "commitUpload",
@@ -452,9 +1070,10 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-58",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-74",
           "status": 200,
-          "durationMs": 20,
+          "durationMs": 17,
           "outcome": "pass",
           "message": "ok"
         }
@@ -470,9 +1089,17 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-343",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "createMtpDirectory",
@@ -483,9 +1110,19 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "unavailable",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-387",
+          "status": 409,
+          "errorCode": "capability_unavailable",
+          "durationMs": 0,
+          "outcome": "unavailable",
+          "errorMessage": "capability unavailable",
+          "message": "status 409: capability_unavailable"
+        }
+      ]
     },
     {
       "id": "createOfflinePlaybackPlan",
@@ -497,9 +1134,17 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-316",
+          "status": 202,
+          "durationMs": 8,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "createPairingInvitation",
@@ -510,9 +1155,57 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-332",
+          "status": 200,
+          "durationMs": 21,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-336",
+          "status": 200,
+          "durationMs": 12,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-344",
+          "status": 200,
+          "durationMs": 12,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-356",
+          "status": 200,
+          "durationMs": 12,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-376",
+          "status": 200,
+          "durationMs": 13,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-411",
+          "status": 200,
+          "durationMs": 30,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "createPlaybackSession",
@@ -524,9 +1217,41 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-152",
+          "status": 200,
+          "durationMs": 7,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-288",
+          "status": 200,
+          "durationMs": 6,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-297",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-309",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "createPlaylist",
@@ -541,7 +1266,8 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-34",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-50",
           "status": 200,
           "durationMs": 7,
           "outcome": "pass",
@@ -560,7 +1286,7 @@
         "wails"
       ],
       "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "note": "未到達: LAN でのペアリングが通らず（redeemPairingInvitation 失敗）、この LAN 操作を呼べなかった。製品の LAN リスナーが TLS を配線していない（REPORT の pairing.pin-matches-served を参照）",
       "calls": null
     },
     {
@@ -574,7 +1300,7 @@
         "wails"
       ],
       "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "note": "未到達: LAN でのペアリングが通らず（redeemPairingInvitation 失敗）、この LAN 操作を呼べなかった。製品の LAN リスナーが TLS を配線していない（REPORT の pairing.pin-matches-served を参照）",
       "calls": null
     },
     {
@@ -590,16 +1316,18 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-56",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-72",
           "status": 200,
-          "durationMs": 14,
+          "durationMs": 13,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-63",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-79",
           "status": 200,
-          "durationMs": 14,
+          "durationMs": 18,
           "outcome": "pass",
           "message": "ok"
         }
@@ -614,9 +1342,19 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "unavailable",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-388",
+          "status": 409,
+          "errorCode": "capability_unavailable",
+          "durationMs": 0,
+          "outcome": "unavailable",
+          "errorMessage": "capability unavailable",
+          "message": "status 409: capability_unavailable"
+        }
+      ]
     },
     {
       "id": "deletePlaylist",
@@ -631,9 +1369,10 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-46",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-62",
           "status": 200,
-          "durationMs": 4,
+          "durationMs": 5,
           "outcome": "pass",
           "message": "ok"
         }
@@ -652,21 +1391,32 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-29",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-45",
           "status": 202,
-          "durationMs": 10,
+          "durationMs": 8,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-91",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-107",
           "status": 202,
-          "durationMs": 11,
+          "durationMs": 9,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-132",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-148",
+          "status": 202,
+          "durationMs": 14,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-407",
           "status": 202,
           "durationMs": 13,
           "outcome": "pass",
@@ -684,9 +1434,25 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-283",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-328",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "discoverDevices",
@@ -697,9 +1463,17 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-365",
+          "status": 202,
+          "durationMs": 13,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "downloadTracks",
@@ -712,7 +1486,7 @@
         "wails"
       ],
       "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "note": "書き込み系（非 GET）で、どのシナリオも呼んでいない",
       "calls": null
     },
     {
@@ -725,9 +1499,33 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-266",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-269",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-272",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "ejectDisc",
@@ -738,9 +1536,19 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "unavailable",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-394",
+          "status": 409,
+          "errorCode": "capability_unavailable",
+          "durationMs": 0,
+          "outcome": "unavailable",
+          "errorMessage": "capability unavailable",
+          "message": "status 409: capability_unavailable"
+        }
+      ]
     },
     {
       "id": "ejectMtpDevice",
@@ -751,9 +1559,19 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "unavailable",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-391",
+          "status": 409,
+          "errorCode": "capability_unavailable",
+          "durationMs": 0,
+          "outcome": "unavailable",
+          "errorMessage": "capability unavailable",
+          "message": "status 409: capability_unavailable"
+        }
+      ]
     },
     {
       "id": "endEmbedSession",
@@ -764,9 +1582,19 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "unavailable",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-400",
+          "status": 409,
+          "errorCode": "capability_unavailable",
+          "durationMs": 0,
+          "outcome": "unavailable",
+          "errorMessage": "capability unavailable",
+          "message": "status 409: capability_unavailable"
+        }
+      ]
     },
     {
       "id": "evictCache",
@@ -777,9 +1605,17 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-380",
+          "status": 202,
+          "durationMs": 8,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "exportLyrics",
@@ -794,16 +1630,18 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-65",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-81",
           "status": 200,
-          "durationMs": 35,
+          "durationMs": 40,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-165",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-443",
           "status": 200,
-          "durationMs": 60,
+          "durationMs": 59,
           "outcome": "pass",
           "message": "ok"
         }
@@ -822,28 +1660,40 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-23",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-39",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-86",
-          "status": 200,
-          "durationMs": 0,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "requestId": "e2everify-94807ae1-88",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-102",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-166",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-104",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-160",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-444",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -864,14 +1714,16 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-25",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-41",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-167",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-445",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -891,9 +1743,18 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-135",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-377",
           "status": 200,
-          "durationMs": 3,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-412",
+          "status": 200,
+          "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         }
@@ -912,9 +1773,10 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-136",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-413",
           "status": 200,
-          "durationMs": 3,
+          "durationMs": 2,
           "outcome": "pass",
           "message": "ok"
         }
@@ -933,23 +1795,26 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-102",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-118",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-104",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-120",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-137",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-414",
           "status": 200,
-          "durationMs": 1,
+          "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         }
@@ -967,9 +1832,10 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-138",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-415",
           "status": 200,
-          "durationMs": 251,
+          "durationMs": 250,
           "outcome": "pass",
           "message": "ok"
         }
@@ -987,7 +1853,8 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-139",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-416",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1008,7 +1875,48 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-140",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-151",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-287",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-296",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-308",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-357",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-417",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1029,196 +1937,344 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-11",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-28",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-12",
-          "status": 200,
-          "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "requestId": "e2everify-94807ae1-13",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-29",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-18",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-34",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-35",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-46",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-47",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-76",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-77",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-87",
           "status": 200,
           "durationMs": 2,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-19",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-88",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-30",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-93",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-31",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-94",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-60",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-98",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-61",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-99",
+          "status": 200,
+          "durationMs": 2,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-108",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-71",
-          "status": 200,
-          "durationMs": 0,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "requestId": "e2everify-94807ae1-72",
-          "status": 200,
-          "durationMs": 0,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "requestId": "e2everify-94807ae1-77",
-          "status": 200,
-          "durationMs": 0,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "requestId": "e2everify-94807ae1-78",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-109",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-82",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-127",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-83",
-          "status": 200,
-          "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "requestId": "e2everify-94807ae1-92",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-134",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-93",
-          "status": 200,
-          "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "requestId": "e2everify-94807ae1-111",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-135",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-118",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-138",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-119",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-139",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-142",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-143",
+          "status": 200,
+          "durationMs": 2,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-145",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-146",
+          "status": 200,
+          "durationMs": 6,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-149",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-122",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-150",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-317",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-123",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-318",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-126",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-363",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-364",
+          "status": 200,
+          "durationMs": 2,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-366",
+          "status": 200,
+          "durationMs": 2,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-367",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-127",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-368",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-129",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-369",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-370",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-371",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-130",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-381",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-382",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-403",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-404",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-133",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-408",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-134",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-409",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -1238,42 +2294,48 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-6",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-23",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-8",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-25",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-16",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-32",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-69",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-85",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-116",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-132",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-141",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-418",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1293,7 +2355,8 @@
       "classification": "unavailable",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-142",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-419",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -1316,49 +2379,104 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-49",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-9",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-51",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-10",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-53",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-11",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-55",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-12",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-62",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-13",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-66",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-14",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-65",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-67",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-69",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-71",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-78",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-82",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-168",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-447",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1375,16 +2493,23 @@
         "bridge",
         "wails"
       ],
-      "classification": "fail",
+      "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-143",
-          "status": 503,
-          "errorCode": "dependency_unavailable",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-333",
+          "status": 200,
           "durationMs": 0,
-          "outcome": "fail",
-          "errorMessage": "dependency unavailable",
-          "message": "unexpected status 503 (expected 200, code \"dependency_unavailable\")"
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-420",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
         }
       ]
     },
@@ -1398,9 +2523,17 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "no id: the list operation for \"offline-playback-plans\" returned no items in this run",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-319",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "getPairingInvitation",
@@ -1411,9 +2544,41 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "path has more than one parameter; id source not obvious",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-334",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-338",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-348",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-350",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "getPairingSession",
@@ -1425,9 +2590,17 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "path has more than one parameter; id source not obvious",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-340",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "getPlaybackSession",
@@ -1439,9 +2612,417 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "no id: the list operation for \"playback-sessions\" returned no items in this run",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-154",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-156",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-161",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-166",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-170",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-172",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-175",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-181",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-183",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-184",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-185",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-186",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-190",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-194",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-195",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-201",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-202",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-203",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-209",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-210",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-211",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-217",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-218",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-219",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-223",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-224",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-226",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-232",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-239",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-240",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-241",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-243",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-249",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-256",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-257",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-258",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-261",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-262",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-265",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-268",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-271",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-274",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-279",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-284",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-289",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-291",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-298",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-306",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-310",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-314",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-329",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "getPlaylist",
@@ -1456,14 +3037,24 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-42",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-58",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-169",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-165",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-448",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1481,9 +3072,113 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "no id: the list operation for \"playback-sessions\" returned no items in this run",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-158",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-163",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-169",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-174",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-233",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-250",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-255",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-260",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-264",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-267",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-270",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-273",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-312",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "getSettings",
@@ -1497,42 +3192,64 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-94",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-21",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-96",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-110",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-112",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-98",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-114",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-100",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-116",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-107",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-123",
           "status": 200,
-          "durationMs": 1,
+          "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-144",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-374",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-421",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1553,7 +3270,16 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-145",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-372",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-422",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1573,7 +3299,16 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-146",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-358",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-423",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1594,28 +3329,48 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-22",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-38",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-79",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-95",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-85",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-101",
           "status": 200,
-          "durationMs": 1,
+          "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-170",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-301",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-304",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-449",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1636,14 +3391,16 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-74",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-90",
           "status": 200,
-          "durationMs": 7,
+          "durationMs": 8,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-80",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-96",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -1663,7 +3420,8 @@
       "classification": "unavailable",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-147",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-424",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -1685,7 +3443,18 @@
       "classification": "unavailable",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-114",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-130",
+          "status": 409,
+          "errorCode": "capability_unavailable",
+          "durationMs": 1,
+          "outcome": "unavailable",
+          "errorMessage": "capability unavailable",
+          "message": "status 409: capability_unavailable"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-401",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -1705,9 +3474,17 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-375",
+          "status": 200,
+          "durationMs": 105,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "importLocalFiles",
@@ -1719,7 +3496,7 @@
         "wails"
       ],
       "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "note": "grant ids come only from selectLocalFiles or grantDroppedFiles, both platform.gui and capability_unavailable headless; no grant can be made, so the import is not called",
       "calls": null
     },
     {
@@ -1735,9 +3512,10 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-59",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-75",
           "status": 202,
-          "durationMs": 12,
+          "durationMs": 8,
           "outcome": "pass",
           "message": "ok"
         }
@@ -1754,7 +3532,7 @@
         "wails"
       ],
       "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "note": "未到達: LAN でのペアリングが通らず（redeemPairingInvitation 失敗）、この LAN 操作を呼べなかった。製品の LAN リスナーが TLS を配線していない（REPORT の pairing.pin-matches-served を参照）",
       "calls": null
     },
     {
@@ -1767,9 +3545,17 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-410",
+          "status": 202,
+          "durationMs": 12,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "inspectMedia",
@@ -1781,9 +3567,17 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "HEAD: status 200, Content-Length \"44144\", ETag \"\\\"4082ee7e0f4163d469c68d86bf040e0f3df0b5ee1f716d61144f0f3580ebd052\\\"\", err \u003cnil\u003e"
+        }
+      ]
     },
     {
       "id": "listAlbumTracks",
@@ -1798,14 +3592,16 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-24",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-40",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-171",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-450",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1826,21 +3622,40 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-2",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-2",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-26",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-6",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-148",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-42",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-159",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-425",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1861,21 +3676,24 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-3",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-3",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-27",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-43",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-149",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-426",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1895,7 +3713,24 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-150",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-351",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-355",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-427",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1915,7 +3750,18 @@
       "classification": "unavailable",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-151",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-393",
+          "status": 409,
+          "errorCode": "capability_unavailable",
+          "durationMs": 0,
+          "outcome": "unavailable",
+          "errorMessage": "capability unavailable",
+          "message": "status 409: capability_unavailable"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-428",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -1938,7 +3784,8 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-112",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-128",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1959,23 +3806,26 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-109",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-125",
+          "status": 200,
+          "durationMs": 2,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-126",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-110",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-429",
           "status": 200,
           "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "requestId": "e2everify-94807ae1-152",
-          "status": 200,
-          "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         }
@@ -1994,14 +3844,16 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-124",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-140",
           "status": 200,
-          "durationMs": 0,
+          "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-153",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-430",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2021,7 +3873,18 @@
       "classification": "unavailable",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-154",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-383",
+          "status": 409,
+          "errorCode": "capability_unavailable",
+          "durationMs": 0,
+          "outcome": "unavailable",
+          "errorMessage": "capability unavailable",
+          "message": "status 409: capability_unavailable"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-431",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -2040,9 +3903,19 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "path has more than one parameter; id source not obvious",
-      "calls": null
+      "classification": "unavailable",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-386",
+          "status": 409,
+          "errorCode": "capability_unavailable",
+          "durationMs": 0,
+          "outcome": "unavailable",
+          "errorMessage": "capability unavailable",
+          "message": "status 409: capability_unavailable"
+        }
+      ]
     },
     {
       "id": "listMtpStorages",
@@ -2053,9 +3926,19 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "path has more than one parameter; id source not obvious",
-      "calls": null
+      "classification": "unavailable",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-385",
+          "status": 409,
+          "errorCode": "capability_unavailable",
+          "durationMs": 0,
+          "outcome": "unavailable",
+          "errorMessage": "capability unavailable",
+          "message": "status 409: capability_unavailable"
+        }
+      ]
     },
     {
       "id": "listOfflinePlanEntries",
@@ -2067,9 +3950,25 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "no id: the list operation for \"offline-playback-plans\" returned no items in this run",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-320",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-323",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "listOfflinePlanTransitions",
@@ -2081,9 +3980,17 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "no id: the list operation for \"offline-playback-plans\" returned no items in this run",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-321",
+          "status": 200,
+          "durationMs": 2,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "listOutputs",
@@ -2098,7 +4005,16 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-155",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-278",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-432",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2118,7 +4034,16 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-156",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-337",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-433",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2138,7 +4063,8 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-157",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-434",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2159,7 +4085,16 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-158",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-303",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-435",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2177,9 +4112,105 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "no id: the list operation for \"playback-sessions\" returned no items in this run",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-177",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-188",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-192",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-197",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-205",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-213",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-221",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-228",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-235",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-245",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-252",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-276",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "listPlaybackSessions",
@@ -2194,14 +4225,24 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-106",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-122",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-281",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-159",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-436",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2222,28 +4263,48 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-36",
-          "status": 200,
-          "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "requestId": "e2everify-94807ae1-38",
-          "status": 200,
-          "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "requestId": "e2everify-94807ae1-40",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-8",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-172",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-52",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-54",
+          "status": 200,
+          "durationMs": 2,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-56",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-168",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-451",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2264,14 +4325,16 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-45",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-61",
           "status": 200,
-          "durationMs": 0,
+          "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-173",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-452",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2292,14 +4355,16 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-44",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-60",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-160",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-437",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2320,35 +4385,56 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-4",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-4",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-43",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-7",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-47",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-59",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-101",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-63",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-161",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-117",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-164",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-438",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2369,7 +4455,8 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-162",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-439",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2390,7 +4477,8 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-163",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-440",
           "status": 200,
           "durationMs": 3,
           "outcome": "pass",
@@ -2411,133 +4499,192 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-1",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-1",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-5",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-5",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-14",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-22",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-15",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-30",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-20",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-31",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-21",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-36",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-28",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-37",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-32",
-          "status": 200,
-          "durationMs": 5,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "requestId": "e2everify-94807ae1-33",
-          "status": 200,
-          "durationMs": 3,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "requestId": "e2everify-94807ae1-48",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-44",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-68",
-          "status": 200,
-          "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "requestId": "e2everify-94807ae1-73",
-          "status": 200,
-          "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "requestId": "e2everify-94807ae1-75",
-          "status": 200,
-          "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "requestId": "e2everify-94807ae1-84",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-48",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-90",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-49",
           "status": 200,
           "durationMs": 3,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-115",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-64",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-120",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-84",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-89",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-131",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-91",
           "status": 200,
-          "durationMs": 3,
+          "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-164",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-100",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-106",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-131",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-136",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-147",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-305",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-331",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-379",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-406",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-441",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -2557,9 +4704,10 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-128",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-144",
           "status": 202,
-          "durationMs": 12,
+          "durationMs": 13,
           "outcome": "pass",
           "message": "ok"
         }
@@ -2574,9 +4722,19 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "unavailable",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-384",
+          "status": 409,
+          "errorCode": "capability_unavailable",
+          "durationMs": 0,
+          "outcome": "unavailable",
+          "errorMessage": "capability unavailable",
+          "message": "status 409: capability_unavailable"
+        }
+      ]
     },
     {
       "id": "pairPeer",
@@ -2587,9 +4745,17 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-362",
+          "status": 202,
+          "durationMs": 8,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "planMtpTransfer",
@@ -2600,9 +4766,19 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "unavailable",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-389",
+          "status": 409,
+          "errorCode": "capability_unavailable",
+          "durationMs": 0,
+          "outcome": "unavailable",
+          "errorMessage": "capability unavailable",
+          "message": "status 409: capability_unavailable"
+        }
+      ]
     },
     {
       "id": "planPrefetch",
@@ -2614,9 +4790,17 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-300",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "previewNormalisation",
@@ -2630,7 +4814,8 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-125",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-141",
           "status": 202,
           "durationMs": 12,
           "outcome": "pass",
@@ -2646,8 +4831,8 @@
       "transports": [
         "lan"
       ],
-      "classification": "waived",
-      "waiverReason": "lan-only (V1-b)",
+      "classification": "uncalled",
+      "note": "未到達: LAN でのペアリングが通らず（redeemPairingInvitation 失敗）、この LAN 操作を呼べなかった。製品の LAN リスナーが TLS を配線していない（REPORT の pairing.pin-matches-served を参照）",
       "calls": null
     },
     {
@@ -2663,30 +4848,34 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-50",
-          "status": 200,
-          "durationMs": 5,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "requestId": "e2everify-94807ae1-52",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-66",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-54",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-68",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-67",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-70",
           "status": 200,
-          "durationMs": 7,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-83",
+          "status": 200,
+          "durationMs": 12,
           "outcome": "pass",
           "message": "ok"
         }
@@ -2702,9 +4891,33 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "required query parameter(s) topics not supplied by the V1-a default input",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-286",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-293",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-294",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "readMedia",
@@ -2716,9 +4929,73 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "call class \"transfer\" は V1-a の対象外（V1-b 以降）",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "",
+          "status": 206,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "range read: status 206, 44144 bytes"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "",
+          "status": 206,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "range read: status 206, 44144 bytes"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "",
+          "status": 206,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "range read: status 206, 44144 bytes"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "",
+          "status": 206,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "range read: status 206, 44144 bytes"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "",
+          "status": 206,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "range read: status 206, 44144 bytes"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "",
+          "status": 206,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "range read: status 206, 44144 bytes"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "full read: status 200, 44144 bytes, err \u003cnil\u003e"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "",
+          "status": 206,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "range read: status 206, 1024 bytes, err \u003cnil\u003e"
+        }
+      ]
     },
     {
       "id": "readRelay",
@@ -2728,8 +5005,8 @@
       "transports": [
         "lan"
       ],
-      "classification": "waived",
-      "waiverReason": "lan-only (V1-b)",
+      "classification": "uncalled",
+      "note": "未到達: LAN でのペアリングが通らず（redeemPairingInvitation 失敗）、この LAN 操作を呼べなかった。製品の LAN リスナーが TLS を配線していない（REPORT の pairing.pin-matches-served を参照）",
       "calls": null
     },
     {
@@ -2743,7 +5020,7 @@
         "wails"
       ],
       "classification": "uncalled",
-      "note": "path has more than one parameter; id source not obvious",
+      "note": "未到達: LAN でのペアリングが通らず（redeemPairingInvitation 失敗）、この LAN 操作を呼べなかった。製品の LAN リスナーが TLS を配線していない（REPORT の pairing.pin-matches-served を参照）",
       "calls": null
     },
     {
@@ -2754,9 +5031,17 @@
       "transports": [
         "lan"
       ],
-      "classification": "waived",
-      "waiverReason": "lan-only (V1-b)",
-      "calls": null
+      "classification": "fail",
+      "calls": [
+        {
+          "transport": "lan",
+          "requestId": "e2everify-d50b7b0b-1",
+          "status": 0,
+          "durationMs": 0,
+          "outcome": "fail",
+          "message": "transport: Post \"https://127.0.0.1:8766/v1/pairing/redeem\": http: server gave HTTP response to HTTPS client"
+        }
+      ]
     },
     {
       "id": "registerYouTube",
@@ -2768,9 +5053,17 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-405",
+          "status": 200,
+          "durationMs": 7,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "rejectPairingSession",
@@ -2781,9 +5074,17 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-346",
+          "status": 200,
+          "durationMs": 3,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "reloadTrackTags",
@@ -2797,9 +5098,10 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-81",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-97",
           "status": 202,
-          "durationMs": 13,
+          "durationMs": 11,
           "outcome": "pass",
           "message": "ok"
         }
@@ -2818,9 +5120,10 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-39",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-55",
           "status": 200,
-          "durationMs": 6,
+          "durationMs": 8,
           "outcome": "pass",
           "message": "ok"
         }
@@ -2836,9 +5139,65 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-157",
+          "status": 200,
+          "durationMs": 6,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-162",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-167",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-173",
+          "status": 200,
+          "durationMs": 6,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-290",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-299",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-311",
+          "status": 200,
+          "durationMs": 9,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "reportEmbedEngine",
@@ -2849,9 +5208,19 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "unavailable",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-399",
+          "status": 409,
+          "errorCode": "capability_unavailable",
+          "durationMs": 0,
+          "outcome": "unavailable",
+          "errorMessage": "capability unavailable",
+          "message": "status 409: capability_unavailable"
+        }
+      ]
     },
     {
       "id": "reportPlaybackEngine",
@@ -2863,9 +5232,249 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-178",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-179",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-180",
+          "status": 200,
+          "durationMs": 6,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-182",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-189",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-193",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-198",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-199",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-200",
+          "status": 200,
+          "durationMs": 18,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-206",
+          "status": 200,
+          "durationMs": 10,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-207",
+          "status": 200,
+          "durationMs": 8,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-208",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-214",
+          "status": 200,
+          "durationMs": 8,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-215",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-216",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-222",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-229",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-230",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-231",
+          "status": 200,
+          "durationMs": 7,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-234",
+          "status": 200,
+          "durationMs": 7,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-236",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-237",
+          "status": 200,
+          "durationMs": 6,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-238",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-246",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-247",
+          "status": 200,
+          "durationMs": 7,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-248",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-251",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-253",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-254",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-277",
+          "status": 200,
+          "durationMs": 6,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "resolveMedia",
@@ -2877,9 +5486,65 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-15",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-16",
+          "status": 200,
+          "durationMs": 9,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-17",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-18",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-19",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-20",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-295",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "resolveYouTube",
@@ -2891,9 +5556,17 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-402",
+          "status": 202,
+          "durationMs": 8,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "retireOfflinePlaybackPlan",
@@ -2906,7 +5579,7 @@
         "wails"
       ],
       "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "note": "not called: retire needs the engine's stop confirmation (plan_not_retirable 412 for a plan that never reached a stopped state), which depends on the receiver reconcile above; the plan stays in the temporary data folder",
       "calls": null
     },
     {
@@ -2919,9 +5592,17 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-322",
+          "status": 200,
+          "durationMs": 7,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "revokeDevice",
@@ -2932,9 +5613,17 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-354",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "ripDisc",
@@ -2945,9 +5634,19 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "unavailable",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-397",
+          "status": 409,
+          "errorCode": "capability_unavailable",
+          "durationMs": 0,
+          "outcome": "unavailable",
+          "errorMessage": "capability unavailable",
+          "message": "status 409: capability_unavailable"
+        }
+      ]
     },
     {
       "id": "rotateCredential",
@@ -2957,8 +5656,8 @@
       "transports": [
         "lan"
       ],
-      "classification": "waived",
-      "waiverReason": "lan-only (V1-b)",
+      "classification": "uncalled",
+      "note": "未到達: LAN でのペアリングが通らず（redeemPairingInvitation 失敗）、この LAN 操作を呼べなかった。製品の LAN リスナーが TLS を配線していない（REPORT の pairing.pin-matches-served を参照）",
       "calls": null
     },
     {
@@ -2971,7 +5670,7 @@
         "wails"
       ],
       "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "note": "only the absent-peer error path is probed: a 404 not_found for an unknown peer (declared in api/openapi.yaml); no real sync peer is created headlessly, so the successful run is not called",
       "calls": null
     },
     {
@@ -2986,28 +5685,32 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-10",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-27",
+          "status": 202,
+          "durationMs": 8,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-33",
           "status": 202,
           "durationMs": 10,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-17",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-86",
           "status": 202,
-          "durationMs": 25,
+          "durationMs": 13,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-70",
-          "status": 202,
-          "durationMs": 10,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "requestId": "e2everify-94807ae1-117",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-133",
           "status": 202,
           "durationMs": 9,
           "outcome": "pass",
@@ -3024,9 +5727,19 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "unavailable",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-395",
+          "status": 409,
+          "errorCode": "capability_unavailable",
+          "durationMs": 0,
+          "outcome": "unavailable",
+          "errorMessage": "capability unavailable",
+          "message": "status 409: capability_unavailable"
+        }
+      ]
     },
     {
       "id": "selectDiscMetadata",
@@ -3037,9 +5750,19 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "unavailable",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-396",
+          "status": 409,
+          "errorCode": "capability_unavailable",
+          "durationMs": 0,
+          "outcome": "unavailable",
+          "errorMessage": "capability unavailable",
+          "message": "status 409: capability_unavailable"
+        }
+      ]
     },
     {
       "id": "selectLocalFiles",
@@ -3053,7 +5776,8 @@
       "classification": "unavailable",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-9",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-26",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -3074,7 +5798,7 @@
         "wails"
       ],
       "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "note": "needs an uploaded artwork asset id; the synthetic fixture's artwork is not uploaded through the contract in this run, so the call is not made",
       "calls": null
     },
     {
@@ -3090,16 +5814,18 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-87",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-103",
           "status": 200,
           "durationMs": 6,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-89",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-105",
           "status": 200,
-          "durationMs": 6,
+          "durationMs": 5,
           "outcome": "pass",
           "message": "ok"
         }
@@ -3114,9 +5840,17 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-378",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "setCollectionPreferences",
@@ -3131,16 +5865,18 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-103",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-119",
           "status": 200,
-          "durationMs": 5,
+          "durationMs": 6,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-105",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-121",
           "status": 200,
-          "durationMs": 5,
+          "durationMs": 6,
           "outcome": "pass",
           "message": "ok"
         }
@@ -3155,16 +5891,15 @@
         "bridge",
         "wails"
       ],
-      "classification": "fail",
+      "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-7",
-          "status": 404,
-          "errorCode": "not_found",
-          "durationMs": 0,
-          "outcome": "fail",
-          "errorMessage": "not found",
-          "message": "unexpected status 404 (expected 200, code \"not_found\")"
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-24",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
         }
       ]
     },
@@ -3178,9 +5913,19 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "unavailable",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-280",
+          "status": 409,
+          "errorCode": "capability_unavailable",
+          "durationMs": 0,
+          "outcome": "unavailable",
+          "errorMessage": "capability unavailable",
+          "message": "status 409: capability_unavailable"
+        }
+      ]
     },
     {
       "id": "setPlaybackProcessing",
@@ -3192,9 +5937,17 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-275",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "setPlaylistEntryOrder",
@@ -3209,9 +5962,10 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-37",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-53",
           "status": 200,
-          "durationMs": 7,
+          "durationMs": 8,
           "outcome": "pass",
           "message": "ok"
         }
@@ -3227,9 +5981,49 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-171",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-225",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-242",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-259",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-263",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "setSidecarAssignment",
@@ -3240,9 +6034,17 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-373",
+          "status": 200,
+          "durationMs": 7,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "setSyncPeerAuthorisation",
@@ -3254,7 +6056,7 @@
         "wails"
       ],
       "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "note": "sync peer record は実際の同期ペア作成（pairPeer、headless では不可）でしか生まれない。この run では未登録端末に対する not_found だけを Probe で確認（pairing.peer-authorisation-unknown-not-found）",
       "calls": null
     },
     {
@@ -3266,9 +6068,25 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-359",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-360",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "shutdownLocalInstance",
@@ -3279,9 +6097,17 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-453",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "startPairingSession",
@@ -3293,9 +6119,25 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-339",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-345",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "stopRelay",
@@ -3308,7 +6150,7 @@
         "wails"
       ],
       "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "note": "未到達: LAN でのペアリングが通らず（redeemPairingInvitation 失敗）、この LAN 操作を呼べなかった。製品の LAN リスナーが TLS を配線していない（REPORT の pairing.pin-matches-served を参照）",
       "calls": null
     },
     {
@@ -3321,9 +6163,17 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "call class \"subscription\" は V1-a の対象外（V1-b 以降）",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "",
+          "status": 200,
+          "durationMs": 106,
+          "outcome": "pass",
+          "message": "subscribeEvents delivered 1 valid EventEnvelope frame(s) within 3s"
+        }
+      ]
     },
     {
       "id": "transferMtpFiles",
@@ -3334,9 +6184,19 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "unavailable",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-390",
+          "status": 409,
+          "errorCode": "capability_unavailable",
+          "durationMs": 0,
+          "outcome": "unavailable",
+          "errorMessage": "capability unavailable",
+          "message": "status 409: capability_unavailable"
+        }
+      ]
     },
     {
       "id": "updateDevice",
@@ -3347,9 +6207,17 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-352",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "updatePlaylist",
@@ -3364,7 +6232,8 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-41",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-57",
           "status": 200,
           "durationMs": 5,
           "outcome": "pass",
@@ -3384,28 +6253,32 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-95",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-111",
+          "status": 200,
+          "durationMs": 8,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-113",
           "status": 200,
           "durationMs": 6,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-97",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-115",
           "status": 200,
           "durationMs": 6,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-94807ae1-99",
-          "status": 200,
-          "durationMs": 7,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "requestId": "e2everify-94807ae1-108",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-124",
           "status": 200,
           "durationMs": 6,
           "outcome": "pass",
@@ -3426,9 +6299,10 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-76",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-92",
           "status": 202,
-          "durationMs": 11,
+          "durationMs": 10,
           "outcome": "pass",
           "message": "ok"
         }
@@ -3447,9 +6321,10 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-94807ae1-57",
+          "transport": "ipc",
+          "requestId": "e2everify-23256bbc-73",
           "status": 200,
-          "durationMs": 15,
+          "durationMs": 14,
           "outcome": "pass",
           "message": "ok"
         }
@@ -3484,7 +6359,7 @@
       "targets": [
         "shutdownLocalInstance"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "lanRoute",
@@ -3494,7 +6369,7 @@
       "targets": [
         "confirmPairingSession"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "lanRoute",
@@ -3504,7 +6379,7 @@
       "targets": [
         "redeemPairingInvitation"
       ],
-      "status": "unverified"
+      "status": "broken"
     },
     {
       "source": "lanRoute",
@@ -3514,7 +6389,7 @@
       "targets": [
         "startPairingSession"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "lanRoute",
@@ -3525,7 +6400,7 @@
         "resolveMedia",
         "readMedia"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "lanRoute",
@@ -3537,7 +6412,7 @@
         "replaceQueue",
         "setQueuePolicy"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "lanRoute",
@@ -3549,7 +6424,7 @@
         "readMedia",
         "inspectMedia"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "lanRoute",
@@ -3561,7 +6436,7 @@
         "readMedia",
         "inspectMedia"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "lanRoute",
@@ -3591,7 +6466,7 @@
       "targets": [
         "appendPlayObservations"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "lanRoute",
@@ -3611,7 +6486,7 @@
       "targets": [
         "getQueue"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "lanRoute",
@@ -3652,7 +6527,7 @@
         "getPlaybackSession",
         "getSidecarAssignment"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "lanRoute",
@@ -3662,7 +6537,7 @@
       "targets": [
         "registerYouTube"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "lanRoute",
@@ -3672,7 +6547,7 @@
       "targets": [
         "resolveYouTube"
       ],
-      "status": "unverified",
+      "status": "verified",
       "reason": "P3-C：YouTubeResolutionResult の任意項目に公式 metadata と unavailableFields を保持"
     },
     {
@@ -3684,7 +6559,7 @@
         "resolveMedia",
         "readMedia"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "lanRoute",
@@ -3694,7 +6569,7 @@
       "targets": [
         "discoverDevices"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "lanRoute",
@@ -3787,7 +6662,7 @@
       "targets": [
         "registerYouTube"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -3807,7 +6682,7 @@
       "targets": [
         "getPlaybackSession"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -3817,7 +6692,7 @@
       "targets": [
         "getPlaybackSession"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -3837,7 +6712,7 @@
       "targets": [
         "getPlaybackSession"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -3847,7 +6722,7 @@
       "targets": [
         "getPlaybackSession"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -3857,7 +6732,7 @@
       "targets": [
         "getPlaybackSession"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -3867,7 +6742,7 @@
       "targets": [
         "getPlaybackSession"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -3877,7 +6752,7 @@
       "targets": [
         "getPlaybackSession"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -3908,7 +6783,7 @@
       "targets": [
         "commandPlayback"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -3920,7 +6795,7 @@
         "replaceQueue",
         "commandPlayback"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -3930,7 +6805,7 @@
       "targets": [
         "commandPlayback"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -3940,7 +6815,7 @@
       "targets": [
         "commandPlayback"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -3950,7 +6825,7 @@
       "targets": [
         "setPlaybackOutput"
       ],
-      "status": "unverified"
+      "status": "unavailable"
     },
     {
       "source": "appMethod",
@@ -3960,7 +6835,7 @@
       "targets": [
         "setPlaybackProcessing"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -3988,7 +6863,7 @@
       "targets": [
         "commandPlayback"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -3998,7 +6873,7 @@
       "targets": [
         "setPlaybackProcessing"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -4017,7 +6892,7 @@
       "targets": [
         "commandPlayback"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -4027,7 +6902,7 @@
       "targets": [
         "setPlaybackProcessing"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -4065,7 +6940,7 @@
       "targets": [
         "selectDiscMetadata"
       ],
-      "status": "unverified"
+      "status": "unavailable"
     },
     {
       "source": "appMethod",
@@ -4075,7 +6950,7 @@
       "targets": [
         "selectDiscMetadata"
       ],
-      "status": "unverified"
+      "status": "unavailable"
     },
     {
       "source": "appMethod",
@@ -4095,7 +6970,7 @@
       "targets": [
         "ejectDisc"
       ],
-      "status": "unverified"
+      "status": "unavailable"
     },
     {
       "source": "appMethod",
@@ -4115,7 +6990,7 @@
       "targets": [
         "searchDiscMetadata"
       ],
-      "status": "unverified"
+      "status": "unavailable"
     },
     {
       "source": "appMethod",
@@ -4125,7 +7000,7 @@
       "targets": [
         "searchDiscMetadata"
       ],
-      "status": "unverified"
+      "status": "unavailable"
     },
     {
       "source": "appMethod",
@@ -4135,7 +7010,7 @@
       "targets": [
         "searchDiscMetadata"
       ],
-      "status": "unverified"
+      "status": "unavailable"
     },
     {
       "source": "appMethod",
@@ -4145,7 +7020,7 @@
       "targets": [
         "ripDisc"
       ],
-      "status": "unverified"
+      "status": "unavailable"
     },
     {
       "source": "appMethod",
@@ -4155,7 +7030,7 @@
       "targets": [
         "confirmPairingSession"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -4213,7 +7088,7 @@
       "targets": [
         "discoverDevices"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -4242,7 +7117,7 @@
       "targets": [
         "reportEmbedEngine"
       ],
-      "status": "unverified"
+      "status": "unavailable"
     },
     {
       "source": "appMethod",
@@ -4252,7 +7127,7 @@
       "targets": [
         "reportEmbedEngine"
       ],
-      "status": "unverified"
+      "status": "unavailable"
     },
     {
       "source": "appMethod",
@@ -4262,7 +7137,7 @@
       "targets": [
         "beginEmbedSession"
       ],
-      "status": "unverified"
+      "status": "unavailable"
     },
     {
       "source": "appMethod",
@@ -4272,7 +7147,7 @@
       "targets": [
         "endEmbedSession"
       ],
-      "status": "unverified"
+      "status": "unavailable"
     },
     {
       "source": "appMethod",
@@ -4357,7 +7232,7 @@
       "targets": [
         "getNetworkStatus"
       ],
-      "status": "broken"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -4367,7 +7242,7 @@
       "targets": [
         "getNetworkStatus"
       ],
-      "status": "broken"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -4438,7 +7313,7 @@
       "targets": [
         "createPairingInvitation"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -4448,7 +7323,7 @@
       "targets": [
         "createPairingInvitation"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -4551,7 +7426,7 @@
       "targets": [
         "resolveYouTube"
       ],
-      "status": "unverified",
+      "status": "verified",
       "reason": "P3-C：YouTubeResolutionResult.contentLoudness に available/unavailable を保持"
     },
     {
@@ -4562,7 +7437,7 @@
       "targets": [
         "beginEmbedSession"
       ],
-      "status": "unverified"
+      "status": "unavailable"
     },
     {
       "source": "appMethod",
@@ -4572,7 +7447,7 @@
       "targets": [
         "resolveYouTube"
       ],
-      "status": "unverified",
+      "status": "verified",
       "reason": "P3-C：YouTubeResolutionResult に公式 metadata と unavailableFields を保持"
     },
     {
@@ -4593,7 +7468,7 @@
       "targets": [
         "importYouTubePlaylist"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -4603,7 +7478,7 @@
       "targets": [
         "appendPlayObservations"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -4653,7 +7528,7 @@
       "targets": [
         "deleteMtpEntry"
       ],
-      "status": "unverified"
+      "status": "unavailable"
     },
     {
       "source": "appMethod",
@@ -4663,7 +7538,7 @@
       "targets": [
         "closeMtpSession"
       ],
-      "status": "unverified"
+      "status": "unavailable"
     },
     {
       "source": "appMethod",
@@ -4674,7 +7549,7 @@
         "planMtpTransfer",
         "transferMtpFiles"
       ],
-      "status": "unverified"
+      "status": "unavailable"
     },
     {
       "source": "appMethod",
@@ -4684,7 +7559,7 @@
       "targets": [
         "ejectMtpDevice"
       ],
-      "status": "unverified"
+      "status": "unavailable"
     },
     {
       "source": "appMethod",
@@ -4705,7 +7580,7 @@
       "targets": [
         "listMtpStorages"
       ],
-      "status": "unverified"
+      "status": "unavailable"
     },
     {
       "source": "appMethod",
@@ -4715,7 +7590,7 @@
       "targets": [
         "planMtpTransfer"
       ],
-      "status": "unverified"
+      "status": "unavailable"
     },
     {
       "source": "appMethod",
@@ -4725,7 +7600,7 @@
       "targets": [
         "openMtpSession"
       ],
-      "status": "unverified"
+      "status": "unavailable"
     },
     {
       "source": "appMethod",
@@ -4735,7 +7610,7 @@
       "targets": [
         "createMtpDirectory"
       ],
-      "status": "unverified"
+      "status": "unavailable"
     },
     {
       "source": "appMethod",
@@ -4756,7 +7631,7 @@
         "planMtpTransfer",
         "transferMtpFiles"
       ],
-      "status": "unverified"
+      "status": "unavailable"
     },
     {
       "source": "appMethod",
@@ -4767,7 +7642,7 @@
         "planMtpTransfer",
         "transferMtpFiles"
       ],
-      "status": "unverified"
+      "status": "unavailable"
     },
     {
       "source": "appMethod",
@@ -4777,7 +7652,7 @@
       "targets": [
         "listMtpEntries"
       ],
-      "status": "unverified"
+      "status": "unavailable"
     },
     {
       "source": "appMethod",
@@ -4847,7 +7722,7 @@
       "targets": [
         "reportEmbedEngine"
       ],
-      "status": "unverified"
+      "status": "unavailable"
     },
     {
       "source": "appMethod",
@@ -4867,7 +7742,7 @@
       "targets": [
         "planPrefetch"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -4907,7 +7782,7 @@
       "targets": [
         "reportPlaybackEngine"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -4917,7 +7792,7 @@
       "targets": [
         "getQueue"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -4927,7 +7802,7 @@
       "targets": [
         "commandPlayback"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -4937,7 +7812,7 @@
       "targets": [
         "commandPlayback"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -4947,7 +7822,7 @@
       "targets": [
         "replaceQueue"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -4957,7 +7832,7 @@
       "targets": [
         "commandPlayback"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -4967,7 +7842,7 @@
       "targets": [
         "replaceQueue"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -4977,7 +7852,7 @@
       "targets": [
         "setQueuePolicy"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -4987,7 +7862,7 @@
       "targets": [
         "setQueuePolicy"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -4997,7 +7872,7 @@
       "targets": [
         "replaceQueue"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -5007,7 +7882,7 @@
       "targets": [
         "replaceQueue"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -5056,7 +7931,7 @@
       "targets": [
         "reportEmbedEngine"
       ],
-      "status": "unverified"
+      "status": "unavailable"
     },
     {
       "source": "appMethod",
@@ -5197,7 +8072,7 @@
         "selectLocalFiles",
         "setLibraryRoots"
       ],
-      "status": "broken"
+      "status": "unavailable"
     },
     {
       "source": "appMethod",
@@ -5207,7 +8082,7 @@
       "targets": [
         "setSidecarAssignment"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -5226,7 +8101,7 @@
       "targets": [
         "reportPlaybackEngine"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -5236,7 +8111,7 @@
       "targets": [
         "reportPlaybackEngine"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -5256,7 +8131,7 @@
         "pairPeer",
         "startPairingSession"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -6297,7 +9172,7 @@
       "targets": [
         "resolveYouTube"
       ],
-      "status": "unverified",
+      "status": "verified",
       "reason": "P3-C：YouTubeResolutionResult.contentLoudness に available/unavailable を保持"
     },
     {
@@ -6508,7 +9383,7 @@
       "targets": [
         "resolveYouTube"
       ],
-      "status": "unverified",
+      "status": "verified",
       "reason": "P3-C：YouTubeResolutionResult.captionTracks に型付き字幕情報を保持"
     },
     {
@@ -6528,7 +9403,7 @@
       "targets": [
         "resolveYouTube"
       ],
-      "status": "unverified",
+      "status": "verified",
       "reason": "P3-C：既存結果スキーマの任意項目で旧 DTO の情報を保持"
     },
     {
@@ -6558,7 +9433,7 @@
       "targets": [
         "confirmPairingSession"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "musicApi",
@@ -6588,7 +9463,7 @@
       "targets": [
         "discoverDevices"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "musicApi",
@@ -6781,7 +9656,7 @@
       "targets": [
         "appendPlayObservations"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "musicApi",
@@ -6791,7 +9666,7 @@
       "targets": [
         "planPrefetch"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "musicApi",
@@ -6873,7 +9748,7 @@
       "targets": [
         "setSidecarAssignment"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "musicApi",
@@ -6883,7 +9758,7 @@
       "targets": [
         "reportPlaybackEngine"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "musicApi",
@@ -6893,7 +9768,7 @@
       "targets": [
         "reportPlaybackEngine"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "musicApi",
@@ -6914,15 +9789,15 @@
         "pairPeer",
         "startPairingSession"
       ],
-      "status": "unverified"
+      "status": "verified"
     }
   ],
   "legacyFeatureSummary": {
     "total": 369,
-    "verified": 75,
-    "broken": 3,
-    "unavailable": 10,
-    "unverified": 108,
+    "verified": 143,
+    "broken": 1,
+    "unavailable": 37,
+    "unverified": 15,
     "unknownTarget": 0,
     "notApplicable": 173,
     "byDisposition": {

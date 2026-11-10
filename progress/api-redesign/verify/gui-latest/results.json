@@ -4,11 +4,11 @@
     "binary": "/Users/yuki/GitHub/UX-Music-native-bridge/UX-Music-Mac/build/trial-DerivedData/Build/Products/Debug/UX Music Native.app/Contents/MacOS/UX Music Native",
     "dataDir": "removed after run",
     "dataDirKept": false,
-    "startedAt": "2026-11-10T17:26:38.027562+09:00",
-    "finishedAt": "2026-11-10T17:27:15.979279+09:00",
-    "processExit": "pid 97808 exited by itself (script quit)",
+    "startedAt": "2026-11-10T21:35:54.861626+09:00",
+    "finishedAt": "2026-11-10T21:36:33.981866+09:00",
+    "processExit": "pid 15293 exited by itself (script quit)",
     "socketRemoved": true,
-    "startMs": 2536
+    "startMs": 3419
   },
   "summary": {
     "total": 0,
@@ -22,7 +22,7 @@
     {
       "name": "gui.launch.socket",
       "pass": true,
-      "message": "IPC socket answered after 2.537s"
+      "message": "IPC socket answered after 3.42s"
     },
     {
       "name": "gui.capabilities",
@@ -77,7 +77,7 @@
     {
       "name": "gui.outputs.current",
       "pass": true,
-      "message": "session ps_dd75a14d0155ef93c48a184819eb6c9a reports output \"hostAudio\" (listed as host audio: true)"
+      "message": "session ps_995ffc267a0f71807e28febd4364adc2 reports output \"hostAudio\" (listed as host audio: true)"
     },
     {
       "name": "gui.outputs.set-same",
@@ -96,8 +96,8 @@
     },
     {
       "name": "gui.play.play-count",
-      "pass": false,
-      "message": "highest statistics.playCount among queued tracks: 0 (want \u003e= 1, polled up to 5s)"
+      "pass": true,
+      "message": "highest statistics.playCount among queued tracks: 1 (want \u003e= 1, polled up to 5s)"
     },
     {
       "name": "gui.drop-import.tracks",
@@ -107,22 +107,22 @@
     {
       "name": "gui.drop-import.new-track",
       "pass": true,
-      "message": "tracks added by the drop: 1 ([track_c6080c5a5e8af8b39117a7675c64873f]), want 1"
+      "message": "tracks added by the drop: 1 ([track_58b8c529f87888b748a88a9c3bfc8cd3]), want 1"
     },
     {
       "name": "gui.drop-import.bytes",
       "pass": true,
-      "message": "resolveMedia for track_c6080c5a5e8af8b39117a7675c64873f: lease read status 200, sha256 b32f598c4c36d912df509909b290e4d1b0795ded1b1a07aca5a8c9006ea38f73, want b32f598c4c36d912df509909b290e4d1b0795ded1b1a07aca5a8c9006ea38f73 (err \u003cnil\u003e). Files with the same bytes under the temp folder: the dropped file itself"
+      "message": "resolveMedia for track_58b8c529f87888b748a88a9c3bfc8cd3: lease read status 200, sha256 b32f598c4c36d912df509909b290e4d1b0795ded1b1a07aca5a8c9006ea38f73, want b32f598c4c36d912df509909b290e4d1b0795ded1b1a07aca5a8c9006ea38f73 (err \u003cnil\u003e). Files with the same bytes under the temp folder: the dropped file itself"
     },
     {
       "name": "gui.drop-import.dump",
-      "pass": false,
-      "message": "app dump after the drop: songs=6 (want 7); uiSongs=7"
+      "pass": true,
+      "message": "app dump after the drop: uiSongs=7 (want 7); legacy songs=6 (information only)"
     },
     {
       "name": "gui.quit.exit",
       "pass": true,
-      "message": "process exited 0.6 s after the quitting marker (limit 10s)"
+      "message": "process exited 0.5 s after the quitting marker (limit 10s)"
     },
     {
       "name": "gui.quit.socket-removed",

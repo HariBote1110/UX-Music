@@ -2,12 +2,12 @@
 
 実行モード: gui
 
-- 開始: 2026-11-10 17:26:38
-- 終了: 2026-11-10 17:27:15
+- 開始: 2026-11-10 21:35:54
+- 終了: 2026-11-10 21:36:33
 - バイナリ: `/Users/yuki/GitHub/UX-Music-native-bridge/UX-Music-Mac/build/trial-DerivedData/Build/Products/Debug/UX Music Native.app/Contents/MacOS/UX Music Native`
 - データフォルダ: `removed after run`（保持: いいえ）
-- プロセス終了: pid 97808 exited by itself (script quit) / ソケットファイル削除: はい
-- 起動時間（IPC 応答まで）: 2.5 s
+- プロセス終了: pid 15293 exited by itself (script quit) / ソケットファイル削除: はい
+- 起動時間（IPC 応答まで）: 3.4 s
 
 ## 概要
 
@@ -24,7 +24,7 @@
 
 | 名前 | 結果 | 内容 |
 |---|---|---|
-| gui.launch.socket | 合格 | IPC socket answered after 2.537s |
+| gui.launch.socket | 合格 | IPC socket answered after 3.42s |
 | gui.capabilities | 合格 | getCapabilities reports 146 operations: 146 available, 0 unavailable |
 | gui.launch.tracks | 合格 | listTracks returns 6 tracks (want 6) |
 | gui.volume-zero | 合格 | playback.defaultVolume = 0 (want 0 before any playback) |
@@ -35,16 +35,16 @@
 | gui.play.position-advances | 合格 | position moved 0.19 s -> 1.00 s between two playing reads |
 | gui.play.queue-order | 合格 | observed entries 16 (distinct run 4) against queue of 6; follows queue order: true |
 | gui.outputs.list | 合格 | listOutputs returns 1 outputs; host audio output ids [hostAudio] (want at least one) |
-| gui.outputs.current | 合格 | session ps_dd75a14d0155ef93c48a184819eb6c9a reports output "hostAudio" (listed as host audio: true) |
+| gui.outputs.current | 合格 | session ps_995ffc267a0f71807e28febd4364adc2 reports output "hostAudio" (listed as host audio: true) |
 | gui.outputs.set-same | 合格 | setPlaybackOutput with the current output "hostAudio": status 200, outcome pass ok |
 | gui.outputs.readback | 合格 | session reports output "hostAudio" after the set (want "hostAudio") |
 | gui.play.paused | 合格 | session phase after the pause call (toggle-play): "paused" (want paused) |
-| gui.play.play-count | 不合格 | highest statistics.playCount among queued tracks: 0 (want >= 1, polled up to 5s) |
+| gui.play.play-count | 合格 | highest statistics.playCount among queued tracks: 1 (want >= 1, polled up to 5s) |
 | gui.drop-import.tracks | 合格 | listTracks returns 7 tracks after the drop (want 7, polled up to 15s, reached in 0.0 s) |
-| gui.drop-import.new-track | 合格 | tracks added by the drop: 1 ([track_c6080c5a5e8af8b39117a7675c64873f]), want 1 |
-| gui.drop-import.bytes | 合格 | resolveMedia for track_c6080c5a5e8af8b39117a7675c64873f: lease read status 200, sha256 b32f598c4c36d912df509909b290e4d1b0795ded1b1a07aca5a8c9006ea38f73, want b32f598c4c36d912df509909b290e4d1b0795ded1b1a07aca5a8c9006ea38f73 (err <nil>). Files with the same bytes under the temp folder: the dropped file itself |
-| gui.drop-import.dump | 不合格 | app dump after the drop: songs=6 (want 7); uiSongs=7 |
-| gui.quit.exit | 合格 | process exited 0.6 s after the quitting marker (limit 10s) |
+| gui.drop-import.new-track | 合格 | tracks added by the drop: 1 ([track_58b8c529f87888b748a88a9c3bfc8cd3]), want 1 |
+| gui.drop-import.bytes | 合格 | resolveMedia for track_58b8c529f87888b748a88a9c3bfc8cd3: lease read status 200, sha256 b32f598c4c36d912df509909b290e4d1b0795ded1b1a07aca5a8c9006ea38f73, want b32f598c4c36d912df509909b290e4d1b0795ded1b1a07aca5a8c9006ea38f73 (err <nil>). Files with the same bytes under the temp folder: the dropped file itself |
+| gui.drop-import.dump | 合格 | app dump after the drop: uiSongs=7 (want 7); legacy songs=6 (information only) |
+| gui.quit.exit | 合格 | process exited 0.5 s after the quitting marker (limit 10s) |
 | gui.quit.socket-removed | 合格 | IPC socket file removed after exit |
 | gui.quit.lock-released | 合格 | no process holds the instance lock file |
 
