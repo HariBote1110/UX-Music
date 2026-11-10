@@ -145,7 +145,12 @@ func register(sc Scenario) { registered = append(registered, sc) }
 // scenarios created. It returns the assertions of the migration check and the scenarios.
 func Run(ctx context.Context, s *Session, m fixture.Manifest, processLog string) []matrix.Assertion {
 	s.logPath = processLog
-	assertions := migrationCheck(ctx, s, m, processLog)
+	// The fixture counts and the one-time migration line describe the generated data;
+	// a copy of real data has no such fixture, so copy mode skips this check.
+	var assertions []matrix.Assertion
+	if !s.ReadOnly() {
+		assertions = migrationCheck(ctx, s, m, processLog)
+	}
 	normal, final := selectScenarios(registered, s.ReadOnly())
 	assertions = append(assertions, runScenarios(ctx, s, m, normal)...)
 	guardSection(ctx, s, func() { smoke(ctx, s) }, &assertions)

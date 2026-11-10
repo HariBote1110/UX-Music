@@ -42,6 +42,8 @@ type LyricsSection struct {
 type ArtworkSection struct {
 	LegacyFiles   int      `json:"legacyFiles"`
 	Referenced    int      `json:"referencedIds"`
+	LegacyLinked  int      `json:"legacyTracksWithArtwork"`
+	Unlinked      int      `json:"unlinkedLegacyArtwork"`
 	Resolved      int      `json:"resolved"`
 	FirstFailures []string `json:"firstFailures"`
 }

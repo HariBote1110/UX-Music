@@ -238,3 +238,8 @@ func appendCapped(list []string, id string) []string {
 	}
 	return list
 }
+
+// ArtworkUnlinked reports a legacy track that has artwork whose contract track has no artworkId.
+func ArtworkUnlinked(t LegacyTrack, contractArtworkID string) bool {
+	return t.ArtworkFull != "" && contractArtworkID == ""
+}
