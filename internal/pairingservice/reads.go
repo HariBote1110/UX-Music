@@ -23,6 +23,10 @@ func (s *Service) project(v api.PairingInvitation) api.PairingInvitation {
 	if v.State == "awaitingCandidate" && !s.options.Clock().Before(v.ExpiresAt) {
 		v.State = "expired"
 	}
+	// Derived from the pin on every read, so a record stored before the phrase was real is shown correctly too.
+	if phrase, e := VerificationPhrase(v.SpkiFingerprint); e == nil {
+		v.VerificationPhrase = phrase
+	}
 	return v
 }
 func (s *Service) GetPairingInvitation(ctx context.Context, c application.Caller, r api.GetPairingInvitationRequest) (api.PairingInvitation, error) {

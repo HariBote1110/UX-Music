@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/subtle"
 	"encoding/base64"
+	"errors"
 	"net/url"
 	"strconv"
 	"strings"
@@ -68,11 +69,15 @@ func (s *Service) CreatePairingInvitation(ctx context.Context, c application.Cal
 		if e != nil {
 			return api.PairingInvitation{}, e
 		}
+		phrase, e := VerificationPhrase(pin)
+		if e != nil {
+			return api.PairingInvitation{}, e
+		}
 		id, e := s.random(24)
 		if e != nil {
 			return api.PairingInvitation{}, e
 		}
-		v := api.PairingInvitation{InvitationId: "invite_" + base64.RawURLEncoding.EncodeToString(id), Revision: revision, Mode: api.PairingInvitationMode(r.Body.Mode), State: "awaitingCandidate", Candidate: r.Body.Candidate, GrantedScopes: granted, IssuerDeviceId: s.options.HostDeviceID(), MaxAttempts: 5, SpkiFingerprint: pin, VerificationPhrase: "UX Music", TtlSeconds: 120}
+		v := api.PairingInvitation{InvitationId: "invite_" + base64.RawURLEncoding.EncodeToString(id), Revision: revision, Mode: api.PairingInvitationMode(r.Body.Mode), State: "awaitingCandidate", Candidate: r.Body.Candidate, GrantedScopes: granted, IssuerDeviceId: s.options.HostDeviceID(), MaxAttempts: 5, SpkiFingerprint: pin, VerificationPhrase: phrase, TtlSeconds: 120}
 		var secret string
 		if r.Body.Mode == "code" {
 			secret, e = s.code()
@@ -103,6 +108,26 @@ func (s *Service) CreatePairingInvitation(ctx context.Context, c application.Cal
 		v.PairingUri = &uri
 	}
 	return v, nil
+}
+
+// VerificationPhrase derives the confirmation phrase that both screens show for a pairing. The pin is the
+// base64url (unpadded) SHA-256 of the SPKI. Its first six bytes, read as a big-endian integer, are reduced
+// modulo 10^12 and written as twelve decimal digits in groups of four, e.g. "0123 4567 8901".
+func VerificationPhrase(pin string) (string, error) {
+	b, e := base64.RawURLEncoding.Strict().DecodeString(pin)
+	if e != nil {
+		return "", e
+	}
+	if len(b) != 32 {
+		return "", errors.New("verification pin must decode to 32 bytes")
+	}
+	var n uint64
+	for _, c := range b[:6] {
+		n = n<<8 | uint64(c)
+	}
+	digits := strconv.FormatUint(n%1_000_000_000_000, 10)
+	digits = strings.Repeat("0", 12-len(digits)) + digits
+	return digits[0:4] + " " + digits[4:8] + " " + digits[8:12], nil
 }
 
 // pairingURI is the one place the uxmusic://pair v2 QR payload is built. It returns "" unless the invitation
