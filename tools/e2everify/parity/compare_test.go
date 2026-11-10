@@ -154,3 +154,16 @@ func TestSettingsExpectations(t *testing.T) {
 		t.Errorf("selectionPolicy mismatch not reported: %+v", failing[1])
 	}
 }
+
+func TestArtworkLinkedWhenLegacyHasArtwork(t *testing.T) {
+	withArt := LegacyTrack{ID: "t1", ArtworkFull: "cover.png"}
+	if !ArtworkUnlinked(withArt, "") {
+		t.Errorf("legacy artwork with no contract artworkId must be reported as unlinked")
+	}
+	if ArtworkUnlinked(withArt, "artwork_abc") {
+		t.Errorf("linked artwork reported as unlinked")
+	}
+	if ArtworkUnlinked(LegacyTrack{ID: "t2"}, "") {
+		t.Errorf("track without legacy artwork must not be reported")
+	}
+}
