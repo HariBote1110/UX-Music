@@ -74,6 +74,24 @@
   3. 確かめたら pin を固定した session に切り替え、そこで初めて secret を送って redeem する。
   4. 一致しない、または取り消されたら、何も保存しない。
 - Mac のペアリング画面は、コード方式ではコードと語句を出す。
+- 実装（Go・Mac：ed2c9e2d〜125f4d54、iOS・TV：4431a963〜e1d0933c）。固定した pin `-zYmW…BwU` の語句は、Go と Swift のどちらでも `2099 9012 1830` になる。
+
+## T7：コード方式は session の流れにそろえる（2026-11-11）
+
+- 問題：`startPairingSession` は `invitationId` を必須にしているが、TV がそれを知る手段がない。iPhone のコード入力も、長い `<invitationId>.<secret>` を前提にしている。
+- 決めたこと：`PairingSessionStart.invitationId` を省略可にする。
+  - 省略したときは、まだ有効なコード方式の invitation が一つだけならそれに結びつける。
+  - 一つもなければ `not_found`、二つ以上あれば `resource_busy` を返す。
+  - コード（5 回まで・2 分）と、Mac での承認が要ることは変えない。
+- 端末（iPhone のコード入力・TV）の流れ：
+  1. pin を受け取って語句を出し、ユーザーが一致を確かめる。
+  2. pin を固定した session で `startPairingSession` を呼ぶ（candidate と nonce を渡し、invitationId は省く）。
+  3. Mac に出ているコードを入力させ、`confirmPairingSession` を呼ぶ。
+  4. `resource_busy`（承認待ち）のあいだは「Mac で承認してください」と出し、2 秒ごとに試し直す。期限が切れたら打ち切る。
+- Mac の流れ：
+  1. コード方式の画面に、承認を待っている session を出す（端末名）。「承認」「拒否」で `approvePairingSession`・`rejectPairingSession` を呼ぶ。
+  2. 一覧は `listPairingSessions` を数秒ごとに読む。
+- `contract-decisions.md:210` の「code は local UI の承認済み invitation にだけ表示」は、ローカルの UI で作ったこと自体を承認とみなす。公開の start の応答には code を含めない。
 
 ## ユーザーに残るもの
 
