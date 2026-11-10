@@ -68,11 +68,28 @@ func runGUI(ctx context.Context, outDir, appPath string, startTimeout time.Durat
 		return harness("refuse to launch", err)
 	}
 
+	// G4: one extra WAV in a folder of its own, dropped on the app after the play phase.
+	dropDir := filepath.Join(tmp, "drop")
+	if err := os.MkdirAll(dropDir, 0o755); err != nil {
+		return harness("create drop folder", err)
+	}
+	dropPath := filepath.Join(dropDir, "dropped-tone.wav")
+	if err := fixture.WriteTone(dropPath, guiDropTone); err != nil {
+		return harness("write the dropped tone", err)
+	}
+	droppedRaw, err := os.ReadFile(dropPath)
+	if err != nil {
+		return harness("read the dropped tone", err)
+	}
+	dropDigest := sha256Hex(droppedRaw)
+
 	scriptPath := filepath.Join(tmp, "input-script.txt")
 	var script gui.ScriptBuilder
 	script.Log("started").Sleep(guiDumpDelay).Dump("library").Log("dumped").Sleep(1).
 		Call("play-title", guiPlayTitle).Log("play-requested").Sleep(guiPlayWindow).
 		Call("toggle-play").Log("paused").Sleep(1).
+		Log("drop-requested").Drop(dropPath).Log("dropped").Sleep(guiDropHold).
+		Dump("after-drop").Log("drop-done").Sleep(1).
 		Log("quitting").Quit()
 	if err := script.Err(); err != nil {
 		return harness("build input script", err)
@@ -131,6 +148,7 @@ func runGUI(ctx context.Context, outDir, appPath string, startTimeout time.Durat
 
 	tracks := inv.Invoke(ctx, "listTracks", invoke.Input{Query: url.Values{"limit": {"200"}}})
 	assertions = append(assertions, tracksAssertion(tracks))
+	baseline, _ := itemIDsOf(tracks)
 
 	settings := inv.Invoke(ctx, "getSettings", invoke.Input{})
 	volume := volumeZeroAssertion(settings)
@@ -164,11 +182,26 @@ func runGUI(ctx context.Context, outDir, appPath string, startTimeout time.Durat
 				queue, trackOf = queueOrder(ctx, inv, id)
 			}
 			assertions = append(assertions, playingAssertion(samples), positionAssertion(samples), queueOrderAssertion(samples, queue))
+			// G5: the output checks run while the play phase's session exists.
+			assertions = append(assertions, outputsAssertions(ctx, inv)...)
 			assertions = append(assertions, pausedAssertion(ctx, inv), playCountAssertion(ctx, inv, trackOf, queue))
 		} else {
 			for _, name := range []string{"gui.play.playing", "gui.play.position-advances", "gui.play.queue-order", "gui.play.paused", "gui.play.play-count"} {
 				assertions = append(assertions, matrix.Assertion{Name: name, Message: "no [input] play-requested marker: the script did not reach the Space key"})
 			}
+			assertions = append(assertions, notRunAssertions(outputNames, "no [input] play-requested marker: the script did not reach the Space key")...)
+		}
+
+		// G4: the script drops the extra WAV; the harness polls the contract while the script holds the app.
+		if _, dropped := waitForMarker(appStderr, "dropped", guiMarkerWait); dropped {
+			assertions = append(assertions, dropImportAssertions(ctx, inv, runner.SocketPath(dataDir), tmp, dropPath, dropDigest, baseline)...)
+			if lines, done := waitForMarker(appStderr, "drop-done", guiMarkerWait); done {
+				assertions = append(assertions, dropDumpAssertion(lines))
+			} else {
+				assertions = append(assertions, matrix.Assertion{Name: "gui.drop-import.dump", Message: "no [input] drop-done marker: the script did not reach the dump after the drop"})
+			}
+		} else {
+			assertions = append(assertions, notRunAssertions(dropNames, "no [input] dropped marker: the script did not reach the drop")...)
 		}
 
 		// G6: the script's quit line ends the app; time the exit from the quitting marker.
@@ -183,6 +216,7 @@ func runGUI(ctx context.Context, outDir, appPath string, startTimeout time.Durat
 		for _, name := range []string{"gui.library-visible", "gui.play.playing", "gui.play.position-advances", "gui.play.queue-order", "gui.play.paused", "gui.play.play-count", "gui.quit.exit"} {
 			assertions = append(assertions, matrix.Assertion{Name: name, Message: "not run: gui.volume-zero failed, so the app was stopped before any playback"})
 		}
+		assertions = append(assertions, notRunAssertions(append(append([]string{}, outputNames...), dropNames...), "not run: gui.volume-zero failed, so the app was stopped before any playback")...)
 	}
 	aliveBeforeStop := processAlive(pid)
 	stop() // terminates the pid only if it is still alive
@@ -218,6 +252,21 @@ func runGUI(ctx context.Context, outDir, appPath string, startTimeout time.Durat
 	}
 	printSummary(os.Stdout, report, outDir)
 	return matrix.ExitCodeFor(matrix.ModeGUI, nil, assertions)
+}
+
+// outputNames and dropNames are the G4 and G5 assertions, for runs that stop before them.
+var (
+	outputNames = []string{"gui.outputs.list", "gui.outputs.current", "gui.outputs.set-same", "gui.outputs.readback"}
+	dropNames   = []string{"gui.drop-import.tracks", "gui.drop-import.new-track", "gui.drop-import.bytes", "gui.drop-import.dump"}
+)
+
+// notRunAssertions reports each named assertion as not run with the same reason.
+func notRunAssertions(names []string, reason string) []matrix.Assertion {
+	out := make([]matrix.Assertion, 0, len(names))
+	for _, name := range names {
+		out = append(out, matrix.Assertion{Name: name, Message: reason})
+	}
+	return out
 }
 
 // setLegacyVolumeZero sets the legacy settings `volume` key to 0 so the migrated
