@@ -28,10 +28,10 @@ func TestReadOnlyDecisionByMethod(t *testing.T) {
 		op      string
 		allowed bool
 	}{
-		{"listTracks", true},      // GET
-		{"readMedia", true},       // GET
-		{"inspectMedia", true},    // HEAD
-		{"resolveMedia", true},    // POST, on the allow-list
+		{"listTracks", true},   // GET
+		{"readMedia", true},    // GET
+		{"inspectMedia", true}, // HEAD
+		{"resolveMedia", true}, // POST, on the allow-list
 		{"createPlaybackSession", false},
 		{"replaceQueue", false},
 		{"addPlaylistEntries", false},

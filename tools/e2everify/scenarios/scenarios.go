@@ -33,6 +33,7 @@ type Session struct {
 	calls    map[string][]matrix.Call
 	outcomes map[string][]string
 	notes    map[string]string
+	readOnly bool
 }
 
 // ProcessState is what a scenario may ask about the product child it is testing.
@@ -79,6 +80,7 @@ func (s *Session) ProbeLAN(ctx context.Context, lan *invoke.Invoker, opID string
 
 // do runs one call through inv with the call timeout and, when record is set, adds it to the matrix.
 func (s *Session) do(ctx context.Context, inv *invoke.Invoker, opID string, in invoke.Input, record bool) invoke.Result {
+	s.guardReadOnly(opID)
 	cctx, cancel := context.WithTimeout(ctx, callTimeout)
 	defer cancel()
 	res := inv.Invoke(cctx, opID, in)
@@ -177,6 +179,10 @@ func runScenarios(ctx context.Context, s *Session, m fixture.Manifest, list []Sc
 func runOne(ctx context.Context, s *Session, m fixture.Manifest, sc Scenario) (out []matrix.Assertion) {
 	defer func() {
 		if r := recover(); r != nil {
+			if a, ok := violationAssertion(r); ok {
+				out = append(out, a)
+				return
+			}
 			out = append(out, matrix.Assertion{
 				Name:    sc.Name + ".panic",
 				Pass:    false,
