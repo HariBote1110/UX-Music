@@ -9,12 +9,12 @@ final class ServerConfigTests: XCTestCase {
 
     func testBaseURLStringUsesHostWhenSet() {
         let cfg = ServerConfig(host: "192.168.0.5", port: 8765)
-        XCTAssertEqual(cfg.baseURLString, "http://192.168.0.5:8765")
+        XCTAssertEqual(cfg.baseURLString, "https://192.168.0.5:8765")
     }
 
     func testBaseURLStringUsesLocalhostWhenHostEmpty() {
         let cfg = ServerConfig(host: "", port: 9000)
-        XCTAssertEqual(cfg.baseURLString, "http://localhost:9000")
+        XCTAssertEqual(cfg.baseURLString, "https://localhost:9000")
     }
 
     func testIsConfigured() {
@@ -131,7 +131,7 @@ final class ServerConfigTests: XCTestCase {
         var cfg = ServerConfig(host: "192.168.1.182", port: 8765)
         cfg.preferredHost = "100.116.252.72"
         XCTAssertEqual(cfg.activeHost, "100.116.252.72")
-        XCTAssertEqual(cfg.baseURLString, "http://100.116.252.72:8765")
+        XCTAssertEqual(cfg.baseURLString, "https://100.116.252.72:8765")
     }
 
     func testActiveHostFallsBackToHostWhenPreferredHostNilOrBlank() {
@@ -215,5 +215,67 @@ final class ServerConfigTests: XCTestCase {
                        PairingCredential(invitationId: "invite_abc", secret: "s3cret"))
         XCTAssertNil(PairingCredential.parse(invitationId: "", secret: "nodot"))
         XCTAssertNil(PairingCredential.parse(invitationId: "", secret: ".onlysecret"))
+    }
+
+    // MARK: - SPKI pin (saved host) and re-pair state
+
+    func testDecodeLegacyJSONWithoutSPKIFingerprintHasNoPin() throws {
+        let json = Data(#"{"host":"192.168.0.5","port":8765}"#.utf8)
+        let cfg = try JSONDecoder().decode(ServerConfig.self, from: json)
+        XCTAssertNil(cfg.spkiFingerprint)
+        XCTAssertTrue(cfg.requiresRepairing)
+    }
+
+    func testSPKIFingerprintEncodeDecodeRoundTrip() throws {
+        let cfg = ServerConfig(host: "192.168.0.5", port: 8765, spkiFingerprint: "-zYmWDlmX5OgHENRZDNt6S_TQj4h3KlpDKHBjjJ3BwU")
+        let data = try JSONEncoder().encode(cfg)
+        let decoded = try JSONDecoder().decode(ServerConfig.self, from: data)
+        XCTAssertEqual(decoded.spkiFingerprint, "-zYmWDlmX5OgHENRZDNt6S_TQj4h3KlpDKHBjjJ3BwU")
+        XCTAssertFalse(decoded.requiresRepairing)
+    }
+
+    func testRequiresRepairingOnlyWhenConfiguredWithoutPin() {
+        XCTAssertFalse(ServerConfig().requiresRepairing)
+        XCTAssertTrue(ServerConfig(host: "192.168.0.5", port: 8765).requiresRepairing)
+        XCTAssertFalse(ServerConfig(host: "192.168.0.5", port: 8765, spkiFingerprint: "-zYmWDlmX5OgHENRZDNt6S_TQj4h3KlpDKHBjjJ3BwU").requiresRepairing)
+    }
+
+    func testBaseURLStringIsAlwaysHTTPS() {
+        XCTAssertTrue(ServerConfig(host: "192.168.0.5", port: 8765, spkiFingerprint: "-zYmWDlmX5OgHENRZDNt6S_TQj4h3KlpDKHBjjJ3BwU").baseURLString.hasPrefix("https://"))
+    }
+
+    // MARK: - Pairing QR v2 (uxmusic://pair?v=2&hosts=&port=&invitation=&secret=&spki=)
+
+    func testPairingRequestV2_parsesAllFieldsIncludingPin() throws {
+        let u = try XCTUnwrap(URL(string: "uxmusic://pair?v=2&hosts=192.168.1.182,192.168.0.140&port=8765&invitation=invite_abc&secret=s3cret&spki=-zYmWDlmX5OgHENRZDNt6S_TQj4h3KlpDKHBjjJ3BwU"))
+        let request = try XCTUnwrap(ServerConfig.pairingRequest(fromPairingURL: u))
+        XCTAssertEqual(request.host, "192.168.1.182")
+        XCTAssertEqual(request.hosts, ["192.168.1.182", "192.168.0.140"])
+        XCTAssertEqual(request.port, 8765)
+        XCTAssertEqual(request.invitationId, "invite_abc")
+        XCTAssertEqual(request.secret, "s3cret")
+        XCTAssertEqual(request.spkiFingerprint, "-zYmWDlmX5OgHENRZDNt6S_TQj4h3KlpDKHBjjJ3BwU")
+    }
+
+    func testPairingRequestV2_rejectsMissingPin() {
+        let u = URL(string: "uxmusic://pair?v=2&hosts=192.168.1.182&port=8765&invitation=invite_abc&secret=s3cret")!
+        XCTAssertNil(ServerConfig.pairingRequest(fromPairingURL: u))
+    }
+
+    func testPairingRequestV2_rejectsMalformedPin() {
+        let u = URL(string: "uxmusic://pair?v=2&hosts=192.168.1.182&port=8765&invitation=invite_abc&secret=s3cret&spki=not-a-pin")!
+        XCTAssertNil(ServerConfig.pairingRequest(fromPairingURL: u))
+    }
+
+    func testPairingRequestV2_rejectsUnknownVersion() {
+        let u = URL(string: "uxmusic://pair?v=3&hosts=192.168.1.182&port=8765&invitation=invite_abc&secret=s3cret&spki=-zYmWDlmX5OgHENRZDNt6S_TQj4h3KlpDKHBjjJ3BwU")!
+        XCTAssertNil(ServerConfig.pairingRequest(fromPairingURL: u))
+    }
+
+    /// Legacy QR (`host=`, no `v=`) still reads, but it carries no pin.
+    func testPairingRequestLegacy_hasNoPin() throws {
+        let u = try XCTUnwrap(URL(string: "uxmusic://pair?host=10.0.0.2&port=8765&invitation=inv_1&secret=abc123"))
+        let request = try XCTUnwrap(ServerConfig.pairingRequest(fromPairingURL: u))
+        XCTAssertNil(request.spkiFingerprint)
     }
 }
