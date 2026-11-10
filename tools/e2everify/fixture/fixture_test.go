@@ -118,11 +118,3 @@ func TestMigrationReaderAcceptsGeneratedFixture(t *testing.T) {
 		t.Errorf("migrated library tracks = %d, want %d", migrated, len(spec.Tracks))
 	}
 }
-
-func distinct(tracks []Track, key func(Track) string) int {
-	seen := map[string]bool{}
-	for _, tr := range tracks {
-		seen[key(tr)] = true
-	}
-	return len(seen)
-}
