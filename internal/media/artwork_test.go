@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -109,5 +110,78 @@ func TestResolveMediaArtworkUnknownIsNotFound(t *testing.T) {
 	var a *apicore.APIError
 	if !errors.As(e, &a) || a.Code != "not_found" {
 		t.Fatalf("unknown artwork: %v", e)
+	}
+}
+
+// migratedArtworkFixture stores a migrated artwork the way the migration leaves it: the
+// original is a legacy file under Artworks/, mapped by an artworkFile migration row, and
+// no blob exists for it.
+func migratedArtworkFixture(t *testing.T) (*fixture, *Service, []byte, string) {
+	t.Helper()
+	f := setup(t)
+	data := []byte("\x89PNG\r\n\x1a\nmigrated-artwork-bytes")
+	sum := sha256.Sum256(data)
+	sha := hex.EncodeToString(sum[:])
+	legacyDir := t.TempDir()
+	rel := "Artworks/" + sha + ".png"
+	if e := os.MkdirAll(filepath.Join(legacyDir, "Artworks"), 0700); e != nil {
+		t.Fatal(e)
+	}
+	if e := os.WriteFile(filepath.Join(legacyDir, rel), data, 0600); e != nil {
+		t.Fatal(e)
+	}
+	migrationID := "migration_test"
+	put(t, f.repo, storage.Migrations, migrationID, api.MigrationCommit{MigrationId: migrationID})
+	put(t, f.repo, storage.MigrationIDMappings, migrationID+"/artworkFile:asset_"+sha, api.MigrationIdMapping{Kind: "artworkFile", LegacyKey: "asset_" + sha, MigrationId: migrationID, NewId: rel})
+	s := New(Options{Repository: f.repo, Blobs: fileBlobs{}, LegacyDir: legacyDir, Clock: func() time.Time { return time.Unix(0, f.now.Load()) }})
+	t.Cleanup(func() { s.RevokeSubject("dev_one"); s.RevokeSubject("local") })
+	return f, s, data, sha
+}
+
+// A migrated artwork has no blob; its original is read from the legacy file it is mapped to.
+func TestResolveMediaArtworkMigratedWithoutBlob(t *testing.T) {
+	f, s, data, sha := migratedArtworkFixture(t)
+	artID, assetID := "artwork_"+sha, "asset_"+sha
+	put(t, f.repo, storage.Assets, assetID, api.Asset{AssetId: assetID, Sha256: sha, ByteSize: strconv.Itoa(len(data)), ContentType: "image/png"})
+	put(t, f.repo, storage.ArtworkDescriptors, artID, api.ArtworkDescriptor{ArtworkId: artID, Availability: api.ArtworkAvailability{State: "local"}, Renditions: []api.ArtworkRendition{{RenditionId: "rendition_" + sha, AssetId: assetID, Kind: "original", Sha256: sha, ByteSize: strconv.Itoa(len(data))}}})
+
+	resolved, e := s.ResolveMedia(context.Background(), f.caller, artworkResolve(t, artID))
+	if e != nil {
+		t.Fatal(e)
+	}
+	v, e := resolved.AsMediaReady()
+	if e != nil || v.Kind != "ready" || v.AssetId != assetID || v.Sha256 != sha {
+		t.Fatalf("migrated artwork ready: %+v %v", v, e)
+	}
+	in, _ := json.Marshal(api.ReadMediaRequest{Path: api.ReadMediaPath{Id: assetID, RenditionId: "original"}, Query: &api.ReadMediaQuery{Lease: ptr(secret(t, v.Lease))}})
+	opened, e := s.Open(context.Background(), &apicore.Request{OperationID: "readMedia", Principal: f.caller.Principal, Input: in})
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer opened.Close()
+	got, e := io.ReadAll(opened.Content)
+	if e != nil || !bytes.Equal(got, data) {
+		t.Fatalf("migrated artwork bytes: len %d want %d err %v", len(got), len(data), e)
+	}
+}
+
+// An artwork with no file must answer not_found without hashing the audio locators: the
+// locator walk cannot find an image, and hashing the library is what made it time out.
+func TestResolveMediaArtworkMissingDoesNotHashLibrary(t *testing.T) {
+	f := setup(t)
+	s := New(Options{Repository: f.repo, Blobs: fileBlobs{}, Clock: func() time.Time { return time.Unix(0, f.now.Load()) }})
+	t.Cleanup(func() { s.RevokeSubject("dev_one"); s.RevokeSubject("local") })
+	sha := strings.Repeat("ab", 32)
+	artID, assetID := "artwork_"+sha, "asset_"+sha
+	put(t, f.repo, storage.Assets, assetID, api.Asset{AssetId: assetID, Sha256: sha, ByteSize: "10", ContentType: "image/png"})
+	put(t, f.repo, storage.ArtworkDescriptors, artID, api.ArtworkDescriptor{ArtworkId: artID, Availability: api.ArtworkAvailability{State: "local"}, Renditions: []api.ArtworkRendition{{RenditionId: "rendition_" + sha, AssetId: assetID, Kind: "original", Sha256: sha, ByteSize: "10"}}})
+
+	_, e := s.ResolveMedia(context.Background(), f.caller, artworkResolve(t, artID))
+	var a *apicore.APIError
+	if !errors.As(e, &a) || a.Code != "not_found" {
+		t.Fatalf("missing artwork: %v", e)
+	}
+	if n := len(s.files); n != 0 {
+		t.Fatalf("missing artwork hashed %d library file(s)", n)
 	}
 }
