@@ -469,7 +469,7 @@ func (s *Service) commitItem(ctx context.Context, id string, index int, p prepar
 			if p.entry != nil {
 				if p.entry.State == "evicting" {
 					add(&commit, repository.EntityChange{Collection: storage.CacheEntries, ID: p.asset.AssetId, Delete: true})
-					referenced, err := assetReferenced(snap, p.asset)
+					referenced, err := assetReferencedBy(ctx, snap, p.asset, referenceSize(ctx, s.o.Blobs, p.asset), true)
 					if err == nil && !referenced {
 						referenced, err = renditionSourceReferenced(snap, p.asset.AssetId)
 					}
@@ -534,14 +534,29 @@ func (s *Service) commitItem(ctx context.Context, id string, index int, p prepar
 	return apicore.ResourceBusy()
 }
 
-// assetReferenced reports whether a locator still references the asset's bytes, comparing contents.
-func assetReferenced(snap repository.Snapshot, a api.Asset) (bool, error) {
-	return assetReferencedBy(snap, a, true)
+// referenceSize is the byte length of the content whose digest is a.Sha256, so a locator of any other
+// length cannot hold those bytes. It is the blob's size when the blob exists, else the recorded size,
+// and -1 when neither is known (no size filter then).
+func referenceSize(ctx context.Context, blobs BlobStore, a api.Asset) int64 {
+	if path, err := blobs.BlobPath(ctx, a.Sha256); err == nil {
+		if info, err := os.Stat(path); err == nil {
+			return info.Size()
+		}
+	}
+	if n, err := strconv.ParseInt(a.ByteSize, 10, 64); err == nil && n >= 0 {
+		return n
+	}
+	return -1
 }
 
 // assetReferencedBy checks durable references. With byContent false it compares locator identity
-// only (the locator path is the blob name) and opens no locator file.
-func assetReferencedBy(snap repository.Snapshot, a api.Asset, byContent bool) (bool, error) {
+// only (the locator path is the blob name) and opens no locator file. With byContent true a locator
+// whose file has the same length as size (-1: unknown) is read and its SHA-256 compared with a.Sha256.
+// Cancellation is checked before each locator.
+func assetReferencedBy(ctx context.Context, snap repository.Snapshot, a api.Asset, size int64, byContent bool) (bool, error) {
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
 	tracks, e := list[api.Track](snap, storage.Tracks)
 	if e != nil {
 		return false, e
@@ -563,11 +578,20 @@ func assetReferencedBy(snap repository.Snapshot, a api.Asset, byContent bool) (b
 		return false, e
 	}
 	for _, v := range locators {
+		if err := ctx.Err(); err != nil {
+			return false, err
+		}
 		if filepath.Base(v.Path) == a.Sha256 {
 			return true, nil
 		}
 		if !byContent {
 			continue
+		}
+		if size >= 0 {
+			info, err := os.Stat(v.Path)
+			if err != nil || info.Size() != size {
+				continue
+			}
 		}
 		f, e := os.Open(v.Path)
 		if e != nil {

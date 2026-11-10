@@ -38,6 +38,9 @@ func (s *Service) Reconcile(ctx context.Context) (ReconcileReport, error) {
 		restored, deleted := 0, 0
 		if err == nil {
 			for _, entry := range entries {
+				if err = ctx.Err(); err != nil {
+					break
+				}
 				if entry.State != "evicting" {
 					continue
 				}
@@ -105,13 +108,16 @@ func (s *Service) Reconcile(ctx context.Context) (ReconcileReport, error) {
 		return report, failure(err)
 	}
 	for _, hash := range hashes {
+		if err = ctx.Err(); err != nil {
+			return report, failure(err)
+		}
 		err = s.o.Blobs.WithBlobLock(ctx, hash, func() error {
 			snap, err := s.o.Repository.Snapshot(ctx)
 			if err != nil {
 				return err
 			}
 			a := api.Asset{AssetId: assetID(hash), Sha256: hash}
-			referenced, err := blobReferenced(snap, a, true, false)
+			referenced, err := blobReferenced(ctx, snap, a, -1, true, false)
 			snap.Close()
 			if err != nil {
 				return err

@@ -250,7 +250,7 @@ func (r *evictionRunner) Run(ctx context.Context, h jobs.JobHandle) error {
 			if err != nil {
 				return failure(err)
 			}
-			referenced, err := blobReferenced(snap, v.asset, false, true)
+			referenced, err := blobReferenced(ctx, snap, v.asset, referenceSize(ctx, r.s.o.Blobs, v.asset), false, true)
 			snap.Close()
 			if err != nil {
 				return err
@@ -326,9 +326,9 @@ func (r *evictionRunner) mark(ctx context.Context, v api.CacheEntryRecord) error
 }
 
 // blobReferenced checks durable references while the caller holds the blob guard.
-// byContent false skips reading locator files (see assetReferencedBy).
-func blobReferenced(snap repository.Snapshot, a api.Asset, includeAssets, byContent bool) (bool, error) {
-	referenced, err := assetReferencedBy(snap, a, byContent)
+// byContent false skips reading locator files; size is passed through (see assetReferencedBy).
+func blobReferenced(ctx context.Context, snap repository.Snapshot, a api.Asset, size int64, includeAssets, byContent bool) (bool, error) {
+	referenced, err := assetReferencedBy(ctx, snap, a, size, byContent)
 	if err != nil || referenced {
 		return referenced, err
 	}
