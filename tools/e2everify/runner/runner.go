@@ -114,8 +114,21 @@ func Start(ctx context.Context, cfg Config) (*Process, error) {
 	return p, nil
 }
 
+// ErrExited is returned by WaitSocket when the process ends before its socket answers.
+var ErrExited = errors.New("product exited before the IPC socket answered")
+
 func (p *Process) waitForSocket(ctx context.Context) error {
-	sock := SocketPath(p.cfg.DataDir)
+	err := WaitSocket(ctx, p.cfg.DataDir, p.cfg.StartTimeout, p.Exited)
+	if errors.Is(err, ErrExited) {
+		return fmt.Errorf("%w: %s", ErrExited, p.exitDesc())
+	}
+	return err
+}
+
+// WaitSocket polls the IPC socket of dataDir until it answers a request, the timeout
+// passes, or exited reports that the product has ended (then ErrExited).
+func WaitSocket(ctx context.Context, dataDir string, timeout time.Duration, exited func() bool) error {
+	sock := SocketPath(dataDir)
 	client := &http.Client{
 		Timeout: probeRequestTimeout,
 		Transport: &http.Transport{DisableKeepAlives: true,
@@ -124,18 +137,22 @@ func (p *Process) waitForSocket(ctx context.Context) error {
 				return d.DialContext(ctx, "unix", sock)
 			}},
 	}
+	if timeout <= 0 {
+		timeout = defaultStartTimeout
+	}
 	begun := time.Now()
-	deadline := begun.Add(p.cfg.StartTimeout)
+	deadline := begun.Add(timeout)
 	nextProgress := begun.Add(startProgressEvery)
 	var lastErr error
 	for {
 		if now := time.Now(); now.After(nextProgress) {
-			fmt.Printf("waiting for the product to start: %s elapsed (timeout %s)\n", now.Sub(begun).Round(time.Second), p.cfg.StartTimeout)
+			fmt.Printf("waiting for the product to start: %s elapsed (timeout %s)\n", now.Sub(begun).Round(time.Second), timeout)
 			nextProgress = now.Add(startProgressEvery)
 		}
+		if exited != nil && exited() {
+			return ErrExited
+		}
 		select {
-		case <-p.done:
-			return fmt.Errorf("product exited before the IPC socket answered: %s", p.exitDesc())
 		case <-ctx.Done():
 			return ctx.Err()
 		default:
@@ -150,7 +167,7 @@ func (p *Process) waitForSocket(ctx context.Context) error {
 		}
 		lastErr = err
 		if time.Now().After(deadline) {
-			return fmt.Errorf("IPC socket did not answer within %s: %v", p.cfg.StartTimeout, lastErr)
+			return fmt.Errorf("IPC socket did not answer within %s: %v", timeout, lastErr)
 		}
 		time.Sleep(probeInterval)
 	}

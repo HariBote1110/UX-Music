@@ -53,6 +53,8 @@ func run() int {
 	keepFlag := flag.Bool("keep", false, "keep the temp data folder for inspection")
 	ledgerFlag := flag.String("ledger", defaultLedger, "legacy feature ledger; relative paths are resolved from the repository root; empty disables the join")
 	dataFlag := flag.String("data", "", "copy mode: copy this legacy or migrated data folder and run against the copy (read-only, isolated)")
+	guiFlag := flag.Bool("gui", false, "GUI mode: launch the real Debug Mac app on a synthetic fixture and verify it over IPC (build it first with scripts/verify-native-mac.sh)")
+	appFlag := flag.String("app", "UX-Music-Mac/build/trial-DerivedData/Build/Products/Debug/UX Music Native.app", "GUI mode: path to the built .app; relative paths are resolved from the repository root")
 	startTimeoutFlag := flag.Duration("start-timeout", 180*time.Second, "how long to wait for the product's IPC socket to answer; a first start on un-migrated data runs the migration first (about 46 s on a real library)")
 	flag.Parse()
 
@@ -69,6 +71,9 @@ func run() int {
 	}
 	if err := os.MkdirAll(outDir, 0o755); err != nil {
 		return harness("create output directory", err)
+	}
+	if *guiFlag {
+		return runGUI(ctx, outDir, resolvePath(root, *appFlag), *startTimeoutFlag)
 	}
 	known := knownTransports()
 	waivers, err := loadWaivers(filepath.Join(root, waiverPath), known)

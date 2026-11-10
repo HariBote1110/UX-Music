@@ -91,6 +91,20 @@ type Report struct {
 	// LegacyFeatures has one entry per legacy ledger row; empty when the ledger is disabled.
 	LegacyFeatures []LegacyFeature `json:"legacyFeatures"`
 	LegacySummary  LegacySummary   `json:"legacyFeatureSummary"`
+	// GUI holds the GUI-mode capability lists; nil in the other modes.
+	GUI *GUIDetail `json:"gui,omitempty"`
+}
+
+// GUIDetail records what the GUI mode read from the running app.
+type GUIDetail struct {
+	CapabilitiesAvailable   []string               `json:"capabilitiesAvailable"`
+	CapabilitiesUnavailable []UnavailableOperation `json:"capabilitiesUnavailable"`
+}
+
+// UnavailableOperation is one operation getCapabilities reports as unavailable, with its reason code.
+type UnavailableOperation struct {
+	OperationID string `json:"operationId"`
+	Reason      string `json:"reason"`
 }
 
 // Classify returns the classification for an operation given the outcomes of its
