@@ -82,6 +82,153 @@ final class LANPinningDelegate: NSObject, URLSessionDelegate {
     }
 }
 
+extension LANPinning {
+    /// Verification phrase shown on both screens for code-mode pairing. The first six bytes of the
+    /// 32-byte pin, read big-endian, mod 10^12, as twelve zero-padded digits in groups of four.
+    /// Nil when `pin` does not decode to 32 bytes. Go computes the same value.
+    static func verificationPhrase(pin: String) -> String? {
+        guard let raw = decodeBase64URL(pin), raw.count == 32 else { return nil }
+        var value: UInt64 = 0
+        for byte in raw.prefix(6) {
+            value = value << 8 | UInt64(byte)
+        }
+        let digits = String(value % 1_000_000_000_000)
+        let padded = String(repeating: "0", count: 12 - digits.count) + digits
+        let chars = Array(padded)
+        return "\(String(chars[0..<4])) \(String(chars[4..<8])) \(String(chars[8..<12]))"
+    }
+
+    /// Unpadded base64url to bytes; rejects anything outside the base64url alphabet.
+    private static func decodeBase64URL(_ value: String) -> Data? {
+        guard value.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") }) else {
+            return nil
+        }
+        var standard = value
+            .replacingOccurrences(of: "-", with: "+")
+            .replacingOccurrences(of: "_", with: "/")
+        while standard.count % 4 != 0 {
+            standard += "="
+        }
+        return Data(base64Encoded: standard)
+    }
+}
+
+/// Records the leaf pin a server presents. Used only by `LANIdentityProbe`, never for a request that
+/// carries a credential: it accepts the presented certificate so the person can compare its phrase.
+final class LANPinCapturingDelegate: NSObject, URLSessionDelegate {
+    private let lock = NSLock()
+    private var pin: String?
+
+    var capturedPin: String? {
+        lock.lock()
+        defer { lock.unlock() }
+        return pin
+    }
+
+    /// Records the SPKI pin of `leaf`, returning it when the key is an ECDSA P-256 key.
+    @discardableResult
+    func record(leaf: SecCertificate) -> String? {
+        guard let presented = LANPinning.spkiPin(of: leaf) else { return nil }
+        lock.lock()
+        pin = presented
+        lock.unlock()
+        return presented
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        didReceive challenge: URLAuthenticationChallenge,
+        completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
+    ) {
+        guard challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
+              let trust = challenge.protectionSpace.serverTrust,
+              let leaf = (SecTrustCopyCertificateChain(trust) as? [SecCertificate])?.first,
+              record(leaf: leaf) != nil
+        else {
+            completionHandler(.cancelAuthenticationChallenge, nil)
+            return
+        }
+        completionHandler(.useCredential, URLCredential(trust: trust))
+    }
+}
+
+/// What the identity probe learnt about a host before any secret is sent.
+struct LANPinProbeResult: Equatable, Sendable {
+    let spkiPin: String
+    let deviceId: String
+}
+
+enum LANIdentityProbeError: LocalizedError, Equatable {
+    /// The host answered but presented no P-256 certificate to pin.
+    case noPresentedPin
+
+    var errorDescription: String? {
+        String(localized: "Could not verify the desktop's certificate. Nothing was saved.")
+    }
+}
+
+/// The only network call available before a code is confirmed: the public `GET /v1/identity`, sent with
+/// no token, no secret and no body. Its session is discarded after the single request.
+struct LANIdentityProbe {
+    let configuration: URLSessionConfiguration
+
+    init(configuration: URLSessionConfiguration = RemoteLANURLSession.makeConfiguration(requestTimeout: 5, resourceTimeout: 10)) {
+        self.configuration = configuration
+    }
+
+    func probe(baseURLString: String) async throws -> LANPinProbeResult {
+        let delegate = LANPinCapturingDelegate()
+        let session = URLSession(configuration: configuration, delegate: delegate, delegateQueue: nil)
+        defer { session.finishTasksAndInvalidate() }
+        let identity = try await RemoteAPIClient(baseURLString: baseURLString, token: "", session: session).fetchIdentity()
+        guard let pin = delegate.capturedPin else { throw LANIdentityProbeError.noPresentedPin }
+        return LANPinProbeResult(spkiPin: pin, deviceId: identity.deviceId)
+    }
+}
+
+/// Code-mode pairing: probe the host → show the phrase → the person confirms → only then redeem.
+enum LANCodePairingStep: Equatable, Sendable {
+    case idle
+    case probing
+    case awaitingConfirmation(spkiPin: String, phrase: String)
+    case confirmed(spkiPin: String)
+    case cancelled
+}
+
+enum LANCodePairingEvent: Equatable, Sendable {
+    case begin
+    case probed(spkiPin: String)
+    case probeFailed
+    case confirm
+    case cancel
+}
+
+enum LANCodePairingReducer {
+    static func reduce(_ step: LANCodePairingStep, _ event: LANCodePairingEvent) -> LANCodePairingStep {
+        switch (step, event) {
+        case (_, .begin):
+            return .probing
+        case (.probing, .probed(let pin)):
+            guard let phrase = LANPinning.verificationPhrase(pin: pin) else { return .idle }
+            return .awaitingConfirmation(spkiPin: pin, phrase: phrase)
+        case (.probing, .probeFailed):
+            return .idle
+        case (.awaitingConfirmation(let pin, _), .confirm):
+            return .confirmed(spkiPin: pin)
+        case (_, .cancel):
+            return .cancelled
+        default:
+            return step
+        }
+    }
+
+    /// The pin a secret may be sent under. Only a confirmed step yields one.
+    static func redeemPin(_ step: LANCodePairingStep) -> String? {
+        if case .confirmed(let pin) = step { return pin }
+        return nil
+    }
+}
+
 /// A saved desktop has no SPKI pin (saved before pinning existed): it must be paired again by QR.
 struct RemoteRepairRequiredError: LocalizedError {
     var errorDescription: String? { String(localized: "Re-pairing is required.") }

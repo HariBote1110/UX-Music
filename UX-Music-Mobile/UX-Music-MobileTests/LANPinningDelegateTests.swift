@@ -188,29 +188,33 @@ final class AppModelCodePairingTests: XCTestCase {
 
     func testBeginCodePairingAwaitsPhraseAndSendsNoSecret() async {
         let model = makeModel()
+        let before = model.serverConfig
 
         await model.beginCodePairing(host: "192.168.1.5", port: 8765, invitationId: "invite_abc", secret: "abc123")
 
         XCTAssertEqual(model.pendingCodePairing?.step, .awaitingConfirmation(spkiPin: Self.goComputedPin, phrase: "2099 9012 1830"))
         XCTAssertNil(model.pairingError)
         XCTAssertFalse(CodePairingStubProtocol.paths.contains("/v1/pairing/redeem"))
-        XCTAssertEqual(model.serverConfig.token, "")
+        XCTAssertEqual(model.serverConfig, before, "a rejected or cancelled pairing must not change the saved host")
     }
 
     func testCancelCodePairingSavesNothing() async {
         let model = makeModel()
+        let before = model.serverConfig
         await model.beginCodePairing(host: "192.168.1.5", port: 8765, invitationId: "invite_abc", secret: "abc123")
 
         model.cancelCodePairing()
 
         XCTAssertNil(model.pendingCodePairing)
         XCTAssertFalse(CodePairingStubProtocol.paths.contains("/v1/pairing/redeem"))
-        XCTAssertEqual(model.serverConfig.token, "")
-        XCTAssertFalse(await model.confirmCodePairing())
+        XCTAssertEqual(model.serverConfig, before, "a rejected or cancelled pairing must not change the saved host")
+        let confirmed = await model.confirmCodePairing()
+        XCTAssertFalse(confirmed)
     }
 
     func testConfirmCodePairingRedeemsAndSavesTheProbedPin() async {
         let model = makeModel()
+        let before = model.serverConfig
         await model.beginCodePairing(host: "192.168.1.5", port: 8765, invitationId: "invite_abc", secret: "abc123")
 
         let ok = await model.confirmCodePairing()
@@ -224,6 +228,7 @@ final class AppModelCodePairingTests: XCTestCase {
 
     func testProbeFailureSavesNothingAndReportsNetworkError() async {
         let model = makeModel()
+        let before = model.serverConfig
         model.codePairingProbe = { _ in throw URLError(.cannotConnectToHost) }
 
         await model.beginCodePairing(host: "192.168.1.5", port: 8765, invitationId: "invite_abc", secret: "abc123")
@@ -231,11 +236,12 @@ final class AppModelCodePairingTests: XCTestCase {
         XCTAssertNil(model.pendingCodePairing)
         XCTAssertEqual(model.pairingError, localizedString("Could not reach the desktop app. Check that you are on the same Wi-Fi network."))
         XCTAssertFalse(CodePairingStubProtocol.paths.contains("/v1/pairing/redeem"))
-        XCTAssertEqual(model.serverConfig.token, "")
+        XCTAssertEqual(model.serverConfig, before, "a rejected or cancelled pairing must not change the saved host")
     }
 
     func testUnpinnedProbeSavesNothingAndReportsVerificationError() async {
         let model = makeModel()
+        let before = model.serverConfig
         model.codePairingProbe = { _ in throw LANIdentityProbeError.noPresentedPin }
 
         await model.beginCodePairing(host: "192.168.1.5", port: 8765, invitationId: "invite_abc", secret: "abc123")

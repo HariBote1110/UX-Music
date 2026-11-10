@@ -334,6 +334,19 @@ struct SettingsScreen: View {
                 DesktopPlaylistImportView(isPresented: $showDesktopPlaylistImport)
                     .environment(model)
             }
+            .sheet(isPresented: Binding(
+                get: { model.pendingCodePairing != nil },
+                set: { if !$0 { model.cancelCodePairing() } }
+            )) {
+                CodePairingVerificationSheet(
+                    phrase: pendingPhrase,
+                    onMatch: { Task { await confirmCodePairingFromSheet() } },
+                    onCancel: {
+                        model.cancelCodePairing()
+                        pingResult = nil
+                    }
+                )
+            }
         }
     }
 
@@ -365,13 +378,19 @@ struct SettingsScreen: View {
             pingIsHealthy = false
             return
         }
-        let ok = await model.redeemPairing(
-            host: host,
-            port: port,
-            invitationId: credential.invitationId,
-            secret: credential.secret,
-            spkiFingerprint: nil
-        )
+        await model.beginCodePairing(host: host, port: port, invitationId: credential.invitationId, secret: credential.secret)
+        testing = false
+        if model.pendingCodePairing == nil {
+            pingResult = model.pairingError ?? String(localized: "Pairing failed")
+            pingIsHealthy = false
+        }
+        // Otherwise the verification sheet is showing; `confirmCodePairingFromSheet` reports the result.
+    }
+
+    /// Runs after the person taps Match on the verification sheet: redeems over the pinned session.
+    private func confirmCodePairingFromSheet() async {
+        testing = true
+        let ok = await model.confirmCodePairing()
         testing = false
         if ok {
             hostText = model.serverConfig.host
@@ -384,6 +403,14 @@ struct SettingsScreen: View {
             pingResult = model.pairingError ?? String(localized: "Pairing failed")
             pingIsHealthy = false
         }
+    }
+
+    /// The phrase to compare with the desktop, once the probe has run.
+    private var pendingPhrase: String? {
+        guard let step = model.pendingCodePairing?.step,
+              case .awaitingConfirmation(_, let phrase) = step
+        else { return nil }
+        return phrase
     }
 
     private func flashSaved() {
@@ -569,20 +596,8 @@ struct SettingsScreen: View {
                 pingIsHealthy = false
                 return
             }
-            let ok = await model.redeemPairing(
-                host: host,
-                port: port,
-                invitationId: credential.invitationId,
-                secret: credential.secret,
-                spkiFingerprint: nil
-            )
-            if ok {
-                hostText = model.serverConfig.host
-                portText = String(model.serverConfig.port)
-                secretText = ""
-                pingResult = String(localized: "Paired — connected")
-                pingIsHealthy = true
-            } else {
+            await model.beginCodePairing(host: host, port: port, invitationId: credential.invitationId, secret: credential.secret)
+            if model.pendingCodePairing == nil {
                 pingResult = model.pairingError ?? String(localized: "Pairing failed")
                 pingIsHealthy = false
             }
@@ -671,5 +686,41 @@ enum RemoteConnectionCandidates {
 enum SettingsKeyboardDismiss {
     static func tapMask(isEditing: Bool) -> GestureMask {
         isEditing ? .all : .subviews
+    }
+}
+
+/// Shows the phrase the desktop shows for the same pin. Nothing is saved until the person taps Match.
+private struct CodePairingVerificationSheet: View {
+    let phrase: String?
+    let onMatch: () -> Void
+    let onCancel: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 24) {
+                if let phrase {
+                    Text(verbatim: phrase)
+                        .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                        .monospacedDigit()
+                        .multilineTextAlignment(.center)
+                    Text("Confirm that this phrase matches the one shown on your desktop, then tap Match.")
+                        .font(.body)
+                        .multilineTextAlignment(.center)
+                    Button("Match", action: onMatch)
+                        .buttonStyle(.borderedProminent)
+                } else {
+                    ProgressView()
+                }
+            }
+            .padding(24)
+            .navigationTitle("Verify pairing")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel", action: onCancel)
+                }
+            }
+        }
+        .presentationDetents([.medium])
     }
 }

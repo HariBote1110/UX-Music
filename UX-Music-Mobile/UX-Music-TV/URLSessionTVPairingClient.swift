@@ -6,14 +6,19 @@ import UXMAPITypes
 /// against a desktop invitation and `confirmPairingSession` finishes it with the code the person
 /// reads off the desktop, registering the TV's own device-chosen token.
 struct URLSessionTVPairingClient: TVPairingClient {
-    let session: URLSession
+    /// Session for a host, given its verified pin. Production uses the pinned session; a test may fix one.
+    private let sessionFor: (String) -> URLSession
 
-    init(session: URLSession = RemoteLANURLSession.shared) {
-        self.session = session
+    init(session: URLSession? = nil) {
+        if let session {
+            sessionFor = { _ in session }
+        } else {
+            sessionFor = { RemoteLANURLSession.pinned(spkiFingerprint: $0) }
+        }
     }
 
-    func start(baseURL: String, invitationId: String, deviceId: String, displayName: String) async throws -> TVPairingStart {
-        let api = try client(baseURL: baseURL)
+    func start(baseURL: String, spkiFingerprint: String, invitationId: String, deviceId: String, displayName: String) async throws -> TVPairingStart {
+        let api = try client(baseURL: baseURL, spkiFingerprint: spkiFingerprint)
         let pairing = try await perform {
             try await api.startPairingSession(.init(body: .json(.init(
                 invitationId: invitationId,
@@ -29,8 +34,8 @@ struct URLSessionTVPairingClient: TVPairingClient {
         )
     }
 
-    func confirm(baseURL: String, sessionId: String, code: String, replacementToken: String) async throws -> TVPairingConfirmed {
-        let api = try client(baseURL: baseURL)
+    func confirm(baseURL: String, spkiFingerprint: String, sessionId: String, code: String, replacementToken: String) async throws -> TVPairingConfirmed {
+        let api = try client(baseURL: baseURL, spkiFingerprint: spkiFingerprint)
         let credential = try await perform {
             try await api.confirmPairingSession(.init(
                 path: .init(id: sessionId),
@@ -40,9 +45,9 @@ struct URLSessionTVPairingClient: TVPairingClient {
         return TVPairingConfirmed(deviceId: credential.deviceId, token: replacementToken)
     }
 
-    private func client(baseURL: String) throws -> UXMAPIClient.Client {
+    private func client(baseURL: String, spkiFingerprint: String) throws -> UXMAPIClient.Client {
         do {
-            return try ContractAPI.client(baseURLString: baseURL, token: "", session: session)
+            return try ContractAPI.client(baseURLString: baseURL, token: "", session: sessionFor(spkiFingerprint))
         } catch {
             throw TVPairingError.invalidResponse
         }

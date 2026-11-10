@@ -52,8 +52,15 @@ struct TVHostDiscoveryView: View {
                 } else {
                     hostList
                 }
-            case .starting, .awaitingConfirmation, .confirming:
+            case .starting, .awaitingConfirmation, .confirming, .probing:
                 TVPairingCodeView(state: model.pairingState)
+            case .awaitingVerification(let hostDisplayName, let phrase):
+                TVPairingVerificationView(
+                    hostDisplayName: hostDisplayName,
+                    phrase: phrase,
+                    onMatch: { Task { await model.confirmVerifiedPairing() } },
+                    onCancel: { model.cancelVerifiedPairing() }
+                )
             case .paired:
                 TVPairingResultView(state: model.pairingState) { model.resetPairingFlow() }
             case .failed:
@@ -151,7 +158,7 @@ struct TVPairingCodeView: View {
 
     private var hostDisplayName: String {
         switch state {
-        case .starting(let name), .awaitingConfirmation(let name, _), .confirming(let name, _):
+        case .probing(let name), .starting(let name), .awaitingConfirmation(let name, _), .confirming(let name, _):
             return name
         default:
             return ""
@@ -169,6 +176,8 @@ struct TVPairingCodeView: View {
 
     private var statusText: String {
         switch state {
+        case .probing:
+            return "接続先を確認しています…"
         case .starting:
             return "コードを取得しています…"
         case .awaitingConfirmation, .confirming:
@@ -176,6 +185,35 @@ struct TVPairingCodeView: View {
         default:
             return ""
         }
+    }
+}
+
+/// Shows the phrase the host's pin produces. Nothing is sent to the host until the person taps 一致.
+struct TVPairingVerificationView: View {
+    let hostDisplayName: String
+    let phrase: String
+    let onMatch: () -> Void
+    let onCancel: () -> Void
+
+    var body: some View {
+        VStack(spacing: 32) {
+            Text(hostDisplayName)
+                .font(.title2)
+                .foregroundStyle(TVDesignTokens.textSecondary)
+            Text(phrase)
+                .font(.system(size: 96, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(TVDesignTokens.signatureGradient)
+            Text("デスクトップに表示されている確認コードと同じなら「一致」を押してください")
+                .font(.title3)
+                .foregroundStyle(TVDesignTokens.textSecondary)
+                .multilineTextAlignment(.center)
+            HStack(spacing: 24) {
+                Button("キャンセル", action: onCancel)
+                Button("一致", action: onMatch)
+            }
+        }
+        .padding()
     }
 }
 

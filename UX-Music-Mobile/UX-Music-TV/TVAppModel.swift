@@ -29,18 +29,27 @@ final class TVAppModel: ObservableObject {
     /// Delay before `.paired` auto-advances to `.idle` (see `pair(with:)`). Injectable so tests
     /// can pass `0` and observe the transition without waiting on a real clock.
     private let successAdvanceDelayNanoseconds: UInt64
+    /// Reads a host's pin from its public identity before any pairing secret is sent. Injectable so
+    /// tests never touch the network.
+    private let identityProbe: (String) async throws -> LANPinProbeResult
+    /// Verification step of the code-mode flow (`LANCodePairingReducer`); `.awaitingConfirmation` holds the phrase.
+    private var verification: LANCodePairingStep = .idle
+    /// The typed invitation and code, held in memory until the person matches the phrase.
+    private var pendingPairing: TVPendingCodePairing?
 
     init(
         discovery: LANDiscoveryService = LANDiscoveryService(),
         pairingClient: TVPairingClient = URLSessionTVPairingClient(),
         store: TVServerConfigStore = TVServerConfigStore(),
         urlSession: URLSession? = nil,
+        identityProbe: @escaping (String) async throws -> LANPinProbeResult = { try await LANIdentityProbe().probe(baseURLString: $0) },
         successAdvanceDelayNanoseconds: UInt64 = 1_500_000_000
     ) {
         self.discovery = discovery
         self.pairingClient = pairingClient
         self.store = store
         self.urlSession = urlSession
+        self.identityProbe = identityProbe
         self.successAdvanceDelayNanoseconds = successAdvanceDelayNanoseconds
         let loadedConfig = store.load()
         self.serverConfig = loadedConfig
@@ -104,19 +113,41 @@ final class TVAppModel: ObservableObject {
         return outcome.value
     }
 
-    /// Drives the start→confirm flow for a selected host: `invitationId` and `code` are what the
-    /// person read off the desktop's pairing screen. The TV chooses its own device token and
-    /// registers it at confirmation.
+    /// Code-mode pairing, step 1: probes the selected host's public identity for its pin and stops at
+    /// `.awaitingVerification` with the phrase. No secret or start request is sent yet.
     func pair(with peer: LANDiscoveryPeer, invitationId: String, code: String) async {
-        pairingState = TVPairingReducer.reduce(pairingState, .selectedHost(displayName: peer.displayName))
-        // A discovered peer carries no certificate pin (mDNS is never a source of trust), so this
-        // connection fails closed until the pin comes from the desktop's pairing QR.
         let baseURL = ServerConfig(host: peer.host, port: peer.port).baseURLString
+        verification = LANCodePairingReducer.reduce(.idle, .begin)
+        pendingPairing = TVPendingCodePairing(peer: peer, baseURL: baseURL, invitationId: invitationId, code: code)
+        pairingState = TVPairingReducer.reduce(pairingState, .probeStarted(displayName: peer.displayName))
+
+        do {
+            let probed = try await identityProbe(baseURL)
+            verification = LANCodePairingReducer.reduce(verification, .probed(spkiPin: probed.spkiPin))
+            guard case .awaitingConfirmation(_, let phrase) = verification else {
+                throw TVPairingError.invalidResponse
+            }
+            pairingState = TVPairingReducer.reduce(pairingState, .probeSucceeded(phrase: phrase))
+        } catch {
+            verification = LANCodePairingReducer.reduce(verification, .probeFailed)
+            pendingPairing = nil
+            pairingState = TVPairingReducer.reduce(pairingState, .probeFailed(errorMessage(error)))
+        }
+    }
+
+    /// Code-mode pairing, step 2: the person matched the phrase. Start and confirm go over the session
+    /// pinned to the probed key, and the host is saved only when the confirm succeeds.
+    func confirmVerifiedPairing() async {
+        verification = LANCodePairingReducer.reduce(verification, .confirm)
+        guard let spkiPin = LANCodePairingReducer.redeemPin(verification), let pending = pendingPairing else { return }
+        pendingPairing = nil
+        pairingState = TVPairingReducer.reduce(pairingState, .verified)
 
         do {
             let started = try await pairingClient.start(
-                baseURL: baseURL,
-                invitationId: invitationId,
+                baseURL: pending.baseURL,
+                spkiFingerprint: spkiPin,
+                invitationId: pending.invitationId,
                 deviceId: DeviceIdentity.deviceId,
                 displayName: DeviceIdentity.displayName
             )
@@ -124,12 +155,13 @@ final class TVAppModel: ObservableObject {
             pairingState = TVPairingReducer.beginConfirming(pairingState)
 
             let confirmed = try await pairingClient.confirm(
-                baseURL: baseURL,
+                baseURL: pending.baseURL,
+                spkiFingerprint: spkiPin,
                 sessionId: started.sessionId,
-                code: code,
+                code: pending.code,
                 replacementToken: DeviceTokenGenerator.make()
             )
-            persistPairedConfig(peer: peer, token: confirmed.token)
+            persistPairedConfig(peer: pending.peer, token: confirmed.token, spkiFingerprint: spkiPin)
             isStoredConnectionReady = true
             pairingState = TVPairingReducer.reduce(pairingState, .confirmSucceeded(deviceId: confirmed.deviceId))
             scheduleAutoAdvanceFromPairedState()
@@ -140,6 +172,13 @@ final class TVAppModel: ObservableObject {
                 pairingState = TVPairingReducer.reduce(pairingState, .startFailed(errorMessage(error)))
             }
         }
+    }
+
+    /// The person did not match the phrase. Nothing was sent that carries a secret; nothing is saved.
+    func cancelVerifiedPairing() {
+        verification = LANCodePairingReducer.reduce(verification, .cancel)
+        pendingPairing = nil
+        pairingState = TVPairingReducer.reduce(pairingState, .verificationCancelled)
     }
 
     func resetPairingFlow() {
@@ -169,12 +208,13 @@ final class TVAppModel: ObservableObject {
         pairingState = .idle
     }
 
-    private func persistPairedConfig(peer: LANDiscoveryPeer, token: String) {
+    private func persistPairedConfig(peer: LANDiscoveryPeer, token: String, spkiFingerprint: String) {
         var config = ServerConfig(
             host: peer.host,
             port: peer.port,
             token: token,
-            serverDeviceId: peer.deviceId.isEmpty ? nil : peer.deviceId
+            serverDeviceId: peer.deviceId.isEmpty ? nil : peer.deviceId,
+            spkiFingerprint: spkiFingerprint
         )
         config.fallbackHosts = peer.connectionHosts.filter { $0 != peer.host }
         serverConfig = config
@@ -195,4 +235,12 @@ final class TVAppModel: ObservableObject {
         default: return error.localizedDescription
         }
     }
+}
+
+/// A code-mode pairing waiting on the phrase match. Holds the typed code only in memory.
+struct TVPendingCodePairing {
+    let peer: LANDiscoveryPeer
+    let baseURL: String
+    let invitationId: String
+    let code: String
 }

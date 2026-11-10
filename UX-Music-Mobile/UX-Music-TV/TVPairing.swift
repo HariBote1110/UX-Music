@@ -24,8 +24,9 @@ enum TVPairingError: Error, Equatable {
 /// (`URLSessionTVPairingClient`) calls the contract's `startPairingSession` and
 /// `confirmPairingSession`.
 protocol TVPairingClient: Sendable {
-    func start(baseURL: String, invitationId: String, deviceId: String, displayName: String) async throws -> TVPairingStart
-    func confirm(baseURL: String, sessionId: String, code: String, replacementToken: String) async throws -> TVPairingConfirmed
+    /// `spkiFingerprint` is the pin the probe verified; the call must travel over a session pinned to it.
+    func start(baseURL: String, spkiFingerprint: String, invitationId: String, deviceId: String, displayName: String) async throws -> TVPairingStart
+    func confirm(baseURL: String, spkiFingerprint: String, sessionId: String, code: String, replacementToken: String) async throws -> TVPairingConfirmed
 }
 
 /// States of the TV pairing flow (Phase 1-2). Unlike the mobile QR flow, the TV is the
@@ -45,12 +46,21 @@ enum TVPairingState: Equatable {
     case confirming(hostDisplayName: String, start: TVPairingStart)
     case paired(hostDisplayName: String, deviceId: String)
     case failed(message: String)
+    /// Probing the host's identity to read its pin. Nothing is sent that carries a secret.
+    case probing(hostDisplayName: String)
+    /// The probed phrase is on screen; the person must match it with the desktop before anything is sent.
+    case awaitingVerification(hostDisplayName: String, phrase: String)
 }
 
 /// Pure reducer for the pairing state machine — no networking, fully unit-testable.
 enum TVPairingReducer {
     enum Event {
         case selectedHost(displayName: String)
+        case probeStarted(displayName: String)
+        case probeSucceeded(phrase: String)
+        case probeFailed(String)
+        case verified
+        case verificationCancelled
         case startSucceeded(TVPairingStart)
         case startFailed(String)
         case confirmSucceeded(deviceId: String)
@@ -62,6 +72,27 @@ enum TVPairingReducer {
         switch event {
         case .selectedHost(let displayName):
             return .starting(hostDisplayName: displayName)
+
+        case .probeStarted(let displayName):
+            return .probing(hostDisplayName: displayName)
+
+        case .probeSucceeded(let phrase):
+            guard case .probing(let hostDisplayName) = state else { return state }
+            return .awaitingVerification(hostDisplayName: hostDisplayName, phrase: phrase)
+
+        case .probeFailed(let message):
+            guard case .probing = state else { return state }
+            return .failed(message: message)
+
+        case .verified:
+            guard case .awaitingVerification(let hostDisplayName, _) = state else { return state }
+            return .starting(hostDisplayName: hostDisplayName)
+
+        case .verificationCancelled:
+            switch state {
+            case .probing, .awaitingVerification: return .idle
+            default: return state
+            }
 
         case .startSucceeded(let start):
             guard case .starting(let hostDisplayName) = state else { return state }

@@ -129,6 +129,12 @@ final class AppModel {
     /// host, …), shown by Settings next to the pairing field.
     var pairingError: String?
 
+    /// Code-mode pairing waiting for the person to match the phrase. Nothing is saved while it is set.
+    var pendingCodePairing: PendingCodePairing?
+
+    /// Identity probe for code-mode pairing; tests replace it.
+    var codePairingProbe: @Sendable (String) async throws -> LANPinProbeResult = { try await LANIdentityProbe().probe(baseURLString: $0) }
+
     /// Drives the full-screen now playing sheet (lives on `AppModel` so `tabViewBottomAccessory` can update presentation reliably).
     var isNowPlayingSheetPresented = false
 
@@ -635,6 +641,58 @@ final class AppModel {
         return ok
     }
 
+    /// Code-mode pairing, step 1: probes the typed host's public identity to learn its SPKI pin, then
+    /// waits for the person to match the phrase. No secret is sent here.
+    func beginCodePairing(host: String, port: Int, invitationId: String, secret: String) async {
+        pairingError = nil
+        var pending = PendingCodePairing(
+            host: host,
+            port: port,
+            invitationId: invitationId,
+            secret: secret,
+            step: LANCodePairingReducer.reduce(.idle, .begin)
+        )
+        pendingCodePairing = pending
+        do {
+            let probed = try await codePairingProbe(ServerConfig(host: host, port: port).baseURLString)
+            pending.step = LANCodePairingReducer.reduce(pending.step, .probed(spkiPin: probed.spkiPin))
+            guard case .awaitingConfirmation = pending.step else { throw LANIdentityProbeError.noPresentedPin }
+            pendingCodePairing = pending
+        } catch {
+            pendingCodePairing = nil
+            pairingError = Self.codeProbeErrorMessage(for: error)
+        }
+    }
+
+    /// Code-mode pairing, step 2: the person matched the phrase. Redeems the secret over a session pinned
+    /// to the probed key and saves the host only on success.
+    @discardableResult
+    func confirmCodePairing() async -> Bool {
+        guard var pending = pendingCodePairing else { return false }
+        pending.step = LANCodePairingReducer.reduce(pending.step, .confirm)
+        guard let spkiPin = LANCodePairingReducer.redeemPin(pending.step) else { return false }
+        pendingCodePairing = nil
+        return await redeemPairing(
+            host: pending.host,
+            port: pending.port,
+            invitationId: pending.invitationId,
+            secret: pending.secret,
+            spkiFingerprint: spkiPin
+        )
+    }
+
+    /// Discards the pending code pairing. Nothing has been saved, so nothing is undone.
+    func cancelCodePairing() {
+        pendingCodePairing = nil
+    }
+
+    private static func codeProbeErrorMessage(for error: Error) -> String {
+        if error is URLError {
+            return String(localized: "Could not reach the desktop app. Check that you are on the same Wi-Fi network.")
+        }
+        return error.localizedDescription
+    }
+
     private static func pairingErrorMessage(for error: Error) -> String {
         switch error {
         case let error as RemoteAPIError where error.isAuthenticationFailure:
@@ -1039,4 +1097,13 @@ final class AppModel {
         let byId = librarySongsById
         return favouriteSongIds.compactMap { byId[$0] }
     }
+}
+
+/// A code-mode pairing between the probe and the confirmation. Holds the typed secret only in memory.
+struct PendingCodePairing: Equatable {
+    var host: String
+    var port: Int
+    var invitationId: String
+    var secret: String
+    var step: LANCodePairingStep
 }
