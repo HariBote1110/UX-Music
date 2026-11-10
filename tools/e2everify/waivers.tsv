@@ -1,0 +1,5 @@
+# operationId<TAB>reason。IPC（bridge）で呼べない operation だけを置く。waiver は実行しないことの宣言であり、テストを通すための道具にしない。
+proposeSyncMutation	lan-only (V1-b)
+readRelay	lan-only (V1-b)
+redeemPairingInvitation	lan-only (V1-b)
+rotateCredential	lan-only (V1-b)
