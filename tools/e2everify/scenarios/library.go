@@ -39,6 +39,10 @@ func runLibraryScenario(ctx context.Context, s *Session, m fixture.Manifest) []m
 	c.expect("library.roots-readback", err == nil && len(afterRoots) == len(roots),
 		"library roots read back unchanged after setLibraryRoots",
 		fmt.Sprintf("roots after setLibraryRoots: %d, before: %d (%v)", len(afterRoots), len(roots), err))
+	// Setting the identical grant list must keep each root id: ids returned before the write stay valid.
+	c.expect("library.roots-identity-stable", err == nil && sameRootIDs(roots, afterRoots),
+		"setting the identical grant list keeps every root id",
+		fmt.Sprintf("root ids before setLibraryRoots %v, after %v (%v)", rootIDsOf(roots), rootIDsOf(afterRoots), err))
 
 	// selectLocalFiles needs a native dialog: called once so the matrix records unavailable.
 	s.Call(ctx, "selectLocalFiles", invoke.Input{Body: map[string]any{"kind": "folder", "purpose": "libraryRoot"}})
