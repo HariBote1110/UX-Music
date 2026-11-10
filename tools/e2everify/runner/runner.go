@@ -1,0 +1,203 @@
+// Package runner builds the product binary and runs it headlessly (--serve) against
+// a throwaway data folder. It never touches the user's real data folder.
+package runner
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"syscall"
+	"time"
+)
+
+const (
+	defaultStartTimeout = 30 * time.Second
+	defaultStopGrace    = 10 * time.Second
+	probeInterval       = 200 * time.Millisecond
+	probeRequestTimeout = 2 * time.Second
+)
+
+// Build compiles the product root package into outBinary with a plain `go build`.
+// The root package embeds the renderer dist, which the repository already contains,
+// so no build tags are needed for the headless mode.
+func Build(ctx context.Context, repoRoot, outBinary string) error {
+	cmd := exec.CommandContext(ctx, "go", "build", "-o", outBinary, ".")
+	cmd.Dir = repoRoot
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("go build failed: %w\n%s", err, tail(string(out), 40))
+	}
+	return nil
+}
+
+// Config describes one run.
+type Config struct {
+	Binary       string
+	DataDir      string
+	LogPath      string
+	StartTimeout time.Duration
+	StopGrace    time.Duration
+}
+
+// SocketPath is where the product's local IPC listens for a given data folder.
+func SocketPath(dataDir string) string {
+	return filepath.Join(dataDir, "ipc", "api.sock")
+}
+
+// Process is a running product child.
+type Process struct {
+	cfg     Config
+	cmd     *exec.Cmd
+	logFile *os.File
+	done    chan struct{}
+	waitErr error
+	stopped bool
+}
+
+// StopResult records how the child ended.
+type StopResult struct {
+	Exited        bool
+	ExitDesc      string
+	Killed        bool
+	SocketRemoved bool
+}
+
+// Start launches `<binary> --serve` with UXM_USER_DATA_PATH set to DataDir, tees
+// stdout and stderr into LogPath, and waits until the IPC socket answers a request.
+func Start(ctx context.Context, cfg Config) (*Process, error) {
+	if cfg.StartTimeout <= 0 {
+		cfg.StartTimeout = defaultStartTimeout
+	}
+	if cfg.StopGrace <= 0 {
+		cfg.StopGrace = defaultStopGrace
+	}
+	logFile, err := os.Create(cfg.LogPath)
+	if err != nil {
+		return nil, fmt.Errorf("create process log: %w", err)
+	}
+	cmd := exec.Command(cfg.Binary, "--serve")
+	cmd.Env = append(os.Environ(), "UXM_USER_DATA_PATH="+cfg.DataDir)
+	cmd.Stdout = logFile
+	cmd.Stderr = logFile
+	if err := cmd.Start(); err != nil {
+		_ = logFile.Close()
+		return nil, fmt.Errorf("start %s: %w", cfg.Binary, err)
+	}
+	p := &Process{cfg: cfg, cmd: cmd, logFile: logFile, done: make(chan struct{})}
+	go func() {
+		p.waitErr = cmd.Wait()
+		close(p.done)
+	}()
+	if err := p.waitForSocket(ctx); err != nil {
+		_ = p.Close()
+		return nil, err
+	}
+	return p, nil
+}
+
+func (p *Process) waitForSocket(ctx context.Context) error {
+	sock := SocketPath(p.cfg.DataDir)
+	client := &http.Client{
+		Timeout: probeRequestTimeout,
+		Transport: &http.Transport{DisableKeepAlives: true,
+			DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+				var d net.Dialer
+				return d.DialContext(ctx, "unix", sock)
+			}},
+	}
+	deadline := time.Now().Add(p.cfg.StartTimeout)
+	var lastErr error
+	for {
+		select {
+		case <-p.done:
+			return fmt.Errorf("product exited before the IPC socket answered: %s", p.exitDesc())
+		case <-ctx.Done():
+			return ctx.Err()
+		default:
+		}
+		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "http://uxm.local/v1/tracks?limit=1", nil)
+		req.Header.Set("X-Request-Id", "e2everify-probe")
+		resp, err := client.Do(req)
+		if err == nil {
+			_, _ = io.Copy(io.Discard, resp.Body)
+			_ = resp.Body.Close()
+			return nil
+		}
+		lastErr = err
+		if time.Now().After(deadline) {
+			return fmt.Errorf("IPC socket did not answer within %s: %v", p.cfg.StartTimeout, lastErr)
+		}
+		time.Sleep(probeInterval)
+	}
+}
+
+// Exited reports whether the child has ended.
+func (p *Process) Exited() bool {
+	select {
+	case <-p.done:
+		return true
+	default:
+		return false
+	}
+}
+
+// Stop sends SIGTERM, waits StopGrace, then SIGKILL. It then checks that the
+// child has exited and whether the IPC socket file was removed.
+func (p *Process) Stop() StopResult {
+	res := StopResult{}
+	if !p.stopped {
+		p.stopped = true
+		if !p.Exited() {
+			_ = p.cmd.Process.Signal(syscall.SIGTERM)
+			select {
+			case <-p.done:
+			case <-time.After(p.cfg.StopGrace):
+				res.Killed = true
+				_ = p.cmd.Process.Kill()
+				<-p.done
+			}
+		}
+	}
+	<-p.done
+	res.Exited = true
+	res.ExitDesc = p.exitDesc()
+	_, err := os.Stat(SocketPath(p.cfg.DataDir))
+	res.SocketRemoved = errors.Is(err, os.ErrNotExist)
+	return res
+}
+
+// Close stops the child if it is still running and releases the log file. Safe to call repeatedly.
+func (p *Process) Close() error {
+	if p.logFile == nil {
+		return nil
+	}
+	p.Stop()
+	err := p.logFile.Close()
+	p.logFile = nil
+	return err
+}
+
+func (p *Process) exitDesc() string {
+	if p.cmd.ProcessState == nil {
+		if p.waitErr != nil {
+			return p.waitErr.Error()
+		}
+		return "unknown"
+	}
+	return p.cmd.ProcessState.String()
+}
+
+func tail(s string, lines int) string {
+	parts := strings.Split(strings.TrimRight(s, "\n"), "\n")
+	if len(parts) > lines {
+		parts = parts[len(parts)-lines:]
+	}
+	return strings.Join(parts, "\n")
+}
