@@ -33,23 +33,11 @@ func recommendations(snap repository.Snapshot, now time.Time) ([]recommendation,
 	if err != nil {
 		return nil, "", err
 	}
-	stats, err := entities(snap, storage.TrackStatistics)
+	statistics, err := application.ReadTrackStatisticsIndex(snap)
 	if err != nil {
-		return nil, "", err
+		return nil, "", failure(err)
 	}
-	statistics := make(map[string]api.TrackStatistics, len(stats))
-	for _, entity := range stats {
-		var stat api.TrackStatistics
-		if err = json.Unmarshal(entity.Value, &stat); err != nil {
-			return nil, "", failure(err)
-		}
-		statistics[entity.ID] = stat
-	}
-	for i := range tracks {
-		if stat, ok := statistics[tracks[i].Id]; ok {
-			tracks[i].Statistics = stat
-		}
-	}
+	statistics.Overlay(tracks)
 	selections, err := entities(snap, storage.SelectionStatistics)
 	if err != nil {
 		return nil, "", err
