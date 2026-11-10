@@ -30,6 +30,16 @@ func (s *Service) cursor(c application.Caller, q api.ListDevicesQuery, rev, afte
 	m.Write(b)
 	return base64.RawURLEncoding.EncodeToString(b) + "." + base64.RawURLEncoding.EncodeToString(m.Sum(nil))
 }
+
+// listedDeviceID returns the id a listed device must carry to match the
+// contract pattern ^dev_.+$. Records migrated from the legacy app keep their
+// raw legacy id as the storage key, so such ids get a dev_ prefix on read.
+func listedDeviceID(stored string) string {
+	if strings.HasPrefix(stored, "dev_") && len(stored) > len("dev_") {
+		return stored
+	}
+	return "dev_" + stored
+}
 func (s *Service) ListDevices(ctx context.Context, c application.Caller, r api.ListDevicesRequest) (api.DevicePage, error) {
 	var out api.DevicePage
 	if e := authorised(c); e != nil {
@@ -100,6 +110,10 @@ func (s *Service) ListDevices(ctx context.Context, c application.Caller, r api.L
 		if json.Unmarshal(entity.Value, &d) != nil {
 			return out, apicore.InternalError()
 		}
+		if d.DeviceId == "" {
+			continue
+		}
+		d.DeviceId = listedDeviceID(d.DeviceId)
 		out.Items = append(out.Items, d)
 	}
 	if more != "" {
