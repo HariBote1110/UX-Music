@@ -48,6 +48,12 @@
 - 進め方：T1-a → T1-b → T1-c → T2 → T3・T4 → T5。
 - T3・T4 の確認はシミュレータで行う。実機でのペアリングはユーザーに残る。
 
+## 実装で決めたこと（2026-11-11）
+
+- 「`InsecureSkipVerify` を使わない」の意味は、証明書の検証を丸ごと止めないこと（`contract-decisions.md` の TLS spike の行「証明書検証全disableは不採用」）。自己署名証明書を pin で確かめるときは、Go の標準の検証を止めて `VerifyConnection` で SPKI pin を照合するほかない。peer クライアント（`deviceservice`・`syncrunner`・`mediadownloads`）のこの組み合わせは許す。pin の照合を伴わない使い方は許さない。
+- LAN に登録していない操作（`x-transports` に `lan` がないもの。例：`listDevices`）を LAN から呼んだときは、`not_found`（404）の FailureResponse を返す。LAN から見れば、その操作は存在しないからである。apihttp の未登録 path の扱いと揃えた（`server/lan_routing.go`）。
+- handoff は IPC を使う（`server/app_handoff.go`）。引き継いでよいかの判定は、instance lock の持ち主（`serve`・`headless`）で行う。契約の identity は process の mode を返さないからである。Startup で行う IPC の probe は、lock を経由した引き継ぎの念のための確認として残す。
+
 ## ユーザーに残るもの
 
 - 実機（iPhone・TV）で QR からペアリングして、再生できること。
