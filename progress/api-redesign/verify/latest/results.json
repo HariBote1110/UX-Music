@@ -1,0 +1,2395 @@
+{
+  "run": {
+    "binary": "/tmp/uxvbin-284626506/uxm",
+    "dataDir": "/tmp/uxv-3112421151",
+    "dataDirKept": false,
+    "startedAt": "2026-11-10T12:11:09.362276+09:00",
+    "finishedAt": "2026-11-10T12:11:12.683793+09:00",
+    "processExit": "exit status 0",
+    "socketRemoved": true
+  },
+  "summary": {
+    "total": 150,
+    "pass": 34,
+    "fail": 1,
+    "unavailable": 4,
+    "waived": 4,
+    "uncalled": 107
+  },
+  "assertions": [
+    {
+      "name": "migration.tracks",
+      "pass": true,
+      "message": "listTracks returned 6 items as the fixture defines"
+    },
+    {
+      "name": "migration.albums",
+      "pass": true,
+      "message": "listAlbums returned 2 items as the fixture defines"
+    },
+    {
+      "name": "migration.artists",
+      "pass": true,
+      "message": "listArtists returned 2 items as the fixture defines"
+    },
+    {
+      "name": "migration.playlists",
+      "pass": true,
+      "message": "listPlaylists returned 1 items as the fixture defines"
+    },
+    {
+      "name": "migration.log",
+      "pass": true,
+      "message": "process log contains \"legacy library migrated\""
+    }
+  ],
+  "operations": [
+    {
+      "id": "ackOfflinePlaybackPlan",
+      "method": "POST",
+      "path": "/v1/offline-playback-plans/{id}/acks",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "ackSyncChanges",
+      "method": "POST",
+      "path": "/v1/sync/acks",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "activateOfflinePlaybackPlan",
+      "method": "POST",
+      "path": "/v1/offline-playback-plans/{id}/activations",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "addPlaylistEntries",
+      "method": "POST",
+      "path": "/v1/playlists/{id}/entries",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "analyseLoudness",
+      "method": "POST",
+      "path": "/v1/local/loudness-analyses",
+      "callClass": "job",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "appendPlayObservations",
+      "method": "POST",
+      "path": "/v1/play-observations",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "approvePairingSession",
+      "method": "POST",
+      "path": "/v1/local/pairing-sessions/{id}/approve",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "attachPlaybackEngine",
+      "method": "POST",
+      "path": "/v1/playback-engines",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "beginEmbedSession",
+      "method": "POST",
+      "path": "/v1/local/embed-sessions",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "cancelJob",
+      "method": "POST",
+      "path": "/v1/jobs/{id}/cancel",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "cancelPairingInvitation",
+      "method": "DELETE",
+      "path": "/v1/local/pairing-invitations/{id}",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "cancelUpload",
+      "method": "DELETE",
+      "path": "/v1/uploads/{id}",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "claimPlaybackTarget",
+      "method": "POST",
+      "path": "/v1/playback-sessions/{id}/target-claims",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "closeMtpSession",
+      "method": "DELETE",
+      "path": "/v1/local/mtp-sessions/{id}",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "closePlaybackSession",
+      "method": "DELETE",
+      "path": "/v1/playback-sessions/{id}",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "commandPlayback",
+      "method": "POST",
+      "path": "/v1/playback-sessions/{id}/commands",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "commitUpload",
+      "method": "POST",
+      "path": "/v1/uploads/{id}/commit",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "confirmPairingSession",
+      "method": "POST",
+      "path": "/v1/pairing/sessions/{id}/confirm",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "createMtpDirectory",
+      "method": "POST",
+      "path": "/v1/local/mtp-sessions/{id}/directories",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "createOfflinePlaybackPlan",
+      "method": "POST",
+      "path": "/v1/offline-playback-plans",
+      "callClass": "job",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "createPairingInvitation",
+      "method": "POST",
+      "path": "/v1/local/pairing-invitations",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "createPlaybackSession",
+      "method": "POST",
+      "path": "/v1/playback-sessions",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "createPlaylist",
+      "method": "POST",
+      "path": "/v1/playlists",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "createRelay",
+      "method": "POST",
+      "path": "/v1/relays",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "createSyncSnapshot",
+      "method": "POST",
+      "path": "/v1/sync/snapshots",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "createUpload",
+      "method": "POST",
+      "path": "/v1/uploads",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "deleteMtpEntry",
+      "method": "DELETE",
+      "path": "/v1/local/mtp-sessions/{id}/entries/{entryId}",
+      "callClass": "job",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "deletePlaylist",
+      "method": "DELETE",
+      "path": "/v1/playlists/{id}",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "deleteTracks",
+      "method": "POST",
+      "path": "/v1/track-deletions",
+      "callClass": "job",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "detachPlaybackEngine",
+      "method": "DELETE",
+      "path": "/v1/playback-engines/{id}",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "discoverDevices",
+      "method": "POST",
+      "path": "/v1/local/discoveries",
+      "callClass": "job",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "downloadTracks",
+      "method": "POST",
+      "path": "/v1/downloads",
+      "callClass": "job",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "editQueue",
+      "method": "POST",
+      "path": "/v1/playback-sessions/{id}/queue-edits",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "ejectDisc",
+      "method": "POST",
+      "path": "/v1/local/discs/{id}/eject",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "ejectMtpDevice",
+      "method": "POST",
+      "path": "/v1/local/mtp-sessions/{id}/eject",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "endEmbedSession",
+      "method": "DELETE",
+      "path": "/v1/local/embed-sessions/{id}",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "evictCache",
+      "method": "POST",
+      "path": "/v1/local/cache/evictions",
+      "callClass": "job",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "exportLyrics",
+      "method": "GET",
+      "path": "/v1/tracks/{id}/lyrics/export",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-35",
+          "status": 200,
+          "durationMs": 199,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "getAlbum",
+      "method": "GET",
+      "path": "/v1/albums/{id}",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-36",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "getArtist",
+      "method": "GET",
+      "path": "/v1/artists/{id}",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-37",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "getCache",
+      "method": "GET",
+      "path": "/v1/local/cache",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-5",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "getCapabilities",
+      "method": "GET",
+      "path": "/v1/capabilities",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-6",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "getCollectionPreferences",
+      "method": "GET",
+      "path": "/v1/collection-preferences",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-7",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "getDependencies",
+      "method": "GET",
+      "path": "/v1/local/dependencies",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-8",
+          "status": 200,
+          "durationMs": 306,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "getDiagnostics",
+      "method": "GET",
+      "path": "/v1/local/diagnostics",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-9",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "getIdentity",
+      "method": "GET",
+      "path": "/v1/identity",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-10",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "getJob",
+      "method": "GET",
+      "path": "/v1/jobs/{id}",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "no id: the list operation for \"jobs\" returned no items in this run",
+      "calls": null
+    },
+    {
+      "id": "getLibraryRoots",
+      "method": "GET",
+      "path": "/v1/local/library-roots",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-11",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "getLocalInstanceStatus",
+      "method": "GET",
+      "path": "/v1/local/instance-status",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "unavailable",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-12",
+          "status": 409,
+          "errorCode": "capability_unavailable",
+          "durationMs": 0,
+          "outcome": "unavailable",
+          "errorMessage": "capability unavailable",
+          "message": "status 409: capability_unavailable"
+        }
+      ]
+    },
+    {
+      "id": "getLyrics",
+      "method": "GET",
+      "path": "/v1/tracks/{id}/lyrics",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-38",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "getNetworkStatus",
+      "method": "GET",
+      "path": "/v1/local/network-status",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "fail",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-13",
+          "status": 503,
+          "errorCode": "dependency_unavailable",
+          "durationMs": 0,
+          "outcome": "fail",
+          "errorMessage": "dependency unavailable",
+          "message": "unexpected status 503 (expected 200, code \"dependency_unavailable\")"
+        }
+      ]
+    },
+    {
+      "id": "getOfflinePlaybackPlan",
+      "method": "GET",
+      "path": "/v1/offline-playback-plans/{id}",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "no id: the list operation for \"offline-playback-plans\" returned no items in this run",
+      "calls": null
+    },
+    {
+      "id": "getPairingInvitation",
+      "method": "GET",
+      "path": "/v1/local/pairing-invitations/{id}",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "path has more than one parameter; id source not obvious",
+      "calls": null
+    },
+    {
+      "id": "getPairingSession",
+      "method": "GET",
+      "path": "/v1/pairing/sessions/{id}",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "path has more than one parameter; id source not obvious",
+      "calls": null
+    },
+    {
+      "id": "getPlaybackSession",
+      "method": "GET",
+      "path": "/v1/playback-sessions/{id}",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "no id: the list operation for \"playback-sessions\" returned no items in this run",
+      "calls": null
+    },
+    {
+      "id": "getPlaylist",
+      "method": "GET",
+      "path": "/v1/playlists/{id}",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-39",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "getQueue",
+      "method": "GET",
+      "path": "/v1/playback-sessions/{id}/queue",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "no id: the list operation for \"playback-sessions\" returned no items in this run",
+      "calls": null
+    },
+    {
+      "id": "getSettings",
+      "method": "GET",
+      "path": "/v1/local/settings",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-14",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "getSidecarAssignment",
+      "method": "GET",
+      "path": "/v1/sidecar-assignment",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-15",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "getSyncPolicy",
+      "method": "GET",
+      "path": "/v1/local/sync/policy",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-16",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "getTrack",
+      "method": "GET",
+      "path": "/v1/tracks/{id}",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-40",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "getTrackMetadata",
+      "method": "POST",
+      "path": "/v1/track-metadata/query",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "getVisualisation",
+      "method": "GET",
+      "path": "/v1/local/visualisation",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "unavailable",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-17",
+          "status": 409,
+          "errorCode": "capability_unavailable",
+          "durationMs": 0,
+          "outcome": "unavailable",
+          "errorMessage": "capability unavailable",
+          "message": "status 409: capability_unavailable"
+        }
+      ]
+    },
+    {
+      "id": "grantDroppedFiles",
+      "method": "POST",
+      "path": "/v1/local/dropped-files",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "importLegacyDevicePreferences",
+      "method": "POST",
+      "path": "/v1/device-preference-imports",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "importLocalFiles",
+      "method": "POST",
+      "path": "/v1/local/file-imports",
+      "callClass": "job",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "importLyrics",
+      "method": "POST",
+      "path": "/v1/lyrics/imports",
+      "callClass": "job",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "importSyncChanges",
+      "method": "POST",
+      "path": "/v1/sync/imports",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "importYouTubePlaylist",
+      "method": "POST",
+      "path": "/v1/youtube/playlist-imports",
+      "callClass": "job",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "inspectMedia",
+      "method": "HEAD",
+      "path": "/v1/assets/{id}/renditions/{renditionId}",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "listAlbumTracks",
+      "method": "GET",
+      "path": "/v1/albums/{id}/tracks",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-41",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "listAlbums",
+      "method": "GET",
+      "path": "/v1/albums",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-2",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-18c6cc82-18",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "listArtists",
+      "method": "GET",
+      "path": "/v1/artists",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-3",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-18c6cc82-19",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "listDevices",
+      "method": "GET",
+      "path": "/v1/local/devices",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-20",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "listDiscs",
+      "method": "GET",
+      "path": "/v1/local/discs",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "unavailable",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-21",
+          "status": 409,
+          "errorCode": "capability_unavailable",
+          "durationMs": 0,
+          "outcome": "unavailable",
+          "errorMessage": "capability unavailable",
+          "message": "status 409: capability_unavailable"
+        }
+      ]
+    },
+    {
+      "id": "listJobItems",
+      "method": "GET",
+      "path": "/v1/jobs/{id}/items",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "no id: the list operation for \"jobs\" returned no items in this run",
+      "calls": null
+    },
+    {
+      "id": "listJobs",
+      "method": "GET",
+      "path": "/v1/jobs",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-22",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "listLoudness",
+      "method": "GET",
+      "path": "/v1/loudness",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-23",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "listMtpDevices",
+      "method": "GET",
+      "path": "/v1/local/mtp-devices",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "unavailable",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-24",
+          "status": 409,
+          "errorCode": "capability_unavailable",
+          "durationMs": 0,
+          "outcome": "unavailable",
+          "errorMessage": "capability unavailable",
+          "message": "status 409: capability_unavailable"
+        }
+      ]
+    },
+    {
+      "id": "listMtpEntries",
+      "method": "GET",
+      "path": "/v1/local/mtp-sessions/{id}/entries",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "path has more than one parameter; id source not obvious",
+      "calls": null
+    },
+    {
+      "id": "listMtpStorages",
+      "method": "GET",
+      "path": "/v1/local/mtp-sessions/{id}/storages",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "path has more than one parameter; id source not obvious",
+      "calls": null
+    },
+    {
+      "id": "listOfflinePlanEntries",
+      "method": "GET",
+      "path": "/v1/offline-playback-plans/{id}/manifest",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "no id: the list operation for \"offline-playback-plans\" returned no items in this run",
+      "calls": null
+    },
+    {
+      "id": "listOfflinePlanTransitions",
+      "method": "GET",
+      "path": "/v1/offline-playback-plans/{id}/transitions",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "no id: the list operation for \"offline-playback-plans\" returned no items in this run",
+      "calls": null
+    },
+    {
+      "id": "listOutputs",
+      "method": "GET",
+      "path": "/v1/outputs",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-25",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "listPairingInvitations",
+      "method": "GET",
+      "path": "/v1/local/pairing-invitations",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-26",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "listPairingSessions",
+      "method": "GET",
+      "path": "/v1/local/pairing-sessions",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-27",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "listPlayHistory",
+      "method": "GET",
+      "path": "/v1/play-history",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-28",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "listPlaybackDirectives",
+      "method": "GET",
+      "path": "/v1/playback-sessions/{id}/directives",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "no id: the list operation for \"playback-sessions\" returned no items in this run",
+      "calls": null
+    },
+    {
+      "id": "listPlaybackSessions",
+      "method": "GET",
+      "path": "/v1/playback-sessions",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-29",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "listPlaylistEntries",
+      "method": "GET",
+      "path": "/v1/playlists/{id}/entries",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-42",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "listPlaylistRecommendationTracks",
+      "method": "GET",
+      "path": "/v1/playlist-recommendations/{id}/tracks",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-43",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "listPlaylistRecommendations",
+      "method": "GET",
+      "path": "/v1/playlist-recommendations",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-30",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "listPlaylists",
+      "method": "GET",
+      "path": "/v1/playlists",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-4",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-18c6cc82-31",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "listRelays",
+      "method": "GET",
+      "path": "/v1/relays",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-32",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "listSyncChanges",
+      "method": "GET",
+      "path": "/v1/sync/changes",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-33",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "listTracks",
+      "method": "GET",
+      "path": "/v1/tracks",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-18c6cc82-1",
+          "status": 200,
+          "durationMs": 2,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-18c6cc82-34",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
+    },
+    {
+      "id": "normaliseAudio",
+      "method": "POST",
+      "path": "/v1/local/normalisations",
+      "callClass": "job",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "openMtpSession",
+      "method": "POST",
+      "path": "/v1/local/mtp-sessions",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "pairPeer",
+      "method": "POST",
+      "path": "/v1/local/peer-pairings",
+      "callClass": "job",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "planMtpTransfer",
+      "method": "POST",
+      "path": "/v1/local/mtp-transfer-plans",
+      "callClass": "job",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "planPrefetch",
+      "method": "POST",
+      "path": "/v1/prefetch-plans",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "previewNormalisation",
+      "method": "POST",
+      "path": "/v1/local/normalisation-previews",
+      "callClass": "job",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "proposeSyncMutation",
+      "method": "POST",
+      "path": "/v1/sync/mutation-proposals",
+      "callClass": "job",
+      "transports": [
+        "lan"
+      ],
+      "classification": "waived",
+      "waiverReason": "lan-only (V1-b)",
+      "calls": null
+    },
+    {
+      "id": "putLyrics",
+      "method": "PUT",
+      "path": "/v1/tracks/{id}/lyrics",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "readEventBatch",
+      "method": "GET",
+      "path": "/v1/event-batches",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "required query parameter(s) topics not supplied by the V1-a default input",
+      "calls": null
+    },
+    {
+      "id": "readMedia",
+      "method": "GET",
+      "path": "/v1/assets/{id}/renditions/{renditionId}",
+      "callClass": "transfer",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "call class \"transfer\" は V1-a の対象外（V1-b 以降）",
+      "calls": null
+    },
+    {
+      "id": "readRelay",
+      "method": "GET",
+      "path": "/v1/relays/{id}/stream",
+      "callClass": "transfer",
+      "transports": [
+        "lan"
+      ],
+      "classification": "waived",
+      "waiverReason": "lan-only (V1-b)",
+      "calls": null
+    },
+    {
+      "id": "readSyncSnapshot",
+      "method": "GET",
+      "path": "/v1/sync/snapshots/{id}",
+      "callClass": "query",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "path has more than one parameter; id source not obvious",
+      "calls": null
+    },
+    {
+      "id": "redeemPairingInvitation",
+      "method": "POST",
+      "path": "/v1/pairing/redeem",
+      "callClass": "command",
+      "transports": [
+        "lan"
+      ],
+      "classification": "waived",
+      "waiverReason": "lan-only (V1-b)",
+      "calls": null
+    },
+    {
+      "id": "registerYouTube",
+      "method": "POST",
+      "path": "/v1/youtube/registrations",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "rejectPairingSession",
+      "method": "POST",
+      "path": "/v1/local/pairing-sessions/{id}/reject",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "reloadTrackTags",
+      "method": "POST",
+      "path": "/v1/local/track-metadata/reloads",
+      "callClass": "job",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "removePlaylistEntry",
+      "method": "DELETE",
+      "path": "/v1/playlists/{id}/entries/{entryId}",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "replaceQueue",
+      "method": "PUT",
+      "path": "/v1/playback-sessions/{id}/queue",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "reportEmbedEngine",
+      "method": "POST",
+      "path": "/v1/local/embed-sessions/{id}/reports",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "reportPlaybackEngine",
+      "method": "POST",
+      "path": "/v1/playback-sessions/{id}/reports",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "resolveMedia",
+      "method": "POST",
+      "path": "/v1/media-resolutions",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "resolveYouTube",
+      "method": "POST",
+      "path": "/v1/youtube/resolutions",
+      "callClass": "job",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "retireOfflinePlaybackPlan",
+      "method": "DELETE",
+      "path": "/v1/offline-playback-plans/{id}",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "reviseOfflinePlaybackPlan",
+      "method": "POST",
+      "path": "/v1/offline-playback-plans/{id}/revisions",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "revokeDevice",
+      "method": "DELETE",
+      "path": "/v1/local/devices/{id}",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "ripDisc",
+      "method": "POST",
+      "path": "/v1/local/disc-rips",
+      "callClass": "job",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "rotateCredential",
+      "method": "POST",
+      "path": "/v1/credentials/rotate",
+      "callClass": "command",
+      "transports": [
+        "lan"
+      ],
+      "classification": "waived",
+      "waiverReason": "lan-only (V1-b)",
+      "calls": null
+    },
+    {
+      "id": "runSync",
+      "method": "POST",
+      "path": "/v1/local/sync/runs",
+      "callClass": "job",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "scanLibrary",
+      "method": "POST",
+      "path": "/v1/local/scans",
+      "callClass": "job",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "searchDiscMetadata",
+      "method": "POST",
+      "path": "/v1/local/disc-metadata/searches",
+      "callClass": "job",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "selectDiscMetadata",
+      "method": "POST",
+      "path": "/v1/local/disc-metadata/selections",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "selectLocalFiles",
+      "method": "POST",
+      "path": "/v1/local/file-selections",
+      "callClass": "userInteraction",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "setAlbumArtwork",
+      "method": "PUT",
+      "path": "/v1/albums/{id}/artwork",
+      "callClass": "job",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "setAlbumTrackOrder",
+      "method": "PUT",
+      "path": "/v1/albums/{id}/track-order",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "setCachePolicy",
+      "method": "PATCH",
+      "path": "/v1/local/cache/policy",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "setCollectionPreferences",
+      "method": "PUT",
+      "path": "/v1/collection-preferences",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "setLibraryRoots",
+      "method": "PUT",
+      "path": "/v1/local/library-roots",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "setPlaybackOutput",
+      "method": "PUT",
+      "path": "/v1/playback-sessions/{id}/output",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "setPlaybackProcessing",
+      "method": "PUT",
+      "path": "/v1/playback-sessions/{id}/processing",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "setPlaylistEntryOrder",
+      "method": "PUT",
+      "path": "/v1/playlists/{id}/entry-order",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "setQueuePolicy",
+      "method": "PATCH",
+      "path": "/v1/playback-sessions/{id}/queue-policy",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "setSidecarAssignment",
+      "method": "PUT",
+      "path": "/v1/local/sidecar-assignment",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "setSyncPeerAuthorisation",
+      "method": "PUT",
+      "path": "/v1/local/sync-peers/{id}/authorisation",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "setSyncPolicy",
+      "method": "PUT",
+      "path": "/v1/local/sync/policy",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "shutdownLocalInstance",
+      "method": "POST",
+      "path": "/v1/local/shutdown",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "startPairingSession",
+      "method": "POST",
+      "path": "/v1/pairing/sessions",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "stopRelay",
+      "method": "DELETE",
+      "path": "/v1/relays/{id}",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "subscribeEvents",
+      "method": "GET",
+      "path": "/v1/events",
+      "callClass": "subscription",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "call class \"subscription\" は V1-a の対象外（V1-b 以降）",
+      "calls": null
+    },
+    {
+      "id": "transferMtpFiles",
+      "method": "POST",
+      "path": "/v1/local/mtp-transfers",
+      "callClass": "job",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "updateDevice",
+      "method": "PATCH",
+      "path": "/v1/local/devices/{id}",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "updatePlaylist",
+      "method": "PATCH",
+      "path": "/v1/playlists/{id}",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "updateSettings",
+      "method": "PATCH",
+      "path": "/v1/local/settings",
+      "callClass": "command",
+      "transports": [
+        "bridge",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "updateTrackMetadata",
+      "method": "POST",
+      "path": "/v1/track-metadata/updates",
+      "callClass": "job",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    },
+    {
+      "id": "writeUpload",
+      "method": "PUT",
+      "path": "/v1/uploads/{id}/content",
+      "callClass": "transfer",
+      "transports": [
+        "bridge",
+        "lan",
+        "wails"
+      ],
+      "classification": "uncalled",
+      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
+      "calls": null
+    }
+  ]
+}
