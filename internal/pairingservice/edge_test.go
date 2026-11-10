@@ -348,9 +348,11 @@ func TestTLSKeyMismatchAndFileAtomicity(t *testing.T) {
 	key, _ := other.secrets.Get(wrong.PrivateKeyRef)
 	record := readRecord[api.TlsIdentityRecord](t, f.r, storage.TlsIdentity, storage.SingletonID)
 	f.secrets.Put(record.PrivateKeyRef, key)
-	_, _, e = f.s.TLSIdentity(ctx)
-	if e == nil || len(f.r.commits) != 1 {
-		t.Fatal("mismatched key changed pin", pin, e)
+	// A key that does not match the stored certificate is replaced: the pin
+	// changes and exactly one replacement commit is made.
+	_, replacedPin, e := f.s.TLSIdentity(ctx)
+	if e != nil || replacedPin == pin || len(f.r.commits) != 2 {
+		t.Fatal("mismatched key did not replace the identity", replacedPin, e)
 	}
 	store, e := NewFileSecretStore(t.TempDir() + "/secret")
 	if e != nil {

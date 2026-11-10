@@ -31,7 +31,7 @@ func TestNativeLANPairingUsesAllInterfacesAndSharedRoutes(t *testing.T) {
 	})
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	lan := StartLANServer(ctx, &App{})
+	lan := StartLANServer(ctx, lanTestApp(t))
 	defer lan.server.Close()
 	if boundAddress != net.JoinHostPort("0.0.0.0", strconv.Itoa(ports[0])) {
 		t.Fatalf("LAN bind = %q; Tailscale peers require a wildcard bind", boundAddress)

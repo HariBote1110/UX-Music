@@ -33,6 +33,12 @@ func networkStatusFromStartedRuntime(t *testing.T) (int, api.NetworkStatus) {
 		t.Fatal("runtime was not constructed")
 	}
 	t.Cleanup(a.apiRuntime.Close)
+	return networkStatusFromRuntime(t, a)
+}
+
+// networkStatusFromRuntime invokes getNetworkStatus on the runtime of a.
+func networkStatusFromRuntime(t *testing.T, a *App) (int, api.NetworkStatus) {
+	t.Helper()
 	result := invokeRuntime(t, a.apiRuntime, "getNetworkStatus", "network-status", map[string]any{})
 	if result.Status != 200 {
 		return result.Status, api.NetworkStatus{}
@@ -48,12 +54,13 @@ func TestNetworkStatusReportsRunningLANServerPort(t *testing.T) {
 	})
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	StartLANServer(ctx, &App{})
+	app := lanTestApp(t)
+	StartLANServer(ctx, app)
 	if status := GetLANServerStatus(); !status.Listening || status.Port != port {
 		t.Fatalf("LAN server not listening on test port %d: %#v", port, status)
 	}
 
-	status, body := networkStatusFromStartedRuntime(t)
+	status, body := networkStatusFromRuntime(t, app)
 	if status != 200 {
 		t.Fatalf("getNetworkStatus status=%d, want 200", status)
 	}

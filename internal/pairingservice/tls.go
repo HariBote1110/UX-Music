@@ -11,6 +11,7 @@ import (
 	"encoding/base64"
 	"encoding/pem"
 	"errors"
+	"fmt"
 	"io"
 	"math/big"
 	"strings"
@@ -44,49 +45,38 @@ func pinOf(cert *x509.Certificate) string {
 	h := sha256.Sum256(cert.RawSubjectPublicKeyInfo)
 	return base64.RawURLEncoding.EncodeToString(h[:])
 }
-func (s *Service) prepareTLS(snap repository.Snapshot, q *repository.CommitRequest) (tls.Certificate, string, error) {
-	record, exists, e := read[api.TlsIdentityRecord](snap, storage.TlsIdentity, storage.SingletonID)
+
+// tlsRenewalWindow is how long before NotAfter a stored certificate is
+// re-issued. The key is kept, so the SPKI pin (and every paired device's pin)
+// stays the same.
+const tlsRenewalWindow = 30 * 24 * time.Hour
+
+// loadTLSKey reads the stored PKCS#8 P-256 private key.
+func (s *Service) loadTLSKey(ref string) (*ecdsa.PrivateKey, error) {
+	b, e := s.options.Secrets.Get(ref)
 	if e != nil {
-		return tls.Certificate{}, "", e
+		return nil, e
 	}
-	if s.options.Secrets == nil {
-		return tls.Certificate{}, "", apicore.InternalError()
+	block, _ := pem.Decode(b)
+	if block == nil {
+		return nil, errors.New("tls key is not PEM")
 	}
-	generation := "1"
-	if exists {
-		key, e := s.options.Secrets.Get(record.PrivateKeyRef)
-		if e != nil {
-			return tls.Certificate{}, "", failure(e)
-		}
-		cert, e := tls.X509KeyPair([]byte(record.CertificatePem), key)
-		if e != nil {
-			return tls.Certificate{}, "", failure(e)
-		}
-		leaf, e := x509.ParseCertificate(cert.Certificate[0])
-		if e != nil {
-			return tls.Certificate{}, "", failure(e)
-		}
-		private, ok := cert.PrivateKey.(*ecdsa.PrivateKey)
-		if !ok || private.Curve != elliptic.P256() || pinOf(leaf) != record.SpkiFingerprint || !leaf.NotBefore.Equal(record.NotBefore) || !leaf.NotAfter.Equal(record.NotAfter) {
-			return tls.Certificate{}, "", apicore.InternalError()
-		}
-		cert.Leaf = leaf
-		if s.options.Clock().Before(record.NotAfter) {
-			return cert, record.SpkiFingerprint, nil
-		}
-		generation, e = next(record.Generation)
-		if e != nil {
-			return tls.Certificate{}, "", e
-		}
-	}
-	reader := randomReader{s}
-	private, e := ecdsa.GenerateKey(elliptic.P256(), reader)
+	k, e := x509.ParsePKCS8PrivateKey(block.Bytes)
 	if e != nil {
-		return tls.Certificate{}, "", failure(e)
+		return nil, e
 	}
+	private, ok := k.(*ecdsa.PrivateKey)
+	if !ok || private.Curve != elliptic.P256() {
+		return nil, errors.New("tls key is not P-256 ECDSA")
+	}
+	return private, nil
+}
+
+// issueTLSCertificate signs a 10-year self-signed certificate for key.
+func (s *Service) issueTLSCertificate(reader io.Reader, private *ecdsa.PrivateKey) ([]byte, *x509.Certificate, error) {
 	serial := make([]byte, 16)
-	if _, e = io.ReadFull(reader, serial); e != nil {
-		return tls.Certificate{}, "", failure(e)
+	if _, e := io.ReadFull(reader, serial); e != nil {
+		return nil, nil, failure(e)
 	}
 	serial[0] &= 0x7f
 	serial[15] |= 1
@@ -103,7 +93,64 @@ func (s *Service) prepareTLS(snap repository.Snapshot, q *repository.CommitReque
 	}
 	der, e := x509.CreateCertificate(reader, &template, &template, &private.PublicKey, private)
 	if e != nil {
+		return nil, nil, failure(e)
+	}
+	leaf, e := x509.ParseCertificate(der)
+	if e != nil {
+		return nil, nil, failure(e)
+	}
+	return der, leaf, nil
+}
+
+func (s *Service) prepareTLS(snap repository.Snapshot, q *repository.CommitRequest) (tls.Certificate, string, error) {
+	record, exists, e := read[api.TlsIdentityRecord](snap, storage.TlsIdentity, storage.SingletonID)
+	if e != nil {
+		return tls.Certificate{}, "", e
+	}
+	if s.options.Secrets == nil {
+		return tls.Certificate{}, "", apicore.InternalError()
+	}
+	generation := "1"
+	reader := randomReader{s}
+	if exists {
+		now := s.options.Clock()
+		if private, keyErr := s.loadTLSKey(record.PrivateKeyRef); keyErr == nil {
+			// Same key: reuse the stored certificate while it is comfortably
+			// valid, otherwise re-certify the key so the pin does not change.
+			// A stored certificate that does not parse is also re-issued.
+			leaf, certErr := x509.ParseCertificate(pemBlockBytes(record.CertificatePem))
+			if certErr != nil || matchesKey(leaf, private) {
+				if certErr == nil && now.Before(record.NotAfter.Add(-tlsRenewalWindow)) && pinOf(leaf) == record.SpkiFingerprint && leaf.NotBefore.Equal(record.NotBefore) && leaf.NotAfter.Equal(record.NotAfter) {
+					return tls.Certificate{Certificate: [][]byte{leaf.Raw}, PrivateKey: private, Leaf: leaf}, record.SpkiFingerprint, nil
+				}
+				der, renewed, e := s.issueTLSCertificate(reader, private)
+				if e != nil {
+					return tls.Certificate{}, "", e
+				}
+				pin := pinOf(renewed)
+				record.CertificatePem = string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}))
+				record.SpkiFingerprint = pin
+				record.NotBefore = renewed.NotBefore
+				record.NotAfter = renewed.NotAfter
+				put(q, storage.TlsIdentity, storage.SingletonID, record)
+				return tls.Certificate{Certificate: [][]byte{der}, PrivateKey: private, Leaf: renewed}, pin, nil
+			}
+		}
+		// The key is missing, unreadable or does not match the certificate:
+		// a new key is unavoidable, so paired devices must pair again.
+		generation, e = next(record.Generation)
+		if e != nil {
+			return tls.Certificate{}, "", e
+		}
+		fmt.Println("[LAN] TLS key replaced; paired devices must pair again")
+	}
+	private, e := ecdsa.GenerateKey(elliptic.P256(), reader)
+	if e != nil {
 		return tls.Certificate{}, "", failure(e)
+	}
+	der, leaf, e := s.issueTLSCertificate(reader, private)
+	if e != nil {
+		return tls.Certificate{}, "", e
 	}
 	privateDER, e := x509.MarshalPKCS8PrivateKey(private)
 	if e != nil {
@@ -111,10 +158,6 @@ func (s *Service) prepareTLS(snap repository.Snapshot, q *repository.CommitReque
 	}
 	keyPEM := pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: privateDER})
 	certificatePEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
-	leaf, e := x509.ParseCertificate(der)
-	if e != nil {
-		return tls.Certificate{}, "", failure(e)
-	}
 	pin := pinOf(leaf)
 	refBytes, e := s.random(16)
 	if e != nil {
@@ -127,6 +170,25 @@ func (s *Service) prepareTLS(snap repository.Snapshot, q *repository.CommitReque
 	record = api.TlsIdentityRecord{CertificatePem: string(certificatePEM), SpkiFingerprint: pin, NotBefore: leaf.NotBefore, NotAfter: leaf.NotAfter, Generation: generation, PrivateKeyRef: ref}
 	put(q, storage.TlsIdentity, storage.SingletonID, record)
 	return tls.Certificate{Certificate: [][]byte{der}, PrivateKey: private, Leaf: leaf}, pin, nil
+}
+
+// pemBlockBytes returns the DER bytes of the first PEM block, or nil.
+func pemBlockBytes(certificatePEM string) []byte {
+	block, _ := pem.Decode([]byte(certificatePEM))
+	if block == nil {
+		return nil
+	}
+	return block.Bytes
+}
+
+// matchesKey reports whether leaf was issued for private's public key. A nil
+// leaf (unparseable certificate) matches nothing.
+func matchesKey(leaf *x509.Certificate, private *ecdsa.PrivateKey) bool {
+	if leaf == nil {
+		return false
+	}
+	pub, ok := leaf.PublicKey.(*ecdsa.PublicKey)
+	return ok && pub.Equal(&private.PublicKey)
 }
 func (s *Service) TLSIdentity(ctx context.Context) (tls.Certificate, string, error) {
 	s.mu.Lock()

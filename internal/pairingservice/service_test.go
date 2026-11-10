@@ -509,21 +509,20 @@ func TestTLSIdentity(t *testing.T) {
 		t.Fatal(config, e)
 	}
 	record := readRecord[api.TlsIdentityRecord](t, f.r, storage.TlsIdentity, storage.SingletonID)
-	key, _ := f.secrets.Get(record.PrivateKeyRef)
 	f.secrets.Delete(record.PrivateKeyRef)
-	_, _, e = reload.TLSIdentity(ctx)
-	if e == nil || len(f.r.commits) != 1 {
-		t.Fatal("missing key regenerated")
-	}
-	f.secrets.Put(record.PrivateKeyRef, key)
-	f.now.Store(record.NotAfter.UnixNano())
-	_, p, e = reload.TLSIdentity(ctx)
-	if e != nil || p == pin {
-		t.Fatal("expired identity", p, e)
+	_, replaced, e := reload.TLSIdentity(ctx)
+	if e != nil || replaced == pin || len(f.r.commits) != 2 {
+		t.Fatal("missing key did not replace the identity", replaced, e)
 	}
 	next := readRecord[api.TlsIdentityRecord](t, f.r, storage.TlsIdentity, storage.SingletonID)
 	if next.Generation != "2" {
 		t.Fatal(next.Generation)
+	}
+	// Expiry of the replaced identity renews the same key: the pin is kept.
+	f.now.Store(next.NotAfter.UnixNano())
+	_, p, e = reload.TLSIdentity(ctx)
+	if e != nil || p != replaced {
+		t.Fatal("expired identity changed pin on renewal", p, e)
 	}
 	verifyCommits(t, f)
 	dir := t.TempDir() + "/secrets"

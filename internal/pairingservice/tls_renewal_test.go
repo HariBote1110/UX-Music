@@ -11,9 +11,8 @@ import (
 	"ux-music-sidecar/internal/storage"
 )
 
-// tlsRenewalWindow is the lead time before NotAfter at which the same key is
-// re-certified (P4-T1 decision).
-const tlsRenewalWindow = 30 * 24 * time.Hour
+// tlsRenewalWindowForTest is the 30-day lead time fixed by the P4-T1 decision.
+const tlsRenewalWindowForTest = 30 * 24 * time.Hour
 
 func TestTLSRenewalKeepsPin(t *testing.T) {
 	f := newFixture(t)
@@ -24,14 +23,14 @@ func TestTLSRenewalKeepsPin(t *testing.T) {
 	record := readRecord[api.TlsIdentityRecord](t, f.r, storage.TlsIdentity, storage.SingletonID)
 
 	// Still outside the 30-day window: no reissue.
-	f.now.Store(record.NotAfter.Add(-tlsRenewalWindow - time.Hour).UnixNano())
+	f.now.Store(record.NotAfter.Add(-tlsRenewalWindowForTest - time.Hour).UnixNano())
 	commits := len(f.r.commits)
 	if _, p, e := f.s.TLSIdentity(ctx); e != nil || p != pin || len(f.r.commits) != commits {
 		t.Fatal("certificate reissued outside the renewal window", p, e)
 	}
 
 	// Inside the window: reissued for the same key, so the pin is unchanged.
-	f.now.Store(record.NotAfter.Add(-tlsRenewalWindow + time.Hour).UnixNano())
+	f.now.Store(record.NotAfter.Add(-tlsRenewalWindowForTest + time.Hour).UnixNano())
 	cert, p, e := f.s.TLSIdentity(ctx)
 	if e != nil || p != pin {
 		t.Fatal("renewal changed pin", p, pin, e)

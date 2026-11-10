@@ -24,7 +24,7 @@ func TestStartLANServerHopsWhenPreferredPortIsOccupied(t *testing.T) {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	lan := StartLANServer(ctx, &App{})
+	lan := StartLANServer(ctx, lanTestApp(t))
 	defer lan.server.Close()
 
 	status := GetLANServerStatus()
@@ -60,7 +60,7 @@ func TestStartLANServerAllCandidatesFailDoesNotAdvertiseMDNS(t *testing.T) {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	lan := StartLANServer(ctx, &App{})
+	lan := StartLANServer(ctx, lanTestApp(t))
 	defer lan.server.Close()
 
 	status := GetLANServerStatus()

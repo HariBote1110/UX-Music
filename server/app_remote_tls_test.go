@@ -16,6 +16,20 @@ import (
 	"ux-music-sidecar/internal/uxsync"
 )
 
+// lanTestApp returns an App with a running API runtime. The LAN listener needs
+// the runtime for its TLS identity, so LAN tests must not use a bare App.
+func lanTestApp(t *testing.T) *App {
+	t.Helper()
+	runtimeData(t)
+	a := &App{ctx: context.Background()}
+	a.startAPIRuntime(a.ctx)
+	if a.apiRuntime == nil {
+		t.Fatal("runtime was not constructed")
+	}
+	t.Cleanup(a.apiRuntime.Close)
+	return a
+}
+
 // startTLSLANRuntime starts the API runtime and the LAN listener on a free test
 // port. It never touches the fixed production port 8765.
 func startTLSLANRuntime(t *testing.T) (*App, int) {
@@ -25,13 +39,7 @@ func startTLSLANRuntime(t *testing.T) (*App, int) {
 	withLANServerTestSeams(t, []int{port}, nil, func(uxsync.MDNSAdvertiseInfo, int) (*uxsync.MDNSAdvertisement, error) {
 		return nil, nil
 	})
-	runtimeData(t)
-	a := &App{ctx: context.Background()}
-	a.startAPIRuntime(a.ctx)
-	if a.apiRuntime == nil {
-		t.Fatal("runtime was not constructed")
-	}
-	t.Cleanup(a.apiRuntime.Close)
+	a := lanTestApp(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	lan := StartLANServer(ctx, a)

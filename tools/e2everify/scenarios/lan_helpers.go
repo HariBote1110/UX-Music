@@ -15,7 +15,7 @@ import (
 )
 
 // lanListenLine is the product's startup line for the LAN listener. The port is its only capture.
-var lanListenLine = regexp.MustCompile(`\[LAN\] HTTP server listening on :(\d+)`)
+var lanListenLine = regexp.MustCompile(`\[LAN\] HTTPS server listening on :(\d+)`)
 
 // lanScopes is every feature scope granted to the devices that the LAN scenarios pair.
 var lanScopes = []any{

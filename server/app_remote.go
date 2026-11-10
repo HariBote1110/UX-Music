@@ -3,8 +3,10 @@ package server
 import (
 	"context"
 	"crypto/sha256"
+	"crypto/tls"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -126,31 +128,40 @@ type LANServer struct {
 	syncInfo uxsync.MDNSAdvertiseInfo
 }
 
-// StartLANServer starts the LAN HTTP server that serves the unified /v1/ API.
+// StartLANServer starts the LAN HTTPS server that serves the unified /v1/ API.
 // It binds to 0.0.0.0:8765 so that iPhone, Apple Watch, and other desktops
-// on the same network can reach the UX Music library.
+// on the same network can reach the UX Music library. The listener serves TLS
+// only, with the pairing identity whose SPKI pin is advertised to clients.
+// Without that identity (or without the API runtime) no listener is started.
 func StartLANServer(ctx context.Context, app *App) *LANServer {
 	ls := &LANServer{app: app}
 	if networkIsolated() {
 		setLANServerStatus(false, 0, lanServerPreferredPort, errNetworkIsolated)
 		return ls
 	}
+	tlsConfig, tlsErr := lanTLSConfig(ctx, app)
+	if tlsErr != nil {
+		setLANServerStatus(false, 0, lanServerPreferredPort, tlsErr)
+		fmt.Printf("[LAN] TLS identity unavailable: %v\n", tlsErr)
+		return ls
+	}
 	listener, port, bindErr := bindLANServer(lanServerCandidatePortsFunc())
 	srv := &http.Server{
-		Addr:    net.JoinHostPort("0.0.0.0", strconv.Itoa(port)),
-		Handler: NewLANHTTPHandler(app),
+		Addr:      net.JoinHostPort("0.0.0.0", strconv.Itoa(port)),
+		Handler:   NewLANHTTPHandler(app),
+		TLSConfig: tlsConfig,
 	}
 	ls.server = srv
 	ls.listener = listener
 	ls.port = port
 	if bindErr != nil {
 		setLANServerStatus(false, 0, lanServerPreferredPort, bindErr)
-		fmt.Printf("[LAN] HTTP server unavailable: %v\n", bindErr)
+		fmt.Printf("[LAN] HTTPS server unavailable: %v\n", bindErr)
 	} else {
 		setLANServerStatus(true, port, lanServerPreferredPort, nil)
-		fmt.Printf("[LAN] HTTP server listening on :%d\n", port)
+		fmt.Printf("[LAN] HTTPS server listening on :%d\n", port)
 		go func() {
-			if err := srv.Serve(listener); err != nil && err != http.ErrServerClosed {
+			if err := srv.ServeTLS(listener, "", ""); err != nil && err != http.ErrServerClosed {
 				fmt.Printf("[LAN] Server error: %v\n", err)
 			}
 			markLANServerStopped(port)
@@ -172,6 +183,15 @@ func StartLANServer(ctx context.Context, app *App) *LANServer {
 		ls.startSyncMDNS()
 	}
 	return ls
+}
+
+// lanTLSConfig returns the TLS configuration of the pairing identity. The LAN
+// listener must not start without it: the API runtime owns the identity.
+func lanTLSConfig(ctx context.Context, app *App) (*tls.Config, error) {
+	if app == nil || app.apiRuntime == nil {
+		return nil, errors.New("API runtime is not running")
+	}
+	return app.apiRuntime.TLSConfig(ctx)
 }
 
 func NewLANHTTPHandler(app *App) http.Handler {
