@@ -187,7 +187,7 @@ func New(ctx context.Context, o Options) (*Composition, error) {
 		return nil, apicore.InternalError()
 	}
 	hostID := func() string { return c.host }
-	c.pairingOptions = pairingservice.Options{Repository: o.Repository, Clock: o.Clock, Secrets: c.secrets, Revoker: c, HostDeviceID: hostID}
+	c.pairingOptions = pairingservice.Options{Repository: o.Repository, Clock: o.Clock, Secrets: c.secrets, Revoker: c, HostDeviceID: hostID, Network: o.Network}
 	c.pairing = pairingservice.New(c.pairingOptions)
 	if o.DevicePeers == nil {
 		o.DevicePeers = c.pinning

@@ -4,6 +4,8 @@ import (
 	"context"
 	"crypto/subtle"
 	"encoding/base64"
+	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -61,7 +63,7 @@ func (s *Service) CreatePairingInvitation(ctx context.Context, c application.Cal
 	if e != nil {
 		return api.PairingInvitation{}, e
 	}
-	return mutate(ctx, s, c, "createPairingInvitation", r, func(snap repository.Snapshot, revision string, tx *transaction) (api.PairingInvitation, error) {
+	v, e := mutate(ctx, s, c, "createPairingInvitation", r, func(snap repository.Snapshot, revision string, tx *transaction) (api.PairingInvitation, error) {
 		_, pin, e := s.prepareTLS(snap, &tx.CommitRequest)
 		if e != nil {
 			return api.PairingInvitation{}, e
@@ -93,6 +95,40 @@ func (s *Service) CreatePairingInvitation(ctx context.Context, c application.Cal
 		}
 		return v, nil
 	})
+	if e != nil {
+		return v, e
+	}
+	// Not stored: the QR payload carries the live LAN endpoint, which changes when the listener moves.
+	if uri := s.pairingURI(ctx, v); uri != "" {
+		v.PairingUri = &uri
+	}
+	return v, nil
+}
+
+// pairingURI is the one place the uxmusic://pair v2 QR payload is built. It returns "" unless the invitation
+// is a QR invitation with a secret and the LAN listener is running with an address, so pairingUri is omitted.
+func (s *Service) pairingURI(ctx context.Context, v api.PairingInvitation) string {
+	if s.options.Network == nil || v.Mode != "qr" || v.Secret == nil {
+		return ""
+	}
+	status, err := s.options.Network.Status(ctx)
+	if err != nil || status.Port <= 0 || len(status.Addresses) == 0 {
+		return ""
+	}
+	return buildPairingURI(status.Addresses, status.Port, v.InvitationId, *v.Secret, v.SpkiFingerprint)
+}
+
+// buildPairingURI formats uxmusic://pair?v=2&hosts=&port=&invitation=&secret=&spki= with every value
+// query-escaped and the parameter order fixed, so the same invitation always yields the same bytes.
+func buildPairingURI(hosts []string, port int, invitationID, secret, spki string) string {
+	var b strings.Builder
+	b.WriteString("uxmusic://pair?v=2")
+	b.WriteString("&hosts=" + url.QueryEscape(strings.Join(hosts, ",")))
+	b.WriteString("&port=" + url.QueryEscape(strconv.Itoa(port)))
+	b.WriteString("&invitation=" + url.QueryEscape(invitationID))
+	b.WriteString("&secret=" + url.QueryEscape(secret))
+	b.WriteString("&spki=" + url.QueryEscape(spki))
+	return b.String()
 }
 func (s *Service) active(snap repository.Snapshot, id, mode string) (api.PairingInvitation, api.PairingSecretRecord, error) {
 	v, ok, e := read[api.PairingInvitation](snap, storage.PairingInvites, id)

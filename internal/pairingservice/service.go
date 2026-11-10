@@ -28,6 +28,12 @@ type SecretStore interface {
 	Delete(ref string) error
 }
 type DeviceRevoker interface{ RevokeDevice(deviceID string) }
+
+// LANStatus reports the LAN listener this process owns (port and addresses; port 0 while not listening).
+// It is the same probe getNetworkStatus reads, so the QR hosts and port agree with it.
+type LANStatus interface {
+	Status(context.Context) (api.NetworkStatus, error)
+}
 type Options struct {
 	Repository   repository.Repository
 	Clock        func() time.Time
@@ -35,6 +41,8 @@ type Options struct {
 	Secrets      SecretStore
 	Revoker      DeviceRevoker
 	HostDeviceID func() string
+	// Network is nil when no LAN listener is wired; pairingUri is then never filled.
+	Network LANStatus
 }
 type Service struct {
 	options Options

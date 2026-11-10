@@ -11960,6 +11960,10 @@ components:
           enum:
           - 120
           - 300
+        pairingUri:
+          type: string
+          format: uri
+          description: QR mode only, and only while the LAN listener is running. The uxmusic://pair v2 payload (hosts, port, invitation, secret and the SPKI pin), built by Go from this invitation. Omitted when the LAN is off or the mode is code.
       required:
       - invitationId
       - revision
