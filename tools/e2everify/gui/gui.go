@@ -93,6 +93,25 @@ func ParseDumpUISongs(line string) (int, bool) {
 	return n, true
 }
 
+// DiagnosticLines returns up to max lines of text that mention any keyword (case-insensitive),
+// in their original order. It is used to copy the app's play-count evidence into the run output.
+func DiagnosticLines(text string, keywords []string, max int) []string {
+	var out []string
+	for _, line := range strings.Split(text, "\n") {
+		if len(out) >= max {
+			break
+		}
+		lower := strings.ToLower(line)
+		for _, k := range keywords {
+			if strings.Contains(lower, strings.ToLower(k)) {
+				out = append(out, line)
+				break
+			}
+		}
+	}
+	return out
+}
+
 // ScriptBuilder writes the line-based input script read by DebugInputScript.
 // Arguments that would break the one-command-per-line format are an error.
 type ScriptBuilder struct {

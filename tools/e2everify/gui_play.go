@@ -6,8 +6,12 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"sort"
+	"strings"
 	"time"
 
 	"ux-music-sidecar/tools/e2everify/gui"
@@ -212,5 +216,63 @@ func playCountAssertion(ctx context.Context, inv *invoke.Invoker, tracks map[str
 	}
 	a.Pass = best >= guiPlayCountMin
 	a.Message = fmt.Sprintf("highest statistics.playCount among queued tracks: %.0f (want >= %d, polled up to %s)", best, guiPlayCountMin, guiPlayCountWindow)
+	if !a.Pass {
+		a.Message += "; " + playCountEvidence(ctx, inv, tracks, queue)
+	}
 	return a
 }
+
+// playCountEvidence reads, through the contract only, what the history and the first queued
+// track's statistics hold when the count is 0. It is diagnostic text and never decides the assertion.
+func playCountEvidence(ctx context.Context, inv *invoke.Invoker, tracks map[string]string, queue []string) string {
+	history := inv.Invoke(ctx, "listPlayHistory", invoke.Input{Query: map[string][]string{"limit": {"200"}}})
+	historyText := "listPlayHistory did not pass"
+	if n, ok := itemCount(history); ok {
+		historyText = fmt.Sprintf("listPlayHistory has %d entries [%s]", n, historySummary(history))
+	}
+	statsText := "first queued track: no track id"
+	if len(queue) > 0 && tracks[queue[0]] != "" {
+		res := inv.Invoke(ctx, "getTrack", invoke.Input{PathParams: map[string]string{"id": tracks[queue[0]]}})
+		if res.Outcome == invoke.OutcomePass {
+			stats, _ := json.Marshal(resultObject(res.Decoded)["statistics"])
+			statsText = fmt.Sprintf("first queued track statistics %s", stats)
+		} else {
+			statsText = "first queued track: getTrack did not pass"
+		}
+	}
+	return historyText + "; " + statsText
+}
+
+// historySummary lists up to ten history entries as entryId/finishReason/countContribution.
+func historySummary(res invoke.Result) string {
+	items, _ := resultObject(res.Decoded)["items"].([]any)
+	var parts []string
+	for i, raw := range items {
+		if i == 10 {
+			break
+		}
+		e, _ := raw.(map[string]any)
+		obs, _ := e["observation"].(map[string]any)
+		entry, _ := obs["entryId"].(string)
+		reason, _ := obs["finishReason"].(string)
+		contribution, _ := e["countContribution"].(string)
+		parts = append(parts, fmt.Sprintf("%s/%s/%s", entry, reason, contribution))
+	}
+	return strings.Join(parts, ", ")
+}
+
+// writePlayCountDiagnostics copies the app's report, observation, ended, finish and advance
+// lines (at most 200, from both streams) into play-count-diagnostics.txt in the run output.
+func writePlayCountDiagnostics(outDir string, logPaths ...string) error {
+	var out strings.Builder
+	for _, path := range logPaths {
+		lines := gui.DiagnosticLines(readFileOrEmpty(path), playCountKeywords, 200)
+		fmt.Fprintf(&out, "== %s (%d matching lines)\n", filepath.Base(path), len(lines))
+		for _, line := range lines {
+			out.WriteString(line + "\n")
+		}
+	}
+	return os.WriteFile(filepath.Join(outDir, "play-count-diagnostics.txt"), []byte(out.String()), 0o644)
+}
+
+var playCountKeywords = []string{"report", "observation", "ended", "finish", "advance"}

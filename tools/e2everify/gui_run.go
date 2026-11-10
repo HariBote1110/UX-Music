@@ -185,6 +185,9 @@ func runGUI(ctx context.Context, outDir, appPath string, startTimeout time.Durat
 			// G5: the output checks run while the play phase's session exists.
 			assertions = append(assertions, outputsAssertions(ctx, inv)...)
 			assertions = append(assertions, pausedAssertion(ctx, inv), playCountAssertion(ctx, inv, trackOf, queue))
+			if err := writePlayCountDiagnostics(outDir, appStdout, appStderr); err != nil {
+				return harness("write play-count diagnostics", err)
+			}
 		} else {
 			for _, name := range []string{"gui.play.playing", "gui.play.position-advances", "gui.play.queue-order", "gui.play.paused", "gui.play.play-count"} {
 				assertions = append(assertions, matrix.Assertion{Name: name, Message: "no [input] play-requested marker: the script did not reach the Space key"})

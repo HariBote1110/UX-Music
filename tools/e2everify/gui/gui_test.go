@@ -144,3 +144,15 @@ func TestParseDumpUISongsRejectsLinesWithoutTheField(t *testing.T) {
 		t.Fatal("a non-dump line must not parse")
 	}
 }
+
+func TestDiagnosticLinesFiltersKeywordsCaseInsensitively(t *testing.T) {
+	text := "boot ok\nAudio REPORT sent\nobservation accepted\nnoise\nsong ENDED\nadvance queue\n"
+	got := DiagnosticLines(text, []string{"report", "observation", "ended", "finish", "advance"}, 200)
+	want := []string{"Audio REPORT sent", "observation accepted", "song ENDED", "advance queue"}
+	if strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+	if capped := DiagnosticLines(text, []string{"report", "observation", "ended", "advance"}, 2); len(capped) != 2 {
+		t.Fatalf("max not applied: %q", capped)
+	}
+}
