@@ -118,3 +118,12 @@ func TestFollowsQueueOrder(t *testing.T) {
 		t.Fatal("an entry outside the queue must not match")
 	}
 }
+
+func TestScriptBuilderCallJoinsArguments(t *testing.T) {
+	var b ScriptBuilder
+	b.Call("toggle-play").Call("play-title", "Alpha One")
+	want := "call toggle-play\ncall play-title Alpha One\n"
+	if got := b.String(); got != want {
+		t.Fatalf("script mismatch:\n got %q\nwant %q", got, want)
+	}
+}
