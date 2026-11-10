@@ -131,6 +131,7 @@ func CalledWaivers(waivers map[string]string, calls map[string]int) []string {
 const (
 	ModeSynthetic = "synthetic"
 	ModeCopy      = "copy"
+	ModeGUI       = "gui"
 )
 
 // ExitCodeFor applies the exit rule of one run mode. In synthetic mode every
@@ -141,7 +142,7 @@ func ExitCodeFor(mode string, ops []OperationResult, assertions []Assertion) int
 	switch mode {
 	case ModeSynthetic:
 		return ExitCode(ops, assertions)
-	case ModeCopy:
+	case ModeCopy, ModeGUI:
 		for _, op := range ops {
 			if op.Classification == Fail {
 				return 1
