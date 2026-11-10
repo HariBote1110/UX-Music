@@ -6,17 +6,26 @@ set -euo pipefail
 # 2. 既存の台帳検査（internal/contracttest の厳格モード）
 # 結果は一つの出力ディレクトリに集め、REPORT.md に既存の台帳検査の節を足す。
 # 本番のデータフォルダ（~/Library/Application Support/ux-music）には書かない。
+# --data（コピーモード）では、指定フォルダを一時コピーし、そのコピーに対してだけ動かす。
+# 入力フォルダは読むだけで、書き込みも改名も削除もしない（隔離モードで起動する）。
 # 使い方:
 #   scripts/verify-new-api.sh
 #   scripts/verify-new-api.sh --out <dir>
 #   scripts/verify-new-api.sh --skip-strict
+#   scripts/verify-new-api.sh --data <dir> [--with-strict]
+#   scripts/verify-new-api.sh --trial
 #   scripts/verify-new-api.sh --dry-run   （または DRY_RUN=1）
 # 終了コード: 0 全て合格 / 1 ハーネスまたは厳格検査が不合格 / 2 ハーネスの基盤エラー
 
 project_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 default_out="progress/api-redesign/verify/latest"
+copy_default_out="progress/api-redesign/verify/copy-latest"
+trial_dir="${HOME}/Library/Application Support/ux-music-trial"
 out_arg="${default_out}"
+out_given=0
 skip_strict=0
+with_strict=0
+data_dir=""
 dry_run="${DRY_RUN:-0}"
 
 usage() {
@@ -27,14 +36,22 @@ usage() {
 台帳検査（UXM_LEDGER_STRICT・UXM_DECISIONS_STRICT の contracttest）を実行する。
 
 オプション:
-  --out <dir>     出力ディレクトリ（既定: progress/api-redesign/verify/latest）。
-                  相対パスはリポジトリのルートから解決する
-  --skip-strict   既存の台帳検査を省略する
-  --dry-run       実行せず、実行内容だけ表示する
-  -h, --help      このヘルプを表示する
+  --out <dir>      出力ディレクトリ（既定: progress/api-redesign/verify/latest。
+                   --data のときの既定は progress/api-redesign/verify/copy-latest）。
+                   相対パスはリポジトリのルートから解決する
+  --data <dir>     コピーモード：<dir>（旧または移行済みのデータフォルダ）を一時フォルダへ
+                   コピーし、そのコピーで読み取り専用に検証する。隔離モードで起動し、
+                   旧データと契約の突き合わせ（parity）を行う。既存の台帳検査は省く
+                   （--with-strict で併せて実行）。<dir> は読むだけで、書き込まない
+  --trial          --data "$HOME/Library/Application Support/ux-music-trial" の近道
+  --with-strict    コピーモードでも既存の台帳検査を実行する
+  --skip-strict    既存の台帳検査を省略する
+  --dry-run        実行せず、実行内容だけ表示する
+  -h, --help       このヘルプを表示する
 
 出力: REPORT.md（人が読む）、results.json（機械が読む）、process.log、
-      harness-console.txt、strict-ledger.txt、strict-decisions.txt
+      harness-console.txt、strict-ledger.txt、strict-decisions.txt、
+      コピーモードでは parity.json（実データの値を含むため Git に含めない）
 EOF
 }
 
@@ -43,12 +60,34 @@ fail() {
   exit 1
 }
 
+# absolute_path <path>: 相対パスは呼び出し元の作業ディレクトリから解決する（後で project root へ移動するため）。
+absolute_path() {
+  case "$1" in
+    /*) printf '%s\n' "$1" ;;
+    *) printf '%s/%s\n' "${PWD%/}" "$1" ;;
+  esac
+}
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --out)
       [[ $# -ge 2 ]] || fail "--out には値が必要です"
       out_arg="$2"
+      out_given=1
       shift 2
+      ;;
+    --data)
+      [[ $# -ge 2 ]] || fail "--data には値が必要です"
+      data_dir="$(absolute_path "$2")"
+      shift 2
+      ;;
+    --trial)
+      data_dir="${trial_dir}"
+      shift
+      ;;
+    --with-strict)
+      with_strict=1
+      shift
       ;;
     --skip-strict)
       skip_strict=1
@@ -70,6 +109,15 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+if [[ -n "${data_dir}" ]]; then
+  if [[ "${out_given}" == 0 ]]; then
+    out_arg="${copy_default_out}"
+  fi
+  if [[ "${with_strict}" == 0 ]]; then
+    skip_strict=1
+  fi
+fi
+
 case "${out_arg}" in
   /*) out_dir="${out_arg}" ;;
   *) out_dir="${project_root}/${out_arg}" ;;
@@ -77,15 +125,25 @@ esac
 
 renderer_dist="${project_root}/src/renderer/dist"
 harness_cmd=(go run ./tools/e2everify --out "${out_dir}")
+if [[ -n "${data_dir}" ]]; then
+  harness_cmd+=(--data "${data_dir}")
+fi
 ledger_cmd=(env UXM_LEDGER_STRICT=1 go test ./internal/contracttest -run TestLegacyCoverageLedger -count=1)
 decisions_cmd=(env UXM_DECISIONS_STRICT=1 go test ./internal/contracttest -run TestClientDecisionLedger -count=1)
 
+if [[ -n "${data_dir}" ]]; then
+  mode_label="copy（--data: ${data_dir} のコピーで検証）"
+else
+  mode_label="synthetic（生成した旧データで検証）"
+fi
+
 if [[ "${dry_run}" == 1 ]]; then
+  echo "[dry-run] 実行モード: ${mode_label}"
   echo "[dry-run] 出力先: ${out_dir}"
   echo "[dry-run] 前提の確認: ${renderer_dist}"
   echo "[dry-run] (cd ${project_root} && ${harness_cmd[*]})"
   if [[ "${skip_strict}" == 1 ]]; then
-    echo "[dry-run] 既存の台帳検査は省略（--skip-strict）"
+    echo "[dry-run] 既存の台帳検査は省略（--skip-strict または --data）"
   else
     echo "[dry-run] (cd ${project_root} && ${ledger_cmd[*]})"
     echo "[dry-run] (cd ${project_root} && ${decisions_cmd[*]})"
@@ -144,7 +202,7 @@ unresolved_lines() {
   printf '| UXM_LEDGER_STRICT=1 TestLegacyCoverageLedger（旧機能の台帳） | %s | strict-ledger.txt |\n' "${ledger_status}"
   printf '| UXM_DECISIONS_STRICT=1 TestClientDecisionLedger（クライアントの判断台帳） | %s | strict-decisions.txt |\n\n' "${decisions_status}"
   if [[ "${skip_strict}" == 1 ]]; then
-    printf '既存の台帳検査は --skip-strict で省略した。\n\n'
+    printf '既存の台帳検査は省略した（--skip-strict または --data）。\n\n'
   fi
   for pair in "ledger:${ledger_status}:${ledger_log}" "decisions:${decisions_status}:${decisions_log}"; do
     IFS=':' read -r name status log <<<"${pair}"
@@ -159,6 +217,7 @@ unresolved_lines() {
 summary_line="$(grep '^operations=' "${harness_log}" || echo 'operations=（取得できず）')"
 legacy_line="$(grep '^legacy rows=' "${harness_log}" || echo 'legacy rows=（台帳なし）')"
 echo "新 API 検証の結果（${out_dir}）"
+echo "0. 実行モード: ${mode_label}"
 echo "1. ハーネス終了コード: ${harness_status}"
 echo "2. ${summary_line}"
 echo "3. ${legacy_line}"

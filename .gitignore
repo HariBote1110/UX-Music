@@ -34,3 +34,6 @@ UX-Music-Mobile/build/
 UX-Music-Mac/*.xcodeproj/
 UX-Music-Mac/build/
 UX-Music-Mac/build-release/
+
+# コピーモードの出力（実データの値を含むため Git に含めない）
+progress/api-redesign/verify/copy-latest/
