@@ -201,9 +201,6 @@ func assignment(snap repository.Snapshot) (api.SidecarAssignment, error) {
 	return api.SidecarAssignment{Revision: v.Revision, PrimaryReceiverDeviceId: v.PrimaryReceiverDeviceId}, e
 }
 func (s *Service) GetSidecarAssignment(ctx context.Context, c application.Caller, _ api.GetSidecarAssignmentRequest) (api.SidecarAssignment, error) {
-	if e := local(c); e != nil {
-		return api.SidecarAssignment{}, e
-	}
 	snap, e := s.options.Repository.Snapshot(ctx)
 	if e != nil {
 		return api.SidecarAssignment{}, failure(e)
