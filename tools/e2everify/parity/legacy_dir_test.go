@@ -92,3 +92,22 @@ func TestDiskPathResolvesAgainstDataFolderNotBackup(t *testing.T) {
 		t.Errorf("absolute DiskPath = %q", abs)
 	}
 }
+
+// The old app shows the playcounts root even after the base migration marker:
+// recalculateAllSyncPlayCounts rebuilds it as base + counted events on every change.
+// The base root is an intermediate value and must not be what "legacy" means.
+func TestLegacyCountIsWhatOldAppDisplaysAfterBaseMigration(t *testing.T) {
+	dir := t.TempDir()
+	mkfile(t, filepath.Join(dir, "library.json"), `[{"id":"t1","title":"Song","artist":"A","album":"B","duration":12.5,"path":"Music/s.wav"}]`)
+	mkfile(t, filepath.Join(dir, "playcounts-base-migration.json"), `{"migrated":true}`)
+	mkfile(t, filepath.Join(dir, "playcounts-base.json"), `{"Music/s.wav":{"count":3}}`)
+	mkfile(t, filepath.Join(dir, "playcounts.json"), `{"Music/s.wav":{"count":5}}`)
+
+	snap, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n, ok := snap.LegacyCount(snap.Library[0]); !ok || n != 5 {
+		t.Errorf("LegacyCount = %d, %t; want 5 (the displayed playcounts root), true", n, ok)
+	}
+}
