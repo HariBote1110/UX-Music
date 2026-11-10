@@ -122,6 +122,13 @@ func newRouter(o RouterOptions, transport registry.Transport) (http.Handler, err
 func (h *Router) Routes() []string                                 { return slices.Clone(h.routes) }
 func (h *Router) ServeHTTP(w http.ResponseWriter, r *http.Request) { h.mux.ServeHTTP(w, r) }
 func (h *Router) fallback(w http.ResponseWriter, r *http.Request)  { h.paths.ServeHTTP(w, r) }
+
+// WriteNotFound writes the contract not_found failure. The LAN listener uses it for
+// operations that this transport does not expose (for example local-only operations).
+func WriteNotFound(w http.ResponseWriter, r *http.Request) {
+	writeFailure(w, r, apicore.NotFound())
+}
+
 func writeFailure(w http.ResponseWriter, r *http.Request, e *apicore.APIError) {
 	if e.RetryAfter > 0 {
 		w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(e.RetryAfter.Seconds()))))

@@ -20,6 +20,7 @@ import (
 	"sync"
 	"time"
 
+	"ux-music-sidecar/internal/apihttp"
 	"ux-music-sidecar/internal/config"
 	"ux-music-sidecar/internal/store"
 	"ux-music-sidecar/internal/uxsync"
@@ -204,6 +205,10 @@ func NewLANHTTPHandler(app *App) http.Handler {
 	authenticated := deviceAuthMiddleware(mux)
 	legacy := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if _, pattern := mux.Handler(r); pattern == "" {
+			if lanOperationAbsent(r) {
+				apihttp.WriteNotFound(w, r)
+				return
+			}
 			http.NotFound(w, r)
 			return
 		}
