@@ -26,9 +26,7 @@ func (lanNetworkProbe) Status(ctx context.Context) (api.NetworkStatus, error) {
 		return out, nil
 	}
 	out.Port = status.Port
-	if addresses := lanIPv4Addresses(); addresses != nil {
-		out.Addresses = addresses
-	}
+	out.Addresses = lanIPv4Addresses()
 	if status.Hopped {
 		reason := fmt.Sprintf("preferred port %d was unavailable", status.PreferredPort)
 		out.PortMoveReason = &reason
