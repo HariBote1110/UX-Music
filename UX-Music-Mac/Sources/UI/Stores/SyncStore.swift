@@ -1,6 +1,8 @@
 import AppKit
 import Foundation
 import Observation
+import UXMAPIClient
+import UXMAPITypes
 
 enum UXSyncTab: String, CaseIterable, Identifiable {
     case devices, sync, storage
@@ -59,6 +61,7 @@ final class SyncStore {
     private(set) var downloads = SyncDownloadTracker()
 
     @ObservationIgnored private let client = CoreClient()
+    @ObservationIgnored private let contract = ContractClient.make(transport: UXCore.shared.transport)
     @ObservationIgnored private weak var settings: SettingsStore?
     @ObservationIgnored var onLibraryChanged: (@MainActor () async -> Void)?
     @ObservationIgnored var notify: (@MainActor (String) -> Void)?
@@ -91,14 +94,20 @@ final class SyncStore {
 
     // MARK: - 連携 page
 
-    /// Draws the QR for the mobile app and reads the LAN server status (`refreshRemotePairingQR`).
+    /// Creates a QR invitation and draws the QR for the mobile app from the `pairingUri` Go returns, then reads
+    /// the LAN server status (`refreshRemotePairingQR`). Go omits `pairingUri` while the LAN is off.
     func refreshPairing() async {
         qrError = nil
         do {
-            let dataURL = try await client.getPairingQRDataURL()
-            qrImage = DataURL.decode(dataURL).flatMap { NSImage(data: $0) }
-            if qrImage == nil { qrError = "QR の生成に失敗しました: 画像を読み取れませんでした" }
-            pairingURLText = (try? await client.getPairingURL()) ?? ""
+            let invitation = try await contract.createPairingInvitation(
+                .init(body: .json(Components.Schemas.PairingInvitationCreate(mode: .qr)))
+            ).ok.body.json.result
+            let uri = invitation.pairingUri ?? ""
+            pairingURLText = uri
+            qrImage = uri.isEmpty ? nil : PairingQR.image(for: uri)
+            if qrImage == nil {
+                qrError = uri.isEmpty ? "LAN が起動していないため QR を作れません" : "QR の生成に失敗しました: 画像を作れませんでした"
+            }
         } catch {
             qrImage = nil
             qrError = "QR の生成に失敗しました: \(error.localizedDescription)"

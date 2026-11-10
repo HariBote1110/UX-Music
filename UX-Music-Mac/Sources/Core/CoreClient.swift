@@ -12,8 +12,6 @@ struct CoreClient {
         .init(name: "DeleteSongs", argumentCount: 2),
         .init(name: "EmbedStartAudioTap", argumentCount: 1),
         .init(name: "GetLANServerStatus", argumentCount: 0),
-        .init(name: "GetPairingQRDataURL", argumentCount: 0),
-        .init(name: "GetPairingURL", argumentCount: 0),
         .init(name: "DiscoverSyncDevices", argumentCount: 1),
         .init(name: "ListSyncDevices", argumentCount: 0),
         .init(name: "ListPairedRemoteDevices", argumentCount: 0),
@@ -70,9 +68,6 @@ extension CoreClient {
     func getLANServerStatus() async throws -> LANServerStatus {
         try await core.callAsync("GetLANServerStatus", args: [], as: LANServerStatus.self)
     }
-    /// A `data:image/png;base64,…` URL of the QR code the mobile app scans.
-    func getPairingQRDataURL() async throws -> String { try await core.callAsync("GetPairingQRDataURL", args: [], as: String.self) }
-    func getPairingURL() async throws -> String { try await core.callAsync("GetPairingURL", args: [], as: String.self) }
 
     /// Bonjour browse for `timeoutMs` (Go caps it at 10 s); read with `UXSync.peers(from:)`.
     func discoverSyncDevices(timeoutMs: Int) async throws -> JSONValue {

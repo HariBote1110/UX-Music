@@ -1,3 +1,5 @@
+import AppKit
+import CoreImage
 import Foundation
 
 /// A device found by Bonjour (`SyncPeer` in `ux-sync-settings.ts`). `paired` is not sent by Go; it is filled in
@@ -251,12 +253,18 @@ private extension String {
     var nonEmptyString: String? { isEmpty ? nil : self }
 }
 
-/// `data:image/png;base64,…` as `GetPairingQRDataURL` returns it.
-enum DataURL {
-    static func decode(_ text: String) -> Data? {
-        guard text.hasPrefix("data:"), let marker = text.range(of: ";base64,") else { return nil }
-        let payload = String(text[marker.upperBound...])
-        guard !payload.isEmpty, let data = Data(base64Encoded: payload), !data.isEmpty else { return nil }
-        return data
+/// Draws the pairing QR from the `pairingUri` that Go builds in `createPairingInvitation`. Swift only renders
+/// it; the payload itself is never assembled on this side.
+enum PairingQR {
+    static func image(for payload: String) -> NSImage? {
+        guard let filter = CIFilter(name: "CIQRCodeGenerator") else { return nil }
+        filter.setValue(Data(payload.utf8), forKey: "inputMessage")
+        filter.setValue("M", forKey: "inputCorrectionLevel")
+        guard let output = filter.outputImage else { return nil }
+        let scaled = output.transformed(by: CGAffineTransform(scaleX: 8, y: 8))
+        let representation = NSCIImageRep(ciImage: scaled)
+        let image = NSImage(size: representation.size)
+        image.addRepresentation(representation)
+        return image
     }
 }
