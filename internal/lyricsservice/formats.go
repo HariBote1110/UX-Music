@@ -13,8 +13,7 @@ import (
 	"ux-music-sidecar/internal/apicore"
 )
 
-var lrcStamp = regexp.MustCompile(`^\[(\d+):([0-5]\d)(?:\.(\d{1,3}))?\]`)
-var lrcMetadata = regexp.MustCompile(`^\[(ar|al|ti|au|by|re|ve|length):[^\]]*\]$`)
+var lrcStamp = regexp.MustCompile(`^\[(\d+):([0-5]\d)(?:[.:](\d{1,3}))?\]`)
 var subtitleStamp = regexp.MustCompile(`^(?:(\d{2,}):)?([0-5]\d):([0-5]\d)[.,](\d{3})$`)
 var subtitleBlocks = regexp.MustCompile(`\n[\t ]*\n+`)
 
@@ -43,6 +42,10 @@ func parse(format, text string) ([]api.LyricsCue, error) {
 func ParseCues(format, text string) ([]api.LyricsCue, error) {
 	return parse(format, text)
 }
+
+// parseLRC never rejects a file. Lines without a readable time tag (metadata
+// such as [Key: value], untimed text, malformed tags) are skipped, and a
+// malformed [offset:] is ignored, so the timed lines are still used.
 func parseLRC(text string) ([]api.LyricsCue, error) {
 	cues := []api.LyricsCue{}
 	offset := 0.0
@@ -51,40 +54,19 @@ func parseLRC(text string) ([]api.LyricsCue, error) {
 		if line == "" {
 			continue
 		}
-		if lrcMetadata.MatchString(line) {
-			continue
-		}
 		if strings.HasPrefix(line, "[offset:") && strings.HasSuffix(line, "]") {
-			n, e := strconv.ParseInt(strings.TrimSuffix(strings.TrimPrefix(line, "[offset:"), "]"), 10, 64)
-			if e != nil {
-				return nil, apicore.InvalidRequest()
+			value := strings.TrimSuffix(strings.TrimPrefix(line, "[offset:"), "]")
+			if n, e := strconv.ParseInt(strings.TrimSpace(value), 10, 64); e == nil {
+				offset = float64(n) / 1000
 			}
-			offset = float64(n) / 1000
 			continue
 		}
-		times := []float64{}
-		for {
-			m := lrcStamp.FindStringSubmatch(line)
-			if m == nil {
-				break
-			}
-			minutes, e := strconv.ParseUint(m[1], 10, 32)
-			if e != nil {
-				return nil, apicore.InvalidRequest()
-			}
-			seconds, _ := strconv.Atoi(m[2])
-			fraction := 0.0
-			if m[3] != "" {
-				fraction, _ = strconv.ParseFloat("0."+m[3], 64)
-			}
-			times = append(times, float64(minutes)*60+float64(seconds)+fraction)
-			line = line[len(m[0]):]
-		}
-		if len(times) == 0 {
-			return nil, apicore.InvalidRequest()
+		times, rest, ok := leadingLRCTimes(line)
+		if !ok {
+			continue
 		}
 		for _, start := range times {
-			cues = append(cues, api.LyricsCue{StartSeconds: start, Text: line})
+			cues = append(cues, api.LyricsCue{StartSeconds: start, Text: rest})
 		}
 	}
 	for i := range cues {
@@ -92,6 +74,30 @@ func parseLRC(text string) ([]api.LyricsCue, error) {
 	}
 	sort.SliceStable(cues, func(i, j int) bool { return cues[i].StartSeconds < cues[j].StartSeconds })
 	return cues, nil
+}
+
+// leadingLRCTimes reads the time tags at the start of an LRC line and returns
+// their start times in seconds with the remaining text. ok is false when the
+// line has no readable time tag.
+func leadingLRCTimes(line string) (times []float64, rest string, ok bool) {
+	for {
+		m := lrcStamp.FindStringSubmatch(line)
+		if m == nil {
+			break
+		}
+		minutes, e := strconv.ParseUint(m[1], 10, 32)
+		if e != nil {
+			return nil, "", false
+		}
+		seconds, _ := strconv.Atoi(m[2])
+		fraction := 0.0
+		if m[3] != "" {
+			fraction, _ = strconv.ParseFloat("0."+m[3], 64)
+		}
+		times = append(times, float64(minutes)*60+float64(seconds)+fraction)
+		line = line[len(m[0]):]
+	}
+	return times, line, len(times) > 0
 }
 func subtitleTime(text string) (float64, error) {
 	m := subtitleStamp.FindStringSubmatch(text)
