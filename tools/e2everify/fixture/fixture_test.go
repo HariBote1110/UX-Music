@@ -3,12 +3,15 @@ package fixture
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"ux-music-sidecar/internal/config"
 	"ux-music-sidecar/internal/migration"
+	"ux-music-sidecar/internal/playlist"
 )
 
 func TestDefinitionMeetsMinimumShape(t *testing.T) {
@@ -116,5 +119,57 @@ func TestMigrationReaderAcceptsGeneratedFixture(t *testing.T) {
 	}
 	if migrated != len(spec.Tracks) {
 		t.Errorf("migrated library tracks = %d, want %d", migrated, len(spec.Tracks))
+	}
+}
+
+func TestPlaylistWritesLegacyExtinfFormat(t *testing.T) {
+	dir := t.TempDir()
+	spec := Definition()
+	if _, err := Generate(dir); err != nil {
+		t.Fatalf("Generate: %v", err)
+	}
+	byID := map[string]Track{}
+	for _, tr := range spec.Tracks {
+		byID[tr.ID] = tr
+	}
+	raw, err := os.ReadFile(filepath.Join(dir, "Playlists", spec.Playlists[0].Title+".m3u8"))
+	if err != nil {
+		t.Fatalf("read playlist: %v", err)
+	}
+	lines := strings.Split(strings.TrimRight(string(raw), "\n"), "\n")
+	if lines[0] != "#EXTM3U" {
+		t.Fatalf("first line = %q, want #EXTM3U", lines[0])
+	}
+	body := lines[1:]
+	if len(body) != 2*len(spec.Playlists[0].TrackIDs) {
+		t.Fatalf("body lines = %d, want %d (EXTINF + path per entry)", len(body), 2*len(spec.Playlists[0].TrackIDs))
+	}
+	for i, id := range spec.Playlists[0].TrackIDs {
+		tr := byID[id]
+		wantInfo := fmt.Sprintf("#EXTINF:%d,%s - %s", clipSeconds, tr.Artist, tr.Title)
+		if body[2*i] != wantInfo {
+			t.Errorf("entry %d EXTINF = %q, want %q", i, body[2*i], wantInfo)
+		}
+		if body[2*i+1] != tr.Path() {
+			t.Errorf("entry %d path = %q, want %q", i, body[2*i+1], tr.Path())
+		}
+	}
+}
+
+func TestPlaylistParsesWithLegacyParser(t *testing.T) {
+	dir := t.TempDir()
+	spec := Definition()
+	if _, err := Generate(dir); err != nil {
+		t.Fatalf("Generate: %v", err)
+	}
+	prev := config.GetUserDataPath()
+	config.SetUserDataPath(dir)
+	t.Cleanup(func() { config.SetUserDataPath(prev) })
+	paths, err := playlist.GetPlaylistSongs(spec.Playlists[0].Title)
+	if err != nil {
+		t.Fatalf("GetPlaylistSongs: %v", err)
+	}
+	if want := len(spec.Playlists[0].TrackIDs); len(paths) != want {
+		t.Fatalf("parsed entries = %d, want %d", len(paths), want)
 	}
 }
