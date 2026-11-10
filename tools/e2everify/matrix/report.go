@@ -12,6 +12,11 @@ import (
 func WriteMarkdown(w io.Writer, r Report) error {
 	var b strings.Builder
 	b.WriteString("# 実プロセス検証レポート（生成物）\n\n")
+	fmt.Fprintf(&b, "実行モード: %s", r.Run.Mode)
+	if r.Run.Mode == ModeCopy {
+		b.WriteString("（実データの複製。元のフォルダには書かない）")
+	}
+	b.WriteString("\n\n")
 	fmt.Fprintf(&b, "- 開始: %s\n", r.Run.StartedAt.Format("2006-01-02 15:04:05"))
 	fmt.Fprintf(&b, "- 終了: %s\n", r.Run.FinishedAt.Format("2006-01-02 15:04:05"))
 	fmt.Fprintf(&b, "- バイナリ: `%s`\n", r.Run.Binary)

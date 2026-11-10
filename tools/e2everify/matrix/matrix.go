@@ -59,6 +59,8 @@ type Assertion struct {
 
 // RunInfo records what the process lifecycle looked like.
 type RunInfo struct {
+	// Mode is ModeSynthetic or ModeCopy.
+	Mode          string    `json:"mode"`
 	Binary        string    `json:"binary"`
 	DataDir       string    `json:"dataDir"`
 	DataDirKept   bool      `json:"dataDirKept"`
