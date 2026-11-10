@@ -276,3 +276,30 @@ func (i *Invoker) validate(op registry.Operation, status int, decoded any) error
 	}
 	return media.Schema.Value.VisitJSON(decoded)
 }
+
+// RequiredQueryParams lists the query parameters the embedded OpenAPI marks
+// required for the operation. It returns nil for an unknown operation.
+func (i *Invoker) RequiredQueryParams(operationID string) []string {
+	op, ok := i.ops[operationID]
+	if !ok {
+		return nil
+	}
+	pathItem := i.doc.Paths.Value(op.Path)
+	if pathItem == nil {
+		return nil
+	}
+	operation := pathItem.GetOperation(op.Method)
+	if operation == nil {
+		return nil
+	}
+	var out []string
+	for _, ref := range append(append([]*openapi3.ParameterRef{}, pathItem.Parameters...), operation.Parameters...) {
+		if ref == nil || ref.Value == nil {
+			continue
+		}
+		if ref.Value.In == "query" && ref.Value.Required {
+			out = append(out, ref.Value.Name)
+		}
+	}
+	return out
+}
