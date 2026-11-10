@@ -113,6 +113,24 @@ func rootIDsOf(roots []libraryRoot) []string {
 	return ids
 }
 
+// sameRootIDs reports whether both lists hold the same root ids, regardless of order.
+func sameRootIDs(a, b []libraryRoot) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	seen := map[string]int{}
+	for _, r := range a {
+		seen[r.rootID]++
+	}
+	for _, r := range b {
+		if seen[r.rootID] == 0 {
+			return false
+		}
+		seen[r.rootID]--
+	}
+	return true
+}
+
 // extraTrack is a WAV file a scenario added to the music folder and scanned in.
 type extraTrack struct {
 	path    string
