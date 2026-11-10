@@ -131,6 +131,10 @@ type LANServer struct {
 // on the same network can reach the UX Music library.
 func StartLANServer(ctx context.Context, app *App) *LANServer {
 	ls := &LANServer{app: app}
+	if networkIsolated() {
+		setLANServerStatus(false, 0, lanServerPreferredPort, errNetworkIsolated)
+		return ls
+	}
 	listener, port, bindErr := bindLANServer(lanServerCandidatePortsFunc())
 	srv := &http.Server{
 		Addr:    net.JoinHostPort("0.0.0.0", strconv.Itoa(port)),

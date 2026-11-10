@@ -165,8 +165,15 @@ func (a *App) startGUIServices(ctx context.Context) {
 	// app_handoff.go). If another GUI instance holds it instead, this
 	// deliberately does not take over — StartLANServer's bind failure is
 	// logged but non-fatal.
-	a.performGUIHandoff()
+	// Isolated runs never touch a resident host, so the handoff probe (which
+	// contacts the LAN port) is skipped as well.
+	if !networkIsolated() {
+		a.performGUIHandoff()
+	}
 	a.startLocalIPC(ctx)
+	if networkIsolated() {
+		fmt.Println("[LAN] network isolated: LAN, mDNS and sync are disabled")
+	}
 
 	// Start the LAN HTTP server for Apple Watch / iPhone / Mobile companion.
 	// Binding is synchronous, so the renderer receives the actual port (or a

@@ -101,6 +101,7 @@ func NewAPIRuntime(ctx context.Context, o APIRuntimeOptions) (_ *APIRuntime, err
 	if err = ctx.Err(); err != nil {
 		return nil, err
 	}
+	applyNetworkIsolation(&o.Phase3)
 	dir := o.DataDir
 	if dir == "" {
 		dir = config.GetUserDataPath()

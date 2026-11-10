@@ -267,7 +267,7 @@ func syncPeerSupportsLibraryAutoPull(identity syncIdentityResponse) bool {
 }
 
 func (a *App) startSyncAutoLoop() {
-	if a == nil {
+	if a == nil || networkIsolated() {
 		return
 	}
 	go func() {

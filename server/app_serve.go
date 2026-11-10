@@ -43,6 +43,9 @@ func RunHeadlessServe() error {
 	}()
 
 	app.startLocalIPC(ctx)
+	if networkIsolated() {
+		fmt.Println("[Serve] network isolated: LAN, mDNS and sync are disabled")
+	}
 	StartLANServer(ctx, app)
 	fmt.Printf("[Serve] LAN server address: %s\n", GetLANServerAddress())
 
