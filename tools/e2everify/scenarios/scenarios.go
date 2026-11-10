@@ -326,8 +326,44 @@ func smoke(ctx context.Context, s *Session) {
 			s.noteIfUnset(op.ID, fmt.Sprintf("no id: the list operation for %q returned no items in this run", collection))
 			continue
 		}
-		s.Call(ctx, op.ID, invoke.Input{PathParams: map[string]string{name: ids[0]}})
+		id := ids[0]
+		if strings.Contains(op.Path, "/lyrics") {
+			chosen, ok := chooseLyricsTrack(ids, func(candidate string) bool {
+				return s.lyricsAvailable(ctx, candidate)
+			})
+			if !ok {
+				s.noteIfUnset(op.ID, fmt.Sprintf("no track with lyrics in the first %d", maxLyricsProbes))
+				continue
+			}
+			id = chosen
+		}
+		s.Call(ctx, op.ID, invoke.Input{PathParams: map[string]string{name: id}})
 	}
+}
+
+// maxLyricsProbes bounds how many tracks the lyrics operations probe for lyrics.
+const maxLyricsProbes = 200
+
+// chooseLyricsTrack returns the first of the first maxLyricsProbes ids for which
+// available reports true. It stops probing at the first hit.
+func chooseLyricsTrack(ids []string, available func(id string) bool) (string, bool) {
+	for i, id := range ids {
+		if i >= maxLyricsProbes {
+			break
+		}
+		if available(id) {
+			return id, true
+		}
+	}
+	return "", false
+}
+
+// lyricsAvailable probes getLyrics for one track without recording the call and
+// reports whether the product says the track has lyrics.
+func (s *Session) lyricsAvailable(ctx context.Context, trackID string) bool {
+	r := resultOf(s.Probe(ctx, "getLyrics", invoke.Input{PathParams: map[string]string{"id": trackID}}))
+	available, _ := r["available"].(bool)
+	return available
 }
 
 // requiredQueryNote returns a reason when the operation needs query parameters
