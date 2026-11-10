@@ -272,7 +272,7 @@ func smoke(ctx context.Context, s *Session) {
 		}
 		name, collection, ok := singleIDPath(op.Path)
 		if !ok {
-			s.noteIfUnset(op.ID, "path has more than one parameter; id source not obvious")
+			s.noteIfUnset(op.ID, singleIDNote(op.Path))
 			continue
 		}
 		if req := s.requiredQueryNote(op.ID); req != "" {
@@ -312,11 +312,21 @@ func singleIDPath(path string) (name, collection string, ok bool) {
 	if strings.Count(path, "{") != 1 {
 		return "", "", false
 	}
-	seg := segs[2]
-	if !strings.HasPrefix(seg, "{") || !strings.HasSuffix(seg, "}") {
-		return "", "", false
+	for i := 2; i < len(segs); i++ {
+		seg := segs[i]
+		if strings.HasPrefix(seg, "{") && strings.HasSuffix(seg, "}") {
+			return strings.TrimSuffix(strings.TrimPrefix(seg, "{"), "}"), strings.Join(segs[1:i], "/"), true
+		}
 	}
-	return strings.TrimSuffix(strings.TrimPrefix(seg, "{"), "}"), segs[1], true
+	return "", "", false
+}
+
+// singleIDNote explains why singleIDPath rejected a path that contains a placeholder.
+func singleIDNote(path string) string {
+	if strings.Count(path, "{") > 1 {
+		return "path has more than one parameter; id source not obvious"
+	}
+	return "path has no /v1/<collection>/{id} placeholder; id source not obvious"
 }
 
 // itemIDs extracts result.items[].id from a page envelope.
