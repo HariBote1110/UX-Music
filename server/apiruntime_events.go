@@ -290,15 +290,12 @@ func (n *jobNotifier) Notify(v jobs.Notification) {
 		return
 	}
 	op, ok := registry.Lookup(definition.OperationId)
-	if !ok || len(op.Scopes) == 0 {
+	if !ok {
 		return
 	}
-	scope := op.Scopes[0]
-	for _, candidate := range op.Scopes {
-		if candidate != "authenticated" && candidate != "public" {
-			scope = candidate
-			break
-		}
+	scope, ok := jobEventScope(op)
+	if !ok {
+		return
 	}
 	topic := "jobs"
 	kind, _ := payload.Discriminator()
@@ -309,4 +306,20 @@ func (n *jobNotifier) Notify(v jobs.Notification) {
 	} else {
 		n.revisions[v.Job.JobId] = revisionNumber
 	}
+}
+
+// jobEventScope picks the scope stamped on a job event envelope.
+// Red-phase placeholder: the original first-non-anonymous selection.
+func jobEventScope(op registry.Operation) (string, bool) {
+	if len(op.Scopes) == 0 {
+		return "", false
+	}
+	scope := op.Scopes[0]
+	for _, candidate := range op.Scopes {
+		if candidate != "authenticated" && candidate != "public" {
+			scope = candidate
+			break
+		}
+	}
+	return scope, true
 }
