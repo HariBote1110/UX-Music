@@ -11,6 +11,7 @@ import (
 	"io"
 	"math"
 	"strconv"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -20,6 +21,7 @@ import (
 	"ux-music-sidecar/api/generated/registry"
 	"ux-music-sidecar/internal/apicore"
 	"ux-music-sidecar/internal/application"
+	"ux-music-sidecar/internal/devicekey"
 	"ux-music-sidecar/internal/jobs"
 	"ux-music-sidecar/internal/repository"
 	"ux-music-sidecar/internal/storage"
@@ -259,7 +261,33 @@ func mutate[T any](ctx context.Context, s *Service, c application.Caller, op str
 	}
 	return zero, apicore.ResourceBusy()
 }
-func (s *Service) peer(snap repository.Snapshot, id string) (api.PeerAuthorisationRecord, application.Caller, error) {
+
+// peerKey resolves a peer id, as given by a client or as stored in a policy or
+// job, to the key its records are stored under. Records migrated from the legacy
+// app keep the raw legacy id as their key while listDevices shows dev_<raw>.
+func peerKey(snap repository.Snapshot, given string) (string, bool, error) {
+	return devicekey.Resolve(given, func(key string) (bool, error) {
+		_, ok, e := read[api.PeerAuthorisationRecord](snap, storage.PeerAuthorisations, key)
+		return ok, e
+	})
+}
+
+// listedPeerID returns the dev_ form a peer id takes in API responses.
+func listedPeerID(stored string) string {
+	if strings.HasPrefix(stored, "dev_") {
+		return stored
+	}
+	return "dev_" + stored
+}
+
+func (s *Service) peer(snap repository.Snapshot, given string) (api.PeerAuthorisationRecord, application.Caller, error) {
+	id, found, e := peerKey(snap, given)
+	if e != nil {
+		return api.PeerAuthorisationRecord{}, application.Caller{}, e
+	}
+	if !found {
+		return api.PeerAuthorisationRecord{}, application.Caller{}, apicore.NotFound()
+	}
 	p, ok, e := read[api.PeerAuthorisationRecord](snap, storage.PeerAuthorisations, id)
 	if e != nil {
 		return p, application.Caller{}, e

@@ -64,6 +64,14 @@ func (p *PeerClient) request(ctx context.Context, peer string, c application.Cal
 	if e != nil {
 		return failure(e)
 	}
+	key, found, e := peerKey(snap, peer)
+	if e != nil {
+		snap.Close()
+		return e
+	}
+	if found {
+		peer = key
+	}
 	record, ok, e := read[api.PeerAuthorisationRecord](snap, storage.PeerAuthorisations, peer)
 	if e != nil {
 		snap.Close()

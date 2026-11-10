@@ -106,14 +106,21 @@ func (s *Service) SetSyncPeerAuthorisation(ctx context.Context, c application.Ca
 		return api.PeerAuthorisation{}, e
 	}
 	return mutate(ctx, s, c, "setSyncPeerAuthorisation", r, func(snap repository.Snapshot, revision string, q *repository.CommitRequest) (api.PeerAuthorisation, error) {
-		rec, ok, e := read[api.PeerAuthorisationRecord](snap, storage.PeerAuthorisations, r.Path.Id)
+		id, found, e := peerKey(snap, r.Path.Id)
+		if e != nil {
+			return api.PeerAuthorisation{}, e
+		}
+		if !found {
+			return api.PeerAuthorisation{}, apicore.NotFound()
+		}
+		rec, ok, e := read[api.PeerAuthorisationRecord](snap, storage.PeerAuthorisations, id)
 		if e != nil {
 			return api.PeerAuthorisation{}, e
 		}
 		if !ok {
 			return api.PeerAuthorisation{}, apicore.NotFound()
 		}
-		if rec.DeviceId != r.Path.Id || rec.Authorisation != nil && (rec.Authorisation.PeerDeviceId != rec.DeviceId || rec.Authorisation.MayRelay != rec.RelayAllowed) {
+		if rec.DeviceId != id || rec.Authorisation != nil && (rec.Authorisation.PeerDeviceId != rec.DeviceId || rec.Authorisation.MayRelay != rec.RelayAllowed) {
 			return api.PeerAuthorisation{}, apicore.PreconditionFailed()
 		}
 		old := "0"
@@ -123,11 +130,12 @@ func (s *Service) SetSyncPeerAuthorisation(ctx context.Context, c application.Ca
 		if old != r.Body.ExpectedRevision {
 			return api.PeerAuthorisation{}, apicore.RevisionConflict()
 		}
-		auth := api.PeerAuthorisation{PeerDeviceId: r.Path.Id, AllowedOwnerIds: r.Body.AllowedOwnerIds, AllowedOriginIds: r.Body.AllowedOriginIds, MayRelay: r.Body.MayRelay, Revision: revision}
+		auth := api.PeerAuthorisation{PeerDeviceId: id, AllowedOwnerIds: r.Body.AllowedOwnerIds, AllowedOriginIds: r.Body.AllowedOriginIds, MayRelay: r.Body.MayRelay, Revision: revision}
 		rec.Authorisation = &auth
 		rec.RelayAllowed = auth.MayRelay
 		rec.UpdatedAt = s.options.Clock()
-		put(q, storage.PeerAuthorisations, r.Path.Id, rec)
+		put(q, storage.PeerAuthorisations, id, rec)
+		auth.PeerDeviceId = listedPeerID(id)
 		return auth, nil
 	})
 }
