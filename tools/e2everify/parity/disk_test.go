@@ -38,7 +38,11 @@ func TestScanDiskFindsOnlyScannerExtensions(t *testing.T) {
 	}
 }
 
-func TestCompareDiskFilesCountsMatchedAndMissing(t *testing.T) {
+func TestCompareDiskFilesSeparatesLegacyMissingFromNotInLegacy(t *testing.T) {
+	// a.wav: legacy track t1 with local audio in the contract (matched).
+	// b.wav: legacy track t2 without local audio in the contract (missing from contract).
+	// c.wav: no legacy track (added to the library after migration).
+	// t3: local contract track with no legacy id (added after migration).
 	files := []string{"/lib/a.wav", "/lib/b.wav", "/lib/c.wav"}
 	idByPath := map[string]string{"/lib/a.wav": "t1", "/lib/b.wav": "t2"}
 	localByID := map[string]bool{"t1": true, "t2": false, "t3": true}
@@ -46,23 +50,32 @@ func TestCompareDiskFilesCountsMatchedAndMissing(t *testing.T) {
 	if got.OnDisk != 3 || got.TracksWithLocalFile != 2 || got.Matched != 1 {
 		t.Fatalf("counts = %+v", got)
 	}
-	if got.MissingFromContract != 2 {
-		t.Fatalf("MissingFromContract = %d, want 2 (b.wav has no local contract track, c.wav has no legacy track)", got.MissingFromContract)
+	if got.MissingFromContract != 1 {
+		t.Fatalf("MissingFromContract = %d, want 1 (b.wav: legacy track without local contract audio)", got.MissingFromContract)
 	}
-	if want := []string{"/lib/b.wav", "/lib/c.wav"}; !reflect.DeepEqual(got.MissingFirst, want) {
+	if got.NotInLegacy != 1 {
+		t.Fatalf("NotInLegacy = %d, want 1 (c.wav)", got.NotInLegacy)
+	}
+	if got.ContractWithoutLegacyID != 1 {
+		t.Fatalf("ContractWithoutLegacyID = %d, want 1 (t3)", got.ContractWithoutLegacyID)
+	}
+	if want := []string{"/lib/b.wav"}; !reflect.DeepEqual(got.MissingFirst, want) {
 		t.Fatalf("MissingFirst = %v, want %v", got.MissingFirst, want)
 	}
-	if got.ContractWithoutDiskFile != 1 {
-		t.Fatalf("ContractWithoutDiskFile = %d, want 1 (t3)", got.ContractWithoutDiskFile)
+	if got.ContractWithoutDiskFile != 0 {
+		t.Fatalf("ContractWithoutDiskFile = %d, want 0 (t3 has no legacy id, so it is not a legacy track without a file)", got.ContractWithoutDiskFile)
 	}
 }
 
 func TestCompareDiskFilesCapsMissingList(t *testing.T) {
 	var files []string
+	idByPath := map[string]string{}
 	for i := 0; i < 25; i++ {
-		files = append(files, filepath.Join("/lib", "f"+string(rune('a'+i))+".wav"))
+		p := filepath.Join("/lib", "f"+string(rune('a'+i))+".wav")
+		files = append(files, p)
+		idByPath[p] = "t" + string(rune('a'+i))
 	}
-	got := CompareDiskFiles(files, map[string]string{}, map[string]bool{})
+	got := CompareDiskFiles(files, idByPath, map[string]bool{})
 	if got.MissingFromContract != 25 || len(got.MissingFirst) != listCap {
 		t.Fatalf("MissingFromContract = %d, len(MissingFirst) = %d; want 25 and %d", got.MissingFromContract, len(got.MissingFirst), listCap)
 	}
