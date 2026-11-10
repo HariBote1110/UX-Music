@@ -32,7 +32,41 @@ struct MobilePairingView: View {
         let sync = model.sync
         let lan = sync.lanView
         VStack(alignment: .leading, spacing: 0) {
-            if let image = sync.qrImage {
+            Picker("連携方法", selection: Binding(
+                get: { sync.pairingMode },
+                set: { mode in Task { await sync.selectPairingMode(mode) } }
+            )) {
+                Text("QR").tag(PairingMode.qr)
+                Text("コード").tag(PairingMode.code)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(maxWidth: 240)
+            .padding(.bottom, 8)
+            if sync.pairingMode == .code, let code = sync.pairingCode {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .top, spacing: 32) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("ペアリングコード").font(.system(size: 12)).foregroundStyle(Theme.textSecondaryRaised)
+                            Text(code.code)
+                                .font(.system(size: 28, weight: .semibold, design: .monospaced))
+                                .textSelection(.enabled)
+                        }
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("確認コード").font(.system(size: 12)).foregroundStyle(Theme.textSecondaryRaised)
+                            Text(code.verificationPhrase)
+                                .font(.system(size: 20, design: .monospaced))
+                                .textSelection(.enabled)
+                        }
+                    }
+                    Text(PairingCodePresentation.instruction)
+                        .font(.system(size: 12))
+                        .foregroundStyle(Theme.textSecondaryRaised)
+                }
+                .padding(.vertical, 12)
+                .accessibilityElement(children: .contain)
+            }
+            if sync.pairingMode == .qr, let image = sync.qrImage {
                 Image(nsImage: image)
                     .interpolation(.none)
                     .resizable()
@@ -42,6 +76,11 @@ struct MobilePairingView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
                     .accessibilityLabel("モバイル連携用 QR コード")
+            }
+            if sync.pairingMode == .qr, !sync.verificationPhrase.isEmpty {
+                Text("確認コード \(sync.verificationPhrase)")
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(Theme.textSecondaryRaised)
             }
             if !sync.pairingURLText.isEmpty {
                 Text(sync.pairingURLText)
@@ -73,7 +112,7 @@ struct MobilePairingView: View {
                 EmptyView()
             }
         }
-        .task { await sync.refreshPairing() }
+        .task { await sync.refreshPairing(mode: sync.pairingMode) }
     }
 }
 

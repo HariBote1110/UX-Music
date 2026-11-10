@@ -1,5 +1,25 @@
 import Foundation
 
+/// How the 連携 page asks Go for an invitation: a QR the mobile app scans, or a code the other device types in.
+enum PairingMode: Equatable, Sendable {
+    case qr, code
+}
+
+/// What the 連携 page shows for a code-mode invitation: the code the other device needs, and the confirmation
+/// phrase both screens must show. Both come from the `createPairingInvitation` result; nothing is derived here.
+struct PairingCodePresentation: Equatable, Sendable {
+    static let instruction = "相手の画面に同じ確認コードが出ていることを確かめてください"
+
+    let code: String
+    let verificationPhrase: String
+
+    init?(code: String?, verificationPhrase: String) {
+        guard let code, !code.isEmpty, !verificationPhrase.isEmpty else { return nil }
+        self.code = code
+        self.verificationPhrase = verificationPhrase
+    }
+}
+
 /// One peer's pairing steps (`renderUxSyncPairingStart` / `renderUxSyncPairingConfirm`): ask Go for the
 /// 6-digit code, let the user compare it with the other device, then confirm. Only the wording and the
 /// transitions live here; the calls into Go are made by `SyncStore`.

@@ -27,6 +27,9 @@ final class SyncStore {
     private(set) var qrImage: NSImage?
     private(set) var pairingURLText = ""
     private(set) var qrError: String?
+    private(set) var pairingMode = PairingMode.qr
+    private(set) var pairingCode: PairingCodePresentation?
+    private(set) var verificationPhrase = ""
 
     // UX Sync sheet
     private(set) var isSheetOpen = false
@@ -94,23 +97,42 @@ final class SyncStore {
 
     // MARK: - 連携 page
 
-    /// Creates a QR invitation and draws the QR for the mobile app from the `pairingUri` Go returns, then reads
-    /// the LAN server status (`refreshRemotePairingQR`). Go omits `pairingUri` while the LAN is off.
-    func refreshPairing() async {
+    /// Switches the 連携 page between the QR and the code and creates the matching invitation.
+    func selectPairingMode(_ mode: PairingMode) async {
+        pairingMode = mode
+        await refreshPairing(mode: mode)
+    }
+
+    /// Creates an invitation for `mode` through `createPairingInvitation`, then reads the LAN server status
+    /// (`refreshRemotePairingQR`). A QR is drawn from the `pairingUri` Go returns; Go omits it while the LAN is off.
+    /// A code invitation shows the `code` and the `verificationPhrase` from the same result.
+    func refreshPairing(mode: PairingMode = .qr) async {
         qrError = nil
+        let label = mode == .qr ? "QR" : "コード"
         do {
+            let body = Components.Schemas.PairingInvitationCreate(mode: mode == .qr ? .qr : .code)
             let invitation = try await contract.createPairingInvitation(
-                .init(body: .json(Components.Schemas.PairingInvitationCreate(mode: .qr)))
+                .init(body: .json(body))
             ).ok.body.json.result
-            let uri = invitation.pairingUri ?? ""
-            pairingURLText = uri
-            qrImage = uri.isEmpty ? nil : PairingQR.image(for: uri)
-            if qrImage == nil {
-                qrError = uri.isEmpty ? "LAN が起動していないため QR を作れません" : "QR の生成に失敗しました: 画像を作れませんでした"
+            verificationPhrase = invitation.verificationPhrase
+            if mode == .code {
+                pairingCode = PairingCodePresentation(code: invitation.code, verificationPhrase: invitation.verificationPhrase)
+                qrImage = nil
+                pairingURLText = ""
+                if pairingCode == nil { qrError = "コードを作れませんでした" }
+            } else {
+                pairingCode = nil
+                let uri = invitation.pairingUri ?? ""
+                pairingURLText = uri
+                qrImage = uri.isEmpty ? nil : PairingQR.image(for: uri)
+                if qrImage == nil {
+                    qrError = uri.isEmpty ? "LAN が起動していないため QR を作れません" : "QR の生成に失敗しました: 画像を作れませんでした"
+                }
             }
         } catch {
             qrImage = nil
-            qrError = "QR の生成に失敗しました: \(error.localizedDescription)"
+            pairingCode = nil
+            qrError = "\(label)の生成に失敗しました: \(error.localizedDescription)"
         }
         lanStatus = try? await client.getLANServerStatus()
         fillAddressIfEmpty()
