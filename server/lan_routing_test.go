@@ -122,3 +122,32 @@ func TestProductionLANUnknownPathWithoutCredentials(t *testing.T) {
 		}
 	}
 }
+
+// Local-only operations (x-transports without lan) are not registered on the LAN
+// listener. Called over LAN they must get the contract not_found FailureResponse,
+// not the legacy plain-text 404.
+func TestProductionLANLocalOnlyOperationReturnsContractFailure(t *testing.T) {
+	dir := runtimeData(t)
+	r := runtimeFor(t, APIRuntimeOptions{DataDir: dir, Verifier: runtimeVerifier{apicore.DevicePrincipal("dev_lan", apicore.ScopeSet{"library.read": {}})}})
+	handler := NewLANHTTPHandler(&App{apiRuntime: r})
+	for _, authorization := range []string{"", "Bearer " + ensureDeviceAuthToken("dev_legacy")} {
+		req := httptest.NewRequest(http.MethodGet, "/v1/local/devices", nil)
+		if authorization != "" {
+			req.Header.Set("Authorization", authorization)
+		}
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		var failure struct {
+			APIMajor int `json:"apiMajor"`
+			Error    struct {
+				Code string `json:"code"`
+			} `json:"error"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &failure); err != nil {
+			t.Fatalf("local-only over LAN: body is not a FailureResponse: %d %q (%v)", rec.Code, rec.Body, err)
+		}
+		if rec.Code != http.StatusNotFound || failure.APIMajor != 1 || failure.Error.Code != "not_found" {
+			t.Fatalf("local-only over LAN: status=%d apiMajor=%d code=%q body=%s", rec.Code, failure.APIMajor, failure.Error.Code, rec.Body)
+		}
+	}
+}
