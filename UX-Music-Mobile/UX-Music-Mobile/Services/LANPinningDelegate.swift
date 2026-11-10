@@ -186,45 +186,101 @@ struct LANIdentityProbe {
     }
 }
 
-/// Code-mode pairing: probe the host → show the phrase → the person confirms → only then redeem.
+/// Code-mode pairing, shared by the iPhone manual entry and the TV:
+/// probe the host's pin → show the phrase → the person matches it → `startPairingSession` under that
+/// pin (no invitation id: the desktop picks its single open code invitation) → the person types the
+/// code the Mac shows → `confirmPairingSession`, retried while the Mac has not approved yet →
+/// `paired`. Nothing is saved unless the step reaches `paired`.
 enum LANCodePairingStep: Equatable, Sendable {
     case idle
     case probing
-    case awaitingConfirmation(spkiPin: String, phrase: String)
-    case confirmed(spkiPin: String)
+    case awaitingPhraseConfirmation(spkiPin: String, phrase: String)
+    case starting(spkiPin: String)
+    case awaitingCode(spkiPin: String, sessionId: String, expiresAt: Date)
+    case confirming(spkiPin: String, sessionId: String, expiresAt: Date)
+    case awaitingApproval(spkiPin: String, sessionId: String, expiresAt: Date)
+    case paired(spkiPin: String)
+    case failed(message: String)
     case cancelled
 }
 
 enum LANCodePairingEvent: Equatable, Sendable {
     case begin
     case probed(spkiPin: String)
-    case probeFailed
-    case confirm
+    case probeFailed(message: String)
+    case phraseMatched
+    case sessionStarted(sessionId: String, expiresAt: Date)
+    case startFailed(message: String)
+    case codeSubmitted
+    case confirmSucceeded
+    /// The Mac has not approved the session yet (`resource_busy`); the caller waits and retries.
+    case approvalPending
+    case retryDue
+    case confirmFailed(message: String)
+    /// The session's expiry passed before the code was approved.
+    case expired(message: String)
     case cancel
+    case reset
 }
 
 enum LANCodePairingReducer {
     static func reduce(_ step: LANCodePairingStep, _ event: LANCodePairingEvent) -> LANCodePairingStep {
         switch (step, event) {
-        case (_, .begin):
-            return .probing
-        case (.probing, .probed(let pin)):
-            guard let phrase = LANPinning.verificationPhrase(pin: pin) else { return .idle }
-            return .awaitingConfirmation(spkiPin: pin, phrase: phrase)
-        case (.probing, .probeFailed):
+        case (_, .reset):
             return .idle
-        case (.awaitingConfirmation(let pin, _), .confirm):
-            return .confirmed(spkiPin: pin)
+        case (.paired, _):
+            // Final: a late cancel or retry cannot undo a completed pairing (only `reset` leaves it).
+            return step
         case (_, .cancel):
             return .cancelled
+        case (.idle, .begin), (.failed, .begin), (.cancelled, .begin):
+            return .probing
+
+        case (.probing, .probed(let pin)):
+            guard let phrase = LANPinning.verificationPhrase(pin: pin) else {
+                return .failed(message: LANIdentityProbeError.noPresentedPin.localizedDescription)
+            }
+            return .awaitingPhraseConfirmation(spkiPin: pin, phrase: phrase)
+        case (.probing, .probeFailed(let message)):
+            return .failed(message: message)
+
+        case (.awaitingPhraseConfirmation(let pin, _), .phraseMatched):
+            return .starting(spkiPin: pin)
+
+        case (.starting(let pin), .sessionStarted(let sessionId, let expiresAt)):
+            return .awaitingCode(spkiPin: pin, sessionId: sessionId, expiresAt: expiresAt)
+        case (.starting, .startFailed(let message)):
+            return .failed(message: message)
+
+        case (.awaitingCode(let pin, let sessionId, let expiresAt), .codeSubmitted),
+             (.awaitingApproval(let pin, let sessionId, let expiresAt), .retryDue):
+            return .confirming(spkiPin: pin, sessionId: sessionId, expiresAt: expiresAt)
+        case (.confirming(let pin, _, _), .confirmSucceeded):
+            return .paired(spkiPin: pin)
+        case (.confirming(let pin, let sessionId, let expiresAt), .approvalPending):
+            return .awaitingApproval(spkiPin: pin, sessionId: sessionId, expiresAt: expiresAt)
+        case (.confirming, .confirmFailed(let message)), (.awaitingApproval, .confirmFailed(let message)):
+            return .failed(message: message)
+
+        case (.awaitingCode, .expired(let message)),
+             (.confirming, .expired(let message)),
+             (.awaitingApproval, .expired(let message)):
+            return .failed(message: message)
+
         default:
             return step
         }
     }
 
-    /// The pin a secret may be sent under. Only a confirmed step yields one.
-    static func redeemPin(_ step: LANCodePairingStep) -> String? {
-        if case .confirmed(let pin) = step { return pin }
+    /// The pin a secret may be saved under. Only a paired step yields one.
+    static func pairedPin(_ step: LANCodePairingStep) -> String? {
+        if case .paired(let pin) = step { return pin }
+        return nil
+    }
+
+    /// The phrase to match with the desktop, while the person is asked to match it.
+    static func phrase(_ step: LANCodePairingStep) -> String? {
+        if case .awaitingPhraseConfirmation(_, let phrase) = step { return phrase }
         return nil
     }
 }

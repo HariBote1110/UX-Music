@@ -129,11 +129,18 @@ final class AppModel {
     /// host, …), shown by Settings next to the pairing field.
     var pairingError: String?
 
-    /// Code-mode pairing waiting for the person to match the phrase. Nothing is saved while it is set.
+    /// Code-mode pairing in progress (probe → phrase → session → code → approval). Nothing is saved
+    /// until it reaches `paired`.
     var pendingCodePairing: PendingCodePairing?
 
     /// Identity probe for code-mode pairing; tests replace it.
     var codePairingProbe: @Sendable (String) async throws -> LANPinProbeResult = { try await LANIdentityProbe().probe(baseURLString: $0) }
+
+    /// Pause between confirm attempts while the Mac has not approved the session yet; tests shorten it.
+    var codePairingRetryNanoseconds: UInt64 = 2_000_000_000
+
+    /// The approval wait for the code pairing, so cancelling also stops the retry loop.
+    @ObservationIgnored private var codePairingTask: Task<Bool, Never>?
 
     /// Drives the full-screen now playing sheet (lives on `AppModel` so `tabViewBottomAccessory` can update presentation reliably).
     var isNowPlayingSheetPresented = false
@@ -641,49 +648,166 @@ final class AppModel {
         return ok
     }
 
-    /// Code-mode pairing, step 1: probes the typed host's public identity to learn its SPKI pin, then
-    /// waits for the person to match the phrase. No secret is sent here.
-    func beginCodePairing(host: String, port: Int, invitationId: String, secret: String) async {
+    /// Code-mode pairing, step 1: probes the typed host's public identity for its SPKI pin, then stops at
+    /// the phrase. No session is opened and no secret is sent.
+    func beginCodePairing(host: String, port: Int) async {
         pairingError = nil
-        var pending = PendingCodePairing(
-            host: host,
-            port: port,
-            invitationId: invitationId,
-            secret: secret,
-            step: LANCodePairingReducer.reduce(.idle, .begin)
-        )
+        let pending = PendingCodePairing(host: host, port: port)
         pendingCodePairing = pending
         do {
             let probed = try await codePairingProbe(ServerConfig(host: host, port: port).baseURLString)
-            pending.step = LANCodePairingReducer.reduce(pending.step, .probed(spkiPin: probed.spkiPin))
-            guard case .awaitingConfirmation = pending.step else { throw LANIdentityProbeError.noPresentedPin }
-            pendingCodePairing = pending
+            applyCodePairing(.probed(spkiPin: probed.spkiPin), flow: pending.id)
         } catch {
-            pendingCodePairing = nil
-            pairingError = Self.codeProbeErrorMessage(for: error)
+            applyCodePairing(.probeFailed(message: Self.codeProbeErrorMessage(for: error)), flow: pending.id)
         }
     }
 
-    /// Code-mode pairing, step 2: the person matched the phrase. Redeems the secret over a session pinned
-    /// to the probed key and saves the host only on success.
-    @discardableResult
-    func confirmCodePairing() async -> Bool {
-        guard var pending = pendingCodePairing else { return false }
-        pending.step = LANCodePairingReducer.reduce(pending.step, .confirm)
-        guard let spkiPin = LANCodePairingReducer.redeemPin(pending.step) else { return false }
-        pendingCodePairing = nil
-        return await redeemPairing(
-            host: pending.host,
-            port: pending.port,
-            invitationId: pending.invitationId,
-            secret: pending.secret,
-            spkiFingerprint: spkiPin
-        )
+    /// Code-mode pairing, step 2: the person matched the phrase. Opens the session under the probed pin,
+    /// with no invitation id, and then waits for the code the Mac shows.
+    func confirmCodePhrase() async {
+        guard let pending = pendingCodePairing else { return }
+        applyCodePairing(.phraseMatched, flow: pending.id)
+        guard case .starting(let pin)? = pendingCodePairing?.step else { return }
+        do {
+            let started = try await RemoteAPIClient.startPairingSession(
+                baseURLString: ServerConfig(host: pending.host, port: pending.port).baseURLString,
+                deviceId: DeviceIdentity.deviceId,
+                displayName: DeviceIdentity.displayName,
+                session: lanSession(spkiFingerprint: pin)
+            )
+            applyCodePairing(.sessionStarted(sessionId: started.sessionId, expiresAt: started.expiresAt), flow: pending.id)
+        } catch {
+            applyCodePairing(.startFailed(message: Self.pairingSessionMessage(for: error)), flow: pending.id)
+        }
     }
 
-    /// Discards the pending code pairing. Nothing has been saved, so nothing is undone.
+    /// Code-mode pairing, step 3: the person typed the code the Mac shows. Confirms over the pinned session
+    /// and keeps retrying while the Mac has not approved. The host is saved only when the confirm succeeds.
+    @discardableResult
+    func submitPairingCode(_ code: String) async -> Bool {
+        guard let pending = pendingCodePairing,
+              case .awaitingCode(let pin, let sessionId, let expiresAt) = pending.step
+        else { return false }
+        applyCodePairing(.codeSubmitted, flow: pending.id)
+        let trimmed = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        let replacementToken = DeviceTokenGenerator.make()
+        let task = Task { @MainActor in
+            await self.confirmUntilApproved(
+                flow: pending.id,
+                host: pending.host,
+                port: pending.port,
+                pin: pin,
+                sessionId: sessionId,
+                expiresAt: expiresAt,
+                code: trimmed,
+                replacementToken: replacementToken
+            )
+        }
+        codePairingTask = task
+        return await task.value
+    }
+
+    /// Discards the pending code pairing and stops its approval retry. Nothing has been saved, so nothing is undone.
     func cancelCodePairing() {
+        codePairingTask?.cancel()
+        codePairingTask = nil
+        if let pending = pendingCodePairing {
+            applyCodePairing(.cancel, flow: pending.id)
+        }
         pendingCodePairing = nil
+    }
+
+    private func confirmUntilApproved(
+        flow: UUID,
+        host: String,
+        port: Int,
+        pin: String,
+        sessionId: String,
+        expiresAt: Date,
+        code: String,
+        replacementToken: String
+    ) async -> Bool {
+        let baseURLString = ServerConfig(host: host, port: port).baseURLString
+        while true {
+            guard isCurrentCodePairing(flow), !Task.isCancelled else { return false }
+            if Date() >= expiresAt {
+                applyCodePairing(.expired(message: LANPairingSessionError.expired.message), flow: flow)
+                return false
+            }
+            do {
+                _ = try await RemoteAPIClient.confirmPairingSession(
+                    baseURLString: baseURLString,
+                    sessionId: sessionId,
+                    code: code,
+                    replacementToken: replacementToken,
+                    session: lanSession(spkiFingerprint: pin)
+                )
+                guard isCurrentCodePairing(flow) else { return false }
+                applyCodePairing(.confirmSucceeded, flow: flow)
+                await saveCodePairedHost(host: host, port: port, token: replacementToken, spkiPin: pin)
+                return true
+            } catch LANPairingSessionError.busy {
+                guard isCurrentCodePairing(flow) else { return false }
+                applyCodePairing(.approvalPending, flow: flow)
+                do {
+                    try await Task.sleep(nanoseconds: codePairingRetryNanoseconds)
+                } catch {
+                    return false
+                }
+                applyCodePairing(.retryDue, flow: flow)
+            } catch {
+                applyCodePairing(.confirmFailed(message: Self.pairingSessionMessage(for: error)), flow: flow)
+                return false
+            }
+        }
+    }
+
+    /// Saves the paired host, reading the desktop's own id for it as the redeem path did.
+    private func saveCodePairedHost(host: String, port: Int, token: String, spkiPin: String) async {
+        let baseURLString = ServerConfig(host: host, port: port).baseURLString
+        let session = lanSession(spkiFingerprint: spkiPin)
+        let remoteDeviceId = try? await RemoteAPIClient(
+            baseURLString: baseURLString,
+            deviceId: DeviceIdentity.deviceId,
+            session: session
+        ).fetchIdentity().deviceId
+        serverConfig = ServerConfig(
+            host: host,
+            port: port,
+            token: token,
+            serverDeviceId: remoteDeviceId?.isEmpty == false ? remoteDeviceId : nil,
+            spkiFingerprint: spkiPin
+        )
+        pairingError = nil
+        pendingCodePairing = nil
+    }
+
+    private func isCurrentCodePairing(_ flow: UUID) -> Bool {
+        pendingCodePairing?.id == flow
+    }
+
+    /// Applies an event to the code pairing of `flow` only, so a late response from a cancelled or
+    /// replaced pairing cannot change the current one. A failed step reports its message and drops the
+    /// pending pairing; a cancelled one drops it silently.
+    private func applyCodePairing(_ event: LANCodePairingEvent, flow: UUID) {
+        guard var pending = pendingCodePairing, pending.id == flow else { return }
+        pending.step = LANCodePairingReducer.reduce(pending.step, event)
+        switch pending.step {
+        case .failed(let message):
+            pendingCodePairing = nil
+            pairingError = message
+        case .cancelled, .paired:
+            pendingCodePairing = nil
+        default:
+            pendingCodePairing = pending
+        }
+    }
+
+    private static func pairingSessionMessage(for error: Error) -> String {
+        if let probeError = error as? LANIdentityProbeError {
+            return probeError.localizedDescription
+        }
+        return LANPairingSessionError.classify(error).message
     }
 
     private static func codeProbeErrorMessage(for error: Error) -> String {
@@ -1099,11 +1223,11 @@ final class AppModel {
     }
 }
 
-/// A code-mode pairing between the probe and the confirmation. Holds the typed secret only in memory.
+/// A code-mode pairing in progress. `id` identifies the flow, so a late response from an earlier one
+/// cannot change this one. Holds no code and no token: the typed code lives only in the submit call.
 struct PendingCodePairing: Equatable {
     var host: String
     var port: Int
-    var invitationId: String
-    var secret: String
-    var step: LANCodePairingStep
+    var id = UUID()
+    var step: LANCodePairingStep = .probing
 }

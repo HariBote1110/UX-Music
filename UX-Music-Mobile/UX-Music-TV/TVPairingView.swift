@@ -24,15 +24,14 @@ struct TVRootView: View {
 /// one to pair with. Focus-friendly list for the Siri Remote.
 struct TVHostDiscoveryView: View {
     @ObservedObject var model: TVAppModel
-    @State private var selectedPeer: LANDiscoveryPeer?
-    @State private var invitationId = ""
-    @State private var code = ""
 
     var body: some View {
         NavigationStack {
             content
                 .navigationTitle("UX Music を選択")
         }
+        // Leaving this screen stops any pairing in progress: no approval retry keeps running.
+        .onDisappear { model.cancelPairing() }
     }
 
     @ViewBuilder
@@ -46,59 +45,29 @@ struct TVHostDiscoveryView: View {
             .padding()
         } else {
             switch model.pairingState {
-            case .idle:
-                if let peer = selectedPeer {
-                    credentialForm(for: peer)
-                } else {
-                    hostList
-                }
-            case .starting, .awaitingConfirmation, .confirming, .probing:
-                TVPairingCodeView(state: model.pairingState)
-            case .awaitingVerification(let hostDisplayName, let phrase):
+            case .idle, .cancelled:
+                hostList
+            case .probing, .starting:
+                TVPairingProgressView(hostDisplayName: model.pairingHostName, status: model.pairingState)
+            case .awaitingPhraseConfirmation(_, let phrase):
                 TVPairingVerificationView(
-                    hostDisplayName: hostDisplayName,
+                    hostDisplayName: model.pairingHostName,
                     phrase: phrase,
-                    onMatch: { Task { await model.confirmVerifiedPairing() } },
-                    onCancel: { model.cancelVerifiedPairing() }
+                    onMatch: { Task { await model.confirmPhrase() } },
+                    onCancel: { model.cancelPairing() }
                 )
-            case .paired:
-                TVPairingResultView(state: model.pairingState) { model.resetPairingFlow() }
-            case .failed:
-                TVPairingResultView(state: model.pairingState) { model.resetPairingFlow() }
+            case .awaitingCode:
+                TVPairingCodeEntryView(
+                    hostDisplayName: model.pairingHostName,
+                    onSubmit: { code in Task { await model.submitPairingCode(code) } },
+                    onCancel: { model.cancelPairing() }
+                )
+            case .confirming, .awaitingApproval:
+                TVPairingApprovalView(hostDisplayName: model.pairingHostName, onCancel: { model.cancelPairing() })
+            case .paired, .failed:
+                TVPairingResultView(hostDisplayName: model.pairingHostName, state: model.pairingState) { model.resetPairingFlow() }
             }
         }
-    }
-
-    /// The desktop's pairing screen shows an invitation id and a confirmation code; the person
-    /// enters both here (the contract does not hand the code to the pairing device).
-    private func credentialForm(for peer: LANDiscoveryPeer) -> some View {
-        VStack(spacing: 32) {
-            Text(peer.displayName)
-                .font(.title2)
-                .foregroundStyle(TVDesignTokens.textSecondary)
-            Text("デスクトップのペアリング画面に表示された招待 ID とコードを入力してください")
-                .font(.title3)
-                .foregroundStyle(TVDesignTokens.textSecondary)
-            TextField("招待 ID", text: $invitationId)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-            TextField("確認コード", text: $code)
-                .autocorrectionDisabled()
-            HStack(spacing: 24) {
-                Button("キャンセル") { selectedPeer = nil }
-                Button("ペアリング") {
-                    let id = invitationId.trimmingCharacters(in: .whitespacesAndNewlines)
-                    let confirmation = code.trimmingCharacters(in: .whitespacesAndNewlines)
-                    selectedPeer = nil
-                    invitationId = ""
-                    code = ""
-                    Task { await model.pair(with: peer, invitationId: id, code: confirmation) }
-                }
-                .disabled(invitationId.trimmingCharacters(in: .whitespaces).isEmpty
-                    || code.trimmingCharacters(in: .whitespaces).isEmpty)
-            }
-        }
-        .padding()
     }
 
     private var hostList: some View {
@@ -112,7 +81,7 @@ struct TVHostDiscoveryView: View {
             } else {
                 List(model.discovery.peers) { peer in
                     Button {
-                        selectedPeer = peer
+                        Task { await model.pair(with: peer) }
                     } label: {
                         HStack {
                             VStack(alignment: .leading) {
@@ -129,26 +98,17 @@ struct TVHostDiscoveryView: View {
     }
 }
 
-/// Full-screen pairing progress, shown while `start`/`confirm` are in flight.
-struct TVPairingCodeView: View {
-    let state: TVPairingState
+/// Full-screen progress while the host is probed or the session is opened.
+struct TVPairingProgressView: View {
+    let hostDisplayName: String
+    let status: LANCodePairingStep
 
     var body: some View {
         VStack(spacing: 40) {
             Text(hostDisplayName)
                 .font(.title2)
                 .foregroundStyle(TVDesignTokens.textSecondary)
-
-            if let code = code {
-                Text(code)
-                    .font(.system(size: 120, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .kerning(12)
-                    .foregroundStyle(TVDesignTokens.signatureGradient)
-            } else {
-                ProgressView()
-            }
-
+            ProgressView()
             Text(statusText)
                 .font(.title3)
                 .foregroundStyle(TVDesignTokens.textSecondary)
@@ -156,35 +116,64 @@ struct TVPairingCodeView: View {
         .padding()
     }
 
-    private var hostDisplayName: String {
-        switch state {
-        case .probing(let name), .starting(let name), .awaitingConfirmation(let name, _), .confirming(let name, _):
-            return name
-        default:
-            return ""
-        }
-    }
-
-    private var code: String? {
-        switch state {
-        case .awaitingConfirmation(_, let start), .confirming(_, let start):
-            return start.code.isEmpty ? nil : start.code
-        default:
-            return nil
-        }
-    }
-
     private var statusText: String {
-        switch state {
+        switch status {
         case .probing:
             return "接続先を確認しています…"
         case .starting:
             return "コードを取得しています…"
-        case .awaitingConfirmation, .confirming:
-            return "ペアリングを確定しています…"
         default:
             return ""
         }
+    }
+}
+
+/// The person types the code the Mac shows. Digits, whatever length the Mac shows; the model trims it.
+struct TVPairingCodeEntryView: View {
+    let hostDisplayName: String
+    let onSubmit: (String) -> Void
+    let onCancel: () -> Void
+    @State private var code = ""
+
+    var body: some View {
+        VStack(spacing: 32) {
+            Text(hostDisplayName)
+                .font(.title2)
+                .foregroundStyle(TVDesignTokens.textSecondary)
+            Text("Enter the code shown on the Mac.")
+                .font(.title3)
+                .foregroundStyle(TVDesignTokens.textSecondary)
+                .multilineTextAlignment(.center)
+            TextField("Code", text: $code)
+                .autocorrectionDisabled()
+            HStack(spacing: 24) {
+                Button("キャンセル", action: onCancel)
+                Button("ペアリング") { onSubmit(code) }
+                    .disabled(code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+        .padding()
+    }
+}
+
+/// Shown while the Mac has not approved the session yet. The retry runs until approval, rejection,
+/// expiry or cancel.
+struct TVPairingApprovalView: View {
+    let hostDisplayName: String
+    let onCancel: () -> Void
+
+    var body: some View {
+        VStack(spacing: 32) {
+            Text(hostDisplayName)
+                .font(.title2)
+                .foregroundStyle(TVDesignTokens.textSecondary)
+            ProgressView()
+            Text(LANPairingSessionError.awaitingApprovalMessage)
+                .font(.title3)
+                .foregroundStyle(TVDesignTokens.textSecondary)
+            Button("キャンセル", action: onCancel)
+        }
+        .padding()
     }
 }
 
@@ -219,13 +208,14 @@ struct TVPairingVerificationView: View {
 
 /// Success or failure terminal state, with a button to try again.
 struct TVPairingResultView: View {
-    let state: TVPairingState
+    let hostDisplayName: String
+    let state: LANCodePairingStep
     let onRetry: () -> Void
 
     var body: some View {
         VStack(spacing: 24) {
             switch state {
-            case .paired(let hostDisplayName, _):
+            case .paired:
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 72))
                     .foregroundStyle(.green)

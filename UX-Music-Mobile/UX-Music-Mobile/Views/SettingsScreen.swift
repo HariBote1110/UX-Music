@@ -19,9 +19,6 @@ struct SettingsScreen: View {
     @Environment(AppModel.self) private var model
     @State private var hostText = ""
     @State private var portText = ""
-    /// One-time pairing code (`secret` from the QR/deep link, or typed in manually). Redeemed via
-    /// `AppModel.redeemPairing` on Save/Test; cleared once redeemed since it is single-use.
-    @State private var secretText = ""
     @State private var pingResult: String?
     /// Whether the most recent `pingResult` represents a successful (green) or failed (red)
     /// outcome. Kept as a separate flag rather than inspecting `pingResult`'s text — the text is
@@ -31,8 +28,6 @@ struct SettingsScreen: View {
     @State private var testing = false
     @State private var savedFlash = false
     @State private var showQRScanner = false
-    /// Set by the scanner's Cancel button so the pairing-code field takes focus once the sheet is gone.
-    @State private var focusSecretAfterScanner = false
     @State private var showDesktopPlaylistImport = false
     @State private var selectedDiscoveryPeer: LANDiscoveryPeer?
     @StateObject private var discovery = LANDiscoveryService()
@@ -44,7 +39,7 @@ struct SettingsScreen: View {
     @State private var hostReachability: [String: HostReachability] = [:]
 
     private enum Field {
-        case host, port, secret
+        case host, port
     }
 
     var body: some View {
@@ -107,18 +102,8 @@ struct SettingsScreen: View {
                         .submitLabel(.done)
                         .onSubmit { focusedField = nil }
 
-                    TextField("Pairing Code (secret)", text: $secretText)
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
-                        .focused($focusedField, equals: .secret)
-                        .submitLabel(.done)
-                        .onSubmit { focusedField = nil }
                 } header: {
                     Text("SERVER")
-                } footer: {
-                    Text("The code shown in the desktop UX Music app's Settings → Pairing QR. Scanning the QR code fills this in and exchanges it automatically. If typed manually, tap Save or Test to exchange it for a device token.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
                 }
 
                 Section {
@@ -131,8 +116,16 @@ struct SettingsScreen: View {
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
+                    Button("Pair with code") {
+                        Task { await startCodePairing() }
+                    }
+                    .disabled(testing || hostText.trimmingCharacters(in: .whitespaces).isEmpty)
                 } header: {
                     Text("PAIRING")
+                } footer: {
+                    Text("Scan the QR code shown in the desktop UX Music app's Settings, or pair with the code its pairing screen shows. Both are checked against the desktop before anything is saved.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
 
                 Section {
@@ -276,12 +269,7 @@ struct SettingsScreen: View {
                     Button("Done") { focusedField = nil }
                 }
             }
-            .sheet(isPresented: $showQRScanner, onDismiss: {
-                if focusSecretAfterScanner {
-                    focusSecretAfterScanner = false
-                    focusedField = .secret
-                }
-            }) {
+            .sheet(isPresented: $showQRScanner) {
                 NavigationStack {
                     ZStack(alignment: .bottom) {
                         PairingQRScannerView { raw in
@@ -296,7 +284,6 @@ struct SettingsScreen: View {
                                     if ok {
                                         hostText = model.serverConfig.host
                                         portText = String(model.serverConfig.port)
-                                        secretText = ""
                                         pingResult = String(localized: "Paired — connected")
                                         pingIsHealthy = true
                                         flashSaved()
@@ -323,7 +310,6 @@ struct SettingsScreen: View {
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
                             Button("Cancel") {
-                                focusSecretAfterScanner = true
                                 showQRScanner = false
                             }
                         }
@@ -338,79 +324,80 @@ struct SettingsScreen: View {
                 get: { model.pendingCodePairing != nil },
                 set: { if !$0 { model.cancelCodePairing() } }
             )) {
-                CodePairingVerificationSheet(
-                    phrase: pendingPhrase,
-                    onMatch: { Task { await confirmCodePairingFromSheet() } },
+                CodePairingSheet(
+                    step: model.pendingCodePairing?.step,
+                    onMatch: { Task { await matchCodePairingPhrase() } },
+                    onSubmit: { code in Task { await submitCodePairingFromSheet(code) } },
                     onCancel: {
                         model.cancelCodePairing()
                         pingResult = nil
                     }
                 )
+                // Leaving the sheet by any route stops the approval retry.
+                .onDisappear { model.cancelCodePairing() }
             }
         }
     }
 
-    /// Saves host/port. If a pairing code was typed in, redeems it for a device token first; otherwise
-    /// keeps whatever token is already stored (re-pairing is optional once paired).
+    /// Saves host/port. Pairing is never started here (it has its own button and the QR code), so the
+    /// token already stored is kept.
     private func save() async {
         focusedField = nil
         selectedDiscoveryPeer = nil
         let host = hostText.trimmingCharacters(in: .whitespacesAndNewlines)
         let port = Int(portText) ?? AppConstants.defaultServerPort
-        let secret = secretText.trimmingCharacters(in: .whitespacesAndNewlines)
+        model.serverConfig = ServerConfig(
+            host: host,
+            port: port,
+            fallbackHosts: model.serverConfig.fallbackHosts,
+            token: model.serverConfig.token,
+            serverDeviceId: model.serverConfig.serverDeviceId
+        )
+        flashSaved()
+    }
 
-        guard !secret.isEmpty else {
-            model.serverConfig = ServerConfig(
-                host: host,
-                port: port,
-                fallbackHosts: model.serverConfig.fallbackHosts,
-                token: model.serverConfig.token,
-                serverDeviceId: model.serverConfig.serverDeviceId
-            )
-            flashSaved()
-            return
-        }
-
+    /// "Pair with code", step 1: probes the typed host and opens the phrase sheet. Nothing that carries a
+    /// secret is sent until the person has matched the phrase.
+    private func startCodePairing() async {
+        focusedField = nil
         testing = true
-        guard let credential = PairingCredential.parse(invitationId: "", secret: secret) else {
-            testing = false
-            pingResult = String(localized: "The pairing code is invalid or has expired.")
-            pingIsHealthy = false
-            return
-        }
-        await model.beginCodePairing(host: host, port: port, invitationId: credential.invitationId, secret: credential.secret)
+        pingResult = nil
+        let host = hostText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let port = Int(portText) ?? AppConstants.defaultServerPort
+        await model.beginCodePairing(host: host, port: port)
         testing = false
         if model.pendingCodePairing == nil {
             pingResult = model.pairingError ?? String(localized: "Pairing failed")
             pingIsHealthy = false
         }
-        // Otherwise the verification sheet is showing; `confirmCodePairingFromSheet` reports the result.
     }
 
-    /// Runs after the person taps Match on the verification sheet: redeems over the pinned session.
-    private func confirmCodePairingFromSheet() async {
+    /// Step 2: the person matched the phrase. Opens the session; the sheet then asks for the Mac's code.
+    private func matchCodePairingPhrase() async {
         testing = true
-        let ok = await model.confirmCodePairing()
+        await model.confirmCodePhrase()
         testing = false
-        if ok {
-            hostText = model.serverConfig.host
-            portText = String(model.serverConfig.port)
-            secretText = ""
-            pingResult = String(localized: "Paired — connected")
-            pingIsHealthy = true
-            flashSaved()
-        } else {
+        if model.pendingCodePairing == nil {
             pingResult = model.pairingError ?? String(localized: "Pairing failed")
             pingIsHealthy = false
         }
     }
 
-    /// The phrase to compare with the desktop, once the probe has run.
-    private var pendingPhrase: String? {
-        guard let step = model.pendingCodePairing?.step,
-              case .awaitingConfirmation(_, let phrase) = step
-        else { return nil }
-        return phrase
+    /// Step 3: the person typed the code the Mac shows. Saves the host only when the desktop approved it.
+    private func submitCodePairingFromSheet(_ code: String) async {
+        testing = true
+        let ok = await model.submitPairingCode(code)
+        testing = false
+        if ok {
+            hostText = model.serverConfig.host
+            portText = String(model.serverConfig.port)
+            pingResult = String(localized: "Paired — connected")
+            pingIsHealthy = true
+            flashSaved()
+        } else if let error = model.pairingError {
+            pingResult = error
+            pingIsHealthy = false
+        }
     }
 
     private func flashSaved() {
@@ -480,7 +467,8 @@ struct SettingsScreen: View {
                 case .presentScanner:
                     showQRScanner = true
                 case .focusPairingCode:
-                    focusedField = .secret
+                    // The "Pair with code" button in the PAIRING section starts the code flow.
+                    break
                 }
                 Task {
                     try? await Task.sleep(nanoseconds: 2_000_000_000)
@@ -586,24 +574,6 @@ struct SettingsScreen: View {
         pingResult = nil
         defer { testing = false }
 
-        let host = hostText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let port = Int(portText) ?? AppConstants.defaultServerPort
-        let secret = secretText.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        if !secret.isEmpty {
-            guard let credential = PairingCredential.parse(invitationId: "", secret: secret) else {
-                pingResult = String(localized: "The pairing code is invalid or has expired.")
-                pingIsHealthy = false
-                return
-            }
-            await model.beginCodePairing(host: host, port: port, invitationId: credential.invitationId, secret: credential.secret)
-            if model.pendingCodePairing == nil {
-                pingResult = model.pairingError ?? String(localized: "Pairing failed")
-                pingIsHealthy = false
-            }
-            return
-        }
-
         if model.serverConfig.requiresRepairing {
             pingResult = String(localized: "Re-pairing is required.")
             pingIsHealthy = false
@@ -690,15 +660,20 @@ enum SettingsKeyboardDismiss {
 }
 
 /// Shows the phrase the desktop shows for the same pin. Nothing is saved until the person taps Match.
-private struct CodePairingVerificationSheet: View {
-    let phrase: String?
+/// The code-pairing sheet, one step at a time: the phrase to match with the desktop, then the code the
+/// Mac shows, then the wait while the Mac approves. Cancel is available throughout.
+private struct CodePairingSheet: View {
+    let step: LANCodePairingStep?
     let onMatch: () -> Void
+    let onSubmit: (String) -> Void
     let onCancel: () -> Void
+    @State private var code = ""
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 24) {
-                if let phrase {
+                switch step {
+                case .awaitingPhraseConfirmation(_, let phrase)?:
                     Text(verbatim: phrase)
                         .font(.system(.largeTitle, design: .rounded).weight(.bold))
                         .monospacedDigit()
@@ -708,12 +683,30 @@ private struct CodePairingVerificationSheet: View {
                         .multilineTextAlignment(.center)
                     Button("Match", action: onMatch)
                         .buttonStyle(.borderedProminent)
-                } else {
+                case .awaitingCode?:
+                    Text("Enter the code shown on the Mac.")
+                        .font(.body)
+                        .multilineTextAlignment(.center)
+                    TextField("Code", text: $code)
+                        .keyboardType(.numberPad)
+                        .textContentType(.oneTimeCode)
+                        .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                        .monospacedDigit()
+                        .multilineTextAlignment(.center)
+                    Button("Pair") { onSubmit(code) }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                case .confirming?, .awaitingApproval?:
+                    ProgressView()
+                    Text(LANPairingSessionError.awaitingApprovalMessage)
+                        .font(.body)
+                        .multilineTextAlignment(.center)
+                default:
                     ProgressView()
                 }
             }
             .padding(24)
-            .navigationTitle("Verify pairing")
+            .navigationTitle("Pair with code")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

@@ -855,6 +855,110 @@ struct RemoteAPIClient: Sendable {
         }
         return (credential.deviceId, token)
     }
+
+    /// Opens a code-mode pairing session (`startPairingSession`). No invitation id is sent: the desktop
+    /// binds the session to its single open code invitation. `session` must be pinned to the host's
+    /// probed pin, so the candidate only ever travels to that host.
+    static func startPairingSession(
+        baseURLString: String,
+        deviceId: String,
+        displayName: String,
+        session: URLSession
+    ) async throws -> LANPairingSession {
+        do {
+            let api = try ContractAPI.client(baseURLString: baseURLString, token: "", session: session)
+            let pairing = try await ContractAPI.run {
+                try await api.startPairingSession(.init(body: .json(.init(
+                    candidate: .init(deviceId: deviceId, displayName: displayName, roles: [.receiver]),
+                    nonce: UUID().uuidString
+                )))).ok.body.json.result
+            }
+            return LANPairingSession(sessionId: pairing.sessionId, expiresAt: pairing.expiresAt)
+        } catch {
+            throw LANPairingSessionError.classify(error)
+        }
+    }
+
+    /// Confirms the code the Mac shows (`confirmPairingSession`) and registers `replacementToken`, the
+    /// device-chosen token. Returns the device id the desktop issued. Throws `.busy` while the Mac has
+    /// not approved the session yet; the caller retries.
+    static func confirmPairingSession(
+        baseURLString: String,
+        sessionId: String,
+        code: String,
+        replacementToken: String,
+        session: URLSession
+    ) async throws -> String {
+        do {
+            let api = try ContractAPI.client(baseURLString: baseURLString, token: "", session: session)
+            let credential = try await ContractAPI.run {
+                try await api.confirmPairingSession(.init(
+                    path: .init(id: sessionId),
+                    body: .json(.init(sessionId: sessionId, code: code, replacementToken: replacementToken))
+                )).ok.body.json.result
+            }
+            return credential.deviceId
+        } catch {
+            throw LANPairingSessionError.classify(error)
+        }
+    }
+}
+
+/// A code-mode pairing session the desktop opened. No code comes back: the desktop shows it to the person.
+struct LANPairingSession: Equatable, Sendable {
+    let sessionId: String
+    let expiresAt: Date
+}
+
+/// Why a code-mode pairing call did not succeed, classified for the flow (iPhone and TV alike).
+enum LANPairingSessionError: Error, Equatable, Sendable {
+    /// `resource_busy`: another device is pairing (at start), or the Mac has not approved yet (at confirm).
+    case busy
+    /// `not_found`: no code-mode invitation is open on the Mac, or the session is gone.
+    case notFound
+    /// The session's expiry passed before the code was approved. Raised by the flow, never by the host.
+    case expired
+    /// Any other answer from the host, with its message.
+    case rejected(String)
+    /// A connection problem, with the system description.
+    case transport(String)
+    /// An answer the client could not read.
+    case invalidResponse
+
+    /// What the person reads for this failure.
+    var message: String {
+        switch self {
+        case .busy: return String(localized: "Another device is pairing.")
+        case .notFound: return String(localized: "Open the code pairing screen on the Mac.")
+        case .expired: return String(localized: "The pairing session has expired.")
+        case .rejected(let message), .transport(let message): return message
+        case .invalidResponse: return String(localized: "The server sent an invalid response.")
+        }
+    }
+
+    /// What the person reads while the Mac has not approved the session yet.
+    static var awaitingApprovalMessage: String {
+        String(localized: "Approve the pairing on the Mac.")
+    }
+
+    static func classify(_ error: Error) -> LANPairingSessionError {
+        switch error {
+        case let error as LANPairingSessionError:
+            return error
+        case RemoteAPIError.server(let code, let message):
+            switch code {
+            case "resource_busy": return .busy
+            case "not_found": return .notFound
+            default: return .rejected(message)
+            }
+        case RemoteAPIError.httpStatus(let status):
+            return .rejected("HTTP \(status)")
+        case let error as URLError:
+            return .transport(error.localizedDescription)
+        default:
+            return .invalidResponse
+        }
+    }
 }
 
 /// `uxmartwork:///<percent-encoded artwork id>`: the stable, credential-free handle views pass
