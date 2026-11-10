@@ -89,6 +89,11 @@ func RunHeadlessServe() error {
 // been configured yet, headless mode cannot prompt for one (no dialogs), so
 // scanning is skipped with a log message instead of erroring.
 func headlessInitialScan(app *App) {
+	if app.apiRuntime != nil {
+		// Contract scan over all roots; the legacy scanner (library.json) is skipped.
+		startHeadlessContractScan(app.apiRuntime)
+		return
+	}
 	settings, _ := store.Instance.LoadMap("settings")
 	libraryPath, _ := settings["libraryPath"].(string)
 	libraryPath = strings.TrimSpace(libraryPath)
