@@ -3,7 +3,9 @@ package scenarios
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
@@ -140,3 +142,15 @@ func lanBlocked(s *Session, reason string, opIDs ...string) {
 
 // lanPairingBlockedReason is the note used when the LAN pairing step does not pass.
 const lanPairingBlockedReason = "未到達: LAN でのペアリングが通らず（redeemPairingInvitation 失敗）、この LAN 操作を呼べなかった。製品の LAN リスナーが TLS を配線していない（REPORT の pairing.pin-matches-served を参照）"
+
+// sha256Hex returns the lowercase hex SHA-256 of data, as the contract's Sha256 pattern requires.
+func sha256Hex(data []byte) string {
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:])
+}
+
+// mapField returns a nested JSON object field, or nil when it is absent or not an object.
+func mapField(m map[string]any, key string) map[string]any {
+	v, _ := m[key].(map[string]any)
+	return v
+}
