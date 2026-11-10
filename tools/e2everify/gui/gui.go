@@ -113,6 +113,11 @@ func (b *ScriptBuilder) Drop(paths ...string) *ScriptBuilder {
 	return b.add(append([]string{"drop"}, paths...)...)
 }
 
+// Call writes a `call <name> [args…]` line, the input script's direct debug call.
+func (b *ScriptBuilder) Call(name string, args ...string) *ScriptBuilder {
+	return b.add(append([]string{"call", name}, args...)...)
+}
+
 // Quit writes a `quit` line.
 func (b *ScriptBuilder) Quit() *ScriptBuilder { return b.add("quit") }
 

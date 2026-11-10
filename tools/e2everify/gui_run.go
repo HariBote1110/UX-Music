@@ -35,6 +35,7 @@ const (
 	guiQuitDelay  = 6.0 // seconds between the dump marker and the quit
 	guiMarkerWait = 40 * time.Second
 	guiQuitLimit  = 10 * time.Second
+	guiPlayTitle  = "Alpha One" // fixture track playback starts from (play-title matches a title substring)
 )
 
 // runGUI runs the G1 launch scenario and writes results.json and REPORT.md into outDir.
@@ -69,7 +70,10 @@ func runGUI(ctx context.Context, outDir, appPath string, startTimeout time.Durat
 
 	scriptPath := filepath.Join(tmp, "input-script.txt")
 	var script gui.ScriptBuilder
-	script.Log("started").Sleep(guiDumpDelay).Dump("library").Log("dumped").Sleep(guiQuitDelay).Log("quitting").Quit()
+	script.Log("started").Sleep(guiDumpDelay).Dump("library").Log("dumped").Sleep(1).
+		Call("play-title", guiPlayTitle).Log("play-requested").Sleep(guiPlayWindow).
+		Call("toggle-play").Log("paused").Sleep(1).
+		Log("quitting").Quit()
 	if err := script.Err(); err != nil {
 		return harness("build input script", err)
 	}
@@ -129,7 +133,8 @@ func runGUI(ctx context.Context, outDir, appPath string, startTimeout time.Durat
 	assertions = append(assertions, tracksAssertion(tracks))
 
 	settings := inv.Invoke(ctx, "getSettings", invoke.Input{})
-	assertions = append(assertions, volumeZeroAssertion(settings))
+	volume := volumeZeroAssertion(settings)
+	assertions = append(assertions, volume)
 
 	listeners, observed, lerr := runner.TCPListeners(pid)
 	if lerr != nil {
@@ -142,21 +147,44 @@ func runGUI(ctx context.Context, outDir, appPath string, startTimeout time.Durat
 	}
 	assertions = append(assertions, isoAssertions...)
 
-	// G2: the app's own dump (read in-process by the app) against the contract.
-	dumpLines, dumped := waitForMarker(appStderr, "dumped", guiMarkerWait)
-	playlists := inv.Invoke(ctx, "listPlaylists", invoke.Input{Query: url.Values{"limit": {"200"}}})
-	assertions = append(assertions, libraryVisibleAssertion(dumpLines, dumped, tracks, playlists))
+	socketGone := false
+	if volume.Pass {
+		// G2: the app's own dump (read in-process by the app) against the contract.
+		dumpLines, dumped := waitForMarker(appStderr, "dumped", guiMarkerWait)
+		playlists := inv.Invoke(ctx, "listPlaylists", invoke.Input{Query: url.Values{"limit": {"200"}}})
+		assertions = append(assertions, libraryVisibleAssertion(dumpLines, dumped, tracks, playlists))
 
-	// G6: the script's quit line ends the app; time the exit from the quitting marker.
-	_, quitting := waitForMarker(appStderr, "quitting", guiMarkerWait)
-	if quitting {
-		exitedIn, gone := waitGone(pid, guiQuitLimit)
-		assertions = append(assertions, quitExitAssertion(exitedIn, gone))
+		// G3: Space starts playback in the app; the harness reads the session over IPC while it plays.
+		if _, ok := waitForMarker(appStderr, "play-requested", guiMarkerWait); ok {
+			samples := sampleWhilePlaying(ctx, inv)
+			var queue []string
+			trackOf := map[string]string{}
+			if sess, ok := firstSession(ctx, inv); ok {
+				id, _ := sess["sessionId"].(string)
+				queue, trackOf = queueOrder(ctx, inv, id)
+			}
+			assertions = append(assertions, playingAssertion(samples), positionAssertion(samples), queueOrderAssertion(samples, queue))
+			assertions = append(assertions, pausedAssertion(ctx, inv), playCountAssertion(ctx, inv, trackOf, queue))
+		} else {
+			for _, name := range []string{"gui.play.playing", "gui.play.position-advances", "gui.play.queue-order", "gui.play.paused", "gui.play.play-count"} {
+				assertions = append(assertions, matrix.Assertion{Name: name, Message: "no [input] play-requested marker: the script did not reach the Space key"})
+			}
+		}
+
+		// G6: the script's quit line ends the app; time the exit from the quitting marker.
+		if _, quitting := waitForMarker(appStderr, "quitting", guiMarkerWait); quitting {
+			exitedIn, gone := waitGone(pid, guiQuitLimit)
+			assertions = append(assertions, quitExitAssertion(exitedIn, gone))
+		} else {
+			assertions = append(assertions, matrix.Assertion{Name: "gui.quit.exit", Message: "no [input] quitting marker: the script did not reach quit"})
+		}
 	} else {
-		assertions = append(assertions, matrix.Assertion{Name: "gui.quit.exit", Message: "no [input] quitting marker: the script did not reach quit"})
+		// The volume guard failed: the app is stopped before the script can press Space.
+		for _, name := range []string{"gui.library-visible", "gui.play.playing", "gui.play.position-advances", "gui.play.queue-order", "gui.play.paused", "gui.play.play-count", "gui.quit.exit"} {
+			assertions = append(assertions, matrix.Assertion{Name: name, Message: "not run: gui.volume-zero failed, so the app was stopped before any playback"})
+		}
 	}
 	stop() // terminates the pid only if it is still alive
-	socketGone := false
 	if _, err := os.Stat(runner.SocketPath(dataDir)); errors.Is(err, os.ErrNotExist) {
 		socketGone = true
 	}
