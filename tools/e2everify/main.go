@@ -3,11 +3,14 @@
 // the local IPC socket, validates responses against the OpenAPI schema, and writes
 // a coverage matrix over every registry operation.
 //
-// Usage: go run ./tools/e2everify --out <dir> [--binary <path>] [--keep]
+// Usage: go run ./tools/e2everify --out <dir> [--binary <path>] [--keep] [--ledger <path>]
+//
+// The legacy-feature ledger is joined with the matrix for reporting only; its
+// statuses do not change the exit code.
 //
 // Exit codes: 0 all operations pass, unavailable or waived and assertions pass;
 // 1 at least one operation is fail or uncalled, or an assertion failed;
-// 2 harness or infrastructure error (build, start, invalid waiver ledger).
+// 2 harness or infrastructure error (build, start, invalid waiver or legacy ledger).
 package main
 
 import (
@@ -31,9 +34,10 @@ import (
 )
 
 const (
-	defaultOut  = "progress/api-redesign/verify/latest"
-	waiverPath  = "tools/e2everify/waivers.tsv"
-	exitHarness = 2
+	defaultOut    = "progress/api-redesign/verify/latest"
+	waiverPath    = "tools/e2everify/waivers.tsv"
+	defaultLedger = "progress/api-redesign/p3-00/ledger.tsv"
+	exitHarness   = 2
 )
 
 func main() { os.Exit(run()) }
@@ -42,6 +46,7 @@ func run() int {
 	outFlag := flag.String("out", defaultOut, "output directory; relative paths are resolved from the repository root")
 	binaryFlag := flag.String("binary", "", "existing product binary; when empty the root package is built into a temp dir")
 	keepFlag := flag.Bool("keep", false, "keep the temp data folder for inspection")
+	ledgerFlag := flag.String("ledger", defaultLedger, "legacy feature ledger; relative paths are resolved from the repository root; empty disables the join")
 	flag.Parse()
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -62,6 +67,14 @@ func run() int {
 	waivers, err := loadWaivers(filepath.Join(root, waiverPath), known)
 	if err != nil {
 		return harness("read waivers", err)
+	}
+
+	var ledgerRows []matrix.LedgerRow
+	if *ledgerFlag != "" {
+		ledgerRows, err = loadLedger(resolvePath(root, *ledgerFlag))
+		if err != nil {
+			return harness("read legacy ledger", err)
+		}
 	}
 
 	binary, cleanupBinary, err := resolveBinary(ctx, root, *binaryFlag)
@@ -102,6 +115,8 @@ func run() int {
 	stopResult := proc.Stop()
 
 	report := buildReport(sess, registry.Operations, waivers, assertions)
+	report.LegacyFeatures = matrix.ComputeLegacyFeatures(ledgerRows, report.Operations)
+	report.LegacySummary = matrix.SummariseLegacy(report.LegacyFeatures)
 	report.Run = matrix.RunInfo{
 		Binary:        binary,
 		DataDir:       dataDir,
@@ -182,10 +197,30 @@ func writeOutputs(outDir string, report matrix.Report) error {
 func printSummary(w io.Writer, r matrix.Report, outDir string) {
 	s := r.Summary
 	fmt.Fprintf(w, "operations=%d pass=%d fail=%d unavailable=%d waived=%d uncalled=%d\n", s.Total, s.Pass, s.Fail, s.Unavailable, s.Waived, s.Uncalled)
+	if l := r.LegacySummary; l.Total > 0 {
+		fmt.Fprintf(w, "legacy rows=%d verified=%d broken=%d unavailable=%d unverified=%d unknown-target=%d not-applicable=%d\n", l.Total, l.Verified, l.Broken, l.Unavailable, l.Unverified, l.UnknownTarget, l.NotApplicable)
+	}
 	for _, a := range r.Assertions {
 		fmt.Fprintf(w, "assertion %s pass=%t: %s\n", a.Name, a.Pass, a.Message)
 	}
 	fmt.Fprintf(w, "outputs: %s\n", outDir)
+}
+
+// resolvePath makes a relative path absolute against the repository root.
+func resolvePath(root, p string) string {
+	if filepath.IsAbs(p) {
+		return p
+	}
+	return filepath.Join(root, p)
+}
+
+func loadLedger(path string) ([]matrix.LedgerRow, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	return matrix.ParseLedger(f)
 }
 
 func harness(what string, err error) int {
