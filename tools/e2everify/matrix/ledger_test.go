@@ -2,6 +2,7 @@ package matrix
 
 import (
 	"bufio"
+	"bytes"
 	"os"
 	"path/filepath"
 	"strings"
@@ -176,5 +177,24 @@ func TestRealLedgerEveryDataRowBecomesOneFeature(t *testing.T) {
 	s := SummariseLegacy(features)
 	if sum := s.Verified + s.Broken + s.Unavailable + s.Unverified + s.UnknownTarget + s.NotApplicable; sum != want || s.Total != want {
 		t.Fatalf("status counts sum to %d (total %d), want %d", sum, s.Total, want)
+	}
+}
+
+func TestWriteMarkdownListsLegacyFeaturesByLegacyName(t *testing.T) {
+	features := []LegacyFeature{
+		{Source: "appMethod", LegacyName: "playTrack", LegacyRef: "app.go:1", Disposition: "operation", Targets: []string{"commandPlayback"}, Status: FeatureBroken},
+		{Source: "lanRoute", LegacyName: "/v1/ghost", LegacyRef: "s.go:2", Disposition: "operation", Targets: []string{"noSuchOp"}, Status: FeatureUnknownTarget, UnknownTargets: []string{"noSuchOp"}},
+		{Source: "lanRoute", LegacyName: "/embed", LegacyRef: "s.go:3", Disposition: "deleted", Status: FeatureNotApplicable, Reason: "A01 removed"},
+	}
+	r := Report{Operations: []OperationResult{}, LegacyFeatures: features, LegacySummary: SummariseLegacy(features)}
+	var buf bytes.Buffer
+	if err := WriteMarkdown(&buf, r); err != nil {
+		t.Fatalf("WriteMarkdown: %v", err)
+	}
+	out := buf.String()
+	for _, want := range []string{"## 旧機能との突き合わせ", "playTrack", "/v1/ghost", "noSuchOp", "A01 removed"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("markdown lacks %q", want)
+		}
 	}
 }
