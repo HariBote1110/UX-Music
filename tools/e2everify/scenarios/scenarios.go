@@ -48,13 +48,14 @@ func (s *Session) Call(ctx context.Context, opID string, in invoke.Input) invoke
 	defer cancel()
 	res := s.inv.Invoke(cctx, opID, in)
 	s.calls[opID] = append(s.calls[opID], matrix.Call{
-		RequestID:   res.RequestID,
-		Status:      res.Status,
-		ErrorCode:   res.ErrorCode,
-		DurationMs:  res.Duration.Milliseconds(),
-		Outcome:     string(res.Outcome),
-		SchemaError: res.SchemaError,
-		Message:     res.Message,
+		RequestID:    res.RequestID,
+		Status:       res.Status,
+		ErrorCode:    res.ErrorCode,
+		DurationMs:   res.Duration.Milliseconds(),
+		Outcome:      string(res.Outcome),
+		SchemaError:  res.SchemaError,
+		ErrorMessage: res.ErrorMessage,
+		Message:      res.Message,
 	})
 	s.outcomes[opID] = append(s.outcomes[opID], string(res.Outcome))
 	return res

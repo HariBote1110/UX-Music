@@ -25,13 +25,14 @@ const transportBridge = "bridge"
 
 // Call is the recorded outcome of one invocation.
 type Call struct {
-	RequestID   string `json:"requestId"`
-	Status      int    `json:"status"`
-	ErrorCode   string `json:"errorCode,omitempty"`
-	DurationMs  int64  `json:"durationMs"`
-	Outcome     string `json:"outcome"`
-	SchemaError string `json:"schemaError,omitempty"`
-	Message     string `json:"message,omitempty"`
+	RequestID    string `json:"requestId"`
+	Status       int    `json:"status"`
+	ErrorCode    string `json:"errorCode,omitempty"`
+	DurationMs   int64  `json:"durationMs"`
+	Outcome      string `json:"outcome"`
+	SchemaError  string `json:"schemaError,omitempty"`
+	ErrorMessage string `json:"errorMessage,omitempty"`
+	Message      string `json:"message,omitempty"`
 }
 
 // OperationResult is one row of the coverage matrix.

@@ -136,13 +136,27 @@ func buildReport(sess *scenarios.Session, ops []registry.Operation, waivers map[
 			row.WaiverReason = reason
 		}
 		if row.Classification == matrix.Uncalled {
-			row.Note = sess.Note(op.ID)
+			row.Note = uncalledNote(op, sess.Note(op.ID))
 		}
 		results = append(results, row)
 	}
 	report := matrix.Report{Assertions: assertions, Operations: results}
 	report.Summary = matrix.Summarise(results)
 	return report
+}
+
+// uncalledNote explains why V1-a did not call an operation.
+func uncalledNote(op registry.Operation, scenarioNote string) string {
+	switch {
+	case op.Method != "GET":
+		return "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う"
+	case op.CallClass != registry.Query:
+		return fmt.Sprintf("call class %q は V1-a の対象外（V1-b 以降）", op.CallClass)
+	case scenarioNote != "":
+		return scenarioNote
+	default:
+		return "V1-a の読み取りスモークで呼ばれていない"
+	}
 }
 
 func writeOutputs(outDir string, report matrix.Report) error {

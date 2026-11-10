@@ -48,13 +48,15 @@ type Input struct {
 
 // Result is the record of one call.
 type Result struct {
-	OperationID    string
-	RequestID      string
-	Status         int
-	ErrorCode      string
-	Outcome        Outcome
-	Message        string
-	SchemaError    string
+	OperationID string
+	RequestID   string
+	Status      int
+	ErrorCode   string
+	Outcome     Outcome
+	Message     string
+	SchemaError string
+	// ErrorMessage is the product's error.message from a FailureResponse, verbatim.
+	ErrorMessage   string
 	TransportError string
 	Duration       time.Duration
 	Body           []byte
@@ -196,7 +198,7 @@ func (i *Invoker) Invoke(ctx context.Context, operationID string, in Input) Resu
 		res.Decoded = nil
 		res.SchemaError = "response body is not JSON: " + err.Error()
 	}
-	res.ErrorCode = failureCode(res.Decoded)
+	res.ErrorCode, res.ErrorMessage = failureFields(res.Decoded)
 
 	if res.Status == op.SuccessStatus {
 		if res.SchemaError == "" {
@@ -236,18 +238,19 @@ func (i *Invoker) nextRequestID() string {
 	return fmt.Sprintf("e2everify-%s-%d", i.nonce, i.seq.Add(1))
 }
 
-// failureCode returns error.code when the decoded body is a FailureResponse.
-func failureCode(decoded any) string {
+// failureFields returns error.code and error.message when the decoded body is a FailureResponse.
+func failureFields(decoded any) (code, message string) {
 	m, ok := decoded.(map[string]any)
 	if !ok {
-		return ""
+		return "", ""
 	}
 	e, ok := m["error"].(map[string]any)
 	if !ok {
-		return ""
+		return "", ""
 	}
-	code, _ := e["code"].(string)
-	return code
+	code, _ = e["code"].(string)
+	message, _ = e["message"].(string)
+	return code, message
 }
 
 // validate checks decoded against the JSON schema declared for status.

@@ -131,6 +131,9 @@ func firstProblem(op OperationResult, call Call) string {
 			return "schema: " + c.SchemaError
 		}
 	}
+	if call.ErrorMessage != "" {
+		return "product: " + call.ErrorMessage
+	}
 	return call.Message
 }
 
