@@ -179,11 +179,11 @@ func uncalledNote(op registry.Operation, scenarioNote string) string {
 	case scenarioNote != "":
 		return scenarioNote
 	case op.Method != "GET":
-		return "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う"
+		return "書き込み系（非 GET）で、どのシナリオも呼んでいない"
 	case op.CallClass != registry.Query:
-		return fmt.Sprintf("call class %q は V1-a の対象外（V1-b 以降）", op.CallClass)
+		return fmt.Sprintf("call class %q で、どのシナリオも呼んでいない", op.CallClass)
 	default:
-		return "V1-a の読み取りスモークで呼ばれていない"
+		return "どのシナリオも、読み取りスモークも呼んでいない"
 	}
 }
 

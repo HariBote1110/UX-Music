@@ -173,6 +173,9 @@ func (p *Process) Stop() StopResult {
 	return res
 }
 
+// SocketPath is the IPC socket file of this child's data folder.
+func (p *Process) SocketPath() string { return SocketPath(p.cfg.DataDir) }
+
 // ExitedCleanly reports whether the child has ended with exit status 0.
 func (p *Process) ExitedCleanly() bool {
 	return p.Exited() && p.cmd.ProcessState != nil && p.cmd.ProcessState.Success()

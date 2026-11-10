@@ -39,6 +39,8 @@ type Session struct {
 type ProcessState interface {
 	Exited() bool
 	ExitedCleanly() bool
+	// SocketPath is the IPC socket file the product listens on.
+	SocketPath() string
 }
 
 // WatchProcess gives scenarios access to the product child, for lifecycle assertions.
@@ -111,6 +113,13 @@ func (s *Session) Outcomes(opID string) []string { return s.outcomes[opID] }
 func (s *Session) Note(opID string) string { return s.notes[opID] }
 
 func (s *Session) setNote(opID, note string) { s.notes[opID] = note }
+
+// noteIfUnset records a note only when no scenario has already explained the operation.
+func (s *Session) noteIfUnset(opID, note string) {
+	if _, ok := s.notes[opID]; !ok {
+		s.notes[opID] = note
+	}
+}
 
 // Scenario is one write-flow check registered by a domain file's init.
 type Scenario struct {
@@ -243,7 +252,7 @@ func smoke(ctx context.Context, s *Session) {
 			continue
 		}
 		if req := s.requiredQueryNote(op.ID); req != "" {
-			s.setNote(op.ID, req)
+			s.noteIfUnset(op.ID, req)
 			continue
 		}
 		res := s.Call(ctx, op.ID, invoke.Input{})
@@ -263,16 +272,16 @@ func smoke(ctx context.Context, s *Session) {
 		}
 		name, collection, ok := singleIDPath(op.Path)
 		if !ok {
-			s.setNote(op.ID, "path has more than one parameter; id source not obvious")
+			s.noteIfUnset(op.ID, "path has more than one parameter; id source not obvious")
 			continue
 		}
 		if req := s.requiredQueryNote(op.ID); req != "" {
-			s.setNote(op.ID, req)
+			s.noteIfUnset(op.ID, req)
 			continue
 		}
 		ids := idsByCollection[collection]
 		if len(ids) == 0 {
-			s.setNote(op.ID, fmt.Sprintf("no id: the list operation for %q returned no items in this run", collection))
+			s.noteIfUnset(op.ID, fmt.Sprintf("no id: the list operation for %q returned no items in this run", collection))
 			continue
 		}
 		s.Call(ctx, op.ID, invoke.Input{PathParams: map[string]string{name: ids[0]}})
