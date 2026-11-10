@@ -74,4 +74,17 @@ struct PairingFlowTests {
         #expect(flow.status == "")
         #expect(flow.canStart)
     }
+
+    @Test func aCodeInvitationShowsTheCodeBesideItsPhrase() throws {
+        let presentation = try #require(PairingCodePresentation(code: "123456", verificationPhrase: "2099 9012 1830"))
+        #expect(presentation.code == "123456")
+        #expect(presentation.verificationPhrase == "2099 9012 1830")
+        #expect(PairingCodePresentation.instruction == "相手の画面に同じ確認コードが出ていることを確かめてください")
+    }
+
+    @Test func noCodeOrNoPhraseMeansNothingToShow() {
+        #expect(PairingCodePresentation(code: nil, verificationPhrase: "2099 9012 1830") == nil)
+        #expect(PairingCodePresentation(code: "", verificationPhrase: "2099 9012 1830") == nil)
+        #expect(PairingCodePresentation(code: "123456", verificationPhrase: "") == nil)
+    }
 }
