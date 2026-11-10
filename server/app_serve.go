@@ -67,6 +67,7 @@ func RunHeadlessServe() error {
 		fmt.Printf("[Serve] received signal %v, shutting down\n", s)
 	case <-stop:
 		fmt.Println("[Serve] shutdown requested via /v1/local/shutdown")
+		time.Sleep(shutdownResponseGrace)
 	}
 
 	cancel()

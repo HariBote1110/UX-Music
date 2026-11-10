@@ -380,6 +380,9 @@ func (a *App) startAPIRuntime(ctx context.Context) {
 	}
 	o := APIRuntimeOptions{Headless: CurrentServerMode() == ModeHeadless, FileDialog: a.apiDialogs}
 	withLiveNetwork(&o.Phase3)
+	if o.Headless {
+		o.Phase3.Shutdown = headlessShutdownController{}
+	}
 	// Read the opt-in once, after GUI preparation has created the App's player and
 	// installed the legacy callback. Headless mode never owns host audio.
 	if hostExecutorOptedIn() && !o.Headless && a.audioPlayer != nil {
