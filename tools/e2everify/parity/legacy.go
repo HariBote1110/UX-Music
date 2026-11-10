@@ -53,7 +53,7 @@ type Snapshot struct {
 	Lyrics       map[string]string // base file name, extension included -> text
 	ArtworkCount int               // files directly under Artworks/ (thumbnails excluded)
 
-	counts map[string]any // the playcount root in force
+	counts map[string]any // the playcounts root, i.e. the count the old app displays
 }
 
 // ResolveLegacyDir returns the folder the legacy inputs must be read from. A folder
@@ -116,7 +116,7 @@ func Load(dir string) (*Snapshot, error) {
 	if obj, ok := roots["settings"].(map[string]any); ok {
 		s.Settings = obj
 	}
-	s.counts = pickCounts(roots)
+	s.counts = displayedCounts(roots)
 
 	if err := s.readDirFiles("Playlists", func(name string, raw []byte) {
 		if filepath.Ext(name) != ".m3u8" {
@@ -201,15 +201,12 @@ func (s *Snapshot) DiskPath(t LegacyTrack) string {
 	return filepath.Clean(filepath.Join(base, t.Path))
 }
 
-// pickCounts returns the playcount root in force: playcounts-base after a base
-// migration, otherwise playcounts.
-func pickCounts(roots map[string]any) map[string]any {
-	marker, _ := roots["playcounts-base-migration"].(map[string]any)
-	if migrated, _ := marker["migrated"].(bool); migrated {
-		if base, ok := roots["playcounts-base"].(map[string]any); ok {
-			return base
-		}
-	}
+// displayedCounts returns the playcounts root, which is what the old app shows.
+// The old app rebuilds it on every change as base + counted events
+// (recalculateAllSyncPlayCounts, server/app_sync_auto.go:554), so it stays the
+// displayed value after playcounts-base-migration; the base root is an
+// intermediate value and is not read here.
+func displayedCounts(roots map[string]any) map[string]any {
 	if counts, ok := roots["playcounts"].(map[string]any); ok {
 		return counts
 	}
