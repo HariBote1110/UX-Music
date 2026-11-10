@@ -606,3 +606,56 @@ func TestIdempotencyReadsAndRePair(t *testing.T) {
 	valid(t, "PairingSession", out)
 	verifyCommits(t, f)
 }
+
+func startWithoutInvitation(t *testing.T, f *fixture) (api.PairingSession, error) {
+	t.Helper()
+	return f.s.StartPairingSession(ctx, f.caller(false), api.StartPairingSessionRequest{Body: api.PairingStart{Candidate: candidate(), Nonce: "nonce"}})
+}
+
+func TestStartWithoutInvitationBindsSingleCodeInvitation(t *testing.T) {
+	f := newFixture(t)
+	v := f.invite(t, "code")
+	f.invite(t, "qr")
+	session, e := startWithoutInvitation(t, f)
+	if e != nil {
+		t.Fatal(e)
+	}
+	valid(t, "PairingSession", session)
+	if got := f.s.sessions[session.SessionId].InvitationID; got != v.InvitationId {
+		t.Fatalf("bound to %q, want the single code invitation %q", got, v.InvitationId)
+	}
+	confirm := api.ConfirmPairingSessionRequest{Path: api.ConfirmPairingSessionPath{Id: session.SessionId}, Body: api.PairingConfirm{SessionId: session.SessionId, Code: *v.Code, ReplacementToken: token(1)}}
+	_, e = f.s.ConfirmPairingSession(ctx, f.caller(false), confirm)
+	code(t, e, "resource_busy")
+	if _, e := f.s.ApprovePairingSession(ctx, f.caller(true), api.ApprovePairingSessionRequest{Path: api.ApprovePairingSessionPath{Id: session.SessionId}}); e != nil {
+		t.Fatal(e)
+	}
+	if _, e := f.s.ConfirmPairingSession(ctx, f.caller(false), confirm); e != nil {
+		t.Fatal(e)
+	}
+}
+
+func TestStartWithoutInvitationNoCodeInvitationIsNotFound(t *testing.T) {
+	f := newFixture(t)
+	f.invite(t, "qr")
+	_, e := startWithoutInvitation(t, f)
+	code(t, e, "not_found")
+	expired := f.invite(t, "code")
+	f.now.Store(expired.ExpiresAt.UnixNano())
+	_, e = startWithoutInvitation(t, f)
+	code(t, e, "not_found")
+	if len(f.s.sessions) != 0 {
+		t.Fatal("a session was created without an invitation")
+	}
+}
+
+func TestStartWithoutInvitationAmbiguousIsResourceBusy(t *testing.T) {
+	f := newFixture(t)
+	f.invite(t, "code")
+	f.invite(t, "code")
+	_, e := startWithoutInvitation(t, f)
+	code(t, e, "resource_busy")
+	if len(f.s.sessions) != 0 {
+		t.Fatal("a session was created for an ambiguous start")
+	}
+}
