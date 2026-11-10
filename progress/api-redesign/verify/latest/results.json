@@ -1,20 +1,20 @@
 {
   "run": {
-    "binary": "/tmp/uxvbin-284626506/uxm",
-    "dataDir": "/tmp/uxv-3112421151",
+    "binary": "/tmp/uxvbin-504098060/uxm",
+    "dataDir": "/tmp/uxv-1287853415",
     "dataDirKept": false,
-    "startedAt": "2026-11-10T12:11:09.362276+09:00",
-    "finishedAt": "2026-11-10T12:11:12.683793+09:00",
+    "startedAt": "2026-11-10T12:25:09.722978+09:00",
+    "finishedAt": "2026-11-10T12:25:16.12875+09:00",
     "processExit": "exit status 0",
     "socketRemoved": true
   },
   "summary": {
     "total": 150,
-    "pass": 34,
-    "fail": 1,
-    "unavailable": 4,
+    "pass": 59,
+    "fail": 2,
+    "unavailable": 6,
     "waived": 4,
-    "uncalled": 107
+    "uncalled": 79
   },
   "assertions": [
     {
@@ -41,6 +41,161 @@
       "name": "migration.log",
       "pass": true,
       "message": "process log contains \"legacy library migrated\""
+    },
+    {
+      "name": "library.baseline-count",
+      "pass": true,
+      "message": "library has the 6 fixture tracks before the scenario"
+    },
+    {
+      "name": "library.roots-readback",
+      "pass": true,
+      "message": "library roots read back unchanged after setLibraryRoots"
+    },
+    {
+      "name": "library.rescan-no-duplicates",
+      "pass": true,
+      "message": "rescanning the unchanged folder keeps the track count"
+    },
+    {
+      "name": "library.add-extra-count",
+      "pass": true,
+      "message": "one added file gives one more track after rescan"
+    },
+    {
+      "name": "library.track-readback",
+      "pass": true,
+      "message": "getTrack returns the added track"
+    },
+    {
+      "name": "library.album-tracks-contain-added",
+      "pass": true,
+      "message": "listAlbumTracks of the added track's album lists it"
+    },
+    {
+      "name": "library.remove-restores-count",
+      "pass": true,
+      "message": "removing the added track restores the fixture track count"
+    },
+    {
+      "name": "playlist.add-entries-readback",
+      "pass": true,
+      "message": "addPlaylistEntries adds three entries in the given order"
+    },
+    {
+      "name": "playlist.reorder-readback",
+      "pass": true,
+      "message": "setPlaylistEntryOrder puts the reversed order in effect"
+    },
+    {
+      "name": "playlist.remove-entry-readback",
+      "pass": true,
+      "message": "removePlaylistEntry leaves two entries without the removed one"
+    },
+    {
+      "name": "playlist.rename-readback",
+      "pass": true,
+      "message": "updatePlaylist renames the playlist"
+    },
+    {
+      "name": "playlist.delete-readback",
+      "pass": true,
+      "message": "deletePlaylist removes the scenario playlist; the baseline playlist remains"
+    },
+    {
+      "name": "lyrics.migrated",
+      "pass": true,
+      "message": "the migrated .lrc lyrics are readable and non-empty"
+    },
+    {
+      "name": "lyrics.migrated-timed-cues",
+      "pass": true,
+      "message": "the migrated lyrics expose 2 timed cue(s)"
+    },
+    {
+      "name": "lyrics.put-plain-readback",
+      "pass": true,
+      "message": "putLyrics (plain) reads back"
+    },
+    {
+      "name": "lyrics.put-lrc-readback",
+      "pass": true,
+      "message": "putLyrics (lrc) reads back with timed cues"
+    },
+    {
+      "name": "lyrics.translation-readback",
+      "pass": true,
+      "message": "putLyrics stores a translation"
+    },
+    {
+      "name": "lyrics.import-readback",
+      "pass": true,
+      "message": "importLyrics replaces the lyrics with the uploaded text"
+    },
+    {
+      "name": "metadata.update-readback",
+      "pass": true,
+      "message": "updateTrackMetadata changes the title, read back with getTrack"
+    },
+    {
+      "name": "metadata.query-readback",
+      "pass": true,
+      "message": "getTrackMetadata answers after the update"
+    },
+    {
+      "name": "metadata.reload-tags",
+      "pass": true,
+      "message": "reloadTrackTags finished"
+    },
+    {
+      "name": "album.track-order-readback",
+      "pass": true,
+      "message": "setAlbumTrackOrder applies the reversed order"
+    },
+    {
+      "name": "settings.shuffle-readback",
+      "pass": true,
+      "message": "updateSettings flips the default shuffle, read back by getSettings"
+    },
+    {
+      "name": "settings.equaliser-readback",
+      "pass": true,
+      "message": "updateSettings toggles the equaliser, read back by getSettings"
+    },
+    {
+      "name": "settings.restore-readback",
+      "pass": true,
+      "message": "the original default shuffle is restored"
+    },
+    {
+      "name": "collection.set-readback",
+      "pass": true,
+      "message": "setCollectionPreferences sets shuffle on for the playlist"
+    },
+    {
+      "name": "jobs.get-finished",
+      "pass": true,
+      "message": "getJob returns a finished job"
+    },
+    {
+      "name": "jobs.cancel-finished-rejected",
+      "pass": true,
+      "message": "cancelJob on a finished job is rejected with 412 precondition_failed"
+    },
+    {
+      "name": "analysis.loudness-readback",
+      "pass": true,
+      "message": "analyseLoudness stores a measurement for the extra track"
+    },
+    {
+      "name": "normalise.preview",
+      "pass": true,
+      "message": "previewNormalisation finished and left the extra file byte-identical"
+    },
+    {
+      "name": "normalise.apply",
+      "pass": true,
+      "message": "normaliseAudio finished and rewrote the extra file (read back from disk)"
     }
   ],
   "operations": [
@@ -96,9 +251,16 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-94807ae1-35",
+          "status": 200,
+          "durationMs": 7,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "analyseLoudness",
@@ -109,9 +271,16 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-94807ae1-121",
+          "status": 202,
+          "durationMs": 8,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "appendPlayObservations",
@@ -204,9 +373,16 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-94807ae1-64",
+          "status": 200,
+          "durationMs": 9,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "claimPlaybackTarget",
@@ -273,9 +449,16 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-94807ae1-58",
+          "status": 200,
+          "durationMs": 20,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "confirmPairingSession",
@@ -355,9 +538,16 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-94807ae1-34",
+          "status": 200,
+          "durationMs": 7,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "createRelay",
@@ -397,9 +587,23 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-94807ae1-56",
+          "status": 200,
+          "durationMs": 14,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-63",
+          "status": 200,
+          "durationMs": 14,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "deleteMtpEntry",
@@ -424,9 +628,16 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-94807ae1-46",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "deleteTracks",
@@ -438,9 +649,30 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-94807ae1-29",
+          "status": 202,
+          "durationMs": 10,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-91",
+          "status": 202,
+          "durationMs": 11,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-132",
+          "status": 202,
+          "durationMs": 13,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "detachPlaybackEngine",
@@ -562,9 +794,16 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-35",
+          "requestId": "e2everify-94807ae1-65",
           "status": 200,
-          "durationMs": 199,
+          "durationMs": 35,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-165",
+          "status": 200,
+          "durationMs": 60,
           "outcome": "pass",
           "message": "ok"
         }
@@ -583,7 +822,28 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-36",
+          "requestId": "e2everify-94807ae1-23",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-86",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-88",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-166",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -604,7 +864,14 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-37",
+          "requestId": "e2everify-94807ae1-25",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-167",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -624,9 +891,9 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-5",
+          "requestId": "e2everify-94807ae1-135",
           "status": 200,
-          "durationMs": 0,
+          "durationMs": 3,
           "outcome": "pass",
           "message": "ok"
         }
@@ -645,9 +912,9 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-6",
+          "requestId": "e2everify-94807ae1-136",
           "status": 200,
-          "durationMs": 1,
+          "durationMs": 3,
           "outcome": "pass",
           "message": "ok"
         }
@@ -666,9 +933,23 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-7",
+          "requestId": "e2everify-94807ae1-102",
           "status": 200,
           "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-104",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-137",
+          "status": 200,
+          "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         }
@@ -686,9 +967,9 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-8",
+          "requestId": "e2everify-94807ae1-138",
           "status": 200,
-          "durationMs": 306,
+          "durationMs": 251,
           "outcome": "pass",
           "message": "ok"
         }
@@ -706,9 +987,9 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-9",
+          "requestId": "e2everify-94807ae1-139",
           "status": 200,
-          "durationMs": 1,
+          "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         }
@@ -727,7 +1008,7 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-10",
+          "requestId": "e2everify-94807ae1-140",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -745,9 +1026,205 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "no id: the list operation for \"jobs\" returned no items in this run",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-94807ae1-11",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-12",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-13",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-18",
+          "status": 200,
+          "durationMs": 2,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-19",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-30",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-31",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-60",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-61",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-71",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-72",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-77",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-78",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-82",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-83",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-92",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-93",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-111",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-118",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-119",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-122",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-123",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-126",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-127",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-129",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-130",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-133",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-134",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "getLibraryRoots",
@@ -761,7 +1238,42 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-11",
+          "requestId": "e2everify-94807ae1-6",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-8",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-16",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-69",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-116",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-141",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -781,7 +1293,7 @@
       "classification": "unavailable",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-12",
+          "requestId": "e2everify-94807ae1-142",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -804,7 +1316,49 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-38",
+          "requestId": "e2everify-94807ae1-49",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-51",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-53",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-55",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-62",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-66",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-168",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -824,7 +1378,7 @@
       "classification": "fail",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-13",
+          "requestId": "e2everify-94807ae1-143",
           "status": 503,
           "errorCode": "dependency_unavailable",
           "durationMs": 0,
@@ -902,7 +1456,14 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-39",
+          "requestId": "e2everify-94807ae1-42",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-169",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -936,7 +1497,42 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-14",
+          "requestId": "e2everify-94807ae1-94",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-96",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-98",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-100",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-107",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-144",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -957,7 +1553,7 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-15",
+          "requestId": "e2everify-94807ae1-145",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -977,7 +1573,7 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-16",
+          "requestId": "e2everify-94807ae1-146",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -998,7 +1594,28 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-40",
+          "requestId": "e2everify-94807ae1-22",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-79",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-85",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-170",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1016,9 +1633,23 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-94807ae1-74",
+          "status": 200,
+          "durationMs": 7,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-80",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "getVisualisation",
@@ -1032,7 +1663,7 @@
       "classification": "unavailable",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-17",
+          "requestId": "e2everify-94807ae1-147",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -1051,9 +1682,18 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "unavailable",
+      "calls": [
+        {
+          "requestId": "e2everify-94807ae1-114",
+          "status": 409,
+          "errorCode": "capability_unavailable",
+          "durationMs": 0,
+          "outcome": "unavailable",
+          "errorMessage": "capability unavailable",
+          "message": "status 409: capability_unavailable"
+        }
+      ]
     },
     {
       "id": "importLegacyDevicePreferences",
@@ -1092,9 +1732,16 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-94807ae1-59",
+          "status": 202,
+          "durationMs": 12,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "importSyncChanges",
@@ -1151,7 +1798,14 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-41",
+          "requestId": "e2everify-94807ae1-24",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-171",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1172,14 +1826,21 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-2",
+          "requestId": "e2everify-94807ae1-2",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-18c6cc82-18",
+          "requestId": "e2everify-94807ae1-26",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-148",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1200,14 +1861,21 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-3",
+          "requestId": "e2everify-94807ae1-3",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-18c6cc82-19",
+          "requestId": "e2everify-94807ae1-27",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-149",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1227,7 +1895,7 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-20",
+          "requestId": "e2everify-94807ae1-150",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1247,7 +1915,7 @@
       "classification": "unavailable",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-21",
+          "requestId": "e2everify-94807ae1-151",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -1267,9 +1935,16 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "no id: the list operation for \"jobs\" returned no items in this run",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-94807ae1-112",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "listJobs",
@@ -1284,7 +1959,21 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-22",
+          "requestId": "e2everify-94807ae1-109",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-110",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-152",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1305,7 +1994,14 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-23",
+          "requestId": "e2everify-94807ae1-124",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-153",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1325,7 +2021,7 @@
       "classification": "unavailable",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-24",
+          "requestId": "e2everify-94807ae1-154",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -1402,7 +2098,7 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-25",
+          "requestId": "e2everify-94807ae1-155",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1422,7 +2118,7 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-26",
+          "requestId": "e2everify-94807ae1-156",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1442,7 +2138,7 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-27",
+          "requestId": "e2everify-94807ae1-157",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1463,7 +2159,7 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-28",
+          "requestId": "e2everify-94807ae1-158",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1498,7 +2194,14 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-29",
+          "requestId": "e2everify-94807ae1-106",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-159",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1519,7 +2222,28 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-42",
+          "requestId": "e2everify-94807ae1-36",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-38",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-40",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-172",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1540,7 +2264,14 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-43",
+          "requestId": "e2everify-94807ae1-45",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-173",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1561,7 +2292,14 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-30",
+          "requestId": "e2everify-94807ae1-44",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-160",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1582,14 +2320,35 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-4",
+          "requestId": "e2everify-94807ae1-4",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-18c6cc82-31",
+          "requestId": "e2everify-94807ae1-43",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-47",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-101",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-161",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1610,7 +2369,7 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-32",
+          "requestId": "e2everify-94807ae1-162",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1631,9 +2390,9 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-33",
+          "requestId": "e2everify-94807ae1-163",
           "status": 200,
-          "durationMs": 1,
+          "durationMs": 3,
           "outcome": "pass",
           "message": "ok"
         }
@@ -1652,14 +2411,133 @@
       "classification": "pass",
       "calls": [
         {
-          "requestId": "e2everify-18c6cc82-1",
+          "requestId": "e2everify-94807ae1-1",
           "status": 200,
-          "durationMs": 2,
+          "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         },
         {
-          "requestId": "e2everify-18c6cc82-34",
+          "requestId": "e2everify-94807ae1-5",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-14",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-15",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-20",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-21",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-28",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-32",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-33",
+          "status": 200,
+          "durationMs": 3,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-48",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-68",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-73",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-75",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-84",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-90",
+          "status": 200,
+          "durationMs": 3,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-115",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-120",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-131",
+          "status": 200,
+          "durationMs": 3,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-164",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -1676,9 +2554,16 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-94807ae1-128",
+          "status": 202,
+          "durationMs": 12,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "openMtpSession",
@@ -1742,9 +2627,16 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-94807ae1-125",
+          "status": 202,
+          "durationMs": 12,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "proposeSyncMutation",
@@ -1768,9 +2660,37 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-94807ae1-50",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-52",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-54",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-67",
+          "status": 200,
+          "durationMs": 7,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "readEventBatch",
@@ -1874,9 +2794,16 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-94807ae1-81",
+          "status": 202,
+          "durationMs": 13,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "removePlaylistEntry",
@@ -1888,9 +2815,16 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-94807ae1-39",
+          "status": 200,
+          "durationMs": 6,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "replaceQueue",
@@ -2049,9 +2983,37 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-94807ae1-10",
+          "status": 202,
+          "durationMs": 10,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-17",
+          "status": 202,
+          "durationMs": 25,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-70",
+          "status": 202,
+          "durationMs": 10,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-117",
+          "status": 202,
+          "durationMs": 9,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "searchDiscMetadata",
@@ -2088,9 +3050,18 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "unavailable",
+      "calls": [
+        {
+          "requestId": "e2everify-94807ae1-9",
+          "status": 409,
+          "errorCode": "capability_unavailable",
+          "durationMs": 0,
+          "outcome": "unavailable",
+          "errorMessage": "capability unavailable",
+          "message": "status 409: capability_unavailable"
+        }
+      ]
     },
     {
       "id": "setAlbumArtwork",
@@ -2116,9 +3087,23 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-94807ae1-87",
+          "status": 200,
+          "durationMs": 6,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-89",
+          "status": 200,
+          "durationMs": 6,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "setCachePolicy",
@@ -2143,9 +3128,23 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-94807ae1-103",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-105",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "setLibraryRoots",
@@ -2156,9 +3155,18 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "fail",
+      "calls": [
+        {
+          "requestId": "e2everify-94807ae1-7",
+          "status": 404,
+          "errorCode": "not_found",
+          "durationMs": 0,
+          "outcome": "fail",
+          "errorMessage": "not found",
+          "message": "unexpected status 404 (expected 200, code \"not_found\")"
+        }
+      ]
     },
     {
       "id": "setPlaybackOutput",
@@ -2198,9 +3206,16 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-94807ae1-37",
+          "status": 200,
+          "durationMs": 7,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "setQueuePolicy",
@@ -2346,9 +3361,16 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-94807ae1-41",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "updateSettings",
@@ -2359,9 +3381,37 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-94807ae1-95",
+          "status": 200,
+          "durationMs": 6,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-97",
+          "status": 200,
+          "durationMs": 6,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-99",
+          "status": 200,
+          "durationMs": 7,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "requestId": "e2everify-94807ae1-108",
+          "status": 200,
+          "durationMs": 6,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "updateTrackMetadata",
@@ -2373,9 +3423,16 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-94807ae1-76",
+          "status": 202,
+          "durationMs": 11,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "writeUpload",
@@ -2387,9 +3444,3493 @@
         "lan",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "V1-a は読み取り（GET）だけを呼ぶ。書き込み系は V1-b で扱う",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "requestId": "e2everify-94807ae1-57",
+          "status": 200,
+          "durationMs": 15,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     }
-  ]
+  ],
+  "legacyFeatures": [
+    {
+      "source": "lanRoute",
+      "legacyName": "/embed",
+      "legacyRef": "server/embed_host.go:129",
+      "disposition": "deleted",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §3.1 A01：旧 loopback HTML 入口を削除し beginEmbedSession の localDocumentHandle へ統一"
+    },
+    {
+      "source": "lanRoute",
+      "legacyName": "/v1/identity",
+      "legacyRef": "server/app_identity.go:25",
+      "disposition": "operation",
+      "targets": [
+        "getIdentity"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "lanRoute",
+      "legacyName": "/v1/local/shutdown",
+      "legacyRef": "server/app_local.go:42",
+      "disposition": "operation",
+      "targets": [
+        "shutdownLocalInstance"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "lanRoute",
+      "legacyName": "/v1/pairing/confirm",
+      "legacyRef": "server/app_pairing.go:134",
+      "disposition": "operation",
+      "targets": [
+        "confirmPairingSession"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "lanRoute",
+      "legacyName": "/v1/pairing/redeem",
+      "legacyRef": "server/app_pairing.go:195",
+      "disposition": "operation",
+      "targets": [
+        "redeemPairingInvitation"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "lanRoute",
+      "legacyName": "/v1/pairing/start",
+      "legacyRef": "server/app_pairing.go:92",
+      "disposition": "operation",
+      "targets": [
+        "startPairingSession"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "lanRoute",
+      "legacyName": "/v1/remote/artwork/",
+      "legacyRef": "server/app_remote.go:394",
+      "disposition": "operation",
+      "targets": [
+        "resolveMedia",
+        "readMedia"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "lanRoute",
+      "legacyName": "/v1/remote/command",
+      "legacyRef": "server/app_remote.go:523",
+      "disposition": "operation",
+      "targets": [
+        "commandPlayback",
+        "replaceQueue",
+        "setQueuePolicy"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "lanRoute",
+      "legacyName": "/v1/remote/file",
+      "legacyRef": "server/app_remote.go:309",
+      "disposition": "operation",
+      "targets": [
+        "resolveMedia",
+        "readMedia",
+        "inspectMedia"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "lanRoute",
+      "legacyName": "/v1/remote/file/",
+      "legacyRef": "server/app_remote.go:309",
+      "disposition": "operation",
+      "targets": [
+        "resolveMedia",
+        "readMedia",
+        "inspectMedia"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "lanRoute",
+      "legacyName": "/v1/remote/loudness",
+      "legacyRef": "server/app_remote.go:436",
+      "disposition": "operation",
+      "targets": [
+        "listLoudness"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "lanRoute",
+      "legacyName": "/v1/remote/lyrics",
+      "legacyRef": "server/app_remote_lyrics_playlists.go:15",
+      "disposition": "operation",
+      "targets": [
+        "getLyrics"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "lanRoute",
+      "legacyName": "/v1/remote/play-event",
+      "legacyRef": "server/app_remote_play_event.go:38",
+      "disposition": "operation",
+      "targets": [
+        "appendPlayObservations"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "lanRoute",
+      "legacyName": "/v1/remote/playlists",
+      "legacyRef": "server/app_remote_lyrics_playlists.go:48",
+      "disposition": "operation",
+      "targets": [
+        "listPlaylists"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "lanRoute",
+      "legacyName": "/v1/remote/queue",
+      "legacyRef": "server/app_remote_queue.go:24",
+      "disposition": "operation",
+      "targets": [
+        "getQueue"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "lanRoute",
+      "legacyName": "/v1/remote/relay",
+      "legacyRef": "server/app_remote_relay.go:322",
+      "disposition": "operation",
+      "targets": [
+        "readRelay"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "lanRoute",
+      "legacyName": "/v1/remote/situation-playlists",
+      "legacyRef": "server/app_remote_lyrics_playlists.go:99",
+      "disposition": "operation",
+      "targets": [
+        "listPlaylistRecommendations"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "lanRoute",
+      "legacyName": "/v1/remote/songs",
+      "legacyRef": "server/app_remote.go:247",
+      "disposition": "operation",
+      "targets": [
+        "listTracks"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "lanRoute",
+      "legacyName": "/v1/remote/state",
+      "legacyRef": "server/app_remote.go:458",
+      "disposition": "operation",
+      "targets": [
+        "getPlaybackSession",
+        "getSidecarAssignment"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "lanRoute",
+      "legacyName": "/v1/remote/youtube/add",
+      "legacyRef": "server/app_remote_youtube.go:46",
+      "disposition": "operation",
+      "targets": [
+        "registerYouTube"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "lanRoute",
+      "legacyName": "/v1/remote/youtube/resolve",
+      "legacyRef": "server/app_remote_youtube.go:17",
+      "disposition": "operation",
+      "targets": [
+        "resolveYouTube"
+      ],
+      "status": "unverified",
+      "reason": "P3-C：YouTubeResolutionResult の任意項目に公式 metadata と unavailableFields を保持"
+    },
+    {
+      "source": "lanRoute",
+      "legacyName": "/v1/sync/assets/",
+      "legacyRef": "server/app_sync_assets.go:171",
+      "disposition": "operation",
+      "targets": [
+        "resolveMedia",
+        "readMedia"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "lanRoute",
+      "legacyName": "/v1/sync/discover",
+      "legacyRef": "server/app_sync.go:96",
+      "disposition": "operation",
+      "targets": [
+        "discoverDevices"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "lanRoute",
+      "legacyName": "/v1/sync/library/events",
+      "legacyRef": "server/app_sync.go:494",
+      "disposition": "operation",
+      "targets": [
+        "appendPlayObservations",
+        "importSyncChanges",
+        "ackSyncChanges"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "lanRoute",
+      "legacyName": "/v1/sync/library/import",
+      "legacyRef": "server/app_sync_assets.go:247",
+      "disposition": "operation",
+      "targets": [
+        "createUpload",
+        "writeUpload",
+        "commitUpload",
+        "importSyncChanges"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "lanRoute",
+      "legacyName": "/v1/sync/library/snapshot",
+      "legacyRef": "server/app_sync_assets.go:113",
+      "disposition": "operation",
+      "targets": [
+        "createSyncSnapshot",
+        "readSyncSnapshot"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "tvosRoute",
+      "legacyName": "/v1/identity",
+      "legacyRef": "UX-Music-Mobile/UX-Music-TV/TVRemoteControlServer.swift:102",
+      "disposition": "deleted",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "README §1.1：TV は executor 専用で制御は常にホスト経由。独立 receiver HTTP と control token を廃止"
+    },
+    {
+      "source": "tvosRoute",
+      "legacyName": "/v1/remote/command",
+      "legacyRef": "UX-Music-Mobile/UX-Music-TV/TVRemoteControlServer.swift:134",
+      "disposition": "deleted",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "README §1.1：TV は executor 専用で制御は常にホスト経由。独立 receiver HTTP と control token を廃止"
+    },
+    {
+      "source": "tvosRoute",
+      "legacyName": "/v1/remote/state",
+      "legacyRef": "UX-Music-Mobile/UX-Music-TV/TVRemoteControlServer.swift:107",
+      "disposition": "deleted",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "README §1.1：TV は executor 専用で制御は常にホスト経由。独立 receiver HTTP と control token を廃止"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "AddAlbumToPlaylist",
+      "legacyRef": "server/app_playlist.go:374",
+      "disposition": "operation",
+      "targets": [
+        "addPlaylistEntries"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "AddSongsToPlaylist",
+      "legacyRef": "server/app_playlist.go:353",
+      "disposition": "operation",
+      "targets": [
+        "addPlaylistEntries"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "AddYouTubeLink",
+      "legacyRef": "server/app_youtube.go:94",
+      "disposition": "operation",
+      "targets": [
+        "registerYouTube"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "AudioDebugOutputRMS",
+      "legacyRef": "server/app_audio.go:265",
+      "disposition": "operation",
+      "targets": [
+        "getDiagnostics"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "AudioGetCurrentDevice",
+      "legacyRef": "server/app_audio.go:53",
+      "disposition": "operation",
+      "targets": [
+        "getPlaybackSession"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "AudioGetDuration",
+      "legacyRef": "server/app_audio.go:300",
+      "disposition": "operation",
+      "targets": [
+        "getPlaybackSession"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "AudioGetFrequencyData",
+      "legacyRef": "server/app_audio.go:333",
+      "disposition": "operation",
+      "targets": [
+        "getVisualisation"
+      ],
+      "status": "unavailable"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "AudioGetPosition",
+      "legacyRef": "server/app_audio.go:289",
+      "disposition": "operation",
+      "targets": [
+        "getPlaybackSession"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "AudioGetStatus",
+      "legacyRef": "server/app_audio.go:342",
+      "disposition": "operation",
+      "targets": [
+        "getPlaybackSession"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "AudioIsLocalMuted",
+      "legacyRef": "server/app_audio.go:82",
+      "disposition": "operation",
+      "targets": [
+        "getPlaybackSession"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "AudioIsPaused",
+      "legacyRef": "server/app_audio.go:322",
+      "disposition": "operation",
+      "targets": [
+        "getPlaybackSession"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "AudioIsPlaying",
+      "legacyRef": "server/app_audio.go:311",
+      "disposition": "operation",
+      "targets": [
+        "getPlaybackSession"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "AudioListDevices",
+      "legacyRef": "server/app_audio.go:37",
+      "disposition": "operation",
+      "targets": [
+        "listOutputs"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "AudioLiveLoudnessCorrectionGain",
+      "legacyRef": "server/app_live_loudness.go:50",
+      "disposition": "operation",
+      "targets": [
+        "getDiagnostics"
+      ],
+      "status": "verified",
+      "reason": "P3-C：DiagnosticSnapshot.playback に適用中の gain を保持"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "AudioPause",
+      "legacyRef": "server/app_audio.go:109",
+      "disposition": "operation",
+      "targets": [
+        "commandPlayback"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "AudioPlay",
+      "legacyRef": "server/app_audio.go:90",
+      "disposition": "operation",
+      "targets": [
+        "createPlaybackSession",
+        "replaceQueue",
+        "commandPlayback"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "AudioResume",
+      "legacyRef": "server/app_audio.go:125",
+      "disposition": "operation",
+      "targets": [
+        "commandPlayback"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "AudioSeek",
+      "legacyRef": "server/app_audio.go:208",
+      "disposition": "operation",
+      "targets": [
+        "commandPlayback"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "AudioSetDevice",
+      "legacyRef": "server/app_audio.go:45",
+      "disposition": "operation",
+      "targets": [
+        "setPlaybackOutput"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "AudioSetEqualizer",
+      "legacyRef": "server/app_audio.go:281",
+      "disposition": "operation",
+      "targets": [
+        "setPlaybackProcessing"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "AudioSetNormalisationGain",
+      "legacyRef": "server/app_audio.go:273",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "README §2.2：origin・gain・OS metadata の決定は Go の再生 core 内部へ移設"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "AudioSetNowPlayingMetadata",
+      "legacyRef": "server/app_audio.go:365",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "README §2.2：origin・gain・OS metadata の決定は Go の再生 core 内部へ移設"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "AudioSetVolume",
+      "legacyRef": "server/app_audio.go:219",
+      "disposition": "operation",
+      "targets": [
+        "commandPlayback"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "AudioStartLiveLoudnessCorrection",
+      "legacyRef": "server/app_live_loudness.go:33",
+      "disposition": "operation",
+      "targets": [
+        "setPlaybackProcessing"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "AudioStartWebViewTap",
+      "legacyRef": "server/app_audio.go:169",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §3.2・astra-proposal §4.5：公式 embed の tap は relay source adapter の内部 lifecycle"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "AudioStop",
+      "legacyRef": "server/app_audio.go:141",
+      "disposition": "operation",
+      "targets": [
+        "commandPlayback"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "AudioStopLiveLoudnessCorrection",
+      "legacyRef": "server/app_live_loudness.go:41",
+      "disposition": "operation",
+      "targets": [
+        "setPlaybackProcessing"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "AudioStopWebViewTap",
+      "legacyRef": "server/app_audio.go:200",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §3.2・astra-proposal §4.5：公式 embed の tap は relay source adapter の内部 lifecycle"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "AutoSyncPairedDevices",
+      "legacyRef": "server/app_sync_auto.go:37",
+      "disposition": "operation",
+      "targets": [
+        "runSync"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "BeforeClose",
+      "legacyRef": "server/app_window_close.go:20",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "README §2.1・contract-decisions §3.2：起動・drain・window の lifecycle は bootstrap adapter が所有"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "CDApplyMetadata",
+      "legacyRef": "server/app_cdrip.go:25",
+      "disposition": "operation",
+      "targets": [
+        "selectDiscMetadata"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "CDApplyVocaDBMetadata",
+      "legacyRef": "server/app_cdrip.go:40",
+      "disposition": "operation",
+      "targets": [
+        "selectDiscMetadata"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "CDCancelRip",
+      "legacyRef": "server/app_cdrip.go:197",
+      "disposition": "operation",
+      "targets": [
+        "cancelJob"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "CDEject",
+      "legacyRef": "server/app_cdrip.go:200",
+      "disposition": "operation",
+      "targets": [
+        "ejectDisc"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "CDScan",
+      "legacyRef": "server/app_cdrip.go:13",
+      "disposition": "operation",
+      "targets": [
+        "listDiscs"
+      ],
+      "status": "unavailable"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "CDSearchTOC",
+      "legacyRef": "server/app_cdrip.go:17",
+      "disposition": "operation",
+      "targets": [
+        "searchDiscMetadata"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "CDSearchText",
+      "legacyRef": "server/app_cdrip.go:21",
+      "disposition": "operation",
+      "targets": [
+        "searchDiscMetadata"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "CDSearchVocaDB",
+      "legacyRef": "server/app_cdrip.go:36",
+      "disposition": "operation",
+      "targets": [
+        "searchDiscMetadata"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "CDStartRip",
+      "legacyRef": "server/app_cdrip.go:51",
+      "disposition": "operation",
+      "targets": [
+        "ripDisc"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "ConfirmSyncPairing",
+      "legacyRef": "server/app_sync.go:159",
+      "disposition": "operation",
+      "targets": [
+        "confirmPairingSession"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "ConsumeParkedUIState",
+      "legacyRef": "server/app_park.go:119",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §3.2・astra-proposal §4.5：scroll/view は UI 保存、window は platform adapter 内部"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "ConsumePendingIntent",
+      "legacyRef": "server/app_park.go:259",
+      "disposition": "deleted",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "README §2.2・contract-decisions §3.2・astra-proposal §4.5：park の文字列 intent replay を廃止し Go session snapshot から復帰"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "CreatePlaylist",
+      "legacyRef": "server/app_playlist.go:313",
+      "disposition": "operation",
+      "targets": [
+        "createPlaylist"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "DeletePlaylist",
+      "legacyRef": "server/app_playlist.go:327",
+      "disposition": "operation",
+      "targets": [
+        "deletePlaylist"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "DeleteSongs",
+      "legacyRef": "server/app_library.go:13",
+      "disposition": "operation",
+      "targets": [
+        "deleteTracks"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "DiscoverSyncDevices",
+      "legacyRef": "server/app_sync.go:111",
+      "disposition": "operation",
+      "targets": [
+        "discoverDevices"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "DownloadSyncTrack",
+      "legacyRef": "server/app_sync_unified.go:26",
+      "disposition": "operation",
+      "targets": [
+        "downloadTracks"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "EmbedDebugLog",
+      "legacyRef": "server/app_youtube_embed.go:16",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §3.2・astra-proposal §4.5：production API から除去し adapter logger と試験 fixture injection に限定"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "EmbedReportEnded",
+      "legacyRef": "server/app_embed_native.go:409",
+      "disposition": "operation",
+      "targets": [
+        "reportEmbedEngine"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "EmbedReportError",
+      "legacyRef": "server/app_embed_native.go:430",
+      "disposition": "operation",
+      "targets": [
+        "reportEmbedEngine"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "EmbedSessionBegin",
+      "legacyRef": "server/app_embed_native.go:164",
+      "disposition": "operation",
+      "targets": [
+        "beginEmbedSession"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "EmbedSessionEnd",
+      "legacyRef": "server/app_embed_native.go:399",
+      "disposition": "operation",
+      "targets": [
+        "endEmbedSession"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "EmbedStartAudioTap",
+      "legacyRef": "server/app_embed_native.go:226",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §3.2・astra-proposal §4.5：公式 embed の tap は relay source adapter の内部 lifecycle"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "GetAllLoudnessData",
+      "legacyRef": "server/app_normalize.go:322",
+      "disposition": "operation",
+      "targets": [
+        "listLoudness"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "GetAllPlaylists",
+      "legacyRef": "server/app_playlist.go:322",
+      "disposition": "operation",
+      "targets": [
+        "listPlaylists"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "GetArtworkAsDataURL",
+      "legacyRef": "server/app_settings.go:55",
+      "disposition": "deleted",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "README §2.1・contract-decisions §3.1 A01・§3.2・astra-proposal §4.5：artwork の directory/path/base64 公開を廃止し Asset/Rendition と lease の byte adapter へ統一"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "GetArtworkFilePath",
+      "legacyRef": "server/native_ui_api.go:40",
+      "disposition": "deleted",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "README §2.1・contract-decisions §3.1 A01・§3.2・astra-proposal §4.5：artwork の directory/path/base64 公開を廃止し Asset/Rendition と lease の byte adapter へ統一"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "GetArtworksDir",
+      "legacyRef": "server/app_settings.go:49",
+      "disposition": "deleted",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "README §2.1・contract-decisions §3.1 A01・§3.2・astra-proposal §4.5：artwork の directory/path/base64 公開を廃止し Asset/Rendition と lease の byte adapter へ統一"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "GetCollectionShufflePreferences",
+      "legacyRef": "server/app_collection_shuffle.go:31",
+      "disposition": "operation",
+      "targets": [
+        "getCollectionPreferences"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "GetE2EEmbedVideoID",
+      "legacyRef": "server/app_youtube_embed.go:23",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §3.2・astra-proposal §4.5：production API から除去し adapter logger と試験 fixture injection に限定"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "GetLANAddress",
+      "legacyRef": "server/app_remote.go:1043",
+      "disposition": "operation",
+      "targets": [
+        "getNetworkStatus"
+      ],
+      "status": "broken"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "GetLANServerStatus",
+      "legacyRef": "server/app_remote.go:1048",
+      "disposition": "operation",
+      "targets": [
+        "getNetworkStatus"
+      ],
+      "status": "broken"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "GetLibraryCollections",
+      "legacyRef": "server/library_collections.go:30",
+      "disposition": "operation",
+      "targets": [
+        "listAlbums",
+        "listArtists"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "GetLibraryForNormalize",
+      "legacyRef": "server/app_normalize.go:326",
+      "disposition": "operation",
+      "targets": [
+        "listTracks"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "GetLibrarySongs",
+      "legacyRef": "server/native_ui_api.go:11",
+      "disposition": "operation",
+      "targets": [
+        "listTracks"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "GetLoudnessValue",
+      "legacyRef": "server/app_normalize.go:306",
+      "disposition": "operation",
+      "targets": [
+        "listLoudness"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "GetLyrics",
+      "legacyRef": "server/app_lyrics.go:8",
+      "disposition": "operation",
+      "targets": [
+        "getLyrics"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "GetMTPDevices",
+      "legacyRef": "server/app_mtp.go:368",
+      "disposition": "operation",
+      "targets": [
+        "listMtpDevices"
+      ],
+      "status": "unavailable"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "GetPairingQRDataURL",
+      "legacyRef": "server/app_remote.go:1058",
+      "disposition": "operation",
+      "targets": [
+        "createPairingInvitation"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "GetPairingURL",
+      "legacyRef": "server/app_remote.go:1053",
+      "disposition": "operation",
+      "targets": [
+        "createPairingInvitation"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "GetPerformanceSnapshot",
+      "legacyRef": "server/app_perf.go:24",
+      "disposition": "operation",
+      "targets": [
+        "getDiagnostics"
+      ],
+      "status": "verified",
+      "reason": "P3-C：DiagnosticSnapshot.runtime / unavailableSources に runtime 診断を保持"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "GetPlaylistDetails",
+      "legacyRef": "server/app_playlist.go:266",
+      "disposition": "operation",
+      "targets": [
+        "getPlaylist",
+        "listPlaylistEntries"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "GetPlaylistSummaries",
+      "legacyRef": "server/native_ui_api.go:36",
+      "disposition": "operation",
+      "targets": [
+        "listPlaylists"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "GetSettings",
+      "legacyRef": "server/app_settings.go:14",
+      "disposition": "operation",
+      "targets": [
+        "getSettings"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "GetSidecarTargetDevice",
+      "legacyRef": "server/app_sidecar.go:186",
+      "disposition": "operation",
+      "targets": [
+        "getSidecarAssignment"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "GetSituationPlaylists",
+      "legacyRef": "server/app_playlist.go:292",
+      "disposition": "operation",
+      "targets": [
+        "listPlaylistRecommendations"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "GetSongLyrics",
+      "legacyRef": "server/song_lyrics.go:55",
+      "disposition": "operation",
+      "targets": [
+        "getLyrics"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "GetSongMetadata",
+      "legacyRef": "server/app_song_metadata.go:189",
+      "disposition": "operation",
+      "targets": [
+        "getTrackMetadata"
+      ],
+      "status": "verified",
+      "reason": "P3-C：TrackMetadataItem に fileMetadata / mismatchedFields / 書込可否と技術情報を保持"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "GetUnifiedLibrary",
+      "legacyRef": "server/app_playlist.go:33",
+      "disposition": "operation",
+      "targets": [
+        "listTracks"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "GetYouTubeEmbedLoudness",
+      "legacyRef": "server/app_youtube.go:313",
+      "disposition": "operation",
+      "targets": [
+        "resolveYouTube"
+      ],
+      "status": "unverified",
+      "reason": "P3-C：YouTubeResolutionResult.contentLoudness に available/unavailable を保持"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "GetYouTubeEmbedURL",
+      "legacyRef": "server/embed_host.go:172",
+      "disposition": "operation",
+      "targets": [
+        "beginEmbedSession"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "GetYouTubeInfo",
+      "legacyRef": "server/app_youtube.go:23",
+      "disposition": "operation",
+      "targets": [
+        "resolveYouTube"
+      ],
+      "status": "unverified",
+      "reason": "P3-C：YouTubeResolutionResult に公式 metadata と unavailableFields を保持"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "HandleLyricsDrop",
+      "legacyRef": "server/app_lyrics.go:18",
+      "disposition": "operation",
+      "targets": [
+        "importLyrics"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "ImportYouTubePlaylist",
+      "legacyRef": "server/app_youtube_playlist.go:99",
+      "disposition": "operation",
+      "targets": [
+        "importYouTubePlaylist"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "IncrementPlayCount",
+      "legacyRef": "server/app_playlist.go:83",
+      "disposition": "operation",
+      "targets": [
+        "appendPlayObservations"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "ListPairedRemoteDevices",
+      "legacyRef": "server/app_sidecar.go:142",
+      "disposition": "operation",
+      "targets": [
+        "listDevices"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "ListSyncDevices",
+      "legacyRef": "server/app_sync.go:206",
+      "disposition": "operation",
+      "targets": [
+        "listDevices"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "LoadLibrary",
+      "legacyRef": "server/app_playlist.go:21",
+      "disposition": "deleted",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §1 E11・§3.2：全件 emit 専用 API を廃止し listTracks と snapshotCursor で初期読込"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "LoadPlayCounts",
+      "legacyRef": "server/app_playlist.go:76",
+      "disposition": "operation",
+      "targets": [
+        "listPlayHistory",
+        "listTracks"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "MTPDeleteFile",
+      "legacyRef": "server/app_mtp.go:215",
+      "disposition": "operation",
+      "targets": [
+        "deleteMtpEntry"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "MTPDispose",
+      "legacyRef": "server/app_mtp.go:235",
+      "disposition": "operation",
+      "targets": [
+        "closeMtpSession"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "MTPDownloadFiles",
+      "legacyRef": "server/app_mtp.go:70",
+      "disposition": "operation",
+      "targets": [
+        "planMtpTransfer",
+        "transferMtpFiles"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "MTPEject",
+      "legacyRef": "server/app_mtp.go:239",
+      "disposition": "operation",
+      "targets": [
+        "ejectMtpDevice"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "MTPFetchDeviceInfo",
+      "legacyRef": "server/app_mtp.go:23",
+      "disposition": "operation",
+      "targets": [
+        "listMtpDevices"
+      ],
+      "status": "unavailable",
+      "reason": "P3-C：MtpDevice に機器詳細を保持（local 専用）"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "MTPFetchStorages",
+      "legacyRef": "server/app_mtp.go:27",
+      "disposition": "operation",
+      "targets": [
+        "listMtpStorages"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "MTPGetUntransferredSongs",
+      "legacyRef": "server/app_mtp.go:265",
+      "disposition": "operation",
+      "targets": [
+        "planMtpTransfer"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "MTPInitialize",
+      "legacyRef": "server/app_mtp.go:19",
+      "disposition": "operation",
+      "targets": [
+        "openMtpSession"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "MTPMakeDirectory",
+      "legacyRef": "server/app_mtp.go:225",
+      "disposition": "operation",
+      "targets": [
+        "createMtpDirectory"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "MTPSelectDownloadFolder",
+      "legacyRef": "server/app_mtp.go:229",
+      "disposition": "operation",
+      "targets": [
+        "selectLocalFiles"
+      ],
+      "status": "unavailable"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "MTPUploadFiles",
+      "legacyRef": "server/app_mtp.go:55",
+      "disposition": "operation",
+      "targets": [
+        "planMtpTransfer",
+        "transferMtpFiles"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "MTPUploadFilesWithStructure",
+      "legacyRef": "server/app_mtp.go:128",
+      "disposition": "operation",
+      "targets": [
+        "planMtpTransfer",
+        "transferMtpFiles"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "MTPWalk",
+      "legacyRef": "server/app_mtp.go:31",
+      "disposition": "operation",
+      "targets": [
+        "listMtpEntries"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "MarkNextPlaybackRemoteInitiated",
+      "legacyRef": "server/app_audio.go:67",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "README §2.2：origin・gain・OS metadata の決定は Go の再生 core 内部へ移設"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "NormalizeAnalyze",
+      "legacyRef": "server/app_normalize.go:18",
+      "disposition": "operation",
+      "targets": [
+        "analyseLoudness"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "NormalizeApply",
+      "legacyRef": "server/app_normalize.go:26",
+      "disposition": "operation",
+      "targets": [
+        "normaliseAudio"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "NormalizeCancelJob",
+      "legacyRef": "server/app_normalize.go:143",
+      "disposition": "operation",
+      "targets": [
+        "cancelJob"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "NormalizeGetFFmpegStatus",
+      "legacyRef": "server/app_normalize.go:137",
+      "disposition": "operation",
+      "targets": [
+        "getDependencies"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "NormalizeStartJob",
+      "legacyRef": "server/app_normalize.go:149",
+      "disposition": "operation",
+      "targets": [
+        "analyseLoudness",
+        "normaliseAudio"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "NotifyYouTubePlaybackState",
+      "legacyRef": "server/app_remote_relay_notify.go:43",
+      "disposition": "operation",
+      "targets": [
+        "reportEmbedEngine"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "Ping",
+      "legacyRef": "server/app.go:197",
+      "disposition": "operation",
+      "targets": [
+        "getIdentity"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "PrefetchSyncTracks",
+      "legacyRef": "server/app_sync_unified.go:83",
+      "disposition": "operation",
+      "targets": [
+        "planPrefetch"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "PullSyncLibraryAssets",
+      "legacyRef": "server/app_sync_assets.go:301",
+      "disposition": "operation",
+      "targets": [
+        "runSync"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "PushSyncLibraryAssets",
+      "legacyRef": "server/app_sync_assets.go:372",
+      "disposition": "operation",
+      "targets": [
+        "runSync"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "PushSyncLibraryAssetsWithOptions",
+      "legacyRef": "server/app_sync_assets.go:376",
+      "disposition": "operation",
+      "targets": [
+        "runSync"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "QueueAdvanceFinished",
+      "legacyRef": "server/app_queue.go:503",
+      "disposition": "operation",
+      "targets": [
+        "reportPlaybackEngine"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "QueueGetState",
+      "legacyRef": "server/app_queue.go:490",
+      "disposition": "operation",
+      "targets": [
+        "getQueue"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "QueueJump",
+      "legacyRef": "server/app_queue.go:454",
+      "disposition": "operation",
+      "targets": [
+        "commandPlayback"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "QueueNext",
+      "legacyRef": "server/app_queue.go:417",
+      "disposition": "operation",
+      "targets": [
+        "commandPlayback"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "QueuePlaySongIDs",
+      "legacyRef": "server/native_ui_api.go:86",
+      "disposition": "operation",
+      "targets": [
+        "replaceQueue"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "QueuePrev",
+      "legacyRef": "server/app_queue.go:436",
+      "disposition": "operation",
+      "targets": [
+        "commandPlayback"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "QueueSet",
+      "legacyRef": "server/app_queue.go:363",
+      "disposition": "operation",
+      "targets": [
+        "replaceQueue"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "QueueSetLoopMode",
+      "legacyRef": "server/app_queue.go:480",
+      "disposition": "operation",
+      "targets": [
+        "setQueuePolicy"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "QueueSetShuffle",
+      "legacyRef": "server/app_queue.go:471",
+      "disposition": "operation",
+      "targets": [
+        "setQueuePolicy"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "QueueSetWithShuffle",
+      "legacyRef": "server/app_queue.go:378",
+      "disposition": "operation",
+      "targets": [
+        "replaceQueue"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "QueueStartCollection",
+      "legacyRef": "server/app_queue.go:392",
+      "disposition": "operation",
+      "targets": [
+        "replaceQueue"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "RecordParkUIState",
+      "legacyRef": "server/app_park.go:108",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §3.2・astra-proposal §4.5：scroll/view は UI 保存、window は platform adapter 内部"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "RefreshSyncRemoteCatalog",
+      "legacyRef": "server/app_sync_unified.go:15",
+      "disposition": "operation",
+      "targets": [
+        "runSync"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "ReloadSongTagsFromFile",
+      "legacyRef": "server/app_song_metadata.go:280",
+      "disposition": "operation",
+      "targets": [
+        "reloadTrackTags"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "RenamePlaylist",
+      "legacyRef": "server/app_playlist.go:339",
+      "disposition": "operation",
+      "targets": [
+        "updatePlaylist"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "ReportEmbedPlaybackState",
+      "legacyRef": "server/app_remote_embed_state.go:65",
+      "disposition": "operation",
+      "targets": [
+        "reportEmbedEngine"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "RequestInitialLibrary",
+      "legacyRef": "server/app_playlist.go:71",
+      "disposition": "deleted",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §1 E11・§3.2：全件 emit 専用 API を廃止し listTracks と snapshotCursor で初期読込"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "RequestPlaylistsWithArtwork",
+      "legacyRef": "server/app_playlist.go:225",
+      "disposition": "operation",
+      "targets": [
+        "listPlaylists"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "ResolveYouTubeStreamURL",
+      "legacyRef": "server/app_youtube.go:290",
+      "disposition": "deleted",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "README §1：YouTube は公式再生のみ。非公式 direct stream URL の抽出を廃止"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "SaveAlbumSongOrder",
+      "legacyRef": "server/app_library.go:87",
+      "disposition": "operation",
+      "targets": [
+        "setAlbumTrackOrder"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "SaveLrcFile",
+      "legacyRef": "server/app_lyrics.go:13",
+      "disposition": "operation",
+      "targets": [
+        "putLyrics"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "SaveSettings",
+      "legacyRef": "server/app_settings.go:19",
+      "disposition": "operation",
+      "targets": [
+        "updateSettings"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "ScanLibrary",
+      "legacyRef": "server/app_scanner.go:19",
+      "disposition": "operation",
+      "targets": [
+        "scanLibrary"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "SelectAndChangeAlbumArtwork",
+      "legacyRef": "server/app_artwork.go:17",
+      "disposition": "operation",
+      "targets": [
+        "selectLocalFiles",
+        "importLocalFiles",
+        "setAlbumArtwork"
+      ],
+      "status": "unavailable"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "SelectFilesForNormalize",
+      "legacyRef": "server/app_normalize.go:331",
+      "disposition": "operation",
+      "targets": [
+        "selectLocalFiles"
+      ],
+      "status": "unavailable"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "SelectFolderForNormalize",
+      "legacyRef": "server/app_normalize.go:354",
+      "disposition": "operation",
+      "targets": [
+        "selectLocalFiles"
+      ],
+      "status": "unavailable"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "SelectMTPDownloadFolder",
+      "legacyRef": "server/app_mtp.go:219",
+      "disposition": "operation",
+      "targets": [
+        "selectLocalFiles"
+      ],
+      "status": "unavailable"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "SelectNormalizeOutputFolder",
+      "legacyRef": "server/app_normalize.go:344",
+      "disposition": "operation",
+      "targets": [
+        "selectLocalFiles"
+      ],
+      "status": "unavailable"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "SetCollectionShufflePreference",
+      "legacyRef": "server/app_collection_shuffle.go:48",
+      "disposition": "operation",
+      "targets": [
+        "setCollectionPreferences"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "SetLibraryPath",
+      "legacyRef": "server/app_scanner.go:108",
+      "disposition": "operation",
+      "targets": [
+        "selectLocalFiles",
+        "setLibraryRoots"
+      ],
+      "status": "broken"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "SetSidecarTargetDevice",
+      "legacyRef": "server/app_sidecar.go:167",
+      "disposition": "operation",
+      "targets": [
+        "setSidecarAssignment"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "Shutdown",
+      "legacyRef": "server/app_shutdown.go:12",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "README §2.1・contract-decisions §3.2：起動・drain・window の lifecycle は bootstrap adapter が所有"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "SongFinished",
+      "legacyRef": "server/app_playlist.go:163",
+      "disposition": "operation",
+      "targets": [
+        "reportPlaybackEngine"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "SongSkipped",
+      "legacyRef": "server/app_playlist.go:185",
+      "disposition": "operation",
+      "targets": [
+        "reportPlaybackEngine"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "StartDeviceWatcher",
+      "legacyRef": "server/app_audio.go:416",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §3.2・astra-proposal §4.5：watcher は bootstrap 所有で公開の開閉操作を除去"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "StartSyncPairing",
+      "legacyRef": "server/app_sync.go:123",
+      "disposition": "operation",
+      "targets": [
+        "pairPeer",
+        "startPairingSession"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "Startup",
+      "legacyRef": "server/app.go:129",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "README §2.1・contract-decisions §3.2：起動・drain・window の lifecycle は bootstrap adapter が所有"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "StopDeviceWatcher",
+      "legacyRef": "server/app_audio.go:484",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §3.2・astra-proposal §4.5：watcher は bootstrap 所有で公開の開閉操作を除去"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "UpdatePlaylistSongOrder",
+      "legacyRef": "server/app_playlist.go:405",
+      "disposition": "operation",
+      "targets": [
+        "setPlaylistEntryOrder"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "UpdateSongMetadata",
+      "legacyRef": "server/app_song_metadata.go:277",
+      "disposition": "operation",
+      "targets": [
+        "updateTrackMetadata"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "appMethod",
+      "legacyName": "WindowSetParked",
+      "legacyRef": "server/app_park.go:137",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §3.2・astra-proposal §4.5：scroll/view は UI 保存、window は platform adapter 内部"
+    },
+    {
+      "source": "cAbi",
+      "legacyName": "uxm_audio_fft",
+      "legacyRef": "cmd/uxcore/uxcore.h:21",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §3.2：bootstrap・completion/event/dialog callback・snapshot/FFT・buffer 所有権は version 付き ABI の内部境界として維持（製品接続は Phase 4/5）"
+    },
+    {
+      "source": "cAbi",
+      "legacyName": "uxm_audio_snapshot",
+      "legacyRef": "cmd/uxcore/uxcore.h:20",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §3.2：bootstrap・completion/event/dialog callback・snapshot/FFT・buffer 所有権は version 付き ABI の内部境界として維持（製品接続は Phase 4/5）"
+    },
+    {
+      "source": "cAbi",
+      "legacyName": "uxm_call",
+      "legacyRef": "cmd/uxcore/uxcore.h:14",
+      "disposition": "deleted",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "README §2.1・contract-decisions §3.2：reflection method 名呼出し／catalogue を廃止し明示 registry の非同期 invoke・capabilities へ統合"
+    },
+    {
+      "source": "cAbi",
+      "legacyName": "uxm_call_async",
+      "legacyRef": "cmd/uxcore/uxcore.h:15",
+      "disposition": "deleted",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "README §2.1・contract-decisions §3.2：reflection method 名呼出し／catalogue を廃止し明示 registry の非同期 invoke・capabilities へ統合"
+    },
+    {
+      "source": "cAbi",
+      "legacyName": "uxm_catalogue",
+      "legacyRef": "cmd/uxcore/uxcore.h:22",
+      "disposition": "deleted",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "README §2.1・contract-decisions §3.2：reflection method 名呼出し／catalogue を廃止し明示 registry の非同期 invoke・capabilities へ統合"
+    },
+    {
+      "source": "cAbi",
+      "legacyName": "uxm_dialog_result",
+      "legacyRef": "cmd/uxcore/uxcore.h:19",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §3.2：bootstrap・completion/event/dialog callback・snapshot/FFT・buffer 所有権は version 付き ABI の内部境界として維持（製品接続は Phase 4/5）"
+    },
+    {
+      "source": "cAbi",
+      "legacyName": "uxm_free",
+      "legacyRef": "cmd/uxcore/uxcore.h:23",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §3.2：bootstrap・completion/event/dialog callback・snapshot/FFT・buffer 所有権は version 付き ABI の内部境界として維持（製品接続は Phase 4/5）"
+    },
+    {
+      "source": "cAbi",
+      "legacyName": "uxm_instance_lock_holder",
+      "legacyRef": "cmd/uxcore/uxcore.h:12",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §3.2：bootstrap・completion/event/dialog callback・snapshot/FFT・buffer 所有権は version 付き ABI の内部境界として維持（製品接続は Phase 4/5）"
+    },
+    {
+      "source": "cAbi",
+      "legacyName": "uxm_run_headless",
+      "legacyRef": "cmd/uxcore/uxcore.h:10",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §3.2：bootstrap・completion/event/dialog callback・snapshot/FFT・buffer 所有権は version 付き ABI の内部境界として維持（製品接続は Phase 4/5）"
+    },
+    {
+      "source": "cAbi",
+      "legacyName": "uxm_set_async_handler",
+      "legacyRef": "cmd/uxcore/uxcore.h:16",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §3.2：bootstrap・completion/event/dialog callback・snapshot/FFT・buffer 所有権は version 付き ABI の内部境界として維持（製品接続は Phase 4/5）"
+    },
+    {
+      "source": "cAbi",
+      "legacyName": "uxm_set_dialog_handler",
+      "legacyRef": "cmd/uxcore/uxcore.h:18",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §3.2：bootstrap・completion/event/dialog callback・snapshot/FFT・buffer 所有権は version 付き ABI の内部境界として維持（製品接続は Phase 4/5）"
+    },
+    {
+      "source": "cAbi",
+      "legacyName": "uxm_set_event_handler",
+      "legacyRef": "cmd/uxcore/uxcore.h:17",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §3.2：bootstrap・completion/event/dialog callback・snapshot/FFT・buffer 所有権は version 付き ABI の内部境界として維持（製品接続は Phase 4/5）"
+    },
+    {
+      "source": "cAbi",
+      "legacyName": "uxm_shutdown",
+      "legacyRef": "cmd/uxcore/uxcore.h:13",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §3.2：bootstrap・completion/event/dialog callback・snapshot/FFT・buffer 所有権は version 付き ABI の内部境界として維持（製品接続は Phase 4/5）"
+    },
+    {
+      "source": "cAbi",
+      "legacyName": "uxm_start_gui",
+      "legacyRef": "cmd/uxcore/uxcore.h:9",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §3.2：bootstrap・completion/event/dialog callback・snapshot/FFT・buffer 所有権は version 付き ABI の内部境界として維持（製品接続は Phase 4/5）"
+    },
+    {
+      "source": "event",
+      "legacyName": "album-order-saved",
+      "legacyRef": "server/app_library.go:123",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "app-visibility-changed",
+      "legacyRef": "server/app_media.go:47",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §1 E02：platform window adapter の VisibilityChanged"
+    },
+    {
+      "source": "event",
+      "legacyName": "artwork-changed",
+      "legacyRef": "server/app_artwork.go:92",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "audio-default-device-changed",
+      "legacyRef": "server/app_audio.go:480",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "audio-devices-changed",
+      "legacyRef": "server/app_audio.go:458",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "audio-playback-finished",
+      "legacyRef": "server/app_queue.go:533",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §1 E06：audio adapter から EngineReport.ended を Go へ送信し内部で遷移"
+    },
+    {
+      "source": "event",
+      "legacyName": "cd-rip-complete",
+      "legacyRef": "server/app_cdrip.go:167",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "cd-rip-finished",
+      "legacyRef": "server/app_cdrip.go:181",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "embed-command",
+      "legacyRef": "server/app_embed_native.go:111",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "lan-server-status",
+      "legacyRef": "server/app.go:148",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "load-library",
+      "legacyRef": "server/app_playlist.go:30",
+      "disposition": "deleted",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §1 E11：初期読込は listTracks と snapshotCursor、二重の全件 payload を廃止"
+    },
+    {
+      "source": "event",
+      "legacyName": "loudness-analysis-result",
+      "legacyRef": "server/app_normalize.go:488",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "lyrics-added-notification",
+      "legacyRef": "server/app_lyrics.go:21",
+      "disposition": "operation",
+      "targets": [
+        "importLyrics"
+      ],
+      "status": "verified",
+      "reason": "contract-decisions §1 E13：importLyrics の typed Job 結果から UI が通知を生成"
+    },
+    {
+      "source": "event",
+      "legacyName": "mtp-device-connected",
+      "legacyRef": "server/app_mtp.go:490",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "mtp-device-disconnected",
+      "legacyRef": "server/app_mtp.go:496",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "mtp-download-preprocess",
+      "legacyRef": "server/app_mtp.go:78",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "mtp-download-progress",
+      "legacyRef": "server/app_mtp.go:80",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "mtp-upload-preprocess",
+      "legacyRef": "server/app_mtp.go:63",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "mtp-upload-progress",
+      "legacyRef": "server/app_mtp.go:65",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "native-tray-quit",
+      "legacyRef": "server/app_native_adapter.go:29",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §1 E20：tray から local shutdown と drain"
+    },
+    {
+      "source": "event",
+      "legacyName": "native-tray-show",
+      "legacyRef": "server/app_native_adapter.go:24",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §1 E21：window adapter の showWindow"
+    },
+    {
+      "source": "event",
+      "legacyName": "normalize-job-finished",
+      "legacyRef": "server/app_normalize.go:157",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "normalize-worker-result",
+      "legacyRef": "server/app_normalize.go:182",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "os-media-command",
+      "legacyRef": "server/app_media.go:80",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §1 E24：OS/tray adapter が Go commandPlayback を呼ぶ"
+    },
+    {
+      "source": "event",
+      "legacyName": "play-counts-updated",
+      "legacyRef": "server/app_playlist.go:79",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "playlists-updated",
+      "legacyRef": "server/app_playlist.go:228",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "queue-advanced",
+      "legacyRef": "server/app_queue.go:197",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "queue-play-embed",
+      "legacyRef": "server/app_queue.go:313",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "queue-state-changed",
+      "legacyRef": "server/app_queue.go:177",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "remote-command",
+      "legacyRef": "server/app_remote.go:604",
+      "disposition": "deleted",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §1 E30：commandPlayback が Go で裁定し UI 委譲を廃止"
+    },
+    {
+      "source": "event",
+      "legacyName": "remote-embed-command",
+      "legacyRef": "server/app_remote.go:566",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "remote-play-song",
+      "legacyRef": "server/app_remote.go:639",
+      "disposition": "deleted",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §1 E32：replaceQueue と commandPlayback の typed command へ移設"
+    },
+    {
+      "source": "event",
+      "legacyName": "rip-progress",
+      "legacyRef": "server/app_cdrip.go:103",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "scan-complete",
+      "legacyRef": "server/app_scanner.go:26",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "settings-loaded",
+      "legacyRef": "server/app_scanner.go:104",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "show-notification",
+      "legacyRef": "server/app_cdrip.go:163",
+      "disposition": "deleted",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §1 E36：ApiError・typed Job result・CommandReceipt から UI が通知文を生成"
+    },
+    {
+      "source": "event",
+      "legacyName": "song-metadata-changed",
+      "legacyRef": "server/app_song_metadata.go:444",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "song-metadata-progress",
+      "legacyRef": "server/app_song_metadata.go:357",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "songs-deleted",
+      "legacyRef": "server/app_library.go:78",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "sync-track-download",
+      "legacyRef": "server/app_queue_sync.go:78",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "ux-sync-auto-result",
+      "legacyRef": "server/app_sync_auto.go:282",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "ux-sync-transfer-progress",
+      "legacyRef": "server/app_sync_assets.go:994",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "event",
+      "legacyName": "youtube-link-processed",
+      "legacyRef": "server/app_youtube.go:169",
+      "disposition": "deleted",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §1 E43：registerYouTube の Track 結果と library.tracksChanged に統合"
+    },
+    {
+      "source": "event",
+      "legacyName": "youtube-playlist-import-progress",
+      "legacyRef": "server/app_youtube_playlist.go:142",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "rendererListener",
+      "legacyName": "app-info-response",
+      "legacyRef": "src/renderer/js/core/bridge.ts:287",
+      "disposition": "deleted",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §1 E45：Go emit のない旧 listener を削除し getIdentity/getDependencies へ置換"
+    },
+    {
+      "source": "rendererListener",
+      "legacyName": "force-reload-playlist",
+      "legacyRef": "src/renderer/js/core/bridge.ts:293",
+      "disposition": "deleted",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §1 E46：旧 listener を削除し library.playlistChanged で失効"
+    },
+    {
+      "source": "rendererListener",
+      "legacyName": "navigate-back",
+      "legacyRef": "src/renderer/js/core/bridge.ts:297",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §1 E47：renderer navigation store 内部の画面遷移"
+    },
+    {
+      "source": "rendererListener",
+      "legacyName": "request-mtp-transfer",
+      "legacyRef": "src/renderer/js/core/ipc.ts:123",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §1 E48：renderer modal から planMtpTransfer/transferMtpFiles を呼ぶ"
+    },
+    {
+      "source": "rendererListener",
+      "legacyName": "request-new-playlist-with-songs",
+      "legacyRef": "src/renderer/js/core/ipc.ts:80",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §1 E49：renderer modal の初期選択から createPlaylist/addPlaylistEntries を呼ぶ"
+    },
+    {
+      "source": "rendererListener",
+      "legacyName": "show-edit-metadata-modal",
+      "legacyRef": "src/renderer/js/core/ipc.ts:92",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §1 E50：renderer inspector から getTrackMetadata を呼ぶ"
+    },
+    {
+      "source": "dto",
+      "legacyName": "audio.Device",
+      "legacyRef": "pkg/audio/player.go:28",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "audio.PlaybackSnapshot",
+      "legacyRef": "pkg/audio/player.go:1493",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "cdrip.ReleaseInfo",
+      "legacyRef": "pkg/cdrip/types.go:16",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "cdrip.RipFailure",
+      "legacyRef": "pkg/cdrip/types.go:45",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "cdrip.RipOptions",
+      "legacyRef": "pkg/cdrip/types.go:27",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "cdrip.RipProgress",
+      "legacyRef": "pkg/cdrip/types.go:37",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "cdrip.Track",
+      "legacyRef": "pkg/cdrip/types.go:4",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "mtp.DeleteOptions",
+      "legacyRef": "pkg/mtp/types.go:48",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "mtp.FileInfo",
+      "legacyRef": "pkg/mtp/types.go:14",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "mtp.MakeDirOptions",
+      "legacyRef": "pkg/mtp/types.go:54",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "mtp.Storage",
+      "legacyRef": "pkg/mtp/types.go:4",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "mtp.TransferOptions",
+      "legacyRef": "pkg/mtp/types.go:32",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "mtp.TransferProgress",
+      "legacyRef": "pkg/mtp/types.go:40",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "mtp.WalkOptions",
+      "legacyRef": "pkg/mtp/types.go:23",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "nativebridge.bridgeError",
+      "legacyRef": "internal/nativebridge/envelope.go:19",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "nativebridge.catalogueEntry",
+      "legacyRef": "internal/nativebridge/dispatcher.go:19",
+      "disposition": "deleted",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "README §2.1・contract-decisions §3.2：reflection catalogue を廃止し registry/capabilities へ統合"
+    },
+    {
+      "source": "dto",
+      "legacyName": "nativebridge.dialogResult",
+      "legacyRef": "internal/nativebridge/dialogs.go:15",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "nativebridge.envelope",
+      "legacyRef": "internal/nativebridge/envelope.go:14",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "README §2.2a：transport completion は共通 OperationResponse/FailureResponse を運び、旧汎用 envelope は内部変換のみ"
+    },
+    {
+      "source": "dto",
+      "legacyName": "normalize.AnalysisResult",
+      "legacyRef": "pkg/normalize/types.go:4",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "normalize.NormalizeJob",
+      "legacyRef": "pkg/normalize/types.go:18",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "normalize.NormalizeResult",
+      "legacyRef": "pkg/normalize/types.go:28",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "normalize.OutputSettings",
+      "legacyRef": "pkg/normalize/types.go:12",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "scanner.ScanResult",
+      "legacyRef": "internal/scanner/scanner.go:48",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "scanner.Song",
+      "legacyRef": "internal/scanner/scanner.go:15",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.ArtworkChange",
+      "legacyRef": "server/app_song_metadata.go:33",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.AudioEqualizerSettings",
+      "legacyRef": "server/app_audio.go:23",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.DialogOptions",
+      "legacyRef": "server/app_dialogs.go:23",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.EmbedSessionInfo",
+      "legacyRef": "server/app_embed_native.go:15",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.EmbedTapResult",
+      "legacyRef": "server/app_embed_native.go:25",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §3.2・astra-proposal §4.5：tap の内部 lifecycle。共有 raw path/独自 model を公開しない"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.FileFilter",
+      "legacyRef": "server/app_dialogs.go:16",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.LANServerStatus",
+      "legacyRef": "server/app_remote.go:36",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.LibraryAlbum",
+      "legacyRef": "server/library_collections.go:10",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.LibraryArtist",
+      "legacyRef": "server/library_collections.go:18",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.LibraryCollections",
+      "legacyRef": "server/library_collections.go:25",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.PairedRemoteDevice",
+      "legacyRef": "server/app_sidecar.go:131",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.PerformanceSnapshot",
+      "legacyRef": "server/app_perf.go:13",
+      "disposition": "operation",
+      "targets": [
+        "getDiagnostics"
+      ],
+      "status": "verified",
+      "reason": "P3-C：既存結果スキーマの任意項目で旧 DTO の情報を保持"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.SongLyrics",
+      "legacyRef": "server/song_lyrics.go:45",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.SongMetadataFailure",
+      "legacyRef": "server/app_song_metadata.go:37",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.SongMetadataFileInfo",
+      "legacyRef": "server/app_song_metadata.go:51",
+      "disposition": "operation",
+      "targets": [
+        "getTrackMetadata"
+      ],
+      "status": "verified",
+      "reason": "P3-C：既存結果スキーマの任意項目で旧 DTO の情報を保持"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.SongMetadataMergedField",
+      "legacyRef": "server/app_song_metadata.go:47",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.SongMetadataResult",
+      "legacyRef": "server/app_song_metadata.go:42",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.SongMetadataSnapshot",
+      "legacyRef": "server/app_song_metadata.go:71",
+      "disposition": "operation",
+      "targets": [
+        "getTrackMetadata"
+      ],
+      "status": "verified",
+      "reason": "P3-C：既存結果スキーマの任意項目で旧 DTO の情報を保持"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.SongMetadataSongSnapshot",
+      "legacyRef": "server/app_song_metadata.go:60",
+      "disposition": "operation",
+      "targets": [
+        "getTrackMetadata"
+      ],
+      "status": "verified",
+      "reason": "P3-C：既存結果スキーマの任意項目で旧 DTO の情報を保持"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.SongMetadataUpdate",
+      "legacyRef": "server/app_song_metadata.go:28",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.SyncAutoResult",
+      "legacyRef": "server/app_sync_auto.go:22",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.SyncDeviceRecord",
+      "legacyRef": "server/app_sync.go:71",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.SyncPairingConfirmResult",
+      "legacyRef": "server/app_sync.go:65",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.SyncPairingStartResult",
+      "legacyRef": "server/app_sync.go:55",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.SyncPullResult",
+      "legacyRef": "server/app_sync_assets.go:54",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.SyncPushResult",
+      "legacyRef": "server/app_sync_assets.go:64",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.SyncTrackRef",
+      "legacyRef": "server/app_sync_unified.go:78",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.SyncTransferOptions",
+      "legacyRef": "server/app_sync_assets.go:75",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.SyncTransferProgress",
+      "legacyRef": "server/app_sync_assets.go:79",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.YouTubeEmbedLoudness",
+      "legacyRef": "server/app_youtube.go:305",
+      "disposition": "operation",
+      "targets": [
+        "resolveYouTube"
+      ],
+      "status": "unverified",
+      "reason": "P3-C：YouTubeResolutionResult.contentLoudness に available/unavailable を保持"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.YouTubePlaylistImportResult",
+      "legacyRef": "server/app_youtube_playlist.go:18",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.YouTubePlaylistImportSkip",
+      "legacyRef": "server/app_youtube_playlist.go:26",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.apiErrorBody",
+      "legacyRef": "server/app_apierror.go:42",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.apiErrorDetail",
+      "legacyRef": "server/app_apierror.go:37",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.identityResponse",
+      "legacyRef": "server/app_identity.go:12",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.pairingRedeemRequest",
+      "legacyRef": "server/app_pairing.go:74",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.pairingRedeemResponse",
+      "legacyRef": "server/app_pairing.go:80",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.remotePlayEventRequest",
+      "legacyRef": "server/app_remote_play_event.go:18",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.remotePlayEventResponse",
+      "legacyRef": "server/app_remote_play_event.go:26",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.remoteYouTubeAddRequest",
+      "legacyRef": "server/app_remote_youtube.go:36",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.syncIdentityResponse",
+      "legacyRef": "server/app_sync.go:41",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.syncLibraryEventsRequest",
+      "legacyRef": "server/app_sync.go:31",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.syncLibraryEventsResponse",
+      "legacyRef": "server/app_sync.go:36",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.syncLibraryImportRequest",
+      "legacyRef": "server/app_sync_assets.go:101",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.syncLibraryImportResponse",
+      "legacyRef": "server/app_sync_assets.go:107",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.syncLibrarySnapshotResponse",
+      "legacyRef": "server/app_sync_assets.go:46",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.syncPairingConfirmRequest",
+      "legacyRef": "server/app_pairing.go:57",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.syncPairingConfirmResponse",
+      "legacyRef": "server/app_pairing.go:65",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.syncPairingStartRequest",
+      "legacyRef": "server/app_pairing.go:44",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.syncPairingStartResponse",
+      "legacyRef": "server/app_pairing.go:50",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "server.syncProtocolNegotiation",
+      "legacyRef": "server/app_sync_protocol.go:33",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "uxsync.EventAck",
+      "legacyRef": "internal/uxsync/events.go:30",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "uxsync.MDNSPeer",
+      "legacyRef": "internal/uxsync/mdns.go:46",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "uxsync.PlayCount",
+      "legacyRef": "internal/uxsync/events.go:25",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "uxsync.PlayEvent",
+      "legacyRef": "internal/uxsync/events.go:12",
+      "disposition": "schema",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "dto",
+      "legacyName": "youtube.CaptionTrackInfo",
+      "legacyRef": "internal/youtube/youtube.go:59",
+      "disposition": "operation",
+      "targets": [
+        "resolveYouTube"
+      ],
+      "status": "unverified",
+      "reason": "P3-C：YouTubeResolutionResult.captionTracks に型付き字幕情報を保持"
+    },
+    {
+      "source": "dto",
+      "legacyName": "youtube.Format",
+      "legacyRef": "internal/youtube/youtube.go:35",
+      "disposition": "deleted",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "README §1：YouTube は公式再生のみ。抽出用 itag/音声動画 format DTO を廃止"
+    },
+    {
+      "source": "dto",
+      "legacyName": "youtube.YouTubeVideoInfo",
+      "legacyRef": "internal/youtube/youtube.go:22",
+      "disposition": "operation",
+      "targets": [
+        "resolveYouTube"
+      ],
+      "status": "unverified",
+      "reason": "P3-C：既存結果スキーマの任意項目で旧 DTO の情報を保持"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "addSongsToPlaylist",
+      "legacyRef": "src/renderer/js/core/bridge.ts:131",
+      "disposition": "operation",
+      "targets": [
+        "addPlaylistEntries"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "appReady",
+      "legacyRef": "src/renderer/js/core/bridge.ts:56",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "inventory §3.2：Go 呼出しのない renderer 準備 shim。README §2.1 の四つの Wails facade 以外を公開しない"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "confirmSyncPairing",
+      "legacyRef": "src/renderer/js/core/bridge.ts:244",
+      "disposition": "operation",
+      "targets": [
+        "confirmPairingSession"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "createPlaylist",
+      "legacyRef": "src/renderer/js/core/bridge.ts:173",
+      "disposition": "operation",
+      "targets": [
+        "createPlaylist"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "deletePlaylist",
+      "legacyRef": "src/renderer/js/core/bridge.ts:191",
+      "disposition": "operation",
+      "targets": [
+        "deletePlaylist"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "discoverSyncDevices",
+      "legacyRef": "src/renderer/js/core/bridge.ts:202",
+      "disposition": "operation",
+      "targets": [
+        "discoverDevices"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "downloadSyncTrack",
+      "legacyRef": "src/renderer/js/core/bridge.ts:258",
+      "disposition": "operation",
+      "targets": [
+        "downloadTracks"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "getArtworksDir",
+      "legacyRef": "src/renderer/js/core/bridge.ts:138",
+      "disposition": "deleted",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "README §2.1・contract-decisions §3.1 A01・§3.2・astra-proposal §4.5：artwork の directory/path/base64 公開を廃止し Asset/Rendition と lease の byte adapter へ統一"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "getLyrics",
+      "legacyRef": "src/renderer/js/core/bridge.ts:152",
+      "disposition": "operation",
+      "targets": [
+        "getLyrics"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "getPerformanceSnapshot",
+      "legacyRef": "src/renderer/js/core/bridge.ts:166",
+      "disposition": "operation",
+      "targets": [
+        "getDiagnostics"
+      ],
+      "status": "verified",
+      "reason": "P3-C：DiagnosticSnapshot.runtime / unavailableSources に runtime 診断を保持"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "getPlaylistDetails",
+      "legacyRef": "src/renderer/js/core/bridge.ts:145",
+      "disposition": "operation",
+      "targets": [
+        "getPlaylist",
+        "listPlaylistEntries"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "getSettings",
+      "legacyRef": "src/renderer/js/core/bridge.ts:117",
+      "disposition": "operation",
+      "targets": [
+        "getSettings"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "getSidecarTargetDevice",
+      "legacyRef": "src/renderer/js/core/bridge.ts:230",
+      "disposition": "operation",
+      "targets": [
+        "getSidecarAssignment"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "getSituationPlaylists",
+      "legacyRef": "src/renderer/js/core/bridge.ts:159",
+      "disposition": "operation",
+      "targets": [
+        "listPlaylistRecommendations"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "handleLyricsDrop",
+      "legacyRef": "src/renderer/js/core/bridge.ts:80",
+      "disposition": "operation",
+      "targets": [
+        "importLyrics"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "listPairedRemoteDevices",
+      "legacyRef": "src/renderer/js/core/bridge.ts:216",
+      "disposition": "operation",
+      "targets": [
+        "listDevices"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "listSyncDevices",
+      "legacyRef": "src/renderer/js/core/bridge.ts:209",
+      "disposition": "operation",
+      "targets": [
+        "listDevices"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "loadLibrary",
+      "legacyRef": "src/renderer/js/core/bridge.ts:57",
+      "disposition": "deleted",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §1 E11・§3.2：全件 emit 専用 API を廃止し listTracks と snapshotCursor で初期読込"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "onAppInfoResponse",
+      "legacyRef": "src/renderer/js/core/bridge.ts:286",
+      "disposition": "operation",
+      "targets": [
+        "getIdentity",
+        "getDependencies"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "onForceReloadPlaylist",
+      "legacyRef": "src/renderer/js/core/bridge.ts:291",
+      "disposition": "deleted",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §1 E46：旧 listener を削除し library.playlistChanged で失効"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "onLoadLibrary",
+      "legacyRef": "src/renderer/js/core/bridge.ts:288",
+      "disposition": "operation",
+      "targets": [
+        "listTracks"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "onNavigateBack",
+      "legacyRef": "src/renderer/js/core/bridge.ts:297",
+      "disposition": "transportInternal",
+      "targets": null,
+      "status": "not-applicable",
+      "reason": "contract-decisions §1 E47：renderer navigation store 内部の画面遷移"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "onPlayCountsUpdated",
+      "legacyRef": "src/renderer/js/core/bridge.ts:296",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "onPlaylistsUpdated",
+      "legacyRef": "src/renderer/js/core/bridge.ts:290",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "onSettingsLoaded",
+      "legacyRef": "src/renderer/js/core/bridge.ts:289",
+      "disposition": "event",
+      "targets": null,
+      "status": "not-applicable"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "playbackStarted",
+      "legacyRef": "src/renderer/js/core/bridge.ts:94",
+      "disposition": "operation",
+      "targets": [
+        "appendPlayObservations"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "prefetchSyncTracks",
+      "legacyRef": "src/renderer/js/core/bridge.ts:266",
+      "disposition": "operation",
+      "targets": [
+        "planPrefetch"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "pullSyncLibraryAssets",
+      "legacyRef": "src/renderer/js/core/bridge.ts:251",
+      "disposition": "operation",
+      "targets": [
+        "runSync"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "pushSyncLibraryAssets",
+      "legacyRef": "src/renderer/js/core/bridge.ts:274",
+      "disposition": "operation",
+      "targets": [
+        "runSync"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "renamePlaylist",
+      "legacyRef": "src/renderer/js/core/bridge.ts:180",
+      "disposition": "operation",
+      "targets": [
+        "updatePlaylist"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "requestAppInfo",
+      "legacyRef": "src/renderer/js/core/bridge.ts:50",
+      "disposition": "operation",
+      "targets": [
+        "getIdentity",
+        "getDependencies"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "requestInitialPlayCounts",
+      "legacyRef": "src/renderer/js/core/bridge.ts:87",
+      "disposition": "operation",
+      "targets": [
+        "listPlayHistory",
+        "listTracks"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "requestPlaylistsWithArtwork",
+      "legacyRef": "src/renderer/js/core/bridge.ts:64",
+      "disposition": "operation",
+      "targets": [
+        "listPlaylists"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "saveSettings",
+      "legacyRef": "src/renderer/js/core/bridge.ts:124",
+      "disposition": "operation",
+      "targets": [
+        "updateSettings"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "setSidecarTargetDevice",
+      "legacyRef": "src/renderer/js/core/bridge.ts:223",
+      "disposition": "operation",
+      "targets": [
+        "setSidecarAssignment"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "songFinished",
+      "legacyRef": "src/renderer/js/core/bridge.ts:101",
+      "disposition": "operation",
+      "targets": [
+        "reportPlaybackEngine"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "songSkipped",
+      "legacyRef": "src/renderer/js/core/bridge.ts:108",
+      "disposition": "operation",
+      "targets": [
+        "reportPlaybackEngine"
+      ],
+      "status": "unverified"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "startScanPaths",
+      "legacyRef": "src/renderer/js/core/bridge.ts:71",
+      "disposition": "operation",
+      "targets": [
+        "scanLibrary"
+      ],
+      "status": "verified"
+    },
+    {
+      "source": "musicApi",
+      "legacyName": "startSyncPairing",
+      "legacyRef": "src/renderer/js/core/bridge.ts:237",
+      "disposition": "operation",
+      "targets": [
+        "pairPeer",
+        "startPairingSession"
+      ],
+      "status": "unverified"
+    }
+  ],
+  "legacyFeatureSummary": {
+    "total": 369,
+    "verified": 75,
+    "broken": 3,
+    "unavailable": 10,
+    "unverified": 108,
+    "unknownTarget": 0,
+    "notApplicable": 173,
+    "byDisposition": {
+      "deleted": 26,
+      "event": 36,
+      "operation": 196,
+      "schema": 71,
+      "transportInternal": 40
+    }
+  }
 }

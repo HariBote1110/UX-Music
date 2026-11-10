@@ -1,8 +1,8 @@
-2026/11/10 12:11:09 INFO legacy library migrated issues=1 already_applied=false
+2026/11/10 12:25:10 INFO legacy library migrated issues=1 already_applied=false
 [LAN] HTTP server listening on :8766
 [Sync] mDNS advertising YukinoMac-mini on _uxmusic-sync._tcp.local.:8766
 [Serve] LAN server address: 192.168.1.182:8766
-[Serve] running initial library scan of /tmp/uxv-3112421151/Music
-[Wails] Scanning library: [/tmp/uxv-3112421151/Music]
+[Serve] running initial library scan of /tmp/uxv-1287853415/Music
+[Wails] Scanning library: [/tmp/uxv-1287853415/Music]
 [Serve] initial scan found 6 new/updated song(s)
 [Serve] received signal terminated, shutting down
