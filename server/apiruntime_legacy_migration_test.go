@@ -310,3 +310,26 @@ func TestLegacyMigrationLyricsCuesMatchPutLyrics(t *testing.T) {
 		t.Fatalf("migrated cues %+v differ from putLyrics cues %+v", migrated.Cues, saved.Cues)
 	}
 }
+
+// A migrated library root keeps its grant id usable for setLibraryRoots, also after a restart.
+func TestLegacyMigrationLibraryRootGrantsAcceptedAfterRestart(t *testing.T) {
+	dir, _ := legacyFixture(t)
+	first := startLegacyRuntime(t, dir)
+	roots := invokeRuntime(t, first, "getLibraryRoots", "legacy-roots-get", apitypes.GetLibraryRootsRequest{}).Body.(apicore.ResponseEnvelope).Result.(apitypes.LibraryRoots)
+	if len(roots.Roots) != 1 {
+		t.Fatalf("migrated roots = %d; want 1", len(roots.Roots))
+	}
+	grants := []apitypes.GrantId{roots.Roots[0].GrantId}
+	first.Close()
+
+	second := startLegacyRuntime(t, dir)
+	restarted := invokeRuntime(t, second, "getLibraryRoots", "legacy-roots-get-2", apitypes.GetLibraryRootsRequest{}).Body.(apicore.ResponseEnvelope).Result.(apitypes.LibraryRoots)
+	if restarted.Roots[0].GrantId != grants[0] {
+		t.Fatalf("grant id changed across restart: %s -> %s", grants[0], restarted.Roots[0].GrantId)
+	}
+	set := apitypes.SetLibraryRootsRequest{Body: apitypes.LibraryRootsSet{ExpectedRevision: restarted.Revision, GrantIds: grants}}
+	result := invokeRuntime(t, second, "setLibraryRoots", "legacy-roots-set", set).Body.(apicore.ResponseEnvelope).Result.(apitypes.LibraryRoots)
+	if len(result.Roots) != 1 || result.Roots[0].GrantId != grants[0] {
+		t.Fatalf("setLibraryRoots roots = %+v", result.Roots)
+	}
+}
