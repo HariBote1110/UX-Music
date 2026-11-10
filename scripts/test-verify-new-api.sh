@@ -11,7 +11,8 @@ fi
 
 # dry-run は実行せず、実行内容だけ表示する。どの cwd から呼んでも同じ結果になること。
 output="$(cd / && "${script}" --dry-run 2>&1)"
-grep -Fq "go run ./tools/e2everify" <<<"${output}"
+grep -Fq "go build -o" <<<"${output}"
+grep -Fq "./tools/e2everify" <<<"${output}"
 grep -Fq "progress/api-redesign/verify/latest" <<<"${output}"
 grep -Fq "UXM_LEDGER_STRICT=1" <<<"${output}"
 grep -Fq "UXM_DECISIONS_STRICT=1" <<<"${output}"

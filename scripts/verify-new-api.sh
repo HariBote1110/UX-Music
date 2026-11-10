@@ -14,6 +14,7 @@ set -euo pipefail
 #   scripts/verify-new-api.sh --skip-strict
 #   scripts/verify-new-api.sh --data <dir> [--with-strict]
 #   scripts/verify-new-api.sh --trial
+#   scripts/verify-new-api.sh --data <dir> --start-timeout 300s
 #   scripts/verify-new-api.sh --dry-run   （または DRY_RUN=1）
 # 終了コード: 0 全て合格 / 1 ハーネスまたは厳格検査が不合格 / 2 ハーネスの基盤エラー
 
@@ -22,6 +23,7 @@ default_out="progress/api-redesign/verify/latest"
 copy_default_out="progress/api-redesign/verify/copy-latest"
 trial_dir="${HOME}/Library/Application Support/ux-music-trial"
 out_arg="${default_out}"
+start_timeout=""
 out_given=0
 skip_strict=0
 with_strict=0
@@ -44,6 +46,9 @@ usage() {
                    旧データと契約の突き合わせ（parity）を行う。既存の台帳検査は省く
                    （--with-strict で併せて実行）。<dir> は読むだけで、書き込まない
   --trial          --data "$HOME/Library/Application Support/ux-music-trial" の近道
+  --start-timeout <duration>
+                   製品の IPC が応答するまでの待ち時間（既定 180s）。初回起動は移行を
+                   含むため、未移行の実データでは 46 秒ほどかかる
   --with-strict    コピーモードでも既存の台帳検査を実行する
   --skip-strict    既存の台帳検査を省略する
   --dry-run        実行せず、実行内容だけ表示する
@@ -85,6 +90,11 @@ while [[ $# -gt 0 ]]; do
       data_dir="${trial_dir}"
       shift
       ;;
+    --start-timeout)
+      [[ $# -ge 2 ]] || fail "--start-timeout には値が必要です"
+      start_timeout="$2"
+      shift 2
+      ;;
     --with-strict)
       with_strict=1
       shift
@@ -124,7 +134,12 @@ case "${out_arg}" in
 esac
 
 renderer_dist="${project_root}/src/renderer/dist"
-harness_cmd=(go run ./tools/e2everify --out "${out_dir}")
+# ハーネスは一度ビルドして直接起動する。go run は子の終了コード 2（基盤エラー）を 1 に変えるため使わない。
+harness_bin="<一時フォルダ>/e2everify"
+harness_cmd=("${harness_bin}" --out "${out_dir}")
+if [[ -n "${start_timeout}" ]]; then
+  harness_cmd+=(--start-timeout "${start_timeout}")
+fi
 if [[ -n "${data_dir}" ]]; then
   harness_cmd+=(--data "${data_dir}")
 fi
@@ -141,6 +156,7 @@ if [[ "${dry_run}" == 1 ]]; then
   echo "[dry-run] 実行モード: ${mode_label}"
   echo "[dry-run] 出力先: ${out_dir}"
   echo "[dry-run] 前提の確認: ${renderer_dist}"
+  echo "[dry-run] (cd ${project_root} && go build -o ${harness_bin} ./tools/e2everify)"
   echo "[dry-run] (cd ${project_root} && ${harness_cmd[*]})"
   if [[ "${skip_strict}" == 1 ]]; then
     echo "[dry-run] 既存の台帳検査は省略（--skip-strict または --data）"
@@ -166,6 +182,17 @@ run_logged() {
   "$@" >"${log}" 2>&1 || status=$?
   return "${status}"
 }
+
+# ハーネスを一時フォルダへビルドする。終了時に消す。
+harness_tmp="$(mktemp -d "${TMPDIR:-/tmp}/e2everify-build.XXXXXX")"
+trap 'rm -rf "${harness_tmp}"' EXIT
+harness_bin="${harness_tmp}/e2everify"
+harness_cmd[0]="${harness_bin}"
+if ! go build -o "${harness_bin}" ./tools/e2everify >"${harness_tmp}/build.txt" 2>&1; then
+  echo "ERROR: ハーネスのビルドに失敗しました" >&2
+  tail -n 20 "${harness_tmp}/build.txt" >&2 || true
+  exit 2
+fi
 
 harness_log="${out_dir}/harness-console.txt"
 harness_status=0
