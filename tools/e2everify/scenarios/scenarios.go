@@ -137,6 +137,10 @@ func smoke(ctx context.Context, s *Session) {
 		if !isReadQuery(op) || strings.Contains(op.Path, "{") {
 			continue
 		}
+		if req := s.requiredQueryNote(op.ID); req != "" {
+			s.setNote(op.ID, req)
+			continue
+		}
 		res := s.Call(ctx, op.ID, invoke.Input{})
 		if cursor := nextCursor(res.Decoded); cursor != "" {
 			s.Call(ctx, op.ID, invoke.Input{Query: map[string][]string{"cursor": {cursor}}})
@@ -157,6 +161,10 @@ func smoke(ctx context.Context, s *Session) {
 			s.setNote(op.ID, "path has more than one parameter; id source not obvious")
 			continue
 		}
+		if req := s.requiredQueryNote(op.ID); req != "" {
+			s.setNote(op.ID, req)
+			continue
+		}
 		ids := idsByCollection[collection]
 		if len(ids) == 0 {
 			s.setNote(op.ID, fmt.Sprintf("no id from list operation for %q", collection))
@@ -164,6 +172,16 @@ func smoke(ctx context.Context, s *Session) {
 		}
 		s.Call(ctx, op.ID, invoke.Input{PathParams: map[string]string{name: ids[0]}})
 	}
+}
+
+// requiredQueryNote returns a reason when the operation needs query parameters
+// that the default input does not supply. Such calls would only test the harness.
+func (s *Session) requiredQueryNote(opID string) string {
+	req := s.inv.RequiredQueryParams(opID)
+	if len(req) == 0 {
+		return ""
+	}
+	return "required query parameter(s) " + strings.Join(req, ", ") + " not supplied by the V1-a default input"
 }
 
 func isReadQuery(op registry.Operation) bool {
