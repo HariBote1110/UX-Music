@@ -1,6 +1,7 @@
 package migration
 
 import (
+	"encoding/json"
 	"testing"
 
 	"ux-music-sidecar/internal/storage"
@@ -12,8 +13,8 @@ import (
 // migrated statistics must follow the same attribution.
 func TestCountedEventFollowsOldAppMatchKey(t *testing.T) {
 	dir := t.TempDir()
-	songA := map[string]any{"id": "track-a", "path": "music/a.flac", "title": "Alpha", "artist": "X", "album": "Y", "duration": 200.0, "type": "file"}
-	songB := map[string]any{"id": "track-b", "path": "music/b.flac", "title": "Beta", "artist": "X", "album": "Y", "duration": 200.0, "type": "file"}
+	songA := map[string]any{"id": "track-a", "path": "music/a.flac", "title": "Alpha", "artist": "X", "album": "Y", "duration": json.Number("200"), "type": "file"}
+	songB := map[string]any{"id": "track-b", "path": "music/b.flac", "title": "Beta", "artist": "X", "album": "Y", "duration": json.Number("200"), "type": "file"}
 	writeJSON(t, dir, "library.json", []any{songA, songB})
 	writeJSON(t, dir, "playcounts.json", map[string]any{"music/b.flac": map[string]any{"count": 1, "history": []string{}}})
 	writeJSON(t, dir, "sync-play-events.json", []any{map[string]any{

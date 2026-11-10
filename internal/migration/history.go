@@ -62,6 +62,18 @@ func (p *planner) history(ctx context.Context) error {
 		}
 	}
 	counted := map[string]uint64{}
+	// The old app attributes a play by the match key of a local library song (the
+	// last song in library order wins a shared key) before it tries the track id
+	// (server/app_sync_auto.go:509-528). Counted plays follow that rule, so the
+	// migrated count equals the number the old app displayed.
+	localMatch := map[string]string{}
+	for _, trackID := range p.trackOrder {
+		song := p.songs[trackID]
+		if textValue(song["syncSourceDeviceId"]) != "" || textValue(song["path"]) == "" {
+			continue
+		}
+		localMatch[legacyMatchKey(song)] = trackID
+	}
 	seenID := map[string]bool{}
 	seenSequence := map[string]bool{}
 	// Each accepted event may match at most one timestamp in a legacy count history.
@@ -83,12 +95,18 @@ func (p *planner) history(ctx context.Context) error {
 		if record.sequence != "" {
 			seenSequence[record.sequence] = true
 		}
-		id := p.resolveEvent(raw)
 		at, validTime := parseTime(raw["playedAt"])
 		elapsed, validElapsed := unsigned(raw["durationPlayedMs"])
 		seq, validSequence := unsigned(raw["deviceSequence"])
 		device := textValue(raw["deviceId"])
 		completed, validCompleted := raw["completed"].(bool)
+		id := ""
+		if validCompleted && validElapsed && elapsed <= 9007199254740991 && (completed || elapsed >= 30000) {
+			id = localMatch[textValue(raw["matchKey"])]
+		}
+		if id == "" {
+			id = p.resolveEvent(raw)
+		}
 		if id == "" || !validTime || !validElapsed || elapsed > 9007199254740991 || !validSequence || device == "" || !validCompleted {
 			reason := "unresolved track reference"
 			if !validTime {
