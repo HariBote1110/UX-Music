@@ -126,4 +126,3 @@ func TestDiscoverDevicesJobEventIsDeliveredWithoutPublicationError(t *testing.T)
 		t.Fatalf("job event publication failed:\n%s", out)
 	}
 }
-
