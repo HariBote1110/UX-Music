@@ -123,6 +123,36 @@ func CalledWaivers(waivers map[string]string, calls map[string]int) []string {
 	return out
 }
 
+// Run modes recorded in results.json and REPORT.md.
+const (
+	ModeSynthetic = "synthetic"
+	ModeCopy      = "copy"
+)
+
+// ExitCodeFor applies the exit rule of one run mode. In synthetic mode every
+// operation must be pass, unavailable or waived. In copy mode most operations are
+// intentionally not called, so uncalled does not fail; fail and failed assertions do.
+// It returns 2 for an unknown mode, which is a harness error.
+func ExitCodeFor(mode string, ops []OperationResult, assertions []Assertion) int {
+	switch mode {
+	case ModeSynthetic:
+		return ExitCode(ops, assertions)
+	case ModeCopy:
+		for _, op := range ops {
+			if op.Classification == Fail {
+				return 1
+			}
+		}
+		for _, a := range assertions {
+			if !a.Pass {
+				return 1
+			}
+		}
+		return 0
+	}
+	return 2
+}
+
 // ExitCode returns 0 only when no operation is fail or uncalled and no assertion failed.
 func ExitCode(ops []OperationResult, assertions []Assertion) int {
 	for _, op := range ops {
