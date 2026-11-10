@@ -70,3 +70,54 @@ func TestDirectiveKindReadsActionDiscriminator(t *testing.T) {
 		t.Fatalf("missing action must give an empty kind, got %q", got)
 	}
 }
+
+// The helpers below were tested after their implementation, so this group has no red run.
+
+func TestReceiptsAppliedNeedsEveryReceiptApplied(t *testing.T) {
+	ok := map[string]any{"reportReceipts": []any{
+		map[string]any{"sequence": "4", "status": "applied"},
+	}}
+	mixed := map[string]any{"reportReceipts": []any{
+		map[string]any{"sequence": "4", "status": "applied"},
+		map[string]any{"sequence": "5", "status": "rejected"},
+	}}
+	if !receiptsApplied(ok) {
+		t.Fatal("a single applied receipt must count as applied")
+	}
+	if receiptsApplied(mixed) {
+		t.Fatal("a rejected receipt must make the ack not applied")
+	}
+	if receiptsApplied(map[string]any{}) {
+		t.Fatal("an ack without receipts must not count as applied")
+	}
+}
+
+func TestTrackSequenceMapsEntriesToTracksInPlayOrder(t *testing.T) {
+	items := []queueItem{
+		{entryID: "qe_1", trackID: "t_a", playPosition: 1},
+		{entryID: "qe_2", trackID: "t_b", playPosition: 0},
+	}
+	got := trackSequence(items, playOrder(items))
+	if !reflect.DeepEqual(got, []string{"t_b", "t_a"}) {
+		t.Fatalf("trackSequence = %v", got)
+	}
+}
+
+func TestSameMembersIgnoresOrderButCountsDuplicates(t *testing.T) {
+	if !sameMembers([]string{"a", "b", "a"}, []string{"a", "a", "b"}) {
+		t.Fatal("same multiset in another order must match")
+	}
+	if sameMembers([]string{"a", "b"}, []string{"a", "a"}) {
+		t.Fatal("different multisets must not match")
+	}
+}
+
+func TestObjectsOfSkipsNonObjects(t *testing.T) {
+	got := objectsOf([]any{map[string]any{"id": "x"}, "not an object", nil})
+	if len(got) != 1 || str(got[0], "id") != "x" {
+		t.Fatalf("objectsOf = %v", got)
+	}
+	if n := len(objectsOf(nil)); n != 0 {
+		t.Fatalf("objectsOf(nil) has %d items, want 0", n)
+	}
+}
