@@ -333,9 +333,7 @@ func readInputs(ctx context.Context, dir string) (map[string][]byte, error) {
 			if sub == "Playlists" && !strings.HasSuffix(child.Name(), ".m3u8") {
 				continue
 			}
-			if sub == "Lyrics" && !isLegacyLyricsFile(child.Name()) {
-				continue
-			}
+			// Every Lyrics/ file is an input, so unsupported kinds are backed up and reported.
 			names = append(names, filepath.Join(sub, child.Name()))
 		}
 	}

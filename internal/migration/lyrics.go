@@ -16,8 +16,37 @@ const legacyLyricsDir = "Lyrics"
 // invalidLyricsName mirrors the legacy file name sanitiser (internal/lyrics).
 var invalidLyricsName = regexp.MustCompile(`[<>:"/\\|?*]`)
 
+// isLegacyLyricsFile reports whether a Lyrics/ file is one the migration imports
+// by its extension. Extensions match case-insensitively.
 func isLegacyLyricsFile(name string) bool {
-	return strings.HasSuffix(name, ".lrc") || strings.HasSuffix(name, ".txt")
+	ext := strings.ToLower(filepath.Ext(name))
+	return ext == ".lrc" || ext == ".txt"
+}
+
+// lyricsKind names the kind of a Lyrics/ file that is not imported, for its issue.
+func lyricsKind(name string) string {
+	if strings.HasSuffix(strings.ToLower(name), ".sync.json") {
+		return "sync.json (LyricsSync)"
+	}
+	if ext := filepath.Ext(name); ext != "" {
+		return ext
+	}
+	return "no extension"
+}
+
+// findLyricsFile returns the legacy file named base+ext. The base name matches
+// exactly; the extension matches case-insensitively. An exact-case name wins,
+// otherwise the first match in name order is used.
+func findLyricsFile(files map[string]string, base, ext string) (string, bool) {
+	if _, ok := files[base+ext]; ok {
+		return base + ext, true
+	}
+	for _, name := range sortedKeys(files) {
+		if strings.HasPrefix(name, base) && strings.EqualFold(name[len(base):], ext) {
+			return name, true
+		}
+	}
+	return "", false
 }
 
 // lyricsCandidates lists the names a track is looked up by: the audio path stem,
@@ -61,10 +90,10 @@ func (p *planner) lyrics() {
 		for _, candidate := range lyricsCandidates(p.songs[id]) {
 			base := lyricsFileBase(candidate)
 			mainName, format := "", ""
-			if _, ok := files[base+".lrc"]; ok {
-				mainName, format = base+".lrc", "lrc"
-			} else if _, ok := files[base+".txt"]; ok {
-				mainName, format = base+".txt", "plain"
+			if name, ok := findLyricsFile(files, base, ".lrc"); ok {
+				mainName, format = name, "lrc"
+			} else if name, ok := findLyricsFile(files, base, ".txt"); ok {
+				mainName, format = name, "plain"
 			}
 			if mainName == "" {
 				continue
@@ -94,7 +123,7 @@ func (p *planner) lyrics() {
 				doc.Translation = pointer(translation)
 				// .ja.lrc is timed and aligned by time; .ja.txt is aligned by position.
 				translationFormat := apitypes.LyricsDocumentTranslationFormat("plain")
-				if strings.HasSuffix(name, ".ja.lrc") {
+				if strings.HasSuffix(strings.ToLower(name), ".ja.lrc") {
 					translationFormat = "lrc"
 				}
 				doc.TranslationFormat = &translationFormat
@@ -104,8 +133,12 @@ func (p *planner) lyrics() {
 		}
 	}
 	for _, name := range sortedKeys(files) {
-		if !used[name] {
+		switch {
+		case used[name]:
+		case isLegacyLyricsFile(name):
 			p.issue("lyrics", "missing", legacyLyricsDir+"/"+name, "lyrics file matches no migrated track; retained in backup")
+		default:
+			p.issue("lyrics", "invalid", legacyLyricsDir+"/"+name, "legacy lyrics kind "+lyricsKind(name)+" is not imported; retained in backup")
 		}
 	}
 }
@@ -113,14 +146,14 @@ func (p *planner) lyrics() {
 // legacyTranslation prefers <base>.ja.lrc over <base>.ja.txt. A blank .ja.lrc
 // ends the lookup, as in the legacy app.
 func legacyTranslation(files map[string]string, base string) (string, string) {
-	if text, ok := files[base+".ja.lrc"]; ok {
-		if strings.TrimSpace(text) != "" {
-			return text, base + ".ja.lrc"
+	if name, ok := findLyricsFile(files, base, ".ja.lrc"); ok {
+		if text := files[name]; strings.TrimSpace(text) != "" {
+			return text, name
 		}
 		return "", ""
 	}
-	if text, ok := files[base+".ja.txt"]; ok && strings.TrimSpace(text) != "" {
-		return text, base + ".ja.txt"
+	if name, ok := findLyricsFile(files, base, ".ja.txt"); ok && strings.TrimSpace(files[name]) != "" {
+		return files[name], name
 	}
 	return "", ""
 }
