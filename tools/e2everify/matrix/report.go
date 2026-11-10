@@ -42,8 +42,8 @@ func WriteMarkdown(w io.Writer, r Report) error {
 	b.WriteString("## fail の operation\n\n")
 	writeTable(&b, r.Operations, Fail, func(op OperationResult) string {
 		call := firstCall(op, Fail)
-		return fmt.Sprintf("| %s | %s %s | %d | %s | %s |\n", op.ID, op.Method, op.Path, call.Status, codeOrDash(call.ErrorCode), escape(firstProblem(op, call)))
-	}, "| operationId | 呼び出し | status | error code | 最初の問題 |\n|---|---|---|---|---|\n")
+		return fmt.Sprintf("| %s | %s %s | %s | %d | %s | %s |\n", op.ID, op.Method, op.Path, transportOrDash(call.Transport), call.Status, codeOrDash(call.ErrorCode), escape(firstProblem(op, call)))
+	}, "| operationId | 呼び出し | transport | status | error code | 最初の問題 |\n|---|---|---|---|---|---|\n")
 
 	b.WriteString("## unavailable の operation\n\n")
 	writeTable(&b, r.Operations, Unavailable, func(op OperationResult) string {
@@ -124,6 +124,14 @@ func firstCall(op OperationResult, outcome string) Call {
 		return op.Calls[0]
 	}
 	return Call{}
+}
+
+// transportOrDash names the transport of a call, or "-" for a call recorded before transports were tracked.
+func transportOrDash(t string) string {
+	if t == "" {
+		return "-"
+	}
+	return t
 }
 
 func firstProblem(op OperationResult, call Call) string {
