@@ -12,6 +12,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/getkin/kin-openapi/openapi3"
+
 	apitypes "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/api/generated/registry"
 	"ux-music-sidecar/internal/events"
@@ -295,6 +297,7 @@ func (n *jobNotifier) Notify(v jobs.Notification) {
 	}
 	scope, ok := jobEventScope(op)
 	if !ok {
+		slog.Error("API job event skipped: no declared scope is valid for events", "operationId", op.ID, "scopes", op.Scopes)
 		return
 	}
 	topic := "jobs"
@@ -308,18 +311,43 @@ func (n *jobNotifier) Notify(v jobs.Notification) {
 	}
 }
 
-// jobEventScope picks the scope stamped on a job event envelope.
-// Red-phase placeholder: the original first-non-anonymous selection.
+var (
+	eventScopeOnce sync.Once
+	eventScopeSet  map[string]bool
+	eventScopeErr  error
+)
+
+// eventFeatureScopes is the set event envelopes accept as RequiredScope: the
+// FeatureScope enum of the registry spec plus "local". It mirrors
+// internal/events, which owns the validation and is not modified here.
+func eventFeatureScopes() (map[string]bool, error) {
+	eventScopeOnce.Do(func() {
+		doc, err := openapi3.NewLoader().LoadFromData(registry.Spec)
+		if err != nil {
+			eventScopeErr = err
+			return
+		}
+		eventScopeSet = map[string]bool{"local": true}
+		for _, v := range doc.Components.Schemas["FeatureScope"].Value.Enum {
+			eventScopeSet[v.(string)] = true
+		}
+	})
+	return eventScopeSet, eventScopeErr
+}
+
+// jobEventScope returns the operation's first declared scope that event
+// envelopes accept. Earlier scopes are preferred so the event keeps the most
+// specific declared visibility. ok is false when no declared scope is valid for
+// events; the caller must report that operation rather than guess a scope.
 func jobEventScope(op registry.Operation) (string, bool) {
-	if len(op.Scopes) == 0 {
+	valid, err := eventFeatureScopes()
+	if err != nil {
 		return "", false
 	}
-	scope := op.Scopes[0]
 	for _, candidate := range op.Scopes {
-		if candidate != "authenticated" && candidate != "public" {
-			scope = candidate
-			break
+		if valid[candidate] {
+			return candidate, true
 		}
 	}
-	return scope, true
+	return "", false
 }
