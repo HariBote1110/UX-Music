@@ -180,7 +180,7 @@ func pausedAssertion(ctx context.Context, inv *invoke.Invoker) matrix.Assertion 
 		}
 		time.Sleep(guiSampleEvery)
 	}
-	a.Message = fmt.Sprintf("session phase after the Space pause: %q (want paused)", last)
+	a.Message = fmt.Sprintf("session phase after the pause call (toggle-play): %q (want paused)", last)
 	return a
 }
 

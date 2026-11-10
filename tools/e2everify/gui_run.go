@@ -184,6 +184,7 @@ func runGUI(ctx context.Context, outDir, appPath string, startTimeout time.Durat
 			assertions = append(assertions, matrix.Assertion{Name: name, Message: "not run: gui.volume-zero failed, so the app was stopped before any playback"})
 		}
 	}
+	aliveBeforeStop := processAlive(pid)
 	stop() // terminates the pid only if it is still alive
 	if _, err := os.Stat(runner.SocketPath(dataDir)); errors.Is(err, os.ErrNotExist) {
 		socketGone = true
@@ -192,7 +193,10 @@ func runGUI(ctx context.Context, outDir, appPath string, startTimeout time.Durat
 		Message: map[bool]string{true: "IPC socket file removed after exit", false: "IPC socket file still present after exit"}[socketGone]})
 	assertions = append(assertions, lockReleasedAssertion(dataDir))
 
-	exitDesc := fmt.Sprintf("stopped pid %d with SIGTERM", pid)
+	exitDesc := fmt.Sprintf("pid %d exited by itself (script quit)", pid)
+	if aliveBeforeStop {
+		exitDesc = fmt.Sprintf("pid %d was still running after the script; stopped with SIGTERM", pid)
+	}
 	if killed {
 		exitDesc = fmt.Sprintf("pid %d ignored SIGTERM and was stopped with SIGKILL", pid)
 	}
