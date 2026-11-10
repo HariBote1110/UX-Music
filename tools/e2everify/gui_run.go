@@ -27,15 +27,18 @@ import (
 )
 
 const (
-	guiBinaryRel   = "Contents/MacOS/UX Music Native"
-	guiTrackCount  = 6 // fixture.Generate writes six tracks
-	guiStopGrace   = 10 * time.Second
-	guiPIDWait     = 20 * time.Second
-	guiScriptSleep = 40.0 // seconds the input script keeps the app alive
+	guiBinaryRel  = "Contents/MacOS/UX Music Native"
+	guiTrackCount = 6 // fixture.Generate writes six tracks
+	guiStopGrace  = 10 * time.Second
+	guiPIDWait    = 20 * time.Second
+	guiDumpDelay  = 4.0 // seconds before the script dumps the library (the model starts after several awaits)
+	guiQuitDelay  = 6.0 // seconds between the dump marker and the quit
+	guiMarkerWait = 40 * time.Second
+	guiQuitLimit  = 10 * time.Second
 )
 
 // runGUI runs the G1 launch scenario and writes results.json and REPORT.md into outDir.
-func runGUI(ctx context.Context, outDir, appPath string, startTimeout time.Duration) int {
+func runGUI(ctx context.Context, outDir, appPath string, startTimeout time.Duration, keep bool) int {
 	appBin := filepath.Join(appPath, guiBinaryRel)
 	if _, err := os.Stat(appBin); err != nil {
 		return harness("find app binary (build it with scripts/verify-native-mac.sh)", err)
@@ -44,7 +47,11 @@ func runGUI(ctx context.Context, outDir, appPath string, startTimeout time.Durat
 	if err != nil {
 		return harness("create temp folder", err)
 	}
-	defer os.RemoveAll(tmp)
+	if !keep {
+		defer os.RemoveAll(tmp)
+	} else {
+		fmt.Fprintf(os.Stderr, "fixture kept at %s\n", tmp)
+	}
 	dataDir := filepath.Join(tmp, "fixture-data")
 	if err := os.MkdirAll(dataDir, 0o755); err != nil {
 		return harness("create fixture folder", err)
@@ -62,7 +69,7 @@ func runGUI(ctx context.Context, outDir, appPath string, startTimeout time.Durat
 
 	scriptPath := filepath.Join(tmp, "input-script.txt")
 	var script gui.ScriptBuilder
-	script.Log("started").Sleep(guiScriptSleep)
+	script.Log("started").Sleep(guiDumpDelay).Dump("library").Log("dumped").Sleep(guiQuitDelay).Log("quitting").Quit()
 	if err := script.Err(); err != nil {
 		return harness("build input script", err)
 	}
@@ -72,6 +79,12 @@ func runGUI(ctx context.Context, outDir, appPath string, startTimeout time.Durat
 
 	appStdout := filepath.Join(outDir, "app.log")
 	appStderr := filepath.Join(outDir, "app.stderr.log")
+	// Logs of earlier runs must not be mistaken for this run's markers.
+	for _, stale := range []string{appStdout, appStderr} {
+		if err := os.Remove(stale); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return harness("remove stale app log", err)
+		}
+	}
 	started := time.Now()
 	openArgs := []string{"-g", "-n", appPath,
 		"--env", "UXM_USER_DATA_PATH=" + dataDir,
@@ -129,11 +142,27 @@ func runGUI(ctx context.Context, outDir, appPath string, startTimeout time.Durat
 	}
 	assertions = append(assertions, isoAssertions...)
 
-	stop()
+	// G2: the app's own dump (read in-process by the app) against the contract.
+	dumpLines, dumped := waitForMarker(appStderr, "dumped", guiMarkerWait)
+	playlists := inv.Invoke(ctx, "listPlaylists", invoke.Input{Query: url.Values{"limit": {"200"}}})
+	assertions = append(assertions, libraryVisibleAssertion(dumpLines, dumped, tracks, playlists))
+
+	// G6: the script's quit line ends the app; time the exit from the quitting marker.
+	_, quitting := waitForMarker(appStderr, "quitting", guiMarkerWait)
+	if quitting {
+		exitedIn, gone := waitGone(pid, guiQuitLimit)
+		assertions = append(assertions, quitExitAssertion(exitedIn, gone))
+	} else {
+		assertions = append(assertions, matrix.Assertion{Name: "gui.quit.exit", Message: "no [input] quitting marker: the script did not reach quit"})
+	}
+	stop() // terminates the pid only if it is still alive
 	socketGone := false
 	if _, err := os.Stat(runner.SocketPath(dataDir)); errors.Is(err, os.ErrNotExist) {
 		socketGone = true
 	}
+	assertions = append(assertions, matrix.Assertion{Name: "gui.quit.socket-removed", Pass: socketGone,
+		Message: map[bool]string{true: "IPC socket file removed after exit", false: "IPC socket file still present after exit"}[socketGone]})
+	assertions = append(assertions, lockReleasedAssertion(dataDir))
 
 	exitDesc := fmt.Sprintf("stopped pid %d with SIGTERM", pid)
 	if killed {
@@ -315,4 +344,109 @@ func appendGUISection(outDir string, d *matrix.GUIDetail) error {
 	}
 	_, err = f.WriteString(b.String())
 	return err
+}
+
+// waitForMarker polls the app's stderr until the script's `log <marker>` line appears.
+// The app writes it as `[input] <marker>: …`.
+func waitForMarker(stderrPath, marker string, timeout time.Duration) ([]gui.InputLine, bool) {
+	deadline := time.Now().Add(timeout)
+	for {
+		lines := gui.ParseInputLines(readFileOrEmpty(stderrPath))
+		for _, l := range lines {
+			if l.Label == marker+":" {
+				return lines, true
+			}
+		}
+		if time.Now().After(deadline) {
+			return lines, false
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+}
+
+// itemCount returns the number of items of a successful list response.
+func itemCount(res invoke.Result) (int, bool) {
+	if res.Outcome != invoke.OutcomePass {
+		return 0, false
+	}
+	items, ok := resultObject(res.Decoded)["items"].([]any)
+	return len(items), ok
+}
+
+// libraryVisibleAssertion compares the song and playlist counts of the app's dump with the contract.
+func libraryVisibleAssertion(lines []gui.InputLine, found bool, tracks, playlists invoke.Result) matrix.Assertion {
+	a := matrix.Assertion{Name: "gui.library-visible"}
+	if !found {
+		a.Message = "no [input] dumped marker: the script did not reach dump"
+		return a
+	}
+	dumpText := ""
+	for _, l := range lines {
+		if l.Label == "dump" {
+			dumpText = "dump " + l.Body
+			break
+		}
+	}
+	songs, pls, ok := gui.ParseDumpCounts(dumpText)
+	if !ok {
+		a.Message = fmt.Sprintf("no parsable dump line (got %q)", dumpText)
+		return a
+	}
+	wantSongs, okT := itemCount(tracks)
+	wantPlaylists, okP := itemCount(playlists)
+	if !okT || !okP {
+		a.Message = "contract listTracks or listPlaylists did not pass"
+		return a
+	}
+	a.Pass = songs == wantSongs && pls == wantPlaylists
+	a.Message = fmt.Sprintf("app dump songs=%d playlists=%d; contract listTracks=%d listPlaylists=%d", songs, pls, wantSongs, wantPlaylists)
+	return a
+}
+
+// waitGone waits until pid has exited, up to limit. It returns the time waited and whether it exited.
+func waitGone(pid int, limit time.Duration) (time.Duration, bool) {
+	begun := time.Now()
+	for processAlive(pid) {
+		if time.Since(begun) > limit {
+			return time.Since(begun), false
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	return time.Since(begun), true
+}
+
+// quitExitAssertion passes when the app exited within guiQuitLimit after the quit line.
+func quitExitAssertion(d time.Duration, gone bool) matrix.Assertion {
+	a := matrix.Assertion{Name: "gui.quit.exit"}
+	a.Pass = gone && d <= guiQuitLimit
+	if gone {
+		a.Message = fmt.Sprintf("process exited %.1f s after the quitting marker (limit %s)", d.Seconds(), guiQuitLimit)
+	} else {
+		a.Message = fmt.Sprintf("process still running %.1f s after the quitting marker (limit %s)", d.Seconds(), guiQuitLimit)
+	}
+	return a
+}
+
+// lockReleasedAssertion passes when no process holds the data folder's instance lock file.
+func lockReleasedAssertion(dataDir string) matrix.Assertion {
+	a := matrix.Assertion{Name: "gui.quit.lock-released"}
+	lock := filepath.Join(dataDir, ".instance.lock")
+	if _, err := os.Stat(lock); errors.Is(err, os.ErrNotExist) {
+		a.Pass = true
+		a.Message = "instance lock file is absent"
+		return a
+	}
+	out, err := exec.Command("lsof", "-t", lock).Output()
+	var exitErr *exec.ExitError
+	if err != nil && errors.As(err, &exitErr) && exitErr.ExitCode() == 1 && len(out) == 0 {
+		a.Pass = true
+		a.Message = "no process holds the instance lock file"
+		return a
+	}
+	if err != nil {
+		a.Message = "lsof failed: " + err.Error()
+		return a
+	}
+	a.Message = fmt.Sprintf("instance lock file still open by pid(s) %s", strings.TrimSpace(string(out)))
+	return a
 }

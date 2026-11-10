@@ -73,7 +73,7 @@ func run() int {
 		return harness("create output directory", err)
 	}
 	if *guiFlag {
-		return runGUI(ctx, outDir, resolvePath(root, *appFlag), *startTimeoutFlag)
+		return runGUI(ctx, outDir, resolvePath(root, *appFlag), *startTimeoutFlag, *keepFlag)
 	}
 	known := knownTransports()
 	waivers, err := loadWaivers(filepath.Join(root, waiverPath), known)
