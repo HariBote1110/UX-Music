@@ -12,6 +12,7 @@ import (
 	api "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/internal/apicore"
 	"ux-music-sidecar/internal/application"
+	"ux-music-sidecar/internal/devicekey"
 	"ux-music-sidecar/internal/repository"
 	"ux-music-sidecar/internal/storage"
 )
@@ -45,20 +46,10 @@ func listedDeviceID(stored string) string {
 // Records migrated from the legacy app are stored under the raw legacy id while
 // listDevices shows them as dev_<raw>, so both spellings resolve to the same record.
 func deviceKey(snap repository.Snapshot, id string) (string, bool, error) {
-	candidates := []string{id}
-	if raw := strings.TrimPrefix(id, "dev_"); raw != id && raw != "" {
-		candidates = append(candidates, raw)
-	}
-	for _, key := range candidates {
+	return devicekey.Resolve(id, func(key string) (bool, error) {
 		_, ok, e := read[api.Device](snap, storage.Devices, key)
-		if e != nil {
-			return "", false, e
-		}
-		if ok {
-			return key, true, nil
-		}
-	}
-	return "", false, nil
+		return ok, e
+	})
 }
 func (s *Service) ListDevices(ctx context.Context, c application.Caller, r api.ListDevicesRequest) (api.DevicePage, error) {
 	var out api.DevicePage

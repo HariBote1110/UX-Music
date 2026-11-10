@@ -8,6 +8,7 @@ import (
 	api "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/internal/apicore"
 	"ux-music-sidecar/internal/application"
+	"ux-music-sidecar/internal/devicekey"
 	"ux-music-sidecar/internal/repository"
 	"ux-music-sidecar/internal/storage"
 )
@@ -110,11 +111,25 @@ func (s *Service) RevokeDevice(ctx context.Context, c application.Caller, r api.
 		return api.MutationReceipt{}, apicore.InvalidRequest()
 	}
 	return mutate(ctx, s, c, "revokeDevice", r, func(snap repository.Snapshot, revision string, tx *transaction) (api.MutationReceipt, error) {
-		record, hasCredential, e := read[api.CredentialRecord](snap, storage.Credentials, r.Path.Id)
+		key, found, e := devicekey.Resolve(r.Path.Id, func(candidate string) (bool, error) {
+			_, hasCredential, e := read[api.CredentialRecord](snap, storage.Credentials, candidate)
+			if e != nil || hasCredential {
+				return hasCredential, e
+			}
+			_, hasDevice, e := read[api.Device](snap, storage.Devices, candidate)
+			return hasDevice, e
+		})
 		if e != nil {
 			return api.MutationReceipt{}, e
 		}
-		device, hasDevice, e := read[api.Device](snap, storage.Devices, r.Path.Id)
+		if !found {
+			return api.MutationReceipt{}, apicore.NotFound()
+		}
+		record, hasCredential, e := read[api.CredentialRecord](snap, storage.Credentials, key)
+		if e != nil {
+			return api.MutationReceipt{}, e
+		}
+		device, hasDevice, e := read[api.Device](snap, storage.Devices, key)
 		if e != nil {
 			return api.MutationReceipt{}, e
 		}
@@ -125,17 +140,17 @@ func (s *Service) RevokeDevice(ctx context.Context, c application.Caller, r api.
 		changed := false
 		if hasCredential && record.RevokedAt == nil {
 			record.RevokedAt = &now
-			put(&tx.CommitRequest, storage.Credentials, r.Path.Id, record)
+			put(&tx.CommitRequest, storage.Credentials, key, record)
 			changed = true
 		}
 		if hasDevice && device.RevokedAt == nil {
 			device.RevokedAt = &now
 			device.Revision = revision
-			put(&tx.CommitRequest, storage.Devices, r.Path.Id, device)
+			put(&tx.CommitRequest, storage.Devices, key, device)
 			changed = true
 		}
 		if changed && s.options.Revoker != nil {
-			tx.after = func() { s.options.Revoker.RevokeDevice(r.Path.Id) }
+			tx.after = func() { s.options.Revoker.RevokeDevice(key) }
 		}
 		return api.MutationReceipt{RequestId: c.RequestID, AcceptedRevision: revision, CommitId: "pairing_" + revision}, nil
 	})
