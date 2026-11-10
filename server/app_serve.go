@@ -97,6 +97,12 @@ func headlessInitialScan(app *App) {
 		return
 	}
 	fmt.Printf("[Serve] running initial library scan of %s\n", libraryPath)
-	result := app.ScanLibrary([]string{libraryPath})
-	fmt.Printf("[Serve] initial scan found %d new/updated song(s)\n", result.Count)
+	count := headlessLegacyScan(app, []string{libraryPath})
+	fmt.Printf("[Serve] initial scan found %d new/updated song(s)\n", count)
+}
+
+// headlessLegacyScan runs the legacy scanner, which writes library.json. It is
+// a variable so tests can prove the contract path never reaches it.
+var headlessLegacyScan = func(app *App, paths []string) int {
+	return app.ScanLibrary(paths).Count
 }
