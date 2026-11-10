@@ -44,7 +44,10 @@ func TestListSyncDevicesDoesNotProbeKnownPeers(t *testing.T) {
 	}
 }
 
-func TestSyncContactRecoversAndPersistsStalePeerPort(t *testing.T) {
+// A stale stored port is not recovered from an unpinned peer: the legacy
+// sync path has no SPKI pin, so the system-root client must refuse the
+// self-signed peer and the stored record must stay unchanged.
+func TestSyncContactDoesNotRecoverUnpinnedStalePeerPort(t *testing.T) {
 	newTempSyncStore(t)
 	const remoteID = "dev_remote"
 	// Own both endpoints: an already running desktop may occupy 8765 and
@@ -68,7 +71,7 @@ func TestSyncContactRecoversAndPersistsStalePeerPort(t *testing.T) {
 		http.Error(w, "stale endpoint", http.StatusServiceUnavailable)
 	}))
 	stale.Listener = listeners[0]
-	stale.Start()
+	stale.StartTLS()
 	defer stale.Close()
 	remote := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
@@ -79,7 +82,7 @@ func TestSyncContactRecoversAndPersistsStalePeerPort(t *testing.T) {
 		}
 	}))
 	remote.Listener = listeners[1]
-	remote.Start()
+	remote.StartTLS()
 	defer remote.Close()
 
 	if err := store.Instance.Save("settings", map[string]interface{}{
@@ -87,7 +90,7 @@ func TestSyncContactRecoversAndPersistsStalePeerPort(t *testing.T) {
 		deviceAuthTokensSettingsKey: map[string]interface{}{remoteID: "tok_remote"},
 		syncKnownPeersSettingsKey: []syncKnownPeerRecord{{
 			DeviceID: remoteID,
-			BaseURL:  "http://127.0.0.1:" + strconv.Itoa(preferredPort),
+			BaseURL:  "https://127.0.0.1:" + strconv.Itoa(preferredPort),
 		}},
 	}); err != nil {
 		t.Fatalf("seed settings: %v", err)
@@ -97,7 +100,7 @@ func TestSyncContactRecoversAndPersistsStalePeerPort(t *testing.T) {
 	if err != nil {
 		t.Fatalf("list sync devices: %v", err)
 	}
-	if len(devices) != 1 || devices[0].BaseURL != "http://127.0.0.1:"+strconv.Itoa(preferredPort) {
+	if len(devices) != 1 || devices[0].BaseURL != "https://127.0.0.1:"+strconv.Itoa(preferredPort) {
 		t.Fatalf("ListSyncDevices should keep the stored URL, got %#v", devices)
 	}
 
@@ -109,9 +112,9 @@ func TestSyncContactRecoversAndPersistsStalePeerPort(t *testing.T) {
 		t.Fatalf("load settings: %v", err)
 	}
 	known := decodeSyncKnownPeerRecords(settings[syncKnownPeersSettingsKey])
-	if len(known) != 1 || known[0].BaseURL != remote.URL {
+	if len(known) != 1 || known[0].BaseURL != "https://127.0.0.1:"+strconv.Itoa(preferredPort) {
 		raw, _ := json.Marshal(known)
-		t.Fatalf("expected recovered base URL to be persisted, got %s", raw)
+		t.Fatalf("an unpinned self-signed peer must not replace the stored URL, got %s", raw)
 	}
 }
 

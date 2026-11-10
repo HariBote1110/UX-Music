@@ -1,6 +1,8 @@
 package uxsync
 
 import (
+	"crypto/tls"
+	"crypto/x509"
 	"fmt"
 	"net"
 	"net/http"
@@ -80,7 +82,7 @@ func TestResolveReachablePeerDoesNotTrustPlainHTTPIdentity(t *testing.T) {
 
 func TestResolveReachablePeer_selectsFirstResponsiveCandidate(t *testing.T) {
 	observer := &handlerObserver{}
-	okServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	okServer := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/v1/identity" {
 			observer.errorf("unexpected probe path: %s", r.URL.Path)
 			http.Error(w, "unexpected probe path", http.StatusNotFound)
@@ -99,7 +101,7 @@ func TestResolveReachablePeer_selectsFirstResponsiveCandidate(t *testing.T) {
 	}
 	peer.Hosts = append(peer.Hosts, hostPortFromURL(t, okServer.URL))
 
-	resolved, err := ResolveReachablePeer(peer, nil)
+	resolved, err := ResolveReachablePeer(peer, tlsClientTrusting(150*time.Millisecond, okServer))
 	observer.assertNoErrors(t)
 	if err != nil {
 		t.Fatalf("expected reachable peer: %v", err)
@@ -124,11 +126,11 @@ func TestResolveReachablePeerFallsBackToCandidatePortWhenDeviceIDMatches(t *test
 	withCandidatePorts(t, []int{port})
 
 	peer := MDNSPeer{DeviceID: "dev_expected", Host: "127.0.0.1", Hosts: []string{"127.0.0.1"}, Port: 1}
-	resolved, err := ResolveReachablePeer(peer, &http.Client{Timeout: 150 * time.Millisecond})
+	resolved, err := ResolveReachablePeer(peer, tlsClientTrusting(150*time.Millisecond, identityServer))
 	if err != nil {
 		t.Fatalf("expected fallback to recover peer: %v", err)
 	}
-	if resolved.ReachableBaseURL != "http://127.0.0.1:"+strconv.Itoa(port) {
+	if resolved.ReachableBaseURL != "https://127.0.0.1:"+strconv.Itoa(port) {
 		t.Fatalf("unexpected reachable URL: %q", resolved.ReachableBaseURL)
 	}
 }
@@ -139,7 +141,7 @@ func TestResolveReachablePeerRejectsFallbackWithDifferentDeviceID(t *testing.T) 
 	withCandidatePorts(t, []int{port})
 
 	peer := MDNSPeer{DeviceID: "dev_expected", Host: "127.0.0.1", Hosts: []string{"127.0.0.1"}, Port: 1}
-	_, err := ResolveReachablePeer(peer, &http.Client{Timeout: 150 * time.Millisecond})
+	_, err := ResolveReachablePeer(peer, tlsClientTrusting(150*time.Millisecond, identityServer))
 	if err == nil || !strings.Contains(err.Error(), "device id") {
 		t.Fatalf("expected device ID mismatch error, got %v", err)
 	}
@@ -159,7 +161,7 @@ func TestResolveReachablePeerDoesNotProbeFallbackPortsWithoutDeviceID(t *testing
 	withCandidatePorts(t, []int{port})
 
 	peer := MDNSPeer{Host: "127.0.0.1", Hosts: []string{"127.0.0.1"}, Port: 1}
-	_, err := ResolveReachablePeer(peer, &http.Client{Timeout: 150 * time.Millisecond})
+	_, err := ResolveReachablePeer(peer, tlsClientTrusting(150*time.Millisecond, identityServer))
 	if err == nil {
 		t.Fatal("expected unresolved peer without an expected device ID")
 	}
@@ -172,7 +174,7 @@ func TestResolveReachablePeerDoesNotProbeFallbackPortsWithoutDeviceID(t *testing
 }
 
 func TestResolveReachablePeerAcceptsStoredPortForAnySuccessfulIdentityResponse(t *testing.T) {
-	identityServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	identityServer := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	}))
 	defer identityServer.Close()
@@ -185,7 +187,7 @@ func TestResolveReachablePeerAcceptsStoredPortForAnySuccessfulIdentityResponse(t
 		Hosts:    []string{"127.0.0.1"},
 		Port:     storedPort,
 	}
-	resolved, err := ResolveReachablePeer(peer, &http.Client{Timeout: 150 * time.Millisecond})
+	resolved, err := ResolveReachablePeer(peer, tlsClientTrusting(150*time.Millisecond, identityServer))
 	if err != nil {
 		t.Fatalf("stored port should accept a successful identity response without a device ID: %v", err)
 	}
@@ -203,7 +205,7 @@ func TestResolveReachablePeersRunsConcurrentlyAndPreservesOrder(t *testing.T) {
 	peers := make([]MDNSPeer, 0, peerCount)
 	servers := make([]*httptest.Server, 0, peerCount)
 	for index := 0; index < peerCount; index++ {
-		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			<-r.Context().Done()
 		}))
 		servers = append(servers, server)
@@ -220,7 +222,7 @@ func TestResolveReachablePeersRunsConcurrentlyAndPreservesOrder(t *testing.T) {
 	}
 
 	started := time.Now()
-	resolved := ResolveReachablePeers(peers, &http.Client{Timeout: timeout})
+	resolved := ResolveReachablePeers(peers, tlsClientTrusting(timeout, servers...))
 	elapsed := time.Since(started)
 	if elapsed > 2*timeout {
 		t.Fatalf("peer probes were sequential: elapsed=%v timeout=%v", elapsed, timeout)
@@ -250,8 +252,19 @@ func identityServerOnLoopbackWithHandler(t *testing.T, handler http.Handler) (*h
 	}
 	identityServer := httptest.NewUnstartedServer(handler)
 	identityServer.Listener = listener
-	identityServer.Start()
+	identityServer.StartTLS()
 	return identityServer, listener.Addr().(*net.TCPAddr).Port
+}
+
+// tlsClientTrusting returns a probe client that trusts only the given test
+// servers' own certificates. It is test-only trust; product code never
+// disables verification.
+func tlsClientTrusting(timeout time.Duration, servers ...*httptest.Server) *http.Client {
+	pool := x509.NewCertPool()
+	for _, server := range servers {
+		pool.AddCert(server.Certificate())
+	}
+	return &http.Client{Timeout: timeout, Transport: &http.Transport{TLSClientConfig: &tls.Config{RootCAs: pool}}}
 }
 
 func mustPortFromURL(t *testing.T, raw string) int {

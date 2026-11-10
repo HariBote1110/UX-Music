@@ -212,14 +212,6 @@ func appendUnique(values []string, additions ...string) []string {
 	return out
 }
 
-func (p MDNSPeer) BaseURL() string {
-	host := p.Host
-	if strings.Contains(host, ":") && !strings.HasPrefix(host, "[") {
-		host = "[" + host + "]"
-	}
-	return "http://" + host + ":" + strconv.Itoa(p.Port)
-}
-
 func (p MDNSPeer) CandidateBaseURLs() []string {
 	hosts := appendUnique([]string{}, p.Host)
 	hosts = appendUnique(hosts, p.Hosts...)
@@ -262,11 +254,11 @@ func (p MDNSPeer) candidateBaseURLsForPort(port int) []string {
 
 func baseURLForHostPort(host string, port int) string {
 	host = strings.TrimSpace(host)
-	if parsed, err := url.Parse("http://" + host); err == nil && parsed.Hostname() != "" && parsed.Port() != "" {
-		return "http://" + parsed.Host
+	if parsed, err := url.Parse("https://" + host); err == nil && parsed.Hostname() != "" && parsed.Port() != "" {
+		return "https://" + parsed.Host
 	}
 	if strings.Contains(host, ":") && !strings.HasPrefix(host, "[") {
 		host = "[" + host + "]"
 	}
-	return "http://" + host + ":" + strconv.Itoa(port)
+	return "https://" + host + ":" + strconv.Itoa(port)
 }

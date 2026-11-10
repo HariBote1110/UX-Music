@@ -480,7 +480,7 @@ func syncRemoteBaseURL(r *http.Request) string {
 	// Pairing payloads provide the peer's own base URL when available; this is
 	// only the legacy fallback. Contact-time reachability recovery fixes a
 	// stale or missing peer port before sync requests are sent.
-	return "http://" + net.JoinHostPort(host, strconv.Itoa(parseLANServerPort()))
+	return "https://" + net.JoinHostPort(host, strconv.Itoa(parseLANServerPort()))
 }
 
 func syncLocalBaseURL() string {
@@ -488,7 +488,7 @@ func syncLocalBaseURL() string {
 	if address == "" {
 		address = net.JoinHostPort("localhost", strconv.Itoa(parseLANServerPort()))
 	}
-	return "http://" + address
+	return "https://" + address
 }
 
 func (a *App) syncLibraryEventsHandler(w http.ResponseWriter, r *http.Request) {
