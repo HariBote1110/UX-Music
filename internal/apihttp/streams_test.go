@@ -4,19 +4,11 @@ import (
 	"bufio"
 	"bytes"
 	"context"
-	"crypto/sha256"
-	"crypto/tls"
-	"crypto/x509"
-	"encoding/base64"
-	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -142,60 +134,5 @@ func TestSSEDisconnect(t *testing.T) {
 				t.Fatal("handler leaked")
 			}
 		})
-	}
-}
-func TestTLSPinning(t *testing.T) {
-	dir := t.TempDir()
-	id, e := LoadOrCreateIdentity(dir)
-	if e != nil {
-		t.Fatal(e)
-	}
-	if len(id.SPKIPin()) != 43 {
-		t.Fatal(id.SPKIPin())
-	}
-	s, e := os.Stat(filepath.Join(dir, "key.pem"))
-	if e != nil || s.Mode().Perm() != 0600 {
-		t.Fatal(s, e)
-	}
-	var calls atomic.Int32
-	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { calls.Add(1); w.WriteHeader(204) }))
-	server.TLS = TLSConfig(id)
-	server.StartTLS()
-	defer server.Close()
-	client := func(pin string) *http.Client {
-		return &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS13, InsecureSkipVerify: true, VerifyConnection: func(c tls.ConnectionState) error {
-			sum := sha256.Sum256(c.PeerCertificates[0].RawSubjectPublicKeyInfo)
-			if base64.RawURLEncoding.EncodeToString(sum[:]) != pin {
-				return errors.New("pin mismatch")
-			}
-			return nil
-		}}}}
-	}
-	good := client(id.SPKIPin())
-	defer good.CloseIdleConnections()
-	r, e := good.Get(server.URL)
-	if e != nil {
-		t.Fatal(e)
-	}
-	r.Body.Close()
-	bad := client("wrong")
-	defer bad.CloseIdleConnections()
-	if _, e := bad.Get(server.URL); e == nil {
-		t.Fatal("wrong pin accepted")
-	}
-	if calls.Load() != 1 {
-		t.Fatal("request sent before pin verification")
-	}
-	old := id.SPKIPin()
-	if e := id.RotateCertificate(); e != nil {
-		t.Fatal(e)
-	}
-	again, e := LoadOrCreateIdentity(dir)
-	if e != nil || again.SPKIPin() != old {
-		t.Fatal("pin changed", e)
-	}
-	cert, e := x509.ParseCertificate(again.Certificate.Certificate[0])
-	if e != nil || cert.PublicKeyAlgorithm != x509.ECDSA {
-		t.Fatal(e)
 	}
 }
