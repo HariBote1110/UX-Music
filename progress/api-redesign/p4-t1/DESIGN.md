@@ -54,6 +54,10 @@
 - LAN に登録していない操作（`x-transports` に `lan` がないもの。例：`listDevices`）を LAN から呼んだときは、`not_found`（404）の FailureResponse を返す。LAN から見れば、その操作は存在しないからである。apihttp の未登録 path の扱いと揃えた（`server/lan_routing.go`）。
 - handoff は IPC を使う（`server/app_handoff.go`）。引き継いでよいかの判定は、instance lock の持ち主（`serve`・`headless`）で行う。契約の identity は process の mode を返さないからである。Startup で行う IPC の probe は、lock を経由した引き継ぎの念のための確認として残す。
 
+- T1-c（268dca12・d716196c）：旧 sync と mDNS の候補 URL は https だけになった。
+  - 旧 sync の端末記録には pin がないので、pin を照合する client は作っていない。システムのルート証明書で検証するので、自己署名の peer には失敗する（安全な側に倒れる）。
+  - 旧 sync（`StartSyncPairing`・`DiscoverSyncDevices`・`Pull/PushSyncLibraryAssets` など）は、Mac の `CoreClient.swift` がまだ名前で呼んでいる。Mac の同期画面を契約の `pairPeer`・`discoverDevices`・`runSync` に移すまで、Mac から LAN への同期は動かない。移したあとで、旧 sync・`normaliseSyncBaseURL` の http 受理・呼ばれていない `startSyncAutoLoop` をまとめて消す。
+
 ## ユーザーに残るもの
 
 - 実機（iPhone・TV）で QR からペアリングして、再生できること。
