@@ -3,8 +3,8 @@ import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Windows 版の同期画面は契約（contract）の操作へ移した。旧 Wails の sync メソッド・旧イベント名が
- * renderer に戻ってこないことを確かめる。テストファイルと生成物は対象外。
+ * Windows 版の同期画面と携帯とのペアリングの欄は契約（contract）の操作へ移した。旧 Wails の sync メソッド・
+ * 旧イベント名・旧 QR の binding が renderer に戻ってこないことを確かめる。テストファイルと生成物は対象外。
  */
 const FORBIDDEN = [
     'DiscoverSyncDevices',
@@ -16,6 +16,8 @@ const FORBIDDEN = [
     'DownloadSyncTrack',
     'ux-sync-transfer-progress',
     'ux-sync-auto-result',
+    'GetPairingQRDataURL',
+    'GetPairingURL',
 ];
 
 // vitest runs from src/renderer (npm run test there), so the renderer root is the working directory.
