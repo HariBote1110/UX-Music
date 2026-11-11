@@ -1,13 +1,26 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
+	api "ux-music-sidecar/api/generated/go"
+	"ux-music-sidecar/internal/repository"
+	"ux-music-sidecar/internal/storage"
 	"ux-music-sidecar/internal/store"
 )
+
+// seedContractPlayCount commits a contract statistics row with count plays and no history.
+func seedContractPlayCount(t *testing.T, r *APIRuntime, trackID, count string) {
+	t.Helper()
+	b, _ := json.Marshal(api.TrackStatistics{PlayCount: count})
+	if _, err := r.repo.Commit(context.Background(), repository.CommitRequest{Entities: []repository.EntityChange{{Collection: storage.TrackStatistics, ID: trackID, Value: b}}}); err != nil {
+		t.Fatal(err)
+	}
+}
 
 // TestRemoteSituationPlaylistsHandler_ReturnsFixedOrderWithSongIDs は、
 // /v1/remote/situation-playlists がライブラリの id を songIds として、
@@ -16,24 +29,22 @@ import (
 // count>0 かつ再生履歴が無い b は rediscover にも該当する
 // （pickRediscover は lastPlayed 不明を「古いかもしれない」として拾う設計）。
 func TestRemoteSituationPlaylistsHandler_ReturnsFixedOrderWithSongIDs(t *testing.T) {
-	newTempUserDataStore(t)
+	r := runtimeFor(t, APIRuntimeOptions{DataDir: runtimeData(t)})
+	paths := seedHostTracks(t, r)
+	seedContractPlayCount(t, r, "b", "5")
 
 	if err := store.Instance.Save("library", []map[string]interface{}{
-		{"id": "song-a", "path": "/x/a.flac"},
-		{"id": "song-b", "path": "/x/b.flac"},
-		{"id": "song-c", "path": "/x/c.flac"},
+		{"id": "song-a", "path": paths[0]},
+		{"id": "song-b", "path": paths[1]},
+		{"id": "song-c", "path": paths[2]},
 	}); err != nil {
 		t.Fatalf("save library: %v", err)
 	}
-	if err := store.Instance.Save("playcounts", map[string]interface{}{
-		"/x/b.flac": map[string]interface{}{"count": float64(5)},
-	}); err != nil {
-		t.Fatalf("save playcounts: %v", err)
-	}
 
+	ls := &LANServer{app: &App{apiRuntime: r}}
 	req := httptest.NewRequest(http.MethodGet, "/v1/remote/situation-playlists", nil)
 	rec := httptest.NewRecorder()
-	remoteSituationPlaylistsHandler(rec, req)
+	ls.remoteSituationPlaylistsHandler(rec, req)
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
@@ -66,7 +77,7 @@ func TestRemoteSituationPlaylistsHandler_EmptyLibraryReturnsEmptyArray(t *testin
 
 	req := httptest.NewRequest(http.MethodGet, "/v1/remote/situation-playlists", nil)
 	rec := httptest.NewRecorder()
-	remoteSituationPlaylistsHandler(rec, req)
+	(&LANServer{}).remoteSituationPlaylistsHandler(rec, req)
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
@@ -88,7 +99,7 @@ func TestRemoteSituationPlaylistsHandler_RejectsNonGET(t *testing.T) {
 
 	req := httptest.NewRequest(http.MethodPost, "/v1/remote/situation-playlists", nil)
 	rec := httptest.NewRecorder()
-	remoteSituationPlaylistsHandler(rec, req)
+	(&LANServer{}).remoteSituationPlaylistsHandler(rec, req)
 
 	if rec.Code != http.StatusMethodNotAllowed {
 		t.Fatalf("status = %d, want 405", rec.Code)

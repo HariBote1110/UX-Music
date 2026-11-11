@@ -96,7 +96,7 @@ func remotePlaylistSummaries() ([]map[string]interface{}, error) {
 // order (recently added → most played → random pick), omitting any entry
 // whose song list is empty. It shares the picking logic with the
 // Wails-facing (*App).GetSituationPlaylists via generateSituationPlaylists.
-func remoteSituationPlaylistsHandler(w http.ResponseWriter, r *http.Request) {
+func (ls *LANServer) remoteSituationPlaylistsHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		writeAPIError(w, "GET only", http.StatusMethodNotAllowed)
 		return
@@ -106,7 +106,7 @@ func remoteSituationPlaylistsHandler(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, []interface{}{})
 		return
 	}
-	counts, _ := store.Instance.LoadMap("playcounts")
+	counts := ls.app.playCountsForLegacyReaders()
 
 	out := make([]map[string]interface{}, 0, 3)
 	for _, bucket := range generateSituationPlaylists(songs, counts, time.Now()) {

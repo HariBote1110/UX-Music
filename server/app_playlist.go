@@ -71,33 +71,23 @@ func (a *App) RequestInitialLibrary() {
 // LoadPlayCounts loads play counts and emits an event
 func (a *App) LoadPlayCounts() {
 	fmt.Println("[Wails] LoadPlayCounts called")
-	counts, _ := store.Instance.LoadMap("playcounts")
-	a.emit("play-counts-updated", counts)
+	a.emit("play-counts-updated", a.playCountsForLegacyReaders())
 }
 
-// IncrementPlayCount increments the play count for a song
+// IncrementPlayCount records one counted play of song as a contract observation.
+// With the host engine attached, the engine reports the play itself, so nothing
+// is recorded here.
 func (a *App) IncrementPlayCount(song map[string]interface{}) {
 	fmt.Printf("[Wails] IncrementPlayCount called for: %v\n", song["title"])
 	path, ok := song["path"].(string)
-	if !ok {
+	if !ok || a == nil || a.apiRuntime == nil || a.apiRuntime.host != nil {
 		return
 	}
-
-	now := time.Now()
-	_ = ensureSyncPlayCountBaseMigrated()
-	_ = recordLocalSyncPlayEvent(song, now.UTC())
-	_ = recalculateAllSyncPlayCounts()
-	countsMap, _ := store.Instance.LoadMap("playcounts")
-	if _, exists := countsMap[path]; !exists {
-		entry := normalisePlayCountEntry(nil)
-		countsMap[path] = entry
-		_ = store.Instance.Save("playcounts", countsMap)
+	if err := a.apiRuntime.recordLegacyPlay(path, time.Now()); err != nil {
+		fmt.Printf("[Wails] IncrementPlayCount not recorded for %s: %v\n", path, err)
+		return
 	}
-
-	if a.ctx != nil {
-		a.emit("play-counts-updated", countsMap)
-	}
-	scheduleImmediatePlaybackSync(a)
+	a.emitContractPlayCounts()
 }
 
 func scheduleImmediatePlaybackSync(a *App) {
@@ -292,7 +282,7 @@ func (a *App) GetSituationPlaylists() (interface{}, error) {
 		return result, nil
 	}
 
-	counts, _ := store.Instance.LoadMap("playcounts")
+	counts := a.playCountsForLegacyReaders()
 	for _, bucket := range generateSituationPlaylists(songs, counts, time.Now()) {
 		result[bucket.key] = map[string]interface{}{
 			"name":        bucket.name,
