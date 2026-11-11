@@ -121,11 +121,13 @@ func (a *App) closeLegacyPlay(reason api.PlayObservationFinishReason) {
 	a.legacyPlay.path = ""
 	a.legacyPlay.Unlock()
 
-	snapshot := legacyPlaySnapshot(a)
-	elapsed := snapshot.Position
-	if reason == api.PlayObservationFinishReasonEnded {
-		elapsed = math.Max(snapshot.Position, snapshot.Duration)
+	if reason != api.PlayObservationFinishReasonEnded {
+		// Only a natural end is a counted play on this path, as the host engine
+		// reports it. A play that is skipped, replaced or stopped is dropped.
+		return
 	}
+	snapshot := legacyPlaySnapshot(a)
+	elapsed := math.Max(snapshot.Position, snapshot.Duration)
 	if err := a.apiRuntime.recordLegacyPlay(path, elapsed, reason, time.Now()); err != nil {
 		fmt.Printf("[Wails] play not recorded for %s: %v\n", path, err)
 		return
