@@ -1,6 +1,7 @@
 # Progress Index
 
 
+- [native-mac-next-trial-app.md](native-mac-next-trial-app.md) — 新 API 版を別アプリ「UX Music Next」（別バンドル ID・データは ux-music の複製）として試用する決定と注意点
 - [network-isolated-switch.md](network-isolated-switch.md) — UXM_NETWORK_ISOLATED=1 で LAN・mDNS・ピア接続を止める隔離スイッチ（検証用データコピーで実機に触れないため）＋ headless の getNetworkStatus が dependency_unavailable になる原因（Network 未配線）
 - [remote-queue-control.md](remote-queue-control.md) — LAN リモートにキュー一覧・ジャンプ・シャッフル／ループ切替を追加（ネイティブ版のみ、Wails は 409 queue_unavailable）＋曲一覧の HR 欄の列ずれ（空ビューに frame が効かない）
 - [native-mac-pairing-visualiser-contrast-icon.md](native-mac-pairing-visualiser-contrast-icon.md) — ネイティブ Mac：Tailscale経路の同一性確認、ジャケット色追従、標準密度Picker、コントラスト測定、AppIcon全サイズ
