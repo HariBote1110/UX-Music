@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- the contract doubles carry loosely typed request and response shapes */
 import { describe, expect, it, vi } from 'vitest';
 import { ContractError, type ContractClient } from '../core/api/contract.js';
 import type { EventClient, EventHandlers } from '../core/api/events.js';
