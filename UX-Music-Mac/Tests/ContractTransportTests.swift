@@ -213,6 +213,39 @@ struct ContractTransportTests {
             #expect(methodLine == route.method.lowercased() + ":", "\(operation) method")
         }
     }
+
+    @Test func everyBridgeOperationInTheContractHasARoute() throws {
+        // The in-process bridge refuses any operation the Swift route table lacks, so every operation the
+        // contract declares for `bridge` must have a route. GUI-only operations are included: they are routed too.
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("api/openapi.yaml")
+        let lines = try String(contentsOf: url, encoding: .utf8).components(separatedBy: "\n")
+        var bridgeOperations: [String] = []
+        var currentOperation: String?
+        var readingTransports = false
+        for line in lines {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.hasPrefix("operationId: ") {
+                currentOperation = String(trimmed.dropFirst("operationId: ".count))
+                readingTransports = false
+            } else if trimmed.hasPrefix("x-transports:") {
+                readingTransports = false
+                if trimmed.contains("[") {
+                    if trimmed.contains("bridge"), let operation = currentOperation { bridgeOperations.append(operation) }
+                } else {
+                    readingTransports = true
+                }
+            } else if readingTransports, trimmed.hasPrefix("- ") {
+                if trimmed == "- bridge", let operation = currentOperation { bridgeOperations.append(operation) }
+            } else {
+                readingTransports = false
+            }
+        }
+        #expect(bridgeOperations.count > 100, "the contract declares bridge operations")
+        let unrouted = bridgeOperations.filter { ContractRoutes.route(for: $0) == nil }
+        #expect(unrouted.isEmpty, "bridge operations without a Swift route: \(unrouted.joined(separator: ", "))")
+    }
 }
 
 struct ContractSubscriptionTests {
