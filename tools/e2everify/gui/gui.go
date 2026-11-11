@@ -211,3 +211,24 @@ func FollowsQueueOrder(observed, queue []string) bool {
 	}
 	return true
 }
+
+// Contract writes a `contract <operationId> <json input>` line: one request through the app's in-process
+// contract transport (DebugInputScript.contractCall). The JSON is the whole input, e.g. {"body":{...}}.
+func (b *ScriptBuilder) Contract(operation, input string) *ScriptBuilder {
+	return b.add("contract", operation, input)
+}
+
+var contractReplyPattern = regexp.MustCompile(`^(\w+): (?:status=(\d+)|failed:)`)
+
+// ParseContractReply reads the body of a `[input] contract` line: the operation and, for a reply, its status.
+// A failed request (for example the app's unsupported-operation error) parses with status 0.
+func ParseContractReply(body string) (operation string, status int, ok bool) {
+	m := contractReplyPattern.FindStringSubmatch(body)
+	if m == nil {
+		return "", 0, false
+	}
+	if m[2] != "" {
+		status, _ = strconv.Atoi(m[2])
+	}
+	return m[1], status, true
+}
