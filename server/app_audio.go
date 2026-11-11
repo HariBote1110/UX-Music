@@ -134,6 +134,9 @@ func (a *App) AudioPlay(filePath string, gainLinear float64) error {
 	if a.audioPlayer == nil {
 		return fmt.Errorf("audio player not initialized")
 	}
+	// Any play that is sounding is replaced here; record it at its own position
+	// before the player is re-pointed (a no-op when no queue play is open).
+	a.closeLegacyPlay(api.PlayObservationFinishReasonUserSkip)
 	remoteInitiated := a.consumeRemoteInitiatedNext()
 	if err := a.audioPlayer.Play(filePath, gainLinear); err != nil {
 		fmt.Printf("[Audio] Play failed (%s): %v\n", filePath, err)
