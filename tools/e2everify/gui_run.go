@@ -90,6 +90,7 @@ func runGUI(ctx context.Context, root, outDir, appPath string, startTimeout time
 		Call("toggle-play").Log("paused").Sleep(1).
 		Log("drop-requested").Drop(dropPath).Log("dropped").Sleep(guiDropHold).
 		Dump("after-drop").Log("drop-done").Sleep(1).
+		Contract("getCache", "{}").Contract("createPairingInvitation", `{"body":{"mode":"qr"}}`).Sleep(1).
 		Log("quitting").Quit()
 	if err := script.Err(); err != nil {
 		return harness("build input script", err)
@@ -207,6 +208,11 @@ func runGUI(ctx context.Context, root, outDir, appPath string, startTimeout time
 			assertions = append(assertions, notRunAssertions(dropNames, "no [input] dropped marker: the script did not reach the drop")...)
 		}
 
+		// G7: the Sync screens' calls (the storage tab's getCache and the invitation QR's createPairingInvitation)
+		// through the app's in-process bridge, the path the route table serves. The script sends them before quit.
+		contractLines, _ := waitForMarker(appStderr, "quitting", guiMarkerWait)
+		assertions = append(assertions, contractAssertions(contractLines)...)
+
 		// G6: the script's quit line ends the app; time the exit from the quitting marker.
 		if _, quitting := waitForMarker(appStderr, "quitting", guiMarkerWait); quitting {
 			exitedIn, gone := waitGone(pid, guiQuitLimit)
@@ -216,7 +222,7 @@ func runGUI(ctx context.Context, root, outDir, appPath string, startTimeout time
 		}
 	} else {
 		// The volume guard failed: the app is stopped before the script can press Space.
-		for _, name := range []string{"gui.library-visible", "gui.play.playing", "gui.play.position-advances", "gui.play.queue-order", "gui.play.paused", "gui.play.play-count", "gui.quit.exit"} {
+		for _, name := range append([]string{"gui.library-visible", "gui.play.playing", "gui.play.position-advances", "gui.play.queue-order", "gui.play.paused", "gui.play.play-count", "gui.quit.exit"}, contractNames...) {
 			assertions = append(assertions, matrix.Assertion{Name: name, Message: "not run: gui.volume-zero failed, so the app was stopped before any playback"})
 		}
 		assertions = append(assertions, notRunAssertions(append(append([]string{}, outputNames...), dropNames...), "not run: gui.volume-zero failed, so the app was stopped before any playback")...)
@@ -255,6 +261,35 @@ func runGUI(ctx context.Context, root, outDir, appPath string, startTimeout time
 	}
 	printSummary(os.Stdout, report, root, outDir)
 	return matrix.ExitCodeFor(matrix.ModeGUI, nil, assertions)
+}
+
+// contractOperations are the in-process calls the input script makes (G7): the Sync storage tab and the invitation QR.
+var contractOperations = []string{"getCache", "createPairingInvitation"}
+
+// contractNames are the G7 assertions, for runs that stop before them.
+var contractNames = []string{"gui.contract.getCache", "gui.contract.createPairingInvitation"}
+
+// contractAssertions reads each contract reply the script logged. A pass needs the in-process bridge to answer 200;
+// an unsupported operation shows up as a failed reply carrying the app's error text.
+func contractAssertions(lines []gui.InputLine) []matrix.Assertion {
+	var out []matrix.Assertion
+	for _, op := range contractOperations {
+		a := matrix.Assertion{Name: "gui.contract." + op, Message: "no [input] contract line for " + op + ": the script did not reach it"}
+		for _, l := range lines {
+			if l.Label != "contract" {
+				continue
+			}
+			name, status, ok := gui.ParseContractReply(l.Body)
+			if !ok || name != op {
+				continue
+			}
+			a.Pass = status == 200
+			a.Message = "in-process bridge: " + strings.TrimSpace(l.Body)
+			break
+		}
+		out = append(out, a)
+	}
+	return out
 }
 
 // outputNames and dropNames are the G4 and G5 assertions, for runs that stop before them.
