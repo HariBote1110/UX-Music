@@ -807,28 +807,6 @@ export namespace server {
 		    return a;
 		}
 	}
-	export class SyncDeviceRecord {
-	    deviceId: string;
-	    displayName: string;
-	    baseUrl?: string;
-	    roles?: string[];
-	    paired: boolean;
-	    lastSeenAt?: string;
-	
-	    static createFrom(source: any = {}) {
-	        return new SyncDeviceRecord(source);
-	    }
-	
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.deviceId = source["deviceId"];
-	        this.displayName = source["displayName"];
-	        this.baseUrl = source["baseUrl"];
-	        this.roles = source["roles"];
-	        this.paired = source["paired"];
-	        this.lastSeenAt = source["lastSeenAt"];
-	    }
-	}
 	export class YouTubeEmbedLoudness {
 	    available: boolean;
 	    effectiveLoudnessLufs: number;

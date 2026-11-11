@@ -167,8 +167,6 @@ export function IncrementPlayCount(arg1:Record<string, any>):Promise<void>;
 
 export function ListPairedRemoteDevices():Promise<Array<server.PairedRemoteDevice>>;
 
-export function ListSyncDevices():Promise<Array<server.SyncDeviceRecord>>;
-
 export function LoadLibrary():Promise<void>;
 
 export function LoadPlayCounts():Promise<void>;

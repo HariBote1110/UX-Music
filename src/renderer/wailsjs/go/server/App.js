@@ -322,10 +322,6 @@ export function ListPairedRemoteDevices() {
   return window['go']['server']['App']['ListPairedRemoteDevices']();
 }
 
-export function ListSyncDevices() {
-  return window['go']['server']['App']['ListSyncDevices']();
-}
-
 export function LoadLibrary() {
   return window['go']['server']['App']['LoadLibrary']();
 }

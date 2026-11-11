@@ -79,7 +79,6 @@ HandleLyricsDrop
 ImportYouTubePlaylist
 IncrementPlayCount
 ListPairedRemoteDevices
-ListSyncDevices
 LoadLibrary
 LoadPlayCounts
 MTPDeleteFile
