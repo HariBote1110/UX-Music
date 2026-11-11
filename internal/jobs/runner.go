@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strconv"
 
 	apitypes "ux-music-sidecar/api/generated/go"
@@ -56,19 +57,77 @@ func (s *Service) Start(id string, runner Runner) error {
 		status := apitypes.JobStatus("succeeded")
 		if err != nil {
 			status = "failed"
-			var api *apicore.APIError
-			if !errors.As(err, &api) {
-				api = apicore.InternalError()
-			}
-			v := api.ErrorDTO()
+			v := s.failureDTO(err)
 			failure = &v
 		}
-		_ = h.Finish(context.Background(), status, failure)
+		s.finishOrRecover(id, status, failure)
 		s.mu.Lock()
 		delete(s.active, id)
 		s.mu.Unlock()
 	}()
 	return nil
+}
+
+// failureDTO keeps the original error code of a runner failure. Details the ApiError
+// contract rejects are dropped, and a failure the contract still rejects becomes internal_error,
+// so the terminal write cannot fail on the payload alone.
+func (s *Service) failureDTO(err error) apitypes.ApiError {
+	var api *apicore.APIError
+	if !errors.As(err, &api) {
+		api = apicore.InternalError()
+	}
+	v := api.ErrorDTO()
+	if s.validate("ApiError", v) == nil {
+		return v
+	}
+	v.Details = nil
+	if s.validate("ApiError", v) == nil {
+		return v
+	}
+	return apicore.InternalError().ErrorDTO()
+}
+
+// finishOrRecover never drops a Finish error: it retries once, then writes a minimal
+// failed state with internal_error so the job does not stay running and release its slot.
+// A precondition failure means the job has already left running (for example cancelled), so it stops.
+func (s *Service) finishOrRecover(id string, status apitypes.JobStatus, failure *apitypes.ApiError) {
+	ctx := context.Background()
+	h := JobHandle{service: s, id: id}
+	err := h.Finish(ctx, status, failure)
+	if err == nil || isPreconditionFailed(err) {
+		if err != nil {
+			slog.Warn("job finish skipped", "job_id", id, "operation", s.operationOf(id), "error", err)
+		}
+		return
+	}
+	slog.Error("job finish failed, retrying", "job_id", id, "operation", s.operationOf(id), "error", err)
+	err = h.Finish(ctx, status, failure)
+	if err == nil || isPreconditionFailed(err) {
+		return
+	}
+	slog.Error("job finish failed again, writing internal failure", "job_id", id, "operation", s.operationOf(id), "error", err)
+	internal := apicore.InternalError().ErrorDTO()
+	if err = h.Finish(ctx, "failed", &internal); err != nil {
+		slog.Error("job internal failure write failed", "job_id", id, "operation", s.operationOf(id), "error", err)
+	}
+}
+
+func isPreconditionFailed(err error) bool {
+	var api *apicore.APIError
+	return errors.As(err, &api) && api.Code == "precondition_failed"
+}
+
+func (s *Service) operationOf(id string) string {
+	snap, err := s.repo.Snapshot(context.Background())
+	if err != nil {
+		return "unknown"
+	}
+	defer snap.Close()
+	_, d, err := load(snap, id)
+	if err != nil {
+		return "unknown"
+	}
+	return d.OperationId
 }
 
 func (h JobHandle) Input(ctx context.Context) (json.RawMessage, error) {
