@@ -71,7 +71,8 @@ func setLANServerStatus(listening bool, port, preferredPort int, err error) {
 		Listening:     listening,
 		Port:          port,
 		PreferredPort: preferredPort,
-		Hopped:        listening && port != preferredPort,
+		// Loopback-only runs pick an ephemeral port on purpose, so they are never a port hop.
+		Hopped: listening && port != preferredPort && !loopbackOnly(),
 	}
 	if err != nil {
 		status.Error = err.Error()
@@ -282,6 +283,10 @@ func lanServerAddressForPort(port int) string {
 // them are therefore surfaced (via BuildPairingURL's hosts= param) so the client can probe
 // each candidate itself, mirroring the mDNS discovery failover in RemoteConnectionResolver.
 func lanIPv4Addresses() []string {
+	// Loopback-only runs listen on 127.0.0.1 alone, so that is the only address they may advertise.
+	if loopbackOnly() {
+		return []string{"127.0.0.1"}
+	}
 	addrs, err := net.InterfaceAddrs()
 	if err != nil {
 		return nil
