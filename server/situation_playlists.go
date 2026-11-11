@@ -159,11 +159,10 @@ func playCountFromEntry(raw interface{}) int {
 }
 
 // lastPlayedByPath derives a last-played timestamp per library path from the
-// existing playcounts store, rather than adding a new store: every counted
-// play appends an RFC3339 timestamp to playcounts[path]["history"] (see
-// recalculateAllSyncPlayCounts / recordLocalSyncPlayEvent in
-// app_sync_auto.go, which runs on every IncrementPlayCount call). A path
-// with no parseable history entries is omitted.
+// legacy playcounts shape. That shape is read from contract statistics and
+// history (APIRuntime.contractPlayCounts), where every counted play adds an
+// RFC3339 timestamp to counts[path]["history"]. A path with no parseable
+// history entries is omitted.
 func lastPlayedByPath(counts map[string]interface{}) map[string]time.Time {
 	out := make(map[string]time.Time)
 	for path, raw := range counts {
