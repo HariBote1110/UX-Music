@@ -11,7 +11,9 @@ import (
 	"testing"
 
 	api "ux-music-sidecar/api/generated/go"
+	"ux-music-sidecar/internal/apicore"
 	"ux-music-sidecar/internal/application"
+	"ux-music-sidecar/internal/playlistservice"
 	"ux-music-sidecar/internal/repository"
 	"ux-music-sidecar/internal/storage"
 )
@@ -489,5 +491,168 @@ func TestSnapshotDefersOnlyPlaylistWithMissingTrack(t *testing.T) {
 	var pl api.Playlist
 	if sink.read(storage.Playlists, "playlist_bad", &pl) {
 		t.Fatal("playlist with a missing track was imported")
+	}
+}
+
+func TestOversizedPlaylistIsLeftOutOfSnapshots(t *testing.T) {
+	source, sink := setup(t), setup(t)
+	sink.service.options.HostDeviceID = func() string { return "dev_sink" }
+	source.put(storage.Tracks, "tr_ok", track("tr_ok"))
+	source.put(storage.Playlists, "playlist_small", playlistValue("playlist_small", 1))
+	source.put(storage.PlaylistEntries, "playlist_small/e1", entryRow("playlist_small", "e1", "tr_ok", 0))
+	source.put(storage.Playlists, "playlist_huge", playlistValue("playlist_huge", 5001))
+	writes := []repository.EntityChange{}
+	log := []repository.ChangeLogEntry{}
+	for i := 0; i < 5001; i++ {
+		id := fmt.Sprintf("playlist_huge/e%d", i)
+		b, _ := json.Marshal(entryRow("playlist_huge", fmt.Sprintf("e%d", i), "tr_ok", i))
+		writes = append(writes, repository.EntityChange{Collection: storage.PlaylistEntries, ID: id, Value: b})
+		log = append(log, repository.ChangeLogEntry{Collection: storage.PlaylistEntries, ID: id, Value: b})
+	}
+	s, err := source.repo.Snapshot(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rev := s.Revision()
+	s.Close()
+	if _, err := source.repo.Commit(ctx, repository.CommitRequest{ExpectedRevision: rev, Entities: writes, ChangeLog: log}); err != nil {
+		t.Fatal(err)
+	}
+	pages, marks := exportPlaylists(t, source)
+	if _, err := sink.service.ImportSyncSnapshot(ctx, sink.command("dev_host"), pages, marks); err != nil {
+		t.Fatalf("snapshot with an oversized playlist failed: %v", err)
+	}
+	if !sink.read(storage.Tracks, "tr_ok", &api.Track{}) {
+		t.Fatal("track in the snapshot was not imported")
+	}
+	if got := receivedEntries(t, sink, "playlist_small"); len(got) != 1 {
+		t.Fatalf("small playlist entries=%v", got)
+	}
+	var pl api.Playlist
+	if sink.read(storage.Playlists, "playlist_huge", &pl) {
+		t.Fatal("oversized playlist was imported")
+	}
+}
+
+// newestPlaylistChange returns the newest upsert the change feed serves for a playlist, from the start.
+func newestPlaylistChange(t *testing.T, f *fixture, id string) api.SyncChange {
+	t.Helper()
+	var found *api.SyncChange
+	var cursor *string
+	for {
+		page := f.changes(f.command("dev_b"), cursor)
+		for i := range page.Items {
+			if page.Items[i].EntityId == id && page.Items[i].Kind == "upsert" {
+				found = &page.Items[i]
+			}
+		}
+		if page.NextCursor == nil || len(page.Items) == 0 {
+			break
+		}
+		cursor = page.NextCursor
+	}
+	if found == nil {
+		t.Fatalf("no playlist upsert for %s in the change feed", id)
+	}
+	return *found
+}
+
+func playlistCall[T any](t *testing.T, body map[string]any) T {
+	t.Helper()
+	b, err := json.Marshal(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var v T
+	if err := json.Unmarshal(b, &v); err != nil {
+		t.Fatal(err)
+	}
+	return v
+}
+
+// Every entry edit saves the playlist record, so each one must reach the feed as a playlist change
+// carrying the new entries, and a peer that imports that change must end with the same entries.
+func TestEntryOnlyEditsEmitPlaylistChanges(t *testing.T) {
+	source, sink := setup(t), setup(t)
+	sink.service.options.HostDeviceID = func() string { return "dev_sink" }
+	for _, id := range []string{"tr_a", "tr_b"} {
+		source.put(storage.Tracks, id, track(id))
+		sink.put(storage.Tracks, id, track(id))
+	}
+	ps := playlistservice.New(playlistservice.Options{Repository: source.repo, Clock: source.clock.get})
+	calls := 0
+	// Each mutation needs its own request ID: the service answers a repeated ID from its receipt.
+	newCall := func() application.Caller {
+		calls++
+		return application.Caller{Principal: apicore.LocalPrincipal(), RequestID: fmt.Sprintf("playlist_edit_%d", calls)}
+	}
+	pl, err := ps.CreatePlaylist(ctx, newCall(), playlistCall[api.CreatePlaylistRequest](t, map[string]any{"body": map[string]any{"title": "Mix"}}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	entryOf := func(trackID string) string {
+		ch := newestPlaylistChange(t, source, pl.Id)
+		entries, err := playlistEntriesOf(ch.Payload)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, en := range entries {
+			if en.TrackId == trackID {
+				return en.EntryId
+			}
+		}
+		t.Fatalf("no entry for %s in the newest change", trackID)
+		return ""
+	}
+	steps := []struct {
+		name string
+		edit func() error
+		want []string
+	}{
+		{"add tr_a", func() error {
+			pl, err = ps.AddPlaylistEntries(ctx, newCall(), playlistCall[api.AddPlaylistEntriesRequest](t, map[string]any{"path": map[string]any{"id": pl.Id}, "body": map[string]any{"expectedRevision": pl.Revision, "source": map[string]any{"kind": "inlineTrackIds", "trackIds": []string{"tr_a"}}}}))
+			return err
+		}, []string{"tr_a"}},
+		{"add tr_b", func() error {
+			pl, err = ps.AddPlaylistEntries(ctx, newCall(), playlistCall[api.AddPlaylistEntriesRequest](t, map[string]any{"path": map[string]any{"id": pl.Id}, "body": map[string]any{"expectedRevision": pl.Revision, "source": map[string]any{"kind": "inlineTrackIds", "trackIds": []string{"tr_b"}}}}))
+			return err
+		}, []string{"tr_a", "tr_b"}},
+		{"reorder", func() error {
+			ids := []string{entryOf("tr_b"), entryOf("tr_a")}
+			pl, err = ps.SetPlaylistEntryOrder(ctx, newCall(), playlistCall[api.SetPlaylistEntryOrderRequest](t, map[string]any{"path": map[string]any{"id": pl.Id}, "body": map[string]any{"expectedRevision": pl.Revision, "entryIds": ids}}))
+			return err
+		}, []string{"tr_b", "tr_a"}},
+		{"remove tr_b", func() error {
+			id := entryOf("tr_b")
+			pl, err = ps.RemovePlaylistEntry(ctx, newCall(), playlistCall[api.RemovePlaylistEntryRequest](t, map[string]any{"path": map[string]any{"id": pl.Id, "entryId": id}, "body": map[string]any{"expectedRevision": pl.Revision}}))
+			return err
+		}, []string{"tr_a"}},
+	}
+	var lastRevision uint64
+	for _, step := range steps {
+		if err := step.edit(); err != nil {
+			t.Fatalf("%s: %v", step.name, err)
+		}
+		ch := newestPlaylistChange(t, source, pl.Id)
+		entries, err := playlistEntriesOf(ch.Payload)
+		if err != nil {
+			t.Fatalf("%s: %v", step.name, err)
+		}
+		got := []string{}
+		for _, en := range entries {
+			got = append(got, en.TrackId)
+		}
+		if !reflect.DeepEqual(got, step.want) {
+			t.Fatalf("%s: change carries %v, want %v", step.name, got, step.want)
+		}
+		rev := numeric(ch.OwnerRevision)
+		if rev <= lastRevision {
+			t.Fatalf("%s: owner revision %d did not advance past %d", step.name, rev, lastRevision)
+		}
+		lastRevision = rev
+		statuses(t, sink.importAs(sink.command("dev_host"), ch), "applied")
+		if got := receivedEntries(t, sink, pl.Id); !reflect.DeepEqual(got, entries) {
+			t.Fatalf("%s: peer holds %v, want %v", step.name, got, entries)
+		}
 	}
 }
