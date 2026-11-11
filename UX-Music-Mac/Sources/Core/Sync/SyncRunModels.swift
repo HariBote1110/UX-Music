@@ -117,7 +117,8 @@ struct SyncRunSummary: Equatable, Sendable {
     var importedAny: Bool { imported > 0 }
 
     var text: String {
-        var text = "取り込み \(imported)曲 / 保留 \(deferred)件 / 拒否 \(rejected)件"
+        // Go's `imported` counts applied entities (tracks, albums, playlists, tombstones), so it is not a track count.
+        var text = "取り込み \(imported)件 / 保留 \(deferred)件 / 拒否 \(rejected)件"
         if !pauseReasons.isEmpty {
             text += "（\(pauseReasons.map(Self.pauseMessage).joined(separator: "、"))）"
         }
