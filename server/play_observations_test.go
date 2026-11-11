@@ -9,10 +9,11 @@ import (
 	"time"
 
 	api "ux-music-sidecar/api/generated/go"
+	"ux-music-sidecar/internal/apicore"
 	"ux-music-sidecar/internal/application"
 	"ux-music-sidecar/internal/storage"
 	"ux-music-sidecar/internal/store"
-	"ux-music-sidecar/pkg/playqueue"
+	"ux-music-sidecar/pkg/audio"
 )
 
 // playCountEvents records every play-counts-updated payload an App emits.
@@ -24,6 +25,14 @@ func (e *playCountEvents) emitter() func(context.Context, string, interface{}) {
 			e.payloads = append(e.payloads, data)
 		}
 	}
+}
+
+// setLegacyPlaySnapshot makes the legacy player report snap when a play closes.
+func setLegacyPlaySnapshot(t *testing.T, snap audio.PlaybackSnapshot) {
+	t.Helper()
+	previous := legacyPlaySnapshot
+	legacyPlaySnapshot = func(*App) audio.PlaybackSnapshot { return snap }
+	t.Cleanup(func() { legacyPlaySnapshot = previous })
 }
 
 // assertNoLegacyPlayWrites fails when a play wrote the legacy sync log or playcounts store.
@@ -54,8 +63,8 @@ func contractStatistics(t *testing.T, r *APIRuntime, id string) api.TrackStatist
 	return stat
 }
 
-// contractHistoryLength counts the contract history stream entries.
-func contractHistoryLength(t *testing.T, r *APIRuntime) int {
+// contractPlayEntries reads every contract history entry, in acceptance order.
+func contractPlayEntries(t *testing.T, r *APIRuntime) []api.PlayHistoryEntry {
 	t.Helper()
 	snap, err := r.repo.Snapshot(context.Background())
 	if err != nil {
@@ -66,25 +75,65 @@ func contractHistoryLength(t *testing.T, r *APIRuntime) int {
 	if err := snap.Err(); err != nil {
 		t.Fatal(err)
 	}
-	return len(entries)
+	out := make([]api.PlayHistoryEntry, 0, len(entries))
+	for _, e := range entries {
+		var entry api.PlayHistoryEntry
+		if err := json.Unmarshal(e.Value, &entry); err != nil {
+			t.Fatal(err)
+		}
+		out = append(out, entry)
+	}
+	return out
 }
 
-func TestQueuePlayRecordsOneContractPlayWithoutHostEngine(t *testing.T) {
+func TestLegacyPlayStartRecordsNothingUntilItEnds(t *testing.T) {
 	r := runtimeFor(t, APIRuntimeOptions{DataDir: runtimeData(t)})
-	if r.host != nil {
-		t.Fatal("host engine must not be attached")
+	paths := seedHostTracks(t, r)
+	events := &playCountEvents{}
+	a := &App{ctx: context.Background(), apiRuntime: r, playCountsEmitter: events.emitter()}
+	setLegacyPlaySnapshot(t, audio.PlaybackSnapshot{Position: 0, Duration: 180})
+
+	a.beginLegacyPlay(paths[0])
+
+	if n := len(contractPlayEntries(t, r)); n != 0 {
+		t.Fatalf("history entries after start = %d, want 0", n)
 	}
+	if got := contractStatistics(t, r, "a").PlayCount; got != "" && got != "0" {
+		t.Fatalf("playCount after start = %q, want 0", got)
+	}
+	assertNoLegacyPlayWrites(t)
+	if len(events.payloads) != 0 {
+		t.Fatalf("play-counts-updated emitted at start")
+	}
+}
+
+func TestLegacyPlayNaturalEndRecordsOneEndedObservation(t *testing.T) {
+	r := runtimeFor(t, APIRuntimeOptions{DataDir: runtimeData(t)})
 	paths := seedHostTracks(t, r)
 	events := &playCountEvents{}
 	a := &App{ctx: context.Background(), apiRuntime: r, playCountsEmitter: events.emitter()}
 
-	a.incrementPlayCountForQueueItem(playqueue.Item{ID: "a", Path: paths[0]})
+	a.beginLegacyPlay(paths[0])
+	setLegacyPlaySnapshot(t, audio.PlaybackSnapshot{Position: 42.5, Duration: 180})
+	a.closeLegacyPlay("ended")
+	a.closeLegacyPlay("ended")
 
 	if got := contractStatistics(t, r, "a").PlayCount; got != "1" {
 		t.Fatalf("playCount = %q, want 1", got)
 	}
-	if got := contractHistoryLength(t, r); got != 1 {
-		t.Fatalf("history entries = %d, want 1", got)
+	entries := contractPlayEntries(t, r)
+	if len(entries) != 1 {
+		t.Fatalf("history entries = %d, want 1", len(entries))
+	}
+	o := entries[0].Observation
+	if o.FinishReason != api.PlayObservationFinishReasonEnded {
+		t.Fatalf("finishReason = %q, want ended", o.FinishReason)
+	}
+	if o.ElapsedMilliseconds != 180000 {
+		t.Fatalf("elapsedMilliseconds = %d, want 180000", o.ElapsedMilliseconds)
+	}
+	if o.TrackId != "a" || o.OriginDeviceId != r.hostDeviceID {
+		t.Fatalf("observation = %+v, want track a from host device", o)
 	}
 	assertNoLegacyPlayWrites(t)
 	if len(events.payloads) != 1 {
@@ -92,7 +141,71 @@ func TestQueuePlayRecordsOneContractPlayWithoutHostEngine(t *testing.T) {
 	}
 }
 
-func TestQueuePlayAddsNoObservationWhenHostEngineAttached(t *testing.T) {
+func TestLegacyPlayInterruptionUsesPositionAndTheContractRule(t *testing.T) {
+	r := runtimeFor(t, APIRuntimeOptions{DataDir: runtimeData(t)})
+	paths := seedHostTracks(t, r)
+	a := &App{ctx: context.Background(), apiRuntime: r}
+
+	a.beginLegacyPlay(paths[0])
+	setLegacyPlaySnapshot(t, audio.PlaybackSnapshot{Position: 0.1, Duration: 200})
+	a.closeLegacyPlay("userSkip")
+
+	entries := contractPlayEntries(t, r)
+	if len(entries) != 1 {
+		t.Fatalf("history entries = %d, want 1", len(entries))
+	}
+	legacy := entries[0]
+	if legacy.Observation.FinishReason != api.PlayObservationFinishReasonUserSkip {
+		t.Fatalf("finishReason = %q, want userSkip", legacy.Observation.FinishReason)
+	}
+	if legacy.Observation.ElapsedMilliseconds != 100 {
+		t.Fatalf("elapsedMilliseconds = %d, want 100", legacy.Observation.ElapsedMilliseconds)
+	}
+
+	// The same report sent by an engine must get the same contract decision.
+	sequence, err := r.nextObservationSequence(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	engine := api.PlayObservation{ObservationId: "obs_engine_skip", OriginDeviceId: r.hostDeviceID, DeviceSequence: sequence, TrackId: "b", OccurredAt: time.Now(), ElapsedMilliseconds: 100, FinishReason: api.PlayObservationFinishReasonUserSkip}
+	caller := application.Caller{Principal: apicore.LocalPrincipal(), RequestID: "engine_skip"}
+	ack, err := r.Playback.AppendPlayObservations(context.Background(), caller, api.AppendPlayObservationsRequest{Body: api.PlayObservationBatch{Observations: []api.PlayObservation{engine}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ack.Receipts) != 1 || ack.Receipts[0].Status != "applied" {
+		t.Fatalf("engine skip receipts = %+v, want one applied", ack.Receipts)
+	}
+	entries = contractPlayEntries(t, r)
+	if len(entries) != 2 {
+		t.Fatalf("history entries = %d, want 2", len(entries))
+	}
+	if legacy.CountContribution != entries[1].CountContribution {
+		t.Fatalf("legacy contribution %q != engine contribution %q for the same report", legacy.CountContribution, entries[1].CountContribution)
+	}
+}
+
+func TestLegacyPlayExplicitStopRecordsStopped(t *testing.T) {
+	r := runtimeFor(t, APIRuntimeOptions{DataDir: runtimeData(t)})
+	paths := seedHostTracks(t, r)
+	a := &App{ctx: context.Background(), apiRuntime: r}
+
+	a.beginLegacyPlay(paths[0])
+	setLegacyPlaySnapshot(t, audio.PlaybackSnapshot{Position: 5, Duration: 200})
+	if err := a.AudioStop(); err != nil {
+		t.Fatal(err)
+	}
+
+	entries := contractPlayEntries(t, r)
+	if len(entries) != 1 {
+		t.Fatalf("history entries = %d, want 1", len(entries))
+	}
+	if entries[0].Observation.FinishReason != api.PlayObservationFinishReasonStopped || entries[0].Observation.ElapsedMilliseconds != 5000 {
+		t.Fatalf("observation = %+v, want stopped at 5000 ms", entries[0].Observation)
+	}
+}
+
+func TestLegacyPlayWithHostEngineAttachedRecordsNothing(t *testing.T) {
 	p := &testHostPlayer{}
 	r := runtimeFor(t, APIRuntimeOptions{DataDir: runtimeData(t), HostPlayer: p, hostTicks: make(chan time.Time)})
 	if r.host == nil {
@@ -100,14 +213,13 @@ func TestQueuePlayAddsNoObservationWhenHostEngineAttached(t *testing.T) {
 	}
 	paths := seedHostTracks(t, r)
 	a := &App{ctx: context.Background(), apiRuntime: r}
+	setLegacyPlaySnapshot(t, audio.PlaybackSnapshot{Position: 42, Duration: 180})
 
-	a.incrementPlayCountForQueueItem(playqueue.Item{ID: "a", Path: paths[0]})
+	a.beginLegacyPlay(paths[0])
+	a.closeLegacyPlay("ended")
 
-	if got := contractStatistics(t, r, "a").PlayCount; got == "1" {
-		t.Fatalf("queue path counted a play that only the host engine may report")
-	}
-	if got := contractHistoryLength(t, r); got != 0 {
-		t.Fatalf("history entries = %d, want 0", got)
+	if n := len(contractPlayEntries(t, r)); n != 0 {
+		t.Fatalf("history entries = %d, want 0 while the host engine reports", n)
 	}
 	assertNoLegacyPlayWrites(t)
 }
@@ -117,9 +229,11 @@ func TestPlayCountReadersServeLegacyShapeFromContract(t *testing.T) {
 	paths := seedHostTracks(t, r)
 	events := &playCountEvents{}
 	a := &App{ctx: context.Background(), apiRuntime: r, playCountsEmitter: events.emitter()}
-	a.IncrementPlayCount(map[string]interface{}{"path": paths[0], "title": "A"})
-	a.IncrementPlayCount(map[string]interface{}{"path": paths[0], "title": "A"})
-	a.IncrementPlayCount(map[string]interface{}{"path": paths[1], "title": "B"})
+	for _, path := range []string{paths[0], paths[0], paths[1]} {
+		setLegacyPlaySnapshot(t, audio.PlaybackSnapshot{Position: 42, Duration: 180})
+		a.beginLegacyPlay(path)
+		a.closeLegacyPlay("ended")
+	}
 
 	a.LoadPlayCounts()
 	counts, ok := events.payloads[len(events.payloads)-1].(map[string]interface{})
