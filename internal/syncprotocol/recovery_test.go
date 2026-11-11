@@ -353,3 +353,29 @@ func TestSnapshotRelayRequiresOwnerAllowlist(t *testing.T) {
 	_, err := f.service.ImportSyncSnapshot(ctx, f.command("dev_relay"), []api.SyncSnapshotPage{page}, marks)
 	code(t, err, "permission_denied")
 }
+
+// A migrated album keeps revision "0" until it is first written. A snapshot carries that state as
+// it is, but a live change must still advance the revision, so zero stays invalid there.
+func TestSnapshotAcceptsZeroOwnerRevisionButChangesDoNot(t *testing.T) {
+	f := setup(t)
+	album := api.Album{Id: "album_zero", Title: "Zero", Artists: []api.ArtistCredit{}, Revision: "0", TrackCount: 0, TrackOrder: []api.TrackId{}, TracksPageRef: api.PageRef{Cursor: "cursor_album", Resource: "albums/album_zero/tracks", SnapshotRevision: "0"}}
+	entity := api.SyncEntity{EntityId: album.Id, EntityType: "album", OwnerDeviceId: "dev_a", OwnerRevision: "0"}
+	entity.Payload, _ = payload("album", encoded(album))
+	marks := []api.OriginWatermark{{OriginDeviceId: "dev_a", Sequence: number(10)}}
+	page := api.SyncSnapshotPage{SnapshotId: "snapshot", Checkpoint: "checkpoint", Revision: "1", EventWatermark: "0", SnapshotCursor: "page", Items: []api.SyncEntity{entity}, OwnerWatermarks: []api.OwnerWatermark{}, OriginWatermarks: &marks}
+	validate(t, "SyncSnapshotPage", page)
+	count, err := f.service.ImportSyncSnapshot(ctx, f.command("dev_a"), []api.SyncSnapshotPage{page}, marks)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if count != 1 {
+		t.Fatalf("applied %d, want 1", count)
+	}
+	var got api.Album
+	if !f.read(storage.Albums, album.Id, &got) {
+		t.Fatal("zero-revision album was not stored")
+	}
+	live := change(t, "dev_a", 3, 0, "album", "album_live", album)
+	_, err = f.service.ImportSyncChanges(ctx, f.command("dev_a"), api.ImportSyncChangesRequest{Body: api.SyncImportBatch{Changes: []api.SyncChange{live}}})
+	code(t, err, "invalid_request")
+}
