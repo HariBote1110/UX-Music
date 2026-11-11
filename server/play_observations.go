@@ -89,50 +89,57 @@ var legacyPlaySnapshot = func(a *App) audio.PlaybackSnapshot {
 }
 
 // beginLegacyPlay opens the play of the track at path. Nothing is written until
-// the play closes. While the host engine is attached it opens nothing, because
-// the engine reports its own plays. An open play that is still sounding is
-// replaced by this one, so it is closed first.
+// the play ends. While the host engine is attached it opens nothing, because the
+// engine reports its own plays. A play still open when this one begins was
+// replaced, so it is discarded.
 func (a *App) beginLegacyPlay(path string) {
 	if a == nil || a.apiRuntime == nil || a.apiRuntime.host != nil || path == "" {
 		return
 	}
-	a.closeLegacyPlay(api.PlayObservationFinishReasonUserSkip)
+	a.discardLegacyPlay()
 	a.legacyPlay.Lock()
 	a.legacyPlay.open = true
 	a.legacyPlay.path = path
 	a.legacyPlay.Unlock()
 }
 
-// closeLegacyPlay records the open play, if any, as one observation. The elapsed
-// time comes from the legacy player: a natural end counts up to the length, as
-// the host engine's finish does (max of position and duration); an interruption
-// counts the position. It must run before the player is re-pointed or stopped.
-func (a *App) closeLegacyPlay(reason api.PlayObservationFinishReason) {
-	if a == nil || a.apiRuntime == nil {
-		return
-	}
-	a.legacyPlay.Lock()
-	if !a.legacyPlay.open {
-		a.legacyPlay.Unlock()
-		return
-	}
-	path := a.legacyPlay.path
-	a.legacyPlay.open = false
-	a.legacyPlay.path = ""
-	a.legacyPlay.Unlock()
-
-	if reason != api.PlayObservationFinishReasonEnded {
-		// Only a natural end is a counted play on this path, as the host engine
-		// reports it. A play that is skipped, replaced or stopped is dropped.
+// endLegacyPlay records the open play as a natural end, the only counted play on
+// this path (the host engine reports the same). The elapsed time is the length
+// or the position, whichever is larger, as the host engine's finish takes it.
+func (a *App) endLegacyPlay() {
+	path, ok := a.takeLegacyPlay()
+	if !ok {
 		return
 	}
 	snapshot := legacyPlaySnapshot(a)
 	elapsed := math.Max(snapshot.Position, snapshot.Duration)
-	if err := a.apiRuntime.recordLegacyPlay(path, elapsed, reason, time.Now()); err != nil {
+	if err := a.apiRuntime.recordLegacyPlay(path, elapsed, api.PlayObservationFinishReasonEnded, time.Now()); err != nil {
 		fmt.Printf("[Wails] play not recorded for %s: %v\n", path, err)
 		return
 	}
 	a.emitContractPlayCounts()
+}
+
+// discardLegacyPlay drops the open play without recording it. A play that is
+// skipped, replaced or stopped is not a counted play on this path.
+func (a *App) discardLegacyPlay() {
+	a.takeLegacyPlay()
+}
+
+// takeLegacyPlay clears the open play and returns its path.
+func (a *App) takeLegacyPlay() (string, bool) {
+	if a == nil || a.apiRuntime == nil {
+		return "", false
+	}
+	a.legacyPlay.Lock()
+	defer a.legacyPlay.Unlock()
+	if !a.legacyPlay.open {
+		return "", false
+	}
+	path := a.legacyPlay.path
+	a.legacyPlay.open = false
+	a.legacyPlay.path = ""
+	return path, true
 }
 
 // recordLegacyPlay records one play of the track at path as a contract

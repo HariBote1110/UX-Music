@@ -114,8 +114,8 @@ func TestLegacyPlayNaturalEndRecordsOneEndedObservation(t *testing.T) {
 
 	a.beginLegacyPlay(paths[0])
 	setLegacyPlaySnapshot(t, audio.PlaybackSnapshot{Position: 42.5, Duration: 180})
-	a.closeLegacyPlay("ended")
-	a.closeLegacyPlay("ended")
+	a.endLegacyPlay()
+	a.endLegacyPlay()
 
 	if got := contractStatistics(t, r, "a").PlayCount; got != "1" {
 		t.Fatalf("playCount = %q, want 1", got)
@@ -150,7 +150,7 @@ func TestLegacyPlaySkipRecordsNothing(t *testing.T) {
 
 	a.beginLegacyPlay(paths[0])
 	setLegacyPlaySnapshot(t, audio.PlaybackSnapshot{Position: 0.1, Duration: 200})
-	a.closeLegacyPlay(api.PlayObservationFinishReasonUserSkip)
+	a.discardLegacyPlay()
 
 	if n := len(contractPlayEntries(t, r)); n != 0 {
 		t.Fatalf("history entries after skip = %d, want 0", n)
@@ -172,7 +172,7 @@ func TestLegacyPlayReplacementRecordsNothing(t *testing.T) {
 	a.beginLegacyPlay(paths[0])
 	setLegacyPlaySnapshot(t, audio.PlaybackSnapshot{Position: 30, Duration: 200})
 	a.beginLegacyPlay(paths[1])
-	a.closeLegacyPlay(api.PlayObservationFinishReasonUserSkip)
+	a.discardLegacyPlay()
 
 	if n := len(contractPlayEntries(t, r)); n != 0 {
 		t.Fatalf("history entries after replacement = %d, want 0", n)
@@ -208,7 +208,7 @@ func TestLegacyPlayWithHostEngineAttachedRecordsNothing(t *testing.T) {
 	setLegacyPlaySnapshot(t, audio.PlaybackSnapshot{Position: 42, Duration: 180})
 
 	a.beginLegacyPlay(paths[0])
-	a.closeLegacyPlay("ended")
+	a.endLegacyPlay()
 
 	if n := len(contractPlayEntries(t, r)); n != 0 {
 		t.Fatalf("history entries = %d, want 0 while the host engine reports", n)
@@ -224,7 +224,7 @@ func TestPlayCountReadersServeLegacyShapeFromContract(t *testing.T) {
 	for _, path := range []string{paths[0], paths[0], paths[1]} {
 		setLegacyPlaySnapshot(t, audio.PlaybackSnapshot{Position: 42, Duration: 180})
 		a.beginLegacyPlay(path)
-		a.closeLegacyPlay("ended")
+		a.endLegacyPlay()
 	}
 
 	a.LoadPlayCounts()

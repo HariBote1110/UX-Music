@@ -9,7 +9,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-	api "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/pkg/audio"
 )
 
@@ -134,9 +133,8 @@ func (a *App) AudioPlay(filePath string, gainLinear float64) error {
 	if a.audioPlayer == nil {
 		return fmt.Errorf("audio player not initialized")
 	}
-	// Any play that is sounding is replaced here; record it at its own position
-	// before the player is re-pointed (a no-op when no queue play is open).
-	a.closeLegacyPlay(api.PlayObservationFinishReasonUserSkip)
+	// A play that is sounding is replaced here and is not counted.
+	a.discardLegacyPlay()
 	remoteInitiated := a.consumeRemoteInitiatedNext()
 	if err := a.audioPlayer.Play(filePath, gainLinear); err != nil {
 		fmt.Printf("[Audio] Play failed (%s): %v\n", filePath, err)
@@ -207,8 +205,8 @@ func (a *App) AudioStop() error {
 	if a.routeNativeEmbed("stop", 0) {
 		return nil
 	}
-	// The sounding queue play is stopped here: record it at the position it reached.
-	a.closeLegacyPlay(api.PlayObservationFinishReasonStopped)
+	// A stopped play is not counted.
+	a.discardLegacyPlay()
 	unlock, err := a.lockLegacyPlayback()
 	if err != nil {
 		return err

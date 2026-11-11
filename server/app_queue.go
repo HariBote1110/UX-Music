@@ -13,7 +13,6 @@ import (
 	"fmt"
 	"math"
 	"sync"
-	api "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/internal/store"
 	"ux-music-sidecar/internal/youtube"
 	"ux-music-sidecar/pkg/playqueue"
@@ -287,9 +286,8 @@ func (a *App) startResolvedQueueItem(item playqueue.Item) error {
 	route := resolveQueueItemRoute(item, settings)
 	if route != queueRouteEmbed {
 		a.endNativeEmbed(true)
-		// This item replaces the play that is sounding, so that play is recorded
-		// (with its position) before the player is re-pointed.
-		a.closeLegacyPlay(api.PlayObservationFinishReasonUserSkip)
+		// This item replaces the play that is sounding; that play is not counted.
+		a.discardLegacyPlay()
 	}
 	switch route {
 	case queueRouteEmbed:
@@ -538,7 +536,7 @@ func (a *App) QueueAdvanceFinished() {
 // first, at the end it reached (closeLegacyPlay), so an auto-advance counts
 // exactly one play per track. See progress/native-play-queue.md.
 func (a *App) handlePlaybackFinished() {
-	a.closeLegacyPlay(api.PlayObservationFinishReasonEnded)
+	a.endLegacyPlay()
 	if a.legacyPlaybackError() != nil {
 		return
 	}
