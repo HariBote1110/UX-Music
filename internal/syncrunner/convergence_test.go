@@ -259,7 +259,7 @@ func TestOwnerProposalTypesAndStoredDTOs(t *testing.T) {
 				v := api.Playlist{Id: "entity", Revision: "1", Title: "before", EntriesPageRef: api.PageRef{Resource: "/playlists/entity/entries", Cursor: "entity", SnapshotRevision: "1"}}
 				seed(t, a, storage.Playlists, v.Id, v)
 				v.Title = "after"
-				require(t, p.FromSyncPlaylistPayload(api.SyncPlaylistPayload{Kind: "playlist", Value: v}))
+				require(t, p.FromSyncPlaylistPayload(api.SyncPlaylistPayload{Kind: "playlist", Value: v, Entries: []api.PlaylistEntry{}}))
 			}
 			j, e := a.service.ProposeSyncMutation(background, device(b.id, "proposal"), api.ProposeSyncMutationRequest{Body: api.SyncMutationProposal{OwnerDeviceId: a.id, EntityId: "entity", ExpectedOwnerRevision: "1", Mutation: p}})
 			require(t, e)

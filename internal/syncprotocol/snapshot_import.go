@@ -123,8 +123,9 @@ func (s *Service) ImportSyncSnapshot(ctx context.Context, c application.Caller, 
 			entities = append(entities, v)
 		}
 	}
+	// Tracks come first, then playlists (which need their tracks), then observations (which need tracks too).
 	sort.SliceStable(entities, func(i, j int) bool {
-		return entities[i].EntityType != "observation" && entities[j].EntityType == "observation"
+		return snapshotRank(entities[i]) < snapshotRank(entities[j])
 	})
 	imported, offset := 0, 0
 	for index, page := range pages {
@@ -143,7 +144,8 @@ func (s *Service) ImportSyncSnapshot(ctx context.Context, c application.Caller, 
 				if err != nil {
 					return 0, err
 				}
-				if status == "deferred" {
+				// A deferred playlist is left out; only a deferred observation needs a resync.
+				if status == "deferred" && v.EntityType != "playlist" {
 					return 0, apicore.ResyncRequired()
 				}
 				if status == "applied" {
@@ -343,4 +345,14 @@ func (s *Service) applySnapshotEntity(ctx context.Context, snap repository.Snaps
 }
 func (s *Service) storeSnapshotProvenance(q *repository.CommitRequest, v api.SyncEntity, origin string) {
 	put(q, storage.ReplicaProvenance, provenanceKey(string(v.EntityType), v.EntityId), api.ReplicaProvenance{OriginDeviceId: origin, OriginTrackId: v.EntityId, LastKnownDisplayName: v.EntityId, OriginalValue: map[string]any{"snapshotEntity": v}})
+}
+
+func snapshotRank(v api.SyncEntity) int {
+	switch v.EntityType {
+	case "observation":
+		return 2
+	case "playlist":
+		return 1
+	}
+	return 0
 }

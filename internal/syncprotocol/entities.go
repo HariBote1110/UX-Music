@@ -2,6 +2,7 @@ package syncprotocol
 
 import (
 	"encoding/json"
+	"sort"
 	"strings"
 
 	api "ux-music-sidecar/api/generated/go"
@@ -128,7 +129,7 @@ func entityRevision(b []byte, fallback string) string {
 	return fallback
 }
 func (s *Service) syncEntity(snap repository.Snapshot, kind, id string, b []byte) (api.SyncEntity, error) {
-	p, e := payload(kind, b)
+	p, e := payloadFor(snap, kind, id, b)
 	if e != nil {
 		return api.SyncEntity{}, e
 	}
@@ -203,7 +204,7 @@ func (s *Service) changeFromLog(snap repository.Snapshot, entry repository.Chang
 			}
 		}
 	} else {
-		ch.Payload, e = payload(kind, value)
+		ch.Payload, e = payloadFor(snap, kind, id, value)
 		if e != nil {
 			return ch, false, e
 		}
@@ -230,3 +231,135 @@ func contains(v []string, x string) bool {
 	return false
 }
 func safePart(v string) bool { return v != "" && !strings.ContainsAny(v, "/\x00") }
+
+// maxPlaylistEntries is the most entries one playlist payload carries (the contract's maxItems).
+const maxPlaylistEntries = 5000
+
+type playlistRow struct {
+	key   string
+	entry api.PlaylistEntry
+}
+
+// listEntities reads every entity of a collection, page by page.
+func listEntities(snap repository.Snapshot, collection string) ([]repository.Entity, error) {
+	out := []repository.Entity{}
+	after := ""
+	for {
+		page, next := snap.List(collection, repository.ListOptions{After: after, Limit: 200})
+		out = append(out, page...)
+		if next == "" {
+			return out, nil
+		}
+		after = next
+	}
+}
+
+// playlistRows returns a playlist's stored entries in position order. An entry belongs to a playlist
+// when its storage key is under the playlist's ID, or when a migration mapping names that playlist,
+// which is the rule the playlist service applies when it reads entries.
+func playlistRows(snap repository.Snapshot, id string) ([]playlistRow, error) {
+	mappings, err := listEntities(snap, storage.MigrationIDMappings)
+	if err != nil {
+		return nil, err
+	}
+	parents := map[string]string{}
+	for _, m := range mappings {
+		var v api.MigrationIdMapping
+		if json.Unmarshal(m.Value, &v) != nil {
+			return nil, apicore.InternalError()
+		}
+		if v.Kind == "playlistEntryParent" {
+			parents[v.LegacyKey] = v.NewId
+		}
+	}
+	rows, err := listEntities(snap, storage.PlaylistEntries)
+	if err != nil {
+		return nil, err
+	}
+	out := []playlistRow{}
+	for _, r := range rows {
+		var e api.PlaylistEntry
+		if json.Unmarshal(r.Value, &e) != nil {
+			return nil, apicore.InternalError()
+		}
+		if strings.HasPrefix(r.ID, id+"/") || parents[e.EntryId] == id {
+			out = append(out, playlistRow{key: r.ID, entry: e})
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		a, b := out[i].entry, out[j].entry
+		if a.Position != b.Position {
+			return a.Position < b.Position
+		}
+		return a.EntryId < b.EntryId
+	})
+	return out, nil
+}
+
+// payloadFor builds a sync payload. A playlist payload carries its entries, read from the store.
+func payloadFor(snap repository.Snapshot, kind, id string, b []byte) (*api.SyncEntityPayload, error) {
+	if kind != "playlist" {
+		return payload(kind, b)
+	}
+	rows, err := playlistRows(snap, id)
+	if err != nil {
+		return nil, err
+	}
+	if len(rows) > maxPlaylistEntries {
+		return nil, apicore.DependencyUnavailable()
+	}
+	entries := make([]api.PlaylistEntry, 0, len(rows))
+	for _, r := range rows {
+		entries = append(entries, r.entry)
+	}
+	wrapper, err := json.Marshal(struct {
+		Kind    string              `json:"kind"`
+		Value   json.RawMessage     `json:"value"`
+		Entries []api.PlaylistEntry `json:"entries"`
+	}{Kind: kind, Value: b, Entries: entries})
+	if err != nil {
+		return nil, apicore.InternalError()
+	}
+	var p api.SyncEntityPayload
+	if json.Unmarshal(wrapper, &p) != nil {
+		return nil, apicore.InternalError()
+	}
+	return &p, nil
+}
+
+// playlistEntriesOf reads the entries a received playlist payload carries.
+func playlistEntriesOf(p *api.SyncEntityPayload) ([]api.PlaylistEntry, error) {
+	var v struct {
+		Entries []api.PlaylistEntry `json:"entries"`
+	}
+	if p == nil || json.Unmarshal(encoded(p), &v) != nil || v.Entries == nil {
+		return nil, apicore.InvalidRequest()
+	}
+	return v.Entries, nil
+}
+
+// replacePlaylist stores a received playlist with exactly the given entries, in the same commit.
+// An entry keeps its ID when the ID is already under the playlist; otherwise it is placed under it,
+// so that the playlist service finds it.
+func replacePlaylist(snap repository.Snapshot, q *repository.CommitRequest, value api.Playlist, entries []api.PlaylistEntry) error {
+	keep := map[string]bool{}
+	for _, en := range entries {
+		key := en.EntryId
+		if !strings.HasPrefix(key, value.Id+"/") {
+			key = value.Id + "/" + en.EntryId
+		}
+		keep[key] = true
+		put(q, storage.PlaylistEntries, key, en)
+	}
+	old, err := playlistRows(snap, value.Id)
+	if err != nil {
+		return err
+	}
+	for _, row := range old {
+		if !keep[row.key] {
+			remove(q, storage.PlaylistEntries, row.key)
+		}
+	}
+	put(q, storage.Playlists, value.Id, value)
+	return nil
+}

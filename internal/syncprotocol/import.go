@@ -283,11 +283,30 @@ func (s *Service) apply(ctx context.Context, snap repository.Snapshot, q *reposi
 			if json.Unmarshal(b, &value) != nil {
 				return "", apicore.InvalidRequest()
 			}
-			// The current payload carries no entries. A non-empty playlist cannot be atomically imported.
-			if value.EntryCount > 0 {
+			entries, e := playlistEntriesOf(ch.Payload)
+			if e != nil {
+				return "", e
+			}
+			if len(entries) != value.EntryCount {
+				return "", apicore.InvalidRequest()
+			}
+			for i, en := range entries {
+				if en.Position != i {
+					return "", apicore.InvalidRequest()
+				}
+			}
+			// A playlist waits while its tracks are missing, or while it is too large for one payload.
+			if len(entries) > maxPlaylistEntries {
 				return "deferred", nil
 			}
-			put(q, col, ch.EntityId, value)
+			for _, en := range entries {
+				if _, ok := pendingGet(snap, q, storage.Tracks, en.TrackId); !ok {
+					return "deferred", nil
+				}
+			}
+			if e = replacePlaylist(snap, q, value, entries); e != nil {
+				return "", e
+			}
 		}
 	}
 	if ch.ChangeId != "" {

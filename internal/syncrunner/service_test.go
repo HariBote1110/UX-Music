@@ -426,6 +426,8 @@ func TestDeferredAndRejected(t *testing.T) {
 	pair(t, a, b)
 	pl := api.Playlist{Id: "playlist", Title: "playlist", Revision: "1", EntryCount: 1, EntriesPageRef: api.PageRef{Resource: "/playlists/playlist/entries", Cursor: "playlist", SnapshotRevision: "1"}}
 	seed(t, a, storage.Playlists, pl.Id, pl)
+	// The entry track never reaches b, so the playlist stays deferred and the run stays resumable.
+	seed(t, a, storage.PlaylistEntries, pl.Id+"/e1", api.PlaylistEntry{EntryId: pl.Id + "/e1", TrackId: "track_never_sent", Position: 0})
 	seed(t, a, storage.Tracks, "rejected", assetTrack(t, "rejected", "asset_absent"))
 	a.peer.rewrite = func(r api.SyncImportResult) api.SyncImportResult {
 		for i := range r.Items {

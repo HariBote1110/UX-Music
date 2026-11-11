@@ -899,10 +899,28 @@ func TestSnapshotIncludesRetainedTombstones(t *testing.T) {
 		t.Fatalf("retained deletion=%+v", page.Items)
 	}
 }
-func TestPlaylistWithoutEntriesDefers(t *testing.T) {
+
+// playlistChange is a playlist upsert carrying its entries, as the contract now requires.
+func playlistChange(t *testing.T, owner string, seq, rev int, p api.Playlist, entries []api.PlaylistEntry) api.SyncChange {
+	t.Helper()
+	pl := &api.SyncEntityPayload{}
+	b, _ := json.Marshal(map[string]any{"kind": "playlist", "value": p, "entries": entries})
+	if e := json.Unmarshal(b, pl); e != nil {
+		t.Fatal(e)
+	}
+	h, e := PayloadHash(pl)
+	if e != nil {
+		t.Fatal(e)
+	}
+	c := api.SyncChange{ChangeId: fmt.Sprintf("chg_%s_%d", owner, seq), EntityId: p.Id, Kind: "upsert", OriginDeviceId: owner, OriginSequence: number(seq), OwnerDeviceId: owner, OwnerRevision: number(rev), Payload: pl, PayloadHash: h, Provenance: api.Provenance{OwnerDeviceId: owner, OriginDeviceId: owner, OwnerRevision: number(rev), OriginSequence: number(seq)}}
+	validate(t, "SyncChange", c)
+	return c
+}
+func TestPlaylistWithMissingTrackDefers(t *testing.T) {
 	f := setup(t)
 	p := api.Playlist{Id: "playlist", Title: "Playlist", Revision: "1", EntryCount: 1, EntriesPageRef: api.PageRef{Resource: "playlistEntries", SnapshotRevision: "1", Cursor: "opaque"}}
-	ch := change(t, "dev_a", 1, 1, "playlist", p.Id, p)
+	entries := []api.PlaylistEntry{{EntryId: "playlist/e1", TrackId: "tr_missing", Position: 0}}
+	ch := playlistChange(t, "dev_a", 1, 1, p, entries)
 	r := f.importAs(f.command("dev_a"), ch)
 	statuses(t, r, "deferred")
 	if r.Ack.ReceivedThrough != "0" {
