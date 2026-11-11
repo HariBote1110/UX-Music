@@ -36,13 +36,11 @@ CDSearchTOC
 CDSearchText
 CDSearchVocaDB
 CDStartRip
-ConfirmSyncPairing
 ConsumeParkedUIState
 ConsumePendingIntent
 CreatePlaylist
 DeletePlaylist
 DeleteSongs
-DiscoverSyncDevices
 DownloadSyncTrack
 EmbedDebugLog
 EmbedReportEnded
@@ -50,6 +48,7 @@ EmbedReportError
 EmbedSessionBegin
 EmbedSessionEnd
 EmbedStartAudioTap
+EncodeQRCodeDataURL
 GetAllLoudnessData
 GetAllPlaylists
 GetArtworkAsDataURL
@@ -65,8 +64,6 @@ GetLibrarySongs
 GetLoudnessValue
 GetLyrics
 GetMTPDevices
-GetPairingQRDataURL
-GetPairingURL
 GetPerformanceSnapshot
 GetPlaylistDetails
 GetPlaylistSummaries
@@ -107,9 +104,6 @@ NormalizeGetFFmpegStatus
 NormalizeStartJob
 NotifyYouTubePlaybackState
 Ping
-PullSyncLibraryAssets
-PushSyncLibraryAssets
-PushSyncLibraryAssetsWithOptions
 QueueAdvanceFinished
 QueueGetState
 QueueJump
@@ -144,7 +138,6 @@ Shutdown
 SongFinished
 SongSkipped
 StartDeviceWatcher
-StartSyncPairing
 Startup
 StopDeviceWatcher
 UpdatePlaylistSongOrder

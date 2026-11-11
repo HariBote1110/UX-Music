@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"os"
 	"os/signal"
@@ -14,12 +13,6 @@ func RunSyncCLI(args []string) (bool, error) {
 		return false, nil
 	}
 	switch args[0] {
-	case "--sync-reset-test-data":
-		result, err := ResetSyncTestData()
-		if err != nil {
-			return true, err
-		}
-		return true, writeSyncCLIJSON(result)
 	case "--sync-pair", "--sync-auto-once", "--sync-pull", "--sync-pull-one", "--pairing-create", "--pairing-list", "--pairing-approve", "--pairing-reject":
 		ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 		defer cancel()
@@ -52,10 +45,4 @@ func RunSyncCLI(args []string) (bool, error) {
 	default:
 		return false, nil
 	}
-}
-
-func writeSyncCLIJSON(value interface{}) error {
-	encoder := json.NewEncoder(os.Stdout)
-	encoder.SetIndent("", "  ")
-	return encoder.Encode(value)
 }

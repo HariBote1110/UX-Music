@@ -5,7 +5,6 @@ import (
 	"strings"
 	"time"
 
-	"ux-music-sidecar/internal/store"
 	"ux-music-sidecar/internal/uxsync"
 )
 
@@ -50,34 +49,4 @@ func resolveSyncDeviceForContact(device SyncDeviceRecord) (SyncDeviceRecord, err
 	}
 	device.LastSeenAt = known.LastSeenAt
 	return device, nil
-}
-
-func resolveSyncBaseURLForContact(baseURL string) (string, error) {
-	normalised, err := normaliseSyncBaseURL(baseURL)
-	if err != nil {
-		return "", err
-	}
-	settings, err := store.Instance.LoadMap("settings")
-	if err != nil {
-		return normalised, nil
-	}
-	for _, known := range decodeSyncKnownPeerRecords(settings[syncKnownPeersSettingsKey]) {
-		knownBaseURL, err := normaliseSyncBaseURL(known.BaseURL)
-		if err != nil || knownBaseURL != normalised {
-			continue
-		}
-		device, err := resolveSyncDeviceForContact(SyncDeviceRecord{
-			DeviceID:    known.DeviceID,
-			DisplayName: known.DisplayName,
-			BaseURL:     knownBaseURL,
-			Roles:       known.Roles,
-			Paired:      true,
-			LastSeenAt:  known.LastSeenAt,
-		})
-		if err != nil {
-			return "", err
-		}
-		return device.BaseURL, nil
-	}
-	return normalised, nil
 }

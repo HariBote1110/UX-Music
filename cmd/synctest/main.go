@@ -30,7 +30,7 @@ func main() {
 		return
 	}
 
-	println("usage: synctest --serve | --sync-serve | --sync-auto-once | --sync-pull <https-url> | --sync-pull-one <https-url> | --sync-pair <https-url> | --pairing-create | --pairing-list [session-id ...] | --pairing-approve <session-id> | --pairing-reject <session-id> | --sync-reset-test-data | --install-agent | --uninstall-agent")
+	println("usage: synctest --serve | --sync-serve | --sync-auto-once | --sync-pull <https-url> | --sync-pull-one <https-url> | --sync-pair <https-url> | --pairing-create | --pairing-list [session-id ...] | --pairing-approve <session-id> | --pairing-reject <session-id> | --install-agent | --uninstall-agent")
 	os.Exit(1)
 }
 

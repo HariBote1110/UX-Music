@@ -56,23 +56,6 @@ func ResolveReachablePeer(peer MDNSPeer, client *http.Client) (MDNSPeer, error) 
 	return peer, fmt.Errorf("sync peer has no candidate addresses")
 }
 
-func ResolveReachablePeers(peers []MDNSPeer, client *http.Client) []MDNSPeer {
-	resolved := make([]MDNSPeer, len(peers))
-	var wg sync.WaitGroup
-	for index, peer := range peers {
-		resolved[index] = peer
-		wg.Add(1)
-		go func(index int, peer MDNSPeer) {
-			defer wg.Done()
-			if next, err := ResolveReachablePeer(peer, client); err == nil {
-				resolved[index] = next
-			}
-		}(index, peer)
-	}
-	wg.Wait()
-	return resolved
-}
-
 func probeSyncIdentity(client *http.Client, baseURL string) error {
 	return probeSyncIdentityForPeer(client, baseURL, "")
 }

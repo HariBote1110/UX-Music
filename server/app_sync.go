@@ -1,7 +1,6 @@
 package server
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -14,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"ux-music-sidecar/internal/phase3adapters"
 	"ux-music-sidecar/internal/store"
 	"ux-music-sidecar/internal/uxsync"
 )
@@ -52,22 +52,6 @@ type syncIdentityResponse struct {
 	Extensions                   map[string]interface{}  `json:"extensions,omitempty"`
 }
 
-type SyncPairingStartResult struct {
-	BaseURL           string `json:"baseUrl"`
-	SessionID         string `json:"sessionId"`
-	LocalDeviceID     string `json:"localDeviceId"`
-	RemoteDeviceID    string `json:"remoteDeviceId"`
-	RemoteDisplayName string `json:"remoteDisplayName"`
-	Code              string `json:"code"`
-	ExpiresAt         string `json:"expiresAt"`
-}
-
-type SyncPairingConfirmResult struct {
-	RemoteDeviceID    string `json:"remoteDeviceId"`
-	RemoteDisplayName string `json:"remoteDisplayName"`
-	TokenSaved        bool   `json:"tokenSaved"`
-}
-
 type SyncDeviceRecord struct {
 	DeviceID    string   `json:"deviceId"`
 	DisplayName string   `json:"displayName"`
@@ -86,121 +70,7 @@ type syncKnownPeerRecord struct {
 }
 
 func registerSyncRoutes(mux *http.ServeMux, app *App) {
-	mux.HandleFunc("/v1/sync/library/import", syncLibraryImportHandler)
-	mux.HandleFunc("/v1/sync/library/snapshot", syncLibrarySnapshotHandler)
 	mux.HandleFunc("/v1/sync/library/events", app.syncLibraryEventsHandler)
-	mux.HandleFunc("/v1/sync/assets/", syncAssetFileHandler)
-	mux.HandleFunc("/v1/sync/discover", syncDiscoverHandler)
-}
-
-func syncDiscoverHandler(w http.ResponseWriter, r *http.Request) {
-	timeout := syncDiscoveryTimeout(0)
-	if raw := strings.TrimSpace(r.URL.Query().Get("timeoutMs")); raw != "" {
-		if ms, err := strconv.Atoi(raw); err == nil {
-			timeout = syncDiscoveryTimeout(ms)
-		}
-	}
-	peers, err := uxsync.DiscoverMDNS(r.Context(), timeout)
-	if err != nil {
-		writeAPIError(w, "failed to discover sync peers", http.StatusInternalServerError)
-		return
-	}
-	writeJSON(w, uxsync.ResolveReachablePeers(mergeSyncKnownPeers(peers, loadSyncKnownPeers()), nil))
-}
-
-func (a *App) DiscoverSyncDevices(timeoutMs int) ([]uxsync.MDNSPeer, error) {
-	ctx := context.Background()
-	if a.ctx != nil {
-		ctx = a.ctx
-	}
-	peers, err := uxsync.DiscoverMDNS(ctx, syncDiscoveryTimeout(timeoutMs))
-	if err != nil {
-		return nil, err
-	}
-	return uxsync.ResolveReachablePeers(mergeSyncKnownPeers(peers, loadSyncKnownPeers()), nil), nil
-}
-
-func (a *App) StartSyncPairing(baseURL string) (SyncPairingStartResult, error) {
-	ctx := context.Background()
-	if a.ctx != nil {
-		ctx = a.ctx
-	}
-	baseURL, err := normaliseSyncBaseURL(baseURL)
-	if err != nil {
-		return SyncPairingStartResult{}, err
-	}
-	identity, err := fetchSyncIdentity(ctx, baseURL)
-	if err != nil {
-		return SyncPairingStartResult{}, err
-	}
-	localDeviceID := ensureSyncDeviceID()
-	var started syncPairingStartResponse
-	if err := postSyncJSON(ctx, baseURL+"/v1/pairing/start", syncPairingStartRequest{
-		DeviceID:         localDeviceID,
-		DisplayName:      syncDisplayName(),
-		InitiatorBaseURL: syncLocalBaseURL(),
-	}, &started); err != nil {
-		return SyncPairingStartResult{}, err
-	}
-	if strings.TrimSpace(started.SessionID) == "" || strings.TrimSpace(started.Code) == "" {
-		return SyncPairingStartResult{}, fmt.Errorf("invalid pairing start response")
-	}
-	return SyncPairingStartResult{
-		BaseURL:           baseURL,
-		SessionID:         strings.TrimSpace(started.SessionID),
-		LocalDeviceID:     localDeviceID,
-		RemoteDeviceID:    identity.DeviceID,
-		RemoteDisplayName: syncIdentityDisplayName(identity),
-		Code:              strings.TrimSpace(started.Code),
-		ExpiresAt:         strings.TrimSpace(started.ExpiresAt),
-	}, nil
-}
-
-func (a *App) ConfirmSyncPairing(baseURL, sessionID, code, expectedRemoteDeviceID string) (SyncPairingConfirmResult, error) {
-	ctx := context.Background()
-	if a.ctx != nil {
-		ctx = a.ctx
-	}
-	baseURL, err := normaliseSyncBaseURL(baseURL)
-	if err != nil {
-		return SyncPairingConfirmResult{}, err
-	}
-	identity, err := fetchSyncIdentity(ctx, baseURL)
-	if err != nil {
-		return SyncPairingConfirmResult{}, err
-	}
-	if expectedRemoteDeviceID = strings.TrimSpace(expectedRemoteDeviceID); expectedRemoteDeviceID != "" && identity.DeviceID != expectedRemoteDeviceID {
-		return SyncPairingConfirmResult{}, fmt.Errorf("sync peer changed during pairing")
-	}
-	var confirmed syncPairingConfirmResponse
-	localDeviceID := ensureSyncDeviceID()
-	if err := postSyncJSON(ctx, baseURL+"/v1/pairing/confirm", syncPairingConfirmRequest{
-		SessionID:            strings.TrimSpace(sessionID),
-		Code:                 strings.TrimSpace(code),
-		InitiatorDeviceID:    localDeviceID,
-		InitiatorDisplayName: syncDisplayName(),
-		InitiatorBaseURL:     syncLocalBaseURL(),
-	}, &confirmed); err != nil {
-		return SyncPairingConfirmResult{}, err
-	}
-	if strings.TrimSpace(confirmed.Token) == "" {
-		return SyncPairingConfirmResult{}, fmt.Errorf("pairing confirm response did not include a token")
-	}
-	if err := saveDeviceAuthToken(identity.DeviceID, confirmed.Token); err != nil {
-		return SyncPairingConfirmResult{}, err
-	}
-	_ = rememberSyncKnownPeer(syncKnownPeerRecord{
-		DeviceID:    identity.DeviceID,
-		DisplayName: syncIdentityDisplayName(identity),
-		BaseURL:     baseURL,
-		Roles:       identity.Roles,
-		LastSeenAt:  time.Now().UTC().Format(time.RFC3339),
-	})
-	return SyncPairingConfirmResult{
-		RemoteDeviceID:    identity.DeviceID,
-		RemoteDisplayName: syncIdentityDisplayName(identity),
-		TokenSaved:        true,
-	}, nil
 }
 
 func (a *App) ListSyncDevices() ([]SyncDeviceRecord, error) {
@@ -250,16 +120,6 @@ func (a *App) ListSyncDevices() ([]SyncDeviceRecord, error) {
 		return records[i].DisplayName < records[j].DisplayName
 	})
 	return records, nil
-}
-
-func syncDiscoveryTimeout(timeoutMs int) time.Duration {
-	if timeoutMs <= 0 {
-		return 2 * time.Second
-	}
-	if timeoutMs > 10000 {
-		return 10 * time.Second
-	}
-	return time.Duration(timeoutMs) * time.Millisecond
 }
 
 func normaliseSyncBaseURL(raw string) (string, error) {
@@ -313,30 +173,6 @@ func fetchSyncIdentity(ctx context.Context, baseURL string) (syncIdentityRespons
 	return identity, nil
 }
 
-func postSyncJSON(ctx context.Context, endpoint string, payload interface{}, target interface{}) error {
-	body, err := json.Marshal(payload)
-	if err != nil {
-		return err
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
-	if err != nil {
-		return err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := syncHTTPClient().Do(req)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return fmt.Errorf("sync request failed: %s", resp.Status)
-	}
-	if target == nil {
-		return nil
-	}
-	return json.NewDecoder(resp.Body).Decode(target)
-}
-
 func syncHTTPClient() *http.Client {
 	return &http.Client{Timeout: 5 * time.Second}
 }
@@ -349,32 +185,6 @@ func syncIdentityDisplayName(identity syncIdentityResponse) string {
 		return identity.Hostname
 	}
 	return identity.DeviceID
-}
-
-func mergeSyncKnownPeers(discovered, known []uxsync.MDNSPeer) []uxsync.MDNSPeer {
-	return uxsyncMergePeersWithoutProbe(discovered, known)
-}
-
-func uxsyncMergePeersWithoutProbe(primary, fallback []uxsync.MDNSPeer) []uxsync.MDNSPeer {
-	merged := make([]uxsync.MDNSPeer, 0, len(primary)+len(fallback))
-	indexByKey := map[string]int{}
-	for _, peer := range append(primary, fallback...) {
-		key := syncPeerMergeKey(peer)
-		if existingIndex, ok := indexByKey[key]; ok {
-			merged[existingIndex] = uxsync.MergeMDNSPeers(merged[existingIndex], peer)
-			continue
-		}
-		indexByKey[key] = len(merged)
-		merged = append(merged, peer)
-	}
-	return merged
-}
-
-func syncPeerMergeKey(peer uxsync.MDNSPeer) string {
-	if strings.TrimSpace(peer.DeviceID) != "" {
-		return "device:" + strings.TrimSpace(peer.DeviceID)
-	}
-	return "host:" + strings.TrimSpace(peer.Host) + ":" + strings.TrimSpace(peer.HostName)
 }
 
 func rememberSyncKnownPeer(peer syncKnownPeerRecord) error {
@@ -406,22 +216,6 @@ func rememberSyncKnownPeer(peer syncKnownPeerRecord) error {
 	}
 	settings[syncKnownPeersSettingsKey] = records
 	return store.Instance.Save("settings", settings)
-}
-
-func loadSyncKnownPeers() []uxsync.MDNSPeer {
-	settings, err := store.Instance.LoadMap("settings")
-	if err != nil {
-		return nil
-	}
-	records := decodeSyncKnownPeerRecords(settings[syncKnownPeersSettingsKey])
-	peers := make([]uxsync.MDNSPeer, 0, len(records))
-	for _, record := range records {
-		peer, ok := syncKnownPeerRecordToMDNSPeer(record)
-		if ok {
-			peers = append(peers, peer)
-		}
-	}
-	return peers
 }
 
 func decodeSyncKnownPeerRecords(raw interface{}) []syncKnownPeerRecord {
@@ -617,13 +411,17 @@ func (ws *LANServer) startSyncMDNS() {
 }
 
 func syncMDNSAdvertiseInfo(deviceID, displayName string) uxsync.MDNSAdvertiseInfo {
+	roles := []string{}
+	for _, role := range phase3adapters.LocalIdentityRoles() {
+		roles = append(roles, string(role))
+	}
 	return uxsync.MDNSAdvertiseInfo{
 		DeviceID:        strings.TrimSpace(deviceID),
 		DisplayName:     normaliseSyncDisplayName(displayName),
 		ProtocolVersion: syncProtocolVersion,
 		SchemaVersion:   syncSchemaVersion,
 		Capabilities:    syncCapabilities(),
-		Roles:           []string{"LibraryHost", "PlaybackTarget", "Controller"},
+		Roles:           roles,
 	}
 }
 

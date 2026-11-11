@@ -90,7 +90,7 @@ func TestProductionLANNilRuntime(t *testing.T) {
 	app := &App{}
 	handler := NewLANHTTPHandler(app)
 	token := ensureDeviceAuthToken("dev_legacy")
-	for _, path := range []string{"/v1/identity", "/v1/remote/state", "/v1/tracks", "/unknown"} {
+	for _, path := range []string{"/v1/remote/state", "/v1/tracks", "/unknown"} {
 		req := httptest.NewRequest(http.MethodGet, path, nil)
 		req.Header.Set("Authorization", "Bearer "+token)
 		got := httptest.NewRecorder()

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"sort"
 	"strings"
-	"time"
 
 	"ux-music-sidecar/internal/store"
 )
@@ -111,13 +110,6 @@ func syncCachePolicy() string {
 		return "selective"
 	}
 	return "mirror"
-}
-
-type syncRemoteCandidate struct {
-	SourceDeviceID string
-	SourceTrackID  string
-	Path           string
-	LastAccess     time.Time
 }
 
 func syncRemoteCatalogTrack(sourceDeviceID, sourceTrackID string) (map[string]interface{}, map[string]interface{}, error) {

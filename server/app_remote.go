@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"crypto/tls"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -25,7 +24,6 @@ import (
 	"ux-music-sidecar/internal/store"
 	"ux-music-sidecar/internal/uxsync"
 
-	"github.com/skip2/go-qrcode"
 )
 
 const (
@@ -130,8 +128,6 @@ func bindLANServer(candidatePorts []int) (net.Listener, int, error) {
 	return nil, 0, fmt.Errorf("failed to bind LAN server; tried ports [%s]; last error: %w", strings.Join(tried, ", "), lastErr)
 }
 
-const pairingURLScheme = "uxmusic"
-
 // LANServer holds the HTTP server for the unified LAN API (/v1/remote/*,
 // /v1/sync/*, /v1/identity, /v1/pairing/*).
 type LANServer struct {
@@ -215,7 +211,6 @@ func lanTLSConfig(ctx context.Context, app *App) (*tls.Config, error) {
 func NewLANHTTPHandler(app *App) http.Handler {
 	ls := &LANServer{app: app}
 	mux := http.NewServeMux()
-	registerPairingRoutes(mux)
 	registerRemoteRoutes(mux, ls)
 	registerSyncRoutes(mux, app)
 	registerLocalRoutes(mux)
@@ -1074,31 +1069,6 @@ func corsMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-// BuildPairingURL returns a mobile deep link for QR pairing
-// (uxmusic://pair?host=&hosts=&port=&secret=). The secret is a fresh one-time value;
-// the client redeems it via POST /v1/pairing/redeem to receive its own
-// device-specific auth token — no long-lived token is embedded in the QR code.
-//
-// hosts= carries every LAN IPv4 address of this machine (comma-separated, primary first) so a
-// mobile client on a different subnet/NIC than the one host= happens to name can still find a
-// reachable address, the same way mDNS discovery already fails over across candidates. host= is
-// kept for backwards compatibility with older QR readers.
-func BuildPairingURL() string {
-	addrs := lanIPv4Addresses()
-	host, port := "localhost", strconv.Itoa(parseLANServerPort())
-	if len(addrs) > 0 {
-		host = addrs[0]
-	}
-	q := url.Values{}
-	q.Set("host", host)
-	q.Set("port", port)
-	if len(addrs) > 0 {
-		q.Set("hosts", strings.Join(addrs, ","))
-	}
-	q.Set("secret", newPairingRedeemSecret())
-	return pairingURLScheme + "://pair?" + q.Encode()
-}
-
 // ─── Wails-exposed methods ──────────────────────────────────────────────────
 
 // GetLANAddress returns the LAN address shown to the user in Settings.
@@ -1109,19 +1079,4 @@ func (a *App) GetLANAddress() string {
 // GetLANServerStatus returns the current LAN HTTP server bind result.
 func (a *App) GetLANServerStatus() LANServerStatus {
 	return GetLANServerStatus()
-}
-
-// GetPairingURL returns the uxmusic:// URL encoded in the pairing QR code.
-func (a *App) GetPairingURL() string {
-	return BuildPairingURL()
-}
-
-// GetPairingQRDataURL returns a data:image/png;base64,… URL for the pairing QR code.
-func (a *App) GetPairingQRDataURL() (string, error) {
-	payload := BuildPairingURL()
-	png, err := qrcode.Encode(payload, qrcode.Medium, 256)
-	if err != nil {
-		return "", err
-	}
-	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(png), nil
 }

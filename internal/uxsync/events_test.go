@@ -85,28 +85,6 @@ func TestPlayCountsByTrack_ignoresIncompleteShortPreview(t *testing.T) {
 	}
 }
 
-func TestPruneAcknowledgedOutbox_keepsOnlyUnacknowledgedEvents(t *testing.T) {
-	events := []PlayEvent{
-		{EventID: "evt_air_0001", DeviceID: "macbook-air", DeviceSequence: 1},
-		{EventID: "evt_air_0002", DeviceID: "macbook-air", DeviceSequence: 2},
-		{EventID: "evt_air_0003", DeviceID: "macbook-air", DeviceSequence: 3},
-		{EventID: "evt_other_0001", DeviceID: "other", DeviceSequence: 1},
-	}
-
-	remaining := PruneAcknowledgedOutbox(events, EventAck{
-		DeviceID:          "macbook-air",
-		MaxDeviceSequence: 2,
-		AckedEventIDs:     []string{"evt_air_0003"},
-	})
-
-	if len(remaining) != 1 {
-		t.Fatalf("expected only other device event to remain, got %d: %#v", len(remaining), remaining)
-	}
-	if remaining[0].EventID != "evt_other_0001" {
-		t.Fatalf("unexpected remaining event: %#v", remaining[0])
-	}
-}
-
 func TestFormatInt64HandlesMinInt64(t *testing.T) {
 	if got := formatInt64(math.MinInt64); got != "-9223372036854775808" {
 		t.Fatalf("formatInt64(MinInt64)=%q", got)

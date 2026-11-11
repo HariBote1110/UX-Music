@@ -55,5 +55,11 @@ func (p *devicePort) GetIdentity(ctx context.Context, _ application.Caller, _ ap
 	if err != nil {
 		return api.Identity{}, apicore.InternalError()
 	}
-	return api.Identity{DeviceId: p.c.host, DisplayName: name, ApiMajor: 1, ContractVersion: "1.0.0", Roles: []api.IdentityRoles{"host"}}, nil
+	return api.Identity{DeviceId: p.c.host, DisplayName: name, ApiMajor: 1, ContractVersion: "1.0.0", Roles: LocalIdentityRoles()}, nil
+}
+
+// LocalIdentityRoles is the single definition of the roles this device declares.
+// The contract getIdentity response and the mDNS advertisement both read it.
+func LocalIdentityRoles() []api.IdentityRoles {
+	return []api.IdentityRoles{api.IdentityRolesHost}
 }

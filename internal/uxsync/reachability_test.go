@@ -196,47 +196,6 @@ func TestResolveReachablePeerAcceptsStoredPortForAnySuccessfulIdentityResponse(t
 	}
 }
 
-func TestResolveReachablePeersRunsConcurrentlyAndPreservesOrder(t *testing.T) {
-	const (
-		peerCount = 4
-		timeout   = 120 * time.Millisecond
-	)
-	withCandidatePorts(t, nil)
-	peers := make([]MDNSPeer, 0, peerCount)
-	servers := make([]*httptest.Server, 0, peerCount)
-	for index := 0; index < peerCount; index++ {
-		server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			<-r.Context().Done()
-		}))
-		servers = append(servers, server)
-		port := mustPortFromURL(t, server.URL)
-		peers = append(peers, MDNSPeer{
-			DeviceID: fmt.Sprintf("dev_%d", index),
-			Host:     "127.0.0.1",
-			Hosts:    []string{"127.0.0.1"},
-			Port:     port,
-		})
-	}
-	for _, server := range servers {
-		defer server.Close()
-	}
-
-	started := time.Now()
-	resolved := ResolveReachablePeers(peers, tlsClientTrusting(timeout, servers...))
-	elapsed := time.Since(started)
-	if elapsed > 2*timeout {
-		t.Fatalf("peer probes were sequential: elapsed=%v timeout=%v", elapsed, timeout)
-	}
-	if len(resolved) != len(peers) {
-		t.Fatalf("resolved peer count=%d, want %d", len(resolved), len(peers))
-	}
-	for index := range peers {
-		if resolved[index].DeviceID != peers[index].DeviceID {
-			t.Fatalf("resolved peer order changed at index %d: got %q want %q", index, resolved[index].DeviceID, peers[index].DeviceID)
-		}
-	}
-}
-
 func identityServerOnLoopback(t *testing.T, deviceID string) (*httptest.Server, int) {
 	return identityServerOnLoopbackWithHandler(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")

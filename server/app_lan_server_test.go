@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net"
-	"net/url"
 	"strconv"
 	"strings"
 	"testing"
@@ -36,14 +35,6 @@ func TestStartLANServerHopsWhenPreferredPortIsOccupied(t *testing.T) {
 	}
 	if got := portFromAddress(t, GetLANServerAddress()); got != second {
 		t.Fatalf("GetLANServerAddress port=%d, want %d", got, second)
-	}
-
-	pairing, err := url.Parse(BuildPairingURL())
-	if err != nil {
-		t.Fatalf("parse pairing URL: %v", err)
-	}
-	if got := pairing.Query().Get("port"); got != strconv.Itoa(second) {
-		t.Fatalf("pairing URL port=%q, want %d", got, second)
 	}
 }
 

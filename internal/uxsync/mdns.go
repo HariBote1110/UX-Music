@@ -100,38 +100,6 @@ func NormaliseMDNSPeer(entry MDNSServiceEntry) MDNSPeer {
 	}
 }
 
-func MergeMDNSPeers(existing, incoming MDNSPeer) MDNSPeer {
-	merged := existing
-	if merged.DeviceID == "" {
-		merged.DeviceID = incoming.DeviceID
-	}
-	if merged.DisplayName == "" {
-		merged.DisplayName = incoming.DisplayName
-	}
-	if merged.Host == "" {
-		merged.Host = incoming.Host
-	}
-	if merged.Port == 0 {
-		merged.Port = incoming.Port
-	}
-	if merged.HostName == "" {
-		merged.HostName = incoming.HostName
-	}
-	if merged.ProtocolVersion == "" {
-		merged.ProtocolVersion = incoming.ProtocolVersion
-	}
-	if merged.SchemaVersion == "" {
-		merged.SchemaVersion = incoming.SchemaVersion
-	}
-	merged.Hosts = appendUnique(merged.Hosts, incoming.Hosts...)
-	if incoming.Host != "" {
-		merged.Hosts = appendUnique(merged.Hosts, incoming.Host)
-	}
-	merged.Capabilities = appendUnique(merged.Capabilities, incoming.Capabilities...)
-	merged.Roles = appendUnique(merged.Roles, incoming.Roles...)
-	return merged
-}
-
 func splitMDNSText(item string) (string, string) {
 	key, value, ok := strings.Cut(item, "=")
 	if !ok {

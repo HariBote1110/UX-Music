@@ -91,30 +91,6 @@ func PlayCountsByTrack(events []PlayEvent) map[string]PlayCount {
 	return counts
 }
 
-func PruneAcknowledgedOutbox(events []PlayEvent, ack EventAck) []PlayEvent {
-	ackedIDs := map[string]bool{}
-	for _, id := range ack.AckedEventIDs {
-		id = strings.TrimSpace(id)
-		if id != "" {
-			ackedIDs[id] = true
-		}
-	}
-
-	remaining := make([]PlayEvent, 0, len(events))
-	for _, event := range events {
-		if ack.DeviceID == event.DeviceID {
-			if ack.MaxDeviceSequence > 0 && event.DeviceSequence > 0 && event.DeviceSequence <= ack.MaxDeviceSequence {
-				continue
-			}
-			if ackedIDs[event.EventID] {
-				continue
-			}
-		}
-		remaining = append(remaining, event)
-	}
-	return remaining
-}
-
 func eventIdentity(event PlayEvent) string {
 	if id := strings.TrimSpace(event.EventID); id != "" {
 		return "event:" + id

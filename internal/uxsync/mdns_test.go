@@ -92,56 +92,6 @@ func TestNormaliseMDNSPeer_prefersIPv4AndParsesRoles(t *testing.T) {
 	}
 }
 
-func TestMergeMDNSPeers_keepsAddressesFromMultipleInterfaces(t *testing.T) {
-	first := MDNSPeer{
-		DeviceID: "dev_mac_mini",
-		Host:     "192.168.1.182",
-		Hosts:    []string{"192.168.1.182"},
-		Port:     9876,
-	}
-	second := MDNSPeer{
-		DeviceID: "dev_mac_mini",
-		Host:     "192.168.0.226",
-		Hosts:    []string{"192.168.0.226"},
-		Port:     9876,
-	}
-
-	merged := MergeMDNSPeers(first, second)
-
-	if len(merged.Hosts) != 2 {
-		t.Fatalf("expected both addresses, got %#v", merged.Hosts)
-	}
-	if merged.Host != "192.168.1.182" {
-		t.Fatalf("expected first host to remain representative, got %q", merged.Host)
-	}
-}
-
-func TestMergeMDNSPeerLists_addsFallbackPeers(t *testing.T) {
-	primary := []MDNSPeer{{
-		DeviceID:    "dev_mac",
-		DisplayName: "Mac mini",
-		Host:        "192.168.1.182",
-		Hosts:       []string{"192.168.1.182"},
-		Port:        8765,
-	}}
-	fallback := []MDNSPeer{{
-		DeviceID:    "dev_windows",
-		DisplayName: "mainPC",
-		Host:        "mainPC.local",
-		Hosts:       []string{"mainPC.local"},
-		Port:        8765,
-	}}
-
-	merged := mergeMDNSPeerLists(primary, fallback)
-
-	if len(merged) != 2 {
-		t.Fatalf("expected primary and fallback peers, got %#v", merged)
-	}
-	if merged[1].DeviceID != "dev_windows" {
-		t.Fatalf("expected fallback peer to be preserved, got %#v", merged)
-	}
-}
-
 func TestMDNSServiceConstants(t *testing.T) {
 	if MDNSServiceType != "_uxmusic-sync._tcp" {
 		t.Fatalf("unexpected service type: %q", MDNSServiceType)

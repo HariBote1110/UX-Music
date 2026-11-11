@@ -1,14 +1,10 @@
 package server
 
 import (
-	"net/http"
-	"sort"
 	"strings"
 )
 
-const syncProtocolName = "ux-music-sync"
 const syncProtocolVersion = "1.0"
-const syncMinCompatibleProtocolVersion = "1.0"
 const syncSchemaVersion = "2026-06-09"
 const syncProtocolVersionHeader = "X-UX-Music-Sync-Protocol-Version"
 const syncSchemaVersionHeader = "X-UX-Music-Sync-Schema-Version"
@@ -39,36 +35,6 @@ type syncProtocolNegotiation struct {
 	AcceptedCapabilities     []string `json:"acceptedCapabilities"`
 	Compatible               bool     `json:"compatible"`
 	Warnings                 []string `json:"warnings,omitempty"`
-}
-
-func syncNegotiationFromRequest(r *http.Request) syncProtocolNegotiation {
-	requestedVersion := ""
-	requestedSchema := ""
-	var requestedCapabilities []string
-	if r != nil {
-		requestedVersion = strings.TrimSpace(r.Header.Get(syncProtocolVersionHeader))
-		requestedSchema = strings.TrimSpace(r.Header.Get(syncSchemaVersionHeader))
-		requestedCapabilities = parseCSVTokens(r.Header.Get(syncCapabilitiesHeader))
-	}
-	accepted := intersectStrings(requestedCapabilities, syncProtocolCapabilities)
-	compatible := syncProtocolVersionsCompatible(requestedVersion, syncProtocolVersion)
-	warnings := []string{}
-	if requestedVersion != "" && !compatible {
-		warnings = append(warnings, "protocol major version differs")
-	}
-	if len(requestedCapabilities) > 0 && len(accepted) == 0 {
-		warnings = append(warnings, "no shared requested capabilities")
-	}
-	return syncProtocolNegotiation{
-		RequestedProtocolVersion: requestedVersion,
-		RequestedSchemaVersion:   requestedSchema,
-		RequestedCapabilities:    requestedCapabilities,
-		SelectedProtocolVersion:  syncProtocolVersion,
-		SelectedSchemaVersion:    syncSchemaVersion,
-		AcceptedCapabilities:     accepted,
-		Compatible:               compatible,
-		Warnings:                 warnings,
-	}
 }
 
 func syncProtocolVersionsCompatible(requested, current string) bool {
@@ -114,34 +80,4 @@ func containsCSVToken(value, token string) bool {
 		}
 	}
 	return false
-}
-
-func stringSliceContains(values []string, target string) bool {
-	for _, value := range values {
-		if value == target {
-			return true
-		}
-	}
-	return false
-}
-
-func intersectStrings(requested, available []string) []string {
-	if len(requested) == 0 {
-		return syncCapabilities()
-	}
-	availableSet := map[string]bool{}
-	for _, item := range available {
-		availableSet[item] = true
-	}
-	var shared []string
-	seen := map[string]bool{}
-	for _, item := range requested {
-		if !availableSet[item] || seen[item] {
-			continue
-		}
-		seen[item] = true
-		shared = append(shared, item)
-	}
-	sort.Strings(shared)
-	return shared
 }

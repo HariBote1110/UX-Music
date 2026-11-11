@@ -349,34 +349,6 @@ func TestRemoteRelayEngine_MultipleConcurrentClientsBothReceiveBytes(t *testing.
 	}
 }
 
-func TestSyncCapabilities_IncludesRelayOnlyInGUIMode(t *testing.T) {
-	newTempRemoteStore(t)
-
-	withServerMode(t, ModeGUI)
-	handler := NewLANHTTPHandler(NewApp())
-	req := httptest.NewRequest(http.MethodGet, "/v1/identity", nil)
-	rec := httptest.NewRecorder()
-	handler.ServeHTTP(rec, req)
-	var guiResp identityResponse
-	if err := json.Unmarshal(rec.Body.Bytes(), &guiResp); err != nil {
-		t.Fatalf("decode: %v", err)
-	}
-	if !containsString(guiResp.Capabilities, "remote.relay.v1") {
-		t.Fatalf("expected remote.relay.v1 capability in GUI mode, got %v", guiResp.Capabilities)
-	}
-
-	withServerMode(t, ModeHeadless)
-	rec2 := httptest.NewRecorder()
-	handler.ServeHTTP(rec2, req)
-	var headlessResp identityResponse
-	if err := json.Unmarshal(rec2.Body.Bytes(), &headlessResp); err != nil {
-		t.Fatalf("decode: %v", err)
-	}
-	if containsString(headlessResp.Capabilities, "remote.relay.v1") {
-		t.Fatalf("did not expect remote.relay.v1 capability in headless mode, got %v", headlessResp.Capabilities)
-	}
-}
-
 func containsString(list []string, target string) bool {
 	for _, v := range list {
 		if v == target {

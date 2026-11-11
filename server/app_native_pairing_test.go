@@ -8,7 +8,6 @@ import (
 	"io"
 	"net"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 	"testing"
@@ -16,7 +15,6 @@ import (
 
 	api "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/internal/apicore"
-	"ux-music-sidecar/internal/nativebridge"
 	"ux-music-sidecar/internal/uxsync"
 )
 
@@ -63,26 +61,6 @@ func TestNativeLANPairingUsesAllInterfacesAndSharedRoutes(t *testing.T) {
 	response.Body.Close()
 	if response.StatusCode != http.StatusOK {
 		t.Fatalf("identity status = %d", response.StatusCode)
-	}
-	dispatcher := nativebridge.NewDispatcher(&App{}, LifecycleMethods...)
-	var envelope struct {
-		Result string `json:"result"`
-	}
-	if err := json.Unmarshal(dispatcher.Call("GetPairingURL", []byte("[]")), &envelope); err != nil || envelope.Result == "" {
-		t.Fatalf("native pairing export failed: %v", err)
-	}
-	pairing, err := url.Parse(envelope.Result)
-	if err != nil {
-		t.Fatal(err)
-	}
-	query := pairing.Query()
-	for _, host := range lanIPv4Addresses() {
-		if !strings.Contains(","+query.Get("hosts")+",", ","+host+",") {
-			t.Fatalf("QR omits interface address %s (including VPN/Tailscale addresses)", host)
-		}
-	}
-	if query.Get("port") != strconv.Itoa(port) {
-		t.Fatalf("QR port = %s", query.Get("port"))
 	}
 	// The LAN /v1/pairing/redeem route is served by the contract (PairingRedeem),
 	// so redeem a real invitation with the contract body over the pinned TLS client.

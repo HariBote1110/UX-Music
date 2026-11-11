@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"net"
-	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -191,17 +190,5 @@ func TestLoopbackOnlyAdvertisesOnlyLoopback(t *testing.T) {
 	wantAddr := net.JoinHostPort("127.0.0.1", strconv.Itoa(real))
 	if legacy.Address != wantAddr {
 		t.Fatalf("loopback-only legacy address = %q, want %q", legacy.Address, wantAddr)
-	}
-
-	pairing, err := url.Parse(BuildPairingURL())
-	if err != nil {
-		t.Fatalf("parse pairing URL: %v", err)
-	}
-	q := pairing.Query()
-	if q.Get("hosts") != "127.0.0.1" || q.Get("host") != "127.0.0.1" {
-		t.Fatalf("loopback-only pairing hosts=%q host=%q, want 127.0.0.1", q.Get("hosts"), q.Get("host"))
-	}
-	if q.Get("port") != strconv.Itoa(real) {
-		t.Fatalf("loopback-only pairing port = %q, want %d", q.Get("port"), real)
 	}
 }
