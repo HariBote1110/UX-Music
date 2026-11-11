@@ -156,3 +156,26 @@ func TestDiagnosticLinesFiltersKeywordsCaseInsensitively(t *testing.T) {
 		t.Fatalf("max not applied: %q", capped)
 	}
 }
+
+func TestContractLineIsWrittenWithItsInputAsTheRest(t *testing.T) {
+	var b ScriptBuilder
+	b.Contract("createPairingInvitation", `{"body":{"mode":"qr"}}`).Contract("getCache", "{}")
+	want := "contract createPairingInvitation {\"body\":{\"mode\":\"qr\"}}\ncontract getCache {}\n"
+	if err := b.Err(); err != nil || b.String() != want {
+		t.Fatalf("script %q err=%v", b.String(), err)
+	}
+}
+
+func TestParseContractReplyReadsOperationStatusAndFailure(t *testing.T) {
+	op, status, ok := ParseContractReply("getCache: status=200 bytes=812")
+	if !ok || op != "getCache" || status != 200 {
+		t.Fatalf("ok reply parsed as op=%q status=%d ok=%v", op, status, ok)
+	}
+	op, status, ok = ParseContractReply("createPairingInvitation: failed: 未対応の操作です: createPairingInvitation")
+	if !ok || op != "createPairingInvitation" || status != 0 {
+		t.Fatalf("failed reply parsed as op=%q status=%d ok=%v", op, status, ok)
+	}
+	if _, _, ok := ParseContractReply("dump library: songs=1"); ok {
+		t.Fatal("a non-contract line must not parse")
+	}
+}
