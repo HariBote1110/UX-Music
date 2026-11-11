@@ -106,7 +106,9 @@ func peerPairingAbsent(ctx context.Context, s *Session, c *checks) {
 	c.expect("sync.pair-peer-absent-terminal", err == nil && job != nil, fmt.Sprintf("pairPeer with an absent invitation ends in terminal status %q", str(job, "status")), fmt.Sprintf("pairPeer did not reach a terminal job: %v", err))
 }
 
-// discoverDevicesJob runs a short discovery; the job must reach a terminal state.
+// discoverDevicesJob runs a short discovery with a valid body. The job must reach a terminal state and must not be
+// refused as invalid_request: a valid body is never a bad request. The accepted outcomes are succeeded (zero or more
+// candidates, the normal result) and the contract's dependency_unavailable (discovery is off in this run).
 func discoverDevicesJob(ctx context.Context, s *Session, c *checks) {
 	started := s.Call(ctx, "discoverDevices", invoke.Input{Body: map[string]any{"timeoutMilliseconds": 1000}})
 	id, err := startJob(started, "discoverDevices")
@@ -115,7 +117,19 @@ func discoverDevicesJob(ctx context.Context, s *Session, c *checks) {
 		return
 	}
 	job, err := awaitJob(ctx, s, id)
-	c.expect("sync.discover-terminal", err == nil && job != nil, fmt.Sprintf("discoverDevices ends in terminal status %q", str(job, "status")), fmt.Sprintf("discoverDevices did not reach a terminal job: %v", err))
+	status := str(job, "status")
+	code := jobErrorCode(job)
+	terminal := err == nil && job != nil
+	accepted := terminal && (status == "succeeded" || (status == "failed" && code == "dependency_unavailable"))
+	c.expect("sync.discover-terminal", accepted,
+		fmt.Sprintf("discoverDevices with a valid body ends %q (error %q), not invalid_request", status, code),
+		fmt.Sprintf("discoverDevices with a valid body did not end in succeeded or dependency_unavailable: status %q, error %q, wait %v", status, code, err))
+}
+
+// jobErrorCode is the contract error code a job ended with, or "" when it has none.
+func jobErrorCode(job map[string]any) string {
+	e, _ := job["error"].(map[string]any)
+	return str(e, "code")
 }
 
 // sidecarRoundTrip clears the sidecar assignment and reads it back.
