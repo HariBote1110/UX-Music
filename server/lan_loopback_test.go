@@ -57,13 +57,12 @@ func TestLoopbackOnlyBindsLoopbackAndAdvertisesNothing(t *testing.T) {
 	lan := StartLANServer(ctx, lanTestApp(t))
 	defer lan.server.Close()
 
-	want := fmt.Sprintf("127.0.0.1:%d", port)
-	if len(*bindAddrs) != 1 || (*bindAddrs)[0] != want {
-		t.Fatalf("loopback-only bind requests = %v, want [%s]", *bindAddrs, want)
+	if len(*bindAddrs) != 1 || (*bindAddrs)[0] != "127.0.0.1:0" {
+		t.Fatalf("loopback-only bind requests = %v, want [127.0.0.1:0]", *bindAddrs)
 	}
 	status := GetLANServerStatus()
-	if !status.Listening || status.Port != port {
-		t.Fatalf("loopback-only server not listening on %d: %#v", port, status)
+	if !status.Listening || status.Port != lan.port || status.Port == port {
+		t.Fatalf("loopback-only server status %#v does not report its own listener port %d", status, lan.port)
 	}
 	if *advertiseCalls != 0 {
 		t.Fatalf("mDNS advertise called %d times under UXM_LAN_LOOPBACK_ONLY=1, want 0", *advertiseCalls)

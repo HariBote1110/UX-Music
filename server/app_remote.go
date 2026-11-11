@@ -97,6 +97,19 @@ func markLANServerStopped(port int) {
 }
 
 func bindLANServer(candidatePorts []int) (net.Listener, int, error) {
+	if loopbackOnly() {
+		// A verification run never uses the production range: the OS picks a free loopback port.
+		listener, err := lanServerListenFunc("tcp", net.JoinHostPort(lanBindHost(), "0"))
+		if err != nil {
+			return nil, 0, fmt.Errorf("failed to bind loopback-only LAN server on an ephemeral port: %w", err)
+		}
+		addr, ok := listener.Addr().(*net.TCPAddr)
+		if !ok {
+			_ = listener.Close()
+			return nil, 0, fmt.Errorf("loopback-only LAN listener has no TCP address")
+		}
+		return listener, addr.Port, nil
+	}
 	tried := make([]string, 0, len(candidatePorts))
 	var lastErr error
 	for _, port := range candidatePorts {
