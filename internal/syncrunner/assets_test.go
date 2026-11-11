@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io"
 	"strings"
 	"sync"
@@ -275,6 +276,9 @@ type fakeDownloader struct {
 	mu       sync.Mutex
 	calls    int
 	requests []api.DownloadTracksRequest
+	// unservable is a track whose audio the peer cannot serve: its child item fails and the child job
+	// ends partiallySucceeded, as mediadownloads does for a per-track failure.
+	unservable string
 }
 
 func (d *fakeDownloader) DownloadTracks(ctx context.Context, c application.Caller, q api.DownloadTracksRequest) (api.Job, error) {
@@ -290,22 +294,34 @@ func (d *fakeDownloader) DownloadTracks(ctx context.Context, c application.Calle
 	if e != nil {
 		return j, e
 	}
-	e = d.h.jobs.Start(j.JobId, runnerFunc(func(ctx context.Context, _ jobs.JobHandle) error {
+	e = d.h.jobs.Start(j.JobId, runnerFunc(func(ctx context.Context, h jobs.JobHandle) error {
 		snap, e := d.h.repo.Snapshot(ctx)
 		if e != nil {
 			return e
 		}
 		q2 := repository.CommitRequest{ExpectedRevision: snap.Revision()}
-		for _, id := range q.Body.TrackIds {
+		failed := false
+		for i, id := range q.Body.TrackIds {
 			if _, ok := snap.Get(storage.Tracks, id); !ok {
 				snap.Close()
 				return apicore.NotFound()
 			}
+			if id == d.unservable {
+				failed = true
+				page := api.JobItemPage{Items: []api.JobItem{{ItemId: fmt.Sprintf("transfer_%020d", i), Status: "failed", Error: &api.ApiError{Code: "dependency_unavailable", Message: "dependency unavailable"}}}, Revision: "1", SnapshotCursor: "1"}
+				put(&q2, storage.JobItems, fmt.Sprintf("%s/%020d", j.JobId, i), page)
+				continue
+			}
 			put(&q2, storage.FileLocators, id, api.FileLocator{Path: "/private/fixture/" + id})
 		}
 		snap.Close()
-		_, e = d.h.repo.Commit(ctx, q2)
-		return e
+		if _, e = d.h.repo.Commit(ctx, q2); e != nil {
+			return e
+		}
+		if failed {
+			return h.Finish(ctx, "partiallySucceeded", nil)
+		}
+		return nil
 	}))
 	return j, e
 }
