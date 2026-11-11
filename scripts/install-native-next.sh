@@ -63,11 +63,22 @@ wait_for_other_xcodebuild() {
 
 # Copies the source data directory into $1 (must not exist yet). Excluded: the instance lock, the
 # ipc directory and SQLite journals/WAL/SHM companions. Each *.sqlite file is backed up, not copied.
+# Symlinks are recreated as symlinks (never dereferenced). An absolute link into $1 is rewritten to
+# point into $3, the final data directory, so the new app never reaches into the old data.
+# $3 is the directory that $2 is renamed to after the copy.
 seed_data_from() {
-  local src="$1" dst="$2" entry rel
+  local src="$1" dst="$2" final_dst="$3" entry rel t
   while IFS= read -r -d '' entry; do
     rel="${entry#"${src}"/}"
-    if [[ -d "${entry}" && ! -L "${entry}" ]]; then
+    if [[ -L "${entry}" ]]; then
+      t="$(readlink "${entry}")"
+      mkdir -p "$(dirname "${dst}/${rel}")"
+      if [[ "${t}" == /* && ( "${t}" == "${src}" || "${t}" == "${src}/"* ) ]]; then
+        ln -s "${final_dst}${t#"${src}"}" "${dst}/${rel}"
+      else
+        ln -s "${t}" "${dst}/${rel}"
+      fi
+    elif [[ -d "${entry}" ]]; then
       mkdir -p "${dst}/${rel}"
     elif [[ "${entry}" == *.sqlite ]]; then
       if [[ "${entry}" == *"'"* || "${dst}/${rel}" == *"'"* ]]; then
@@ -104,7 +115,7 @@ seed_data_directory() {
   staging="$(mktemp -d "${support_dir}/.ux-music-next.copy.XXXXXX")"
   trap 'rm -rf "${staging}"' EXIT
   echo "データを一度だけコピーします: ${source_data} -> ${target_data}"
-  seed_data_from "${source_data}" "${staging}"
+  seed_data_from "${source_data}" "${staging}" "${target_data}"
   mv "${staging}" "${target_data}"
   trap - EXIT
   echo "データのコピーが完了しました。"
@@ -120,6 +131,17 @@ install_app() {
     rm -rf "${dest_app}"
   fi
   ditto "${built_app}" "${dest_app}"
+
+  # Remove the build copy so Launch Services cannot pick it (same bundle id as the installed app).
+  if [[ "${built_app}" == */.build-next/Build/Products/Release/"${app_name}.app" ]]; then
+    rm -rf "${built_app}"
+  else
+    echo "ビルド成果物の場所が想定外のため削除しません: ${built_app}" >&2
+  fi
+  local lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+  if [[ -x "${lsregister}" ]]; then
+    "${lsregister}" -f "${dest_app}"
+  fi
 }
 
 check_not_running
@@ -141,4 +163,4 @@ install_app
 echo "インストールしました。"
 echo "  バンドル ID : $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "${dest_app}/Contents/Info.plist")"
 echo "  データ      : ${target_data}"
-echo "起動するには次を実行してください: open -a \"${app_name}\""
+echo "起動するには次を実行してください: open \"${dest_app}\""
