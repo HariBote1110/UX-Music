@@ -316,7 +316,7 @@ func (s *Service) PairPeer(ctx context.Context, c application.Caller, r api.Pair
 				return e
 			}
 			replacement := base64.RawURLEncoding.EncodeToString(token)
-			redeem := api.PairingRedeem{InvitationId: r.Body.InvitationId, Secret: r.Body.Secret, Nonce: base64.RawURLEncoding.EncodeToString(nonce), ReplacementToken: replacement, Candidate: api.DeviceCandidate{DeviceId: s.options.HostDeviceID(), DisplayName: "UX Music", Roles: []api.DeviceCandidateRoles{"host"}}}
+			redeem := api.PairingRedeem{InvitationId: r.Body.InvitationId, Secret: r.Body.Secret, Nonce: base64.RawURLEncoding.EncodeToString(nonce), ReplacementToken: replacement, Candidate: api.DeviceCandidate{DeviceId: s.options.HostDeviceID(), DisplayName: "UX Music", Roles: []api.DeviceCandidateRoles{"host", "syncPeer"}}}
 			peer, e := s.options.Peers.Redeem(ctx, host.Address, pin, redeem)
 			if e != nil {
 				return failure(e)
@@ -346,11 +346,18 @@ func (s *Service) PairPeer(ctx context.Context, c application.Caller, r api.Pair
 			}
 			sort.Slice(grant, func(i, j int) bool { return grant[i] < grant[j] })
 			now := s.options.Clock().UTC()
+			// A pairPeer pair is a sync pair on both sides, so B records A as a
+			// syncPeer whatever the peer's identity advertises.
 			roles := []api.DeviceRoles{}
 			roleStrings := []string{}
-			for _, role := range peer.Identity.Roles {
+			seen := map[string]bool{}
+			for _, role := range append(peerRoles(peer.Identity.Roles), "syncPeer") {
+				if seen[role] {
+					continue
+				}
+				seen[role] = true
 				roles = append(roles, api.DeviceRoles(role))
-				roleStrings = append(roleStrings, string(role))
+				roleStrings = append(roleStrings, role)
 			}
 			d := api.Device{DeviceId: peer.Identity.DeviceId, DisplayName: peer.Identity.DisplayName, CredentialExpiresAt: peer.Credential.ExpiresAt, LastSeenAt: &now, Roles: roles, Scopes: grant, ReportRelayDeviceIds: []string{}}
 			p := api.PeerAuthorisationRecord{DeviceId: d.DeviceId, Roles: roleStrings, RelayAllowed: false, UpdatedAt: now}
@@ -486,4 +493,12 @@ func (s *Service) prepareItems(snap repository.Snapshot, id string, start int, i
 	q.Jobs = []repository.JobRecord{{ID: id, Value: raw(j)}}
 	q.Receipts = []repository.Receipt{{Key: key, Response: raw(map[string]int{"items": len(items)})}}
 	return q, nil
+}
+
+func peerRoles(roles []api.IdentityRoles) []string {
+	out := make([]string, 0, len(roles))
+	for _, role := range roles {
+		out = append(out, string(role))
+	}
+	return out
 }
