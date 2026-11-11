@@ -54,7 +54,11 @@ final class UXCore {
         uxm_set_event_handler(eventCallback)
         uxm_set_async_handler(asyncCallback)
         uxm_set_dialog_handler(dialogCallback)
-        let status = uxm_v2_start_gui(nil, 0)
+        // A build with UXM_DATA_DIRECTORY_NAME passes its own data directory; the default build passes no config.
+        let startConfig = Array((DataDirectoryOverride.currentStartConfigJSON() ?? "").utf8)
+        let status = startConfig.withUnsafeBufferPointer { buffer in
+            uxm_v2_start_gui(buffer.baseAddress, UInt64(buffer.count))
+        }
         guard status == 0 else {
             // The contract start reports every failure as UXM_FAILED, so a lock conflict is recognised by the holder record.
             if let holder = NativeLockHolder.read() { throw InstanceLockedError(holderJSON: holder) }

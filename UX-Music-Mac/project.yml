@@ -56,6 +56,8 @@ targets:
           -framework Security -framework DiskArbitration -lresolv
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.music
         GENERATE_INFOPLIST_FILE: YES
+        # Empty for the shipped app. A side-by-side build sets it (e.g. ux-music-next) to get its own data directory under Application Support.
+        UXM_DATA_DIRECTORY_NAME: ''
     preBuildScripts:
       - name: Build Go core
         script: |
