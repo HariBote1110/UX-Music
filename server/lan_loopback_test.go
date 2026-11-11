@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -145,5 +146,62 @@ func TestLoopbackOnlyUsesEphemeralPortOutsideProductionRange(t *testing.T) {
 	wantLog := fmt.Sprintf("[LAN] HTTPS server listening on :%d\n", real)
 	if !strings.Contains(string(logged), wantLog) {
 		t.Fatalf("log output %q does not contain %q", logged, wantLog)
+	}
+}
+
+// With UXM_LAN_LOOPBACK_ONLY=1 every advertised address is loopback: getNetworkStatus reports
+// 127.0.0.1 and the real bound port, the QR pairing URI names 127.0.0.1, and the legacy LAN status
+// reports 127.0.0.1:<port>, not hopped and without a port-moved message.
+func TestLoopbackOnlyAdvertisesOnlyLoopback(t *testing.T) {
+	t.Setenv("UXM_NETWORK_ISOLATED", "")
+	t.Setenv("UXM_LAN_LOOPBACK_ONLY", "1")
+	port := freeLoopbackPort(t)
+	recordingLANSeams(t, port)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	lan := StartLANServer(ctx, lanTestApp(t))
+	defer lan.server.Close()
+	if lan.listener == nil {
+		t.Fatalf("loopback-only server has no listener: status=%#v", GetLANServerStatus())
+	}
+	real := lan.listener.Addr().(*net.TCPAddr).Port
+
+	ns, err := lanNetworkProbe{}.Status(ctx)
+	if err != nil {
+		t.Fatalf("network status: %v", err)
+	}
+	if strings.Join(ns.Addresses, ",") != "127.0.0.1" {
+		t.Fatalf("loopback-only network status addresses = %v, want [127.0.0.1]", ns.Addresses)
+	}
+	if ns.Port != real {
+		t.Fatalf("loopback-only network status port = %d, want real port %d", ns.Port, real)
+	}
+	if ns.PortMoveReason != nil {
+		t.Fatalf("loopback-only network status reports a port move: %q", *ns.PortMoveReason)
+	}
+
+	legacy := GetLANServerStatus()
+	if legacy.Hopped {
+		t.Fatalf("loopback-only legacy status is hopped: %#v", legacy)
+	}
+	if legacy.Error != "" {
+		t.Fatalf("loopback-only legacy status has error %q", legacy.Error)
+	}
+	wantAddr := net.JoinHostPort("127.0.0.1", strconv.Itoa(real))
+	if legacy.Address != wantAddr {
+		t.Fatalf("loopback-only legacy address = %q, want %q", legacy.Address, wantAddr)
+	}
+
+	pairing, err := url.Parse(BuildPairingURL())
+	if err != nil {
+		t.Fatalf("parse pairing URL: %v", err)
+	}
+	q := pairing.Query()
+	if q.Get("hosts") != "127.0.0.1" || q.Get("host") != "127.0.0.1" {
+		t.Fatalf("loopback-only pairing hosts=%q host=%q, want 127.0.0.1", q.Get("hosts"), q.Get("host"))
+	}
+	if q.Get("port") != strconv.Itoa(real) {
+		t.Fatalf("loopback-only pairing port = %q, want %d", q.Get("port"), real)
 	}
 }
