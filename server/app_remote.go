@@ -275,7 +275,7 @@ func lanServerAddressForPort(port int) string {
 // machine's network interfaces, in a stable order. A machine with several NICs (Wi-Fi,
 // Ethernet, Tailscale, …) can have multiple LAN-reachable addresses at once, and only the
 // mobile client — not the desktop — knows which one a given peer can actually reach. All of
-// them are therefore surfaced (via BuildPairingURL's hosts= param) so the client can probe
+// them are therefore surfaced (via the pairing URI's hosts= param) so the client can probe
 // each candidate itself, mirroring the mDNS discovery failover in RemoteConnectionResolver.
 func lanIPv4Addresses() []string {
 	// Loopback-only runs listen on 127.0.0.1 alone, so that is the only address they may advertise.
