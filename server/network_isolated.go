@@ -20,6 +20,19 @@ import (
 // local IPC socket and local operations are unaffected.
 func networkIsolated() bool { return os.Getenv("UXM_NETWORK_ISOLATED") == "1" }
 
+// loopbackOnly reports whether UXM_LAN_LOOPBACK_ONLY=1 is set. A verification run
+// sets it so the LAN listener binds 127.0.0.1 only and no mDNS advertisement is
+// made. Discovery is unaffected. Without the switch the default is unchanged.
+func loopbackOnly() bool { return os.Getenv("UXM_LAN_LOOPBACK_ONLY") == "1" }
+
+// lanBindHost is the host the LAN listener binds: loopback under the switch, all interfaces otherwise.
+func lanBindHost() string {
+	if loopbackOnly() {
+		return "127.0.0.1"
+	}
+	return "0.0.0.0"
+}
+
 // errNetworkIsolated is the LAN status error recorded while isolated; it takes
 // the same path as a failed bind, so the status shape stays unchanged.
 var errNetworkIsolated = errors.New("network isolated: LAN, mDNS and sync are disabled")

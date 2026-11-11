@@ -598,7 +598,7 @@ func eventIDs(events []uxsync.PlayEvent) []string {
 var advertiseMDNSFunc = uxsync.AdvertiseMDNS
 
 func (ws *LANServer) startSyncMDNS() {
-	if networkIsolated() {
+	if networkIsolated() || loopbackOnly() {
 		return
 	}
 	status := GetLANServerStatus()

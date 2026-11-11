@@ -104,7 +104,7 @@ func bindLANServer(candidatePorts []int) (net.Listener, int, error) {
 			continue
 		}
 		tried = append(tried, strconv.Itoa(port))
-		listener, err := lanServerListenFunc("tcp", net.JoinHostPort("0.0.0.0", strconv.Itoa(port)))
+		listener, err := lanServerListenFunc("tcp", net.JoinHostPort(lanBindHost(), strconv.Itoa(port)))
 		if err == nil {
 			return listener, port, nil
 		}
@@ -148,7 +148,7 @@ func StartLANServer(ctx context.Context, app *App) *LANServer {
 	}
 	listener, port, bindErr := bindLANServer(lanServerCandidatePortsFunc())
 	srv := &http.Server{
-		Addr:      net.JoinHostPort("0.0.0.0", strconv.Itoa(port)),
+		Addr:      net.JoinHostPort(lanBindHost(), strconv.Itoa(port)),
 		Handler:   NewLANHTTPHandler(app),
 		TLSConfig: tlsConfig,
 	}
@@ -161,6 +161,9 @@ func StartLANServer(ctx context.Context, app *App) *LANServer {
 	} else {
 		setLANServerStatus(true, port, lanServerPreferredPort, nil)
 		fmt.Printf("[LAN] HTTPS server listening on :%d\n", port)
+		if loopbackOnly() {
+			fmt.Println("[LAN] loopback-only mode: bound to 127.0.0.1, mDNS advertising disabled")
+		}
 		go func() {
 			if err := srv.ServeTLS(listener, "", ""); err != nil && err != http.ErrServerClosed {
 				fmt.Printf("[LAN] Server error: %v\n", err)
