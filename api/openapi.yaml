@@ -13913,9 +13913,16 @@ components:
           - playlist
         value:
           $ref: '#/components/schemas/Playlist'
+        entries:
+          type: array
+          description: The playlist's entries in position order. Its length equals value.entryCount.
+          maxItems: 5000
+          items:
+            $ref: '#/components/schemas/PlaylistEntry'
       required:
       - kind
       - value
+      - entries
     SyncObservationPayload:
       type: object
       properties:

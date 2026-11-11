@@ -516,3 +516,4 @@ P1-10が変更する既存保存接続ファイルは、少なくとも `server/
 |§4.2 P1|7|7|C03–C09|
 |§4.2 P2|4|4|C10–C13|
 |§4.2 全行|13|13|13/13、各DTO・遷移・code・受入試験を指定|
+- 2026-11-11 追記: `SyncPlaylistPayload` に `entries`（`PlaylistEntry` の配列、position 順、maxItems 5000、`value.entryCount` と一致）を追加。playlist の entries を同期 payload で運ぶための契約変更（p4-s1 DESIGN.md「二台での検証で見つかったこと」）。
