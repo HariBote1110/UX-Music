@@ -110,6 +110,7 @@ describe('QR の招待', () => {
         const state = h.panel.getState();
         expect(state.qrImage).toBe(`data:image/png;base64,${PAIRING_URI.length}`);
         expect(state.qrExpiry).toMatch(/^有効期限 \d{2}:\d{2} まで$/);
+        expect(state.verificationPhrase).toBe('2099 9012 1830');
         expect(state.error).toBe('');
     });
 
