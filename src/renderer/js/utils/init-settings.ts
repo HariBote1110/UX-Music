@@ -11,44 +11,28 @@ import { updateListSpacer } from '../ui/ui.js';
 import { createSettingsPage, type SectionDef } from '../ui/settings/settings-page.js';
 import { save as saveSetting } from '../ui/settings/settings-store.js';
 import {
-    formatSyncAutoResultNotification,
-    formatSyncPullResultSummary,
-    formatSyncPushResultSummary,
     describeLANServerStatus,
-    formatSyncPeerEndpoint,
     formatSyncFreeSpaceSafetyStatus,
-    formatSyncPeerRoles,
-    formatSyncTransferProgressSummary,
-    mergeSyncPeersWithDevices,
-    normaliseSyncDevices,
     normaliseSyncMinFreeSpaceGB,
-    normaliseSyncAutoResult,
-    normaliseSyncPairingConfirm,
-    normaliseSyncPairingStart,
-    normaliseSyncPullResult,
-    normaliseSyncPushResult,
-    normaliseSyncTransferProgress,
-    normaliseSyncPeers,
     normaliseSyncCachePolicy,
     normaliseSyncPreferredFormat,
-    startManualSyncPairing,
     syncCachePolicyOptions,
     syncPreferredFormatOptions,
     syncTransferEncodingOptions,
-    syncPeerConnectionLabel,
-    syncPullActionState,
-    syncPushActionState,
-    syncSettingsEntryState,
-    syncPeerPairingBaseUrl,
     type LANServerStatus,
-    type SyncDevice,
-    type SyncPairingStart,
-    type SyncPeer,
 } from '../features/ux-sync-settings.js';
-let uxSyncPeers: SyncPeer[] = [];
-let uxSyncDevices: SyncDevice[] = [];
-let uxSyncTransferProgressUnsubscribe: (() => void) | null = null;
-let uxSyncAutoResultUnsubscribe: (() => void) | null = null;
+import {
+    cacheFormFromPolicy,
+    INVALID_PAIRING_URI_MESSAGE,
+    syncFailureMessage,
+    syncProgressLine,
+    syncRunSummaryText,
+    type SyncDirection,
+    type SyncEncodingProfile,
+    type SyncPeerRow,
+} from '../features/ux-sync-contract.js';
+import { getUxSyncService, InvalidPairingUriError, type UxSyncService, type CacheState } from '../features/ux-sync-service.js';
+import { ContractError } from '../core/api/contract.js';
 let lanServerStatusUnsubscribe: (() => void) | null = null;
 
 /**
@@ -165,65 +149,174 @@ function bindLANServerStatus(): void {
     });
 }
 
-async function refreshUxSyncPeers() {
+/** 相手端末ごとの転送ボタンの向き。ラベルは Mac 版と同じ。 */
+const UX_SYNC_DIRECTION_LABELS: Record<SyncDirection, string> = { pull: '取得', push: '送信', both: '両方' };
+
+let uxSyncService: UxSyncService | null = null;
+let uxSyncTransferring = false;
+/** The revision the storage settings were read at; a save quotes it. */
+let uxSyncCacheRevision: string | null = null;
+
+function syncService(): UxSyncService {
+    uxSyncService ??= getUxSyncService();
+    return uxSyncService;
+}
+
+async function refreshUxSyncPeers(): Promise<void> {
     const btn = document.getElementById('ux-sync-discover-btn') as HTMLButtonElement | null;
     const statusEl = document.getElementById('ux-sync-discovery-status');
     const listEl = document.getElementById('ux-sync-peer-list');
     if (!btn || !statusEl || !listEl) return;
 
-    if (!getWailsApp()?.DiscoverSyncDevices && !getWailsApp()?.ListSyncDevices) {
-        statusEl.textContent = 'この環境ではUX Syncを利用できません。';
-        return;
-    }
-
     btn.disabled = true;
     btn.textContent = '探索中...';
     statusEl.textContent = 'LAN内のUX Musicを探索しています。';
     listEl.innerHTML = '';
-
     try {
-        const [rawPeers, devices] = await Promise.all([
-            getWailsApp()?.DiscoverSyncDevices ? musicApi.discoverSyncDevices(2500) : Promise.resolve([]),
-            loadUxSyncDevices(),
-        ]);
-        uxSyncDevices = devices;
-        const peers = mergeSyncPeersWithDevices(normaliseSyncPeers(rawPeers), devices);
-        uxSyncPeers = peers;
-        renderUxSyncPeers(listEl, peers);
-        refreshUxSyncTransferPeers();
-        statusEl.textContent = peers.length > 0
-            ? `${peers.length}台の同期端末を表示しています。`
-            : '同期端末は見つかりませんでした。';
-    } catch (e) {
-        const msg = (e as Error)?.message || String(e);
-        statusEl.textContent = `探索に失敗しました: ${msg}`;
+        const discovery = await syncService().discover(2500);
+        renderUxSyncPeers(listEl, discovery.rows);
+        if (discovery.discoveryError) {
+            statusEl.textContent = syncFailureMessage(discovery.discoveryError, 'discovery');
+        } else {
+            statusEl.textContent = discovery.rows.length > 0
+                ? `${discovery.rows.length}台の同期端末を表示しています。`
+                : '同期端末は見つかりませんでした。';
+        }
+    } catch (error) {
+        statusEl.textContent = syncFailureMessage(error, 'deviceList');
     } finally {
         btn.disabled = false;
         btn.textContent = '同期端末を探す';
     }
 }
 
-async function loadUxSyncDevices(): Promise<SyncDevice[]> {
-    if (!getWailsApp()?.ListSyncDevices) {
-        return [];
-    }
-    try {
-        return normaliseSyncDevices(await musicApi.listSyncDevices());
-    } catch {
-        return [];
+function renderUxSyncPeers(listEl: HTMLElement, rows: SyncPeerRow[]): void {
+    listEl.innerHTML = '';
+    for (const row of rows) {
+        const item = document.createElement('div');
+        item.className = 'ux-sync-peer-item';
+
+        const name = document.createElement('div');
+        name.className = 'ux-sync-peer-name';
+        const title = document.createElement('span');
+        title.textContent = row.displayName;
+        const stateLabel = document.createElement('span');
+        stateLabel.className = 'ux-sync-peer-state';
+        stateLabel.textContent = row.isPaired ? (row.isOnline ? '接続中' : 'オフライン') : '未ペアリング';
+        name.append(title, stateLabel);
+
+        const actions = document.createElement('div');
+        actions.className = 'ux-sync-pairing-actions';
+        if (row.isPaired) {
+            actions.appendChild(renderUxSyncPeerButtons(row));
+        } else {
+            const hint = document.createElement('p');
+            hint.className = 'ux-sync-pairing-status';
+            hint.textContent = '相手の画面のペアリング URI を貼り付けてください';
+            actions.appendChild(hint);
+        }
+        item.append(name, actions);
+        listEl.appendChild(item);
     }
 }
 
-function updateUxSyncSettingsEntry() {
-    const group = document.getElementById('ux-sync-settings-entry-group');
-    const openBtn = document.getElementById('ux-sync-settings-open-btn') as HTMLButtonElement | null;
-    const statusEl = document.getElementById('ux-sync-settings-entry-status');
-    if (!group || !openBtn || !statusEl) return;
+function renderUxSyncPeerButtons(row: SyncPeerRow): HTMLElement {
+    const group = document.createElement('div');
+    group.className = 'ux-sync-transfer-actions';
+    for (const direction of ['pull', 'push', 'both'] as const) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'settings-button';
+        button.dataset.uxSyncDirection = direction;
+        button.textContent = UX_SYNC_DIRECTION_LABELS[direction];
+        button.addEventListener('click', () => {
+            void runUxSyncTransfer(row, direction);
+        });
+        group.appendChild(button);
+    }
+    const removeButton = document.createElement('button');
+    removeButton.type = 'button';
+    removeButton.className = 'settings-button secondary';
+    removeButton.textContent = '解除';
+    removeButton.addEventListener('click', () => {
+        void removeUxSyncPeer(row);
+    });
+    group.appendChild(removeButton);
+    return group;
+}
 
-    const entry = syncSettingsEntryState(Boolean(getWailsApp()?.DiscoverSyncDevices || getWailsApp()?.ListSyncDevices));
-    group.classList.toggle('hidden', !entry.visible);
-    openBtn.disabled = !entry.canOpen;
-    statusEl.textContent = entry.status;
+function setUxSyncTransferBusy(busy: boolean): void {
+    document.querySelectorAll<HTMLButtonElement>('[data-ux-sync-direction]').forEach(button => {
+        button.disabled = busy;
+    });
+}
+
+function selectedUxSyncEncodingProfile(): SyncEncodingProfile {
+    const select = document.getElementById('ux-sync-transfer-encoding-select') as HTMLSelectElement | null;
+    return select?.value === 'mp3_320' ? 'mp3_320' : 'original';
+}
+
+/** 転送は一度に一つだけ。進み具合と結果は同期タブに出すので、そのタブへ切り替える。 */
+async function runUxSyncTransfer(row: SyncPeerRow, direction: SyncDirection): Promise<void> {
+    if (uxSyncTransferring) return;
+    uxSyncTransferring = true;
+    setUxSyncTransferBusy(true);
+    switchUxSyncSettingsTab('sync');
+    const statusEl = document.getElementById('ux-sync-transfer-status');
+    if (statusEl) statusEl.textContent = `${row.displayName} と${UX_SYNC_DIRECTION_LABELS[direction]}を開始しています...`;
+    try {
+        const outcome = await syncService().run(row.deviceId, direction, selectedUxSyncEncodingProfile(), progress => {
+            if (statusEl) statusEl.textContent = syncProgressLine(progress);
+        });
+        if (statusEl) statusEl.textContent = syncRunSummaryText(outcome.summary);
+        if (direction !== 'push' && outcome.summary.imported > 0) {
+            await musicApi.loadLibrary();
+            await renderCurrentView();
+        }
+    } catch (error) {
+        if (statusEl) statusEl.textContent = syncFailureMessage(error, 'runSync');
+    } finally {
+        uxSyncTransferring = false;
+        setUxSyncTransferBusy(false);
+    }
+}
+
+/** 相手の pairing URI を貼り付けて、`pairPeer` で組む。成功したら端末の一覧を読み直す。 */
+async function runUxSyncPairing(): Promise<void> {
+    const input = document.getElementById('ux-sync-pairing-uri-input') as HTMLInputElement | null;
+    const button = document.getElementById('ux-sync-pair-btn') as HTMLButtonElement | null;
+    const status = document.getElementById('ux-sync-pairing-status');
+    if (!input || !button || !status) return;
+
+    button.disabled = true;
+    button.textContent = 'ペアリング中...';
+    status.textContent = 'ペアリングしています...';
+    try {
+        await syncService().pairWithUri(input.value);
+        input.value = '';
+        status.textContent = 'ペアリングしました。';
+        showNotification('ペアリングしました。', 3000);
+        await refreshUxSyncPeers();
+    } catch (error) {
+        status.textContent = error instanceof InvalidPairingUriError
+            ? INVALID_PAIRING_URI_MESSAGE
+            : syncFailureMessage(error, 'pairing');
+    } finally {
+        button.disabled = false;
+        button.textContent = 'ペアリング';
+    }
+}
+
+async function removeUxSyncPeer(row: SyncPeerRow): Promise<void> {
+    if (!window.confirm(`${row.displayName} を解除しますか？`)) return;
+    const status = document.getElementById('ux-sync-pairing-status');
+    try {
+        await syncService().revoke(row.deviceId);
+        if (status) status.textContent = `${row.displayName} を解除しました。`;
+        await refreshUxSyncPeers();
+    } catch (error) {
+        if (status) status.textContent = syncFailureMessage(error, 'revoke');
+    }
 }
 
 function openUxSyncSettings() {
@@ -239,34 +332,6 @@ function closeUxSyncSettings() {
     document.getElementById('ux-sync-settings-modal-overlay')?.classList.add('hidden');
 }
 
-async function runManualUxSyncPairing(): Promise<void> {
-    const hostInput = document.getElementById('ux-sync-manual-host-input') as HTMLInputElement | null;
-    const portInput = document.getElementById('ux-sync-manual-port-input') as HTMLInputElement | null;
-    const button = document.getElementById('ux-sync-manual-connect-btn') as HTMLButtonElement | null;
-    const status = document.getElementById('ux-sync-manual-status');
-    const actions = document.getElementById('ux-sync-manual-pairing-actions');
-    if (!hostInput || !button || !status || !actions) return;
-
-    button.disabled = true;
-    button.textContent = '接続中...';
-    status.textContent = '手動入力した端末へ接続しています。';
-    actions.innerHTML = '';
-    try {
-        const result = await startManualSyncPairing(hostInput.value, portInput?.value, baseUrl => musicApi.startSyncPairing(baseUrl));
-        if (!result) {
-            status.textContent = 'IP またはホスト名を入力してください。';
-            return;
-        }
-        status.textContent = `${result.peer.reachableBaseUrl} から6桁コードを取得しました。`;
-        renderUxSyncPairingConfirm(actions, result.peer, result.started);
-    } catch (e) {
-        status.textContent = `手動接続に失敗しました: ${(e as Error)?.message || String(e)}`;
-    } finally {
-        button.disabled = false;
-        button.textContent = '接続';
-    }
-}
-
 function switchUxSyncSettingsTab(tabName: string): void {
     document.querySelectorAll<HTMLButtonElement>('.ux-sync-settings-tab[data-ux-sync-tab]').forEach(tab => {
         const active = tab.dataset.uxSyncTab === tabName;
@@ -276,33 +341,32 @@ function switchUxSyncSettingsTab(tabName: string): void {
     document.querySelectorAll<HTMLElement>('.ux-sync-settings-panel[data-ux-sync-panel]').forEach(panel => {
         panel.classList.toggle('hidden', panel.dataset.uxSyncPanel !== tabName);
     });
-    if (tabName === 'sync') {
-        refreshUxSyncTransferPeers();
-    }
     if (tabName === 'storage') {
         void refreshUxSyncStorageSettings();
     }
 }
 
-async function refreshUxSyncStorageSettings(): Promise<void> {
+/** 保存設定（キャッシュ方針・空き容量・音質）を `getCache` から読み、フォームへ入れる。 */
+function applyUxSyncCacheState(state: CacheState): void {
     const input = document.getElementById('ux-sync-min-free-space-gb-input') as HTMLInputElement | null;
     const cachePolicySelect = document.getElementById('ux-sync-cache-policy-select') as HTMLSelectElement | null;
     const preferredFormatSelect = document.getElementById('ux-sync-preferred-format-select') as HTMLSelectElement | null;
     const status = document.getElementById('ux-sync-storage-status');
-    if (!input || !status) return;
+    const form = cacheFormFromPolicy(state.policy);
+    uxSyncCacheRevision = state.revision;
+    if (input) input.value = String(form.minFreeSpaceGB);
+    if (cachePolicySelect) cachePolicySelect.value = form.cachePolicy;
+    if (preferredFormatSelect) preferredFormatSelect.value = form.preferredFormat;
+    if (status) status.textContent = formatSyncFreeSpaceSafetyStatus(form.minFreeSpaceGB);
+}
+
+async function refreshUxSyncStorageSettings(): Promise<void> {
+    const status = document.getElementById('ux-sync-storage-status');
+    if (!status) return;
     try {
-        const settings = await loadRendererSettings();
-        const value = normaliseSyncMinFreeSpaceGB((settings as { syncMinFreeSpaceGB?: unknown }).syncMinFreeSpaceGB ?? 5);
-        input.value = String(value);
-        if (cachePolicySelect) {
-            cachePolicySelect.value = normaliseSyncCachePolicy((settings as { syncCachePolicy?: unknown }).syncCachePolicy);
-        }
-        if (preferredFormatSelect) {
-            preferredFormatSelect.value = normaliseSyncPreferredFormat((settings as { syncPreferredFormat?: unknown }).syncPreferredFormat);
-        }
-        status.textContent = formatSyncFreeSpaceSafetyStatus(value);
-    } catch (e) {
-        status.textContent = `設定の読み込みに失敗しました: ${(e as Error)?.message || String(e)}`;
+        applyUxSyncCacheState(await syncService().getCachePolicy());
+    } catch (error) {
+        status.textContent = syncFailureMessage(error, 'cacheLoad');
     }
 }
 
@@ -312,359 +376,27 @@ async function saveUxSyncStorageSettings(): Promise<void> {
     const preferredFormatSelect = document.getElementById('ux-sync-preferred-format-select') as HTMLSelectElement | null;
     const status = document.getElementById('ux-sync-storage-status');
     if (!input || !status) return;
-    const value = normaliseSyncMinFreeSpaceGB(input.value);
-    const cachePolicy = normaliseSyncCachePolicy(cachePolicySelect?.value);
-    const preferredFormat = normaliseSyncPreferredFormat(preferredFormatSelect?.value);
-    input.value = String(value);
-    if (cachePolicySelect) {
-        cachePolicySelect.value = cachePolicy;
-    }
-    if (preferredFormatSelect) {
-        preferredFormatSelect.value = preferredFormat;
+    const minFreeSpaceGB = normaliseSyncMinFreeSpaceGB(input.value);
+    input.value = String(minFreeSpaceGB);
+    if (uxSyncCacheRevision === null) {
+        status.textContent = '保存設定を読み込めていないため保存できません。';
+        await refreshUxSyncStorageSettings();
+        return;
     }
     try {
-        await musicApi.saveSettings({
-            syncMinFreeSpaceGB: value,
-            syncCachePolicy: cachePolicy,
-            syncPreferredFormat: preferredFormat,
+        const state = await syncService().setCachePolicy(uxSyncCacheRevision, {
+            cachePolicy: normaliseSyncCachePolicy(cachePolicySelect?.value),
+            minFreeSpaceGB,
+            preferredFormat: normaliseSyncPreferredFormat(preferredFormatSelect?.value),
         });
-        status.textContent = formatSyncFreeSpaceSafetyStatus(value);
-    } catch (e) {
-        status.textContent = `設定の保存に失敗しました: ${(e as Error)?.message || String(e)}`;
-    }
-}
-
-function refreshUxSyncTransferPeers(): void {
-    const select = document.getElementById('ux-sync-transfer-peer-select') as HTMLSelectElement | null;
-    if (!select) return;
-    const previous = select.value;
-    select.innerHTML = '';
-
-    const empty = document.createElement('option');
-    empty.value = '';
-    empty.textContent = uxSyncPeers.length > 0 || uxSyncDevices.length > 0 ? '同期元を選択' : '検出済み端末なし';
-    select.appendChild(empty);
-
-    for (const peer of uxSyncPeers) {
-        const baseUrl = syncPeerPairingBaseUrl(peer);
-        if (!baseUrl) {
-            continue;
+        applyUxSyncCacheState(state);
+    } catch (error) {
+        // A revision Go has moved past: reload the settings first, then say so (the reload sets its own status).
+        if (error instanceof ContractError && error.code === 'revision_conflict') {
+            await refreshUxSyncStorageSettings();
         }
-        const option = document.createElement('option');
-        option.value = baseUrl;
-        option.textContent = `${peer.displayName}${peer.paired ? ' (ペアリング済み)' : ''} - ${baseUrl}`;
-        select.appendChild(option);
+        status.textContent = syncFailureMessage(error, 'cacheSave');
     }
-
-    if (previous && Array.from(select.options).some(option => option.value === previous)) {
-        select.value = previous;
-    } else if (select.options.length === 2) {
-        select.selectedIndex = 1;
-    }
-    updateUxSyncTransferActions();
-}
-
-function selectedUxSyncTransferBaseUrl(): string {
-    const select = document.getElementById('ux-sync-transfer-peer-select') as HTMLSelectElement | null;
-    return select?.value || '';
-}
-
-function updateUxSyncTransferActions(preserveStatus = false): void {
-    const pullOneBtn = document.getElementById('ux-sync-pull-one-btn') as HTMLButtonElement | null;
-    const pullAllBtn = document.getElementById('ux-sync-pull-all-btn') as HTMLButtonElement | null;
-    const pushOneBtn = document.getElementById('ux-sync-push-one-btn') as HTMLButtonElement | null;
-    const pushAllBtn = document.getElementById('ux-sync-push-all-btn') as HTMLButtonElement | null;
-    const statusEl = document.getElementById('ux-sync-transfer-status');
-    const baseUrl = selectedUxSyncTransferBaseUrl();
-    const pullState = syncPullActionState(Boolean(getWailsApp()?.PullSyncLibraryAssets), baseUrl);
-    const pushState = syncPushActionState(Boolean(getWailsApp()?.PushSyncLibraryAssets), baseUrl);
-    if (pullOneBtn) pullOneBtn.disabled = !pullState.canPull;
-    if (pullAllBtn) pullAllBtn.disabled = !pullState.canPull;
-    if (pushOneBtn) pushOneBtn.disabled = !pushState.canPush;
-    if (pushAllBtn) pushAllBtn.disabled = !pushState.canPush;
-    if (statusEl && !preserveStatus && statusEl.textContent !== '取得中...' && statusEl.textContent !== '転送中...') {
-        statusEl.textContent = pullState.canPull || pushState.canPush ? '待機中' : pullState.status;
-    }
-}
-
-function selectedUxSyncEncodingMode(): string {
-    const select = document.getElementById('ux-sync-transfer-encoding-select') as HTMLSelectElement | null;
-    return select?.value || 'original';
-}
-
-function bindUxSyncTransferProgress(): void {
-    if (uxSyncTransferProgressUnsubscribe || !window.runtime?.EventsOn) {
-        return;
-    }
-    uxSyncTransferProgressUnsubscribe = window.runtime.EventsOn('ux-sync-transfer-progress', (payload: unknown) => {
-        const progress = normaliseSyncTransferProgress(payload);
-        if (!progress) {
-            return;
-        }
-        const statusEl = document.getElementById('ux-sync-transfer-status');
-        const logEl = document.getElementById('ux-sync-transfer-log');
-        const summary = formatSyncTransferProgressSummary(progress);
-        if (statusEl) {
-            statusEl.textContent = summary;
-        }
-        if (logEl) {
-            const percent = progress.bytesTotal > 0
-                ? `\n${Math.min(100, Math.round((progress.bytesDone / progress.bytesTotal) * 100))}% (${formatSyncTransferBytes(progress.bytesDone)} / ${formatSyncTransferBytes(progress.bytesTotal)})`
-                : '';
-            logEl.textContent = `${summary}${percent}`;
-        }
-    });
-}
-
-function bindUxSyncAutoResultToast(): void {
-    if (uxSyncAutoResultUnsubscribe || !window.runtime?.EventsOn) {
-        return;
-    }
-    uxSyncAutoResultUnsubscribe = window.runtime.EventsOn('ux-sync-auto-result', (payload: unknown) => {
-        const result = normaliseSyncAutoResult(payload);
-        if (!result) {
-            return;
-        }
-        const message = formatSyncAutoResultNotification(result);
-        if (message) {
-            showNotification(message, 5000);
-        }
-    });
-}
-
-function formatSyncTransferBytes(bytes: number): string {
-    if (!Number.isFinite(bytes) || bytes <= 0) {
-        return '0 B';
-    }
-    const mib = bytes / 1024 / 1024;
-    if (mib >= 1) {
-        return `${(Math.round(mib * 10) / 10).toFixed(1)} MB`;
-    }
-    const kib = bytes / 1024;
-    return `${(Math.round(kib * 10) / 10).toFixed(1)} KB`;
-}
-
-async function runUxSyncPull(limit: number): Promise<void> {
-    const baseUrl = selectedUxSyncTransferBaseUrl();
-    const pullOneBtn = document.getElementById('ux-sync-pull-one-btn') as HTMLButtonElement | null;
-    const pullAllBtn = document.getElementById('ux-sync-pull-all-btn') as HTMLButtonElement | null;
-    const pushOneBtn = document.getElementById('ux-sync-push-one-btn') as HTMLButtonElement | null;
-    const pushAllBtn = document.getElementById('ux-sync-push-all-btn') as HTMLButtonElement | null;
-    const statusEl = document.getElementById('ux-sync-transfer-status');
-    const logEl = document.getElementById('ux-sync-transfer-log');
-    const state = syncPullActionState(Boolean(getWailsApp()?.PullSyncLibraryAssets), baseUrl);
-    if (!state.canPull) {
-        if (statusEl) statusEl.textContent = state.status;
-        return;
-    }
-
-    if (pullOneBtn) pullOneBtn.disabled = true;
-    if (pullAllBtn) pullAllBtn.disabled = true;
-    if (pushOneBtn) pushOneBtn.disabled = true;
-    if (pushAllBtn) pushAllBtn.disabled = true;
-    if (statusEl) statusEl.textContent = '取得中...';
-    if (logEl) logEl.textContent = '';
-    bindUxSyncTransferProgress();
-
-    try {
-        const result = normaliseSyncPullResult(await musicApi.pullSyncLibraryAssets(baseUrl, limit));
-        if (!result) {
-            throw new Error('音源取得応答が不正です。');
-        }
-        if (statusEl) statusEl.textContent = formatSyncPullResultSummary(result);
-        if (logEl) {
-            const latestPath = result.importedPaths[0] || '';
-            const errors = result.errors.length > 0 ? `\n${result.errors.join('\n')}` : '';
-            logEl.textContent = latestPath ? `${latestPath}${errors}` : errors;
-        }
-        if (result.downloaded > 0) {
-            await musicApi.loadLibrary();
-            await renderCurrentView();
-        }
-    } catch (e) {
-        if (statusEl) statusEl.textContent = `取得に失敗しました: ${(e as Error)?.message || String(e)}`;
-    } finally {
-        updateUxSyncTransferActions(true);
-    }
-}
-
-async function runUxSyncPush(limit: number): Promise<void> {
-    const baseUrl = selectedUxSyncTransferBaseUrl();
-    const pullOneBtn = document.getElementById('ux-sync-pull-one-btn') as HTMLButtonElement | null;
-    const pullAllBtn = document.getElementById('ux-sync-pull-all-btn') as HTMLButtonElement | null;
-    const pushOneBtn = document.getElementById('ux-sync-push-one-btn') as HTMLButtonElement | null;
-    const pushAllBtn = document.getElementById('ux-sync-push-all-btn') as HTMLButtonElement | null;
-    const statusEl = document.getElementById('ux-sync-transfer-status');
-    const logEl = document.getElementById('ux-sync-transfer-log');
-    const state = syncPushActionState(Boolean(getWailsApp()?.PushSyncLibraryAssets), baseUrl);
-    if (!state.canPush) {
-        if (statusEl) statusEl.textContent = state.status;
-        return;
-    }
-
-    if (pullOneBtn) pullOneBtn.disabled = true;
-    if (pullAllBtn) pullAllBtn.disabled = true;
-    if (pushOneBtn) pushOneBtn.disabled = true;
-    if (pushAllBtn) pushAllBtn.disabled = true;
-    if (statusEl) statusEl.textContent = '転送中...';
-    if (logEl) logEl.textContent = '';
-    bindUxSyncTransferProgress();
-
-    try {
-        const result = normaliseSyncPushResult(await musicApi.pushSyncLibraryAssets(baseUrl, limit, {
-            encodingMode: selectedUxSyncEncodingMode(),
-        }));
-        if (!result) {
-            throw new Error('音源転送応答が不正です。');
-        }
-        if (statusEl) statusEl.textContent = formatSyncPushResultSummary(result);
-        if (logEl) {
-            const latestPath = result.importedPaths[0] || '';
-            const errors = result.errors.length > 0 ? `\n${result.errors.join('\n')}` : '';
-            logEl.textContent = latestPath ? `${latestPath}${errors}` : errors;
-        }
-    } catch (e) {
-        if (statusEl) statusEl.textContent = `転送に失敗しました: ${(e as Error)?.message || String(e)}`;
-    } finally {
-        updateUxSyncTransferActions(true);
-    }
-}
-
-function renderUxSyncPeers(listEl: HTMLElement, peers: SyncPeer[]) {
-    listEl.innerHTML = '';
-    for (const peer of peers) {
-        const item = document.createElement('div');
-        item.className = 'ux-sync-peer-item';
-
-        const name = document.createElement('div');
-        name.className = 'ux-sync-peer-name';
-        const title = document.createElement('span');
-        title.textContent = peer.displayName;
-        const stateLabel = document.createElement('span');
-        stateLabel.className = 'ux-sync-peer-state';
-        stateLabel.textContent = syncPeerConnectionLabel(peer);
-        name.append(title, stateLabel);
-
-        const endpoint = document.createElement('div');
-        endpoint.className = 'ux-sync-peer-meta';
-        endpoint.textContent = formatSyncPeerEndpoint(peer);
-
-        const roles = document.createElement('div');
-        roles.className = 'ux-sync-peer-meta';
-        roles.textContent = formatSyncPeerRoles(peer);
-
-        const hosts = document.createElement('div');
-        hosts.className = 'ux-sync-peer-meta';
-        hosts.textContent = peer.hosts.length > 0 ? peer.hosts.join(' / ') : '候補アドレスなし';
-
-        item.append(name, endpoint, roles, hosts, renderUxSyncPairingActions(peer));
-        listEl.appendChild(item);
-    }
-}
-
-function renderUxSyncPairingActions(peer: SyncPeer): HTMLElement {
-    const actions = document.createElement('div');
-    actions.className = 'ux-sync-pairing-actions';
-    renderUxSyncPairingStart(actions, peer);
-    return actions;
-}
-
-function renderUxSyncPairingStart(actions: HTMLElement, peer: SyncPeer): void {
-    actions.innerHTML = '';
-    const baseUrl = syncPeerPairingBaseUrl(peer);
-    const status = document.createElement('p');
-    status.className = 'ux-sync-pairing-status';
-    status.setAttribute('aria-live', 'polite');
-
-    const connectBtn = document.createElement('button');
-    connectBtn.type = 'button';
-    connectBtn.className = 'settings-button ux-sync-connect-btn';
-    connectBtn.textContent = peer.paired ? '接続済み' : '接続';
-    connectBtn.disabled = peer.paired || !baseUrl;
-
-    if (peer.paired) {
-        status.textContent = 'この端末とはペアリング済みです。';
-    } else if (!baseUrl) {
-        status.textContent = '到達URL未確認';
-    }
-
-    connectBtn.addEventListener('click', async () => {
-        connectBtn.disabled = true;
-        connectBtn.textContent = '開始中...';
-        status.textContent = '6桁コードを取得しています。';
-        try {
-            const started = normaliseSyncPairingStart(await musicApi.startSyncPairing(baseUrl));
-            if (!started) {
-                throw new Error('ペアリング開始応答が不正です。');
-            }
-            renderUxSyncPairingConfirm(actions, peer, started);
-        } catch (e) {
-            connectBtn.disabled = false;
-            connectBtn.textContent = '接続';
-            status.textContent = `接続開始に失敗しました: ${(e as Error)?.message || String(e)}`;
-        }
-    });
-
-    actions.append(connectBtn, status);
-}
-
-function renderUxSyncPairingConfirm(actions: HTMLElement, peer: SyncPeer, started: SyncPairingStart): void {
-    actions.innerHTML = '';
-
-    const code = document.createElement('div');
-    code.className = 'ux-sync-pairing-code';
-    code.textContent = started.code;
-
-    const status = document.createElement('p');
-    status.className = 'ux-sync-pairing-status';
-    status.setAttribute('aria-live', 'polite');
-    status.textContent = `${started.remoteDisplayName || peer.displayName} のコードを確認してください。`;
-
-    const confirmBtn = document.createElement('button');
-    confirmBtn.type = 'button';
-    confirmBtn.className = 'settings-button ux-sync-confirm-btn';
-    confirmBtn.textContent = '確定';
-
-    const cancelBtn = document.createElement('button');
-    cancelBtn.type = 'button';
-    cancelBtn.className = 'settings-button secondary ux-sync-cancel-btn';
-    cancelBtn.textContent = 'キャンセル';
-
-    confirmBtn.addEventListener('click', async () => {
-        confirmBtn.disabled = true;
-        cancelBtn.disabled = true;
-        confirmBtn.textContent = '確定中...';
-        status.textContent = 'ペアリングを確定しています。';
-        try {
-            const confirmed = normaliseSyncPairingConfirm(
-                await musicApi.confirmSyncPairing(started.baseUrl, started.sessionId, started.code, started.remoteDeviceId)
-            );
-            if (!confirmed?.tokenSaved) {
-                throw new Error('トークン保存に失敗しました。');
-            }
-            actions.innerHTML = '';
-            const done = document.createElement('p');
-            done.className = 'ux-sync-pairing-status ux-sync-pairing-done';
-            done.textContent = `${confirmed.remoteDisplayName || started.remoteDisplayName || peer.displayName} とペアリングしました。`;
-            actions.appendChild(done);
-            void refreshUxSyncPeers();
-        } catch (e) {
-            confirmBtn.disabled = false;
-            cancelBtn.disabled = false;
-            confirmBtn.textContent = '確定';
-            status.textContent = `ペアリングに失敗しました: ${(e as Error)?.message || String(e)}`;
-        }
-    });
-
-    cancelBtn.addEventListener('click', () => {
-        renderUxSyncPairingStart(actions, peer);
-    });
-
-    const buttonRow = document.createElement('div');
-    buttonRow.className = 'ux-sync-pairing-button-row';
-    buttonRow.append(confirmBtn, cancelBtn);
-
-    actions.append(code, status, buttonRow);
 }
 
 /**
@@ -760,7 +492,6 @@ async function populateSettingsFields(): Promise<void> {
     }
 
     void refreshRemotePairingQR();
-    updateUxSyncSettingsEntry();
 }
 
 /** ラジオ/チェックボックスの変更を即時保存するリスナーを一度だけ配線する。 */
@@ -902,7 +633,6 @@ export function initSettings() {
         }
     });
 
-    bindUxSyncAutoResultToast();
     bindLANServerStatus();
 
     const syncDiscoverBtn = document.getElementById('ux-sync-discover-btn');
@@ -913,12 +643,12 @@ export function initSettings() {
         syncDiscoverBtn.dataset.listenerAttached = 'true';
     }
 
-    const syncManualConnectBtn = document.getElementById('ux-sync-manual-connect-btn');
-    if (syncManualConnectBtn && !syncManualConnectBtn.dataset.listenerAttached) {
-        syncManualConnectBtn.addEventListener('click', () => {
-            void runManualUxSyncPairing();
+    const syncPairBtn = document.getElementById('ux-sync-pair-btn');
+    if (syncPairBtn && !syncPairBtn.dataset.listenerAttached) {
+        syncPairBtn.addEventListener('click', () => {
+            void runUxSyncPairing();
         });
-        syncManualConnectBtn.dataset.listenerAttached = 'true';
+        syncPairBtn.dataset.listenerAttached = 'true';
     }
 
     const syncSettingsOpenBtn = document.getElementById('ux-sync-settings-open-btn');
@@ -943,14 +673,6 @@ export function initSettings() {
         tab.dataset.listenerAttached = 'true';
     });
 
-    const syncTransferSelect = document.getElementById('ux-sync-transfer-peer-select');
-    if (syncTransferSelect && !syncTransferSelect.dataset.listenerAttached) {
-        syncTransferSelect.addEventListener('change', () => {
-            updateUxSyncTransferActions();
-        });
-        syncTransferSelect.dataset.listenerAttached = 'true';
-    }
-
     const syncTransferEncodingSelect = document.getElementById('ux-sync-transfer-encoding-select') as HTMLSelectElement | null;
     populateSelectOptions(syncTransferEncodingSelect, syncTransferEncodingOptions());
 
@@ -959,38 +681,6 @@ export function initSettings() {
 
     const syncPreferredFormatSelect = document.getElementById('ux-sync-preferred-format-select') as HTMLSelectElement | null;
     populateSelectOptions(syncPreferredFormatSelect, syncPreferredFormatOptions());
-
-    const syncPullOneBtn = document.getElementById('ux-sync-pull-one-btn');
-    if (syncPullOneBtn && !syncPullOneBtn.dataset.listenerAttached) {
-        syncPullOneBtn.addEventListener('click', () => {
-            void runUxSyncPull(1);
-        });
-        syncPullOneBtn.dataset.listenerAttached = 'true';
-    }
-
-    const syncPullAllBtn = document.getElementById('ux-sync-pull-all-btn');
-    if (syncPullAllBtn && !syncPullAllBtn.dataset.listenerAttached) {
-        syncPullAllBtn.addEventListener('click', () => {
-            void runUxSyncPull(0);
-        });
-        syncPullAllBtn.dataset.listenerAttached = 'true';
-    }
-
-    const syncPushOneBtn = document.getElementById('ux-sync-push-one-btn');
-    if (syncPushOneBtn && !syncPushOneBtn.dataset.listenerAttached) {
-        syncPushOneBtn.addEventListener('click', () => {
-            void runUxSyncPush(1);
-        });
-        syncPushOneBtn.dataset.listenerAttached = 'true';
-    }
-
-    const syncPushAllBtn = document.getElementById('ux-sync-push-all-btn');
-    if (syncPushAllBtn && !syncPushAllBtn.dataset.listenerAttached) {
-        syncPushAllBtn.addEventListener('click', () => {
-            void runUxSyncPush(0);
-        });
-        syncPushAllBtn.dataset.listenerAttached = 'true';
-    }
 
     const syncMinFreeSpaceInput = document.getElementById('ux-sync-min-free-space-gb-input') as HTMLInputElement | null;
     if (syncMinFreeSpaceInput && !syncMinFreeSpaceInput.dataset.listenerAttached) {

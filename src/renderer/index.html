@@ -499,8 +499,6 @@
                                 <p class="setting-description">端末検出、ペアリング、同期状態を専用画面で管理します。</p>
                                 <button id="ux-sync-settings-open-btn" type="button"
                                     class="settings-button">UX Sync設定を開く</button>
-                                <p id="ux-sync-settings-entry-status" class="setting-description" aria-live="polite">
-                                    確認中</p>
                             </div>
                         </div>
                     </div>
@@ -807,16 +805,13 @@
                         <button id="ux-sync-discover-btn" type="button" class="settings-button">同期端末を探す</button>
                     </div>
                     <div class="ux-sync-transfer-controls">
-                        <label for="ux-sync-manual-host-input">IP / ホスト</label>
-                        <input id="ux-sync-manual-host-input" class="ux-sync-transfer-select" type="text" inputmode="url" autocomplete="off" placeholder="192.168.0.143">
-                        <label for="ux-sync-manual-port-input">ポート</label>
-                        <input id="ux-sync-manual-port-input" class="ux-sync-transfer-select" type="number" min="1" max="65535" inputmode="numeric" placeholder="8765">
+                        <label for="ux-sync-pairing-uri-input">相手のペアリング URI</label>
+                        <input id="ux-sync-pairing-uri-input" class="ux-sync-transfer-select" type="text" autocomplete="off" spellcheck="false" placeholder="uxmusic://pair?v=2&amp;hosts=...">
                         <div class="ux-sync-transfer-actions">
-                            <button id="ux-sync-manual-connect-btn" type="button" class="settings-button">接続</button>
+                            <button id="ux-sync-pair-btn" type="button" class="settings-button">ペアリング</button>
                         </div>
                     </div>
-                    <p id="ux-sync-manual-status" class="ux-sync-pairing-status" aria-live="polite"></p>
-                    <div id="ux-sync-manual-pairing-actions" class="ux-sync-pairing-actions"></div>
+                    <p id="ux-sync-pairing-status" class="ux-sync-pairing-status" aria-live="polite"></p>
                     <div id="ux-sync-peer-list" class="ux-sync-peer-list" aria-live="polite"></div>
                 </section>
                 <section class="ux-sync-settings-panel hidden" data-ux-sync-panel="sync" aria-labelledby="ux-sync-transfer-heading">
@@ -827,23 +822,13 @@
                         </div>
                     </div>
                     <div class="ux-sync-transfer-controls">
-                        <label for="ux-sync-transfer-peer-select">相手端末</label>
-                        <select id="ux-sync-transfer-peer-select" class="ux-sync-transfer-select">
-                            <option value="">未選択</option>
-                        </select>
                         <label for="ux-sync-transfer-encoding-select">転送時の音質</label>
                         <select id="ux-sync-transfer-encoding-select" class="ux-sync-transfer-select">
                             <option value="original">原本のまま</option>
                             <option value="mp3_320">MP3 320kbps</option>
                         </select>
-                        <div class="ux-sync-transfer-actions">
-                            <button id="ux-sync-pull-one-btn" type="button" class="settings-button">1曲取得</button>
-                            <button id="ux-sync-pull-all-btn" type="button" class="settings-button">全曲取得</button>
-                            <button id="ux-sync-push-one-btn" type="button" class="settings-button">1曲転送</button>
-                            <button id="ux-sync-push-all-btn" type="button" class="settings-button">全曲転送</button>
-                        </div>
                     </div>
-                    <div id="ux-sync-transfer-log" class="ux-sync-transfer-log" aria-live="polite"></div>
+                    <p class="setting-description">取得・送信は「端末」タブで、相手の行の「取得」「送信」「両方」を押して始めます。</p>
                 </section>
                 <section class="ux-sync-settings-panel hidden" data-ux-sync-panel="storage" aria-labelledby="ux-sync-storage-heading">
                     <div class="ux-sync-settings-toolbar">
