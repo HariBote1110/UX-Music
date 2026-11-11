@@ -71,17 +71,24 @@ struct SyncRunSummaryTests {
 
     @Test func theTextSaysWhatHappenedAndWhyItStopped() {
         let summary = SyncRunSummary(items: [SyncItemTally(imported: 7, deferred: 1, rejected: 2, pauseReason: "insufficientStorage")])
-        #expect(summary.text == "取り込み 7曲 / 保留 1件 / 拒否 2件（空き容量が不足したため中断しました）")
+        #expect(summary.text == "取り込み 7件 / 保留 1件 / 拒否 2件（空き容量が不足したため中断しました）")
+    }
+
+    @Test func theImportedCountIsNotLabelledAsTracks() {
+        // Go's `imported` counts every applied entity (tracks, albums, playlists, tombstones), not tracks.
+        let summary = SyncRunSummary(items: [SyncItemTally(imported: 14, deferred: 0, rejected: 0, pauseReason: nil)])
+        #expect(summary.text == "取り込み 14件 / 保留 0件 / 拒否 0件")
+        #expect(!summary.text.contains("曲"))
     }
 
     @Test func aRunWithNoItemsReportsZeros() {
         let summary = SyncRunSummary(items: [])
-        #expect(summary.text == "取り込み 0曲 / 保留 0件 / 拒否 0件")
+        #expect(summary.text == "取り込み 0件 / 保留 0件 / 拒否 0件")
         #expect(!summary.importedAny)
     }
 
     @Test func anUnknownPauseReasonIsShownAsItIs() {
         let summary = SyncRunSummary(items: [SyncItemTally(imported: 0, deferred: 0, rejected: 0, pauseReason: "newReason")])
-        #expect(summary.text == "取り込み 0曲 / 保留 0件 / 拒否 0件（newReason）")
+        #expect(summary.text == "取り込み 0件 / 保留 0件 / 拒否 0件（newReason）")
     }
 }
