@@ -418,6 +418,7 @@ func TestPullAfterPeerPlayObservation(t *testing.T) {
 	}
 	before := playCountOf(t, b, "track_a")
 
+	seed(t, a, storage.Tracks, "track_c", fixtureTrack("track_c"))
 	countedPlay(t, a, "track_a", "obs_a_2", later)
 	second := targetRun(t, b, a.id, "pull", false, "second")
 	if second.Status != "succeeded" {
@@ -427,6 +428,9 @@ func TestPullAfterPeerPlayObservation(t *testing.T) {
 	require(t, e)
 	if len(items.Items) == 0 {
 		t.Fatalf("second pull has no item result: %s", raw(second))
+	}
+	if _, ok := getTrack(t, b, "track_c"); !ok {
+		t.Fatal("a change-log sequence after the bootstrap was not pulled")
 	}
 	after := playCountOf(t, b, "track_a")
 	if after != number(mustParse(t, before)+1) {

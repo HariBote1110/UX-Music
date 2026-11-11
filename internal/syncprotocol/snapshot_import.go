@@ -24,20 +24,11 @@ func (s *Service) snapshotOrigins(snap repository.Snapshot, head string) ([]api.
 		if p.OriginalValue != nil && json.Unmarshal(encoded(p.OriginalValue), &env) != nil {
 			return apicore.InternalError()
 		}
-		if env.Change.ChangeId != "" {
+		// An observation device sequence is outside the origin change-log sequence space, so it must not
+		// raise the origin watermark: a prefix mark would claim unseen changes as received.
+		if env.Change.ChangeId != "" && env.Change.Kind != "observation" {
 			marks[env.Change.OriginDeviceId] = max(marks[env.Change.OriginDeviceId], numeric(env.Change.OriginSequence))
 		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	err = walk(snap, storage.Observations, func(row repository.Entity) error {
-		var o api.PlayObservation
-		if json.Unmarshal(row.Value, &o) != nil {
-			return apicore.InternalError()
-		}
-		marks[o.OriginDeviceId] = max(marks[o.OriginDeviceId], numeric(o.DeviceSequence))
 		return nil
 	})
 	if err != nil {

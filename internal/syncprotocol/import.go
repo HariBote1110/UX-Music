@@ -97,9 +97,18 @@ func (s *Service) ImportSyncChanges(ctx context.Context, c application.Caller, r
 					state = stored
 				}
 			}
-			prior, seen, e := receiptValue[disposition](snap, q, sequenceKey(ch.OriginDeviceId, ch.OriginSequence))
-			if e != nil {
-				return out, e
+			// An observation's device sequence is a separate space from the origin's change-log
+			// sequence. It has no disposition receipt and does not move the origin's received ranges;
+			// applyObservation deduplicates it by observation identity.
+			observation := ch.Kind == "observation"
+			var prior disposition
+			seen := false
+			if !observation {
+				var e error
+				prior, seen, e = receiptValue[disposition](snap, q, sequenceKey(ch.OriginDeviceId, ch.OriginSequence))
+				if e != nil {
+					return out, e
+				}
 			}
 			auth := s.authorise(snap, c, ch)
 			if auth != nil {
@@ -137,7 +146,7 @@ func (s *Service) ImportSyncChanges(ctx context.Context, c application.Caller, r
 			}
 
 			// A resend cannot change the first durable disposition of an origin sequence.
-			if !seen && item.Status != "deferred" {
+			if !observation && !seen && item.Status != "deferred" {
 				one := []api.SequenceRange{{First: ch.OriginSequence, Last: ch.OriginSequence}}
 				state.Received = mergeRanges(state.Received, one)
 				if item.Status == "rejected" {
