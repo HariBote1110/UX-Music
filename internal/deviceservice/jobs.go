@@ -186,7 +186,11 @@ func (s *Service) DiscoverDevices(ctx context.Context, c application.Caller, r a
 				}
 				candidate := api.DeviceCandidate{DeviceId: host.DeviceID, DisplayName: host.DisplayName, Roles: []api.DeviceCandidateRoles{}}
 				for _, role := range host.Roles {
-					candidate.Roles = append(candidate.Roles, api.DeviceCandidateRoles(role))
+					// A peer's mDNS text may carry roles outside the contract (for example the
+					// advertiser's own names); they are dropped so one such peer cannot fail the job.
+					if contractCandidateRole(role) {
+						candidate.Roles = append(candidate.Roles, api.DeviceCandidateRoles(role))
+					}
 				}
 				if e = s.validate("DeviceCandidate", candidate); e != nil {
 					return e
@@ -501,4 +505,13 @@ func peerRoles(roles []api.IdentityRoles) []string {
 		out = append(out, string(role))
 	}
 	return out
+}
+
+// contractCandidateRole reports whether a role is one of the DeviceCandidate roles the contract allows.
+func contractCandidateRole(role string) bool {
+	switch api.DeviceCandidateRoles(role) {
+	case api.DeviceCandidateRolesHost, api.DeviceCandidateRolesReceiver, api.DeviceCandidateRolesSyncPeer:
+		return true
+	}
+	return false
 }

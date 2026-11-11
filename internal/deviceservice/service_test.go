@@ -182,6 +182,7 @@ func TestDiscoveryJob(t *testing.T) {
 	_, e = f.s.DiscoverDevices(ctx, caller("bad"), api.DiscoverDevicesRequest{Body: api.DiscoveryRequest{TimeoutMilliseconds: &n}})
 	code(t, e, "invalid_request")
 }
+
 // A LAN peer advertises roles in its mDNS text that are not contract DeviceCandidate roles. The job must still succeed:
 // the unknown roles are dropped and the peer is listed with the contract roles it does carry.
 func TestDiscoveryDropsRolesOutsideContract(t *testing.T) {
