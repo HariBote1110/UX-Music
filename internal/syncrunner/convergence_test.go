@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"reflect"
 	"sort"
+	"strconv"
 	"sync"
 	"testing"
 
@@ -348,4 +349,102 @@ func TestSnapshotCannotSilentlySkipMissingLog(t *testing.T) {
 	if j.Status != "failed" || j.Error == nil || j.Error.Code != "resync_required" {
 		t.Fatal("snapshot entity without authentic delta was reported complete", string(raw(j)))
 	}
+}
+
+// countedPlay records one counted play of track on h, as playback does: the observation,
+// its statistics and the change-log entries that let a peer pull them. The device sequence of a
+// play is the engine's report sequence, which is not the change-log sequence of the same origin.
+func countedPlay(t *testing.T, h *host, track, observation string, deviceSequence uint64) {
+	t.Helper()
+	snap, e := h.repo.Snapshot(background)
+	require(t, e)
+	rev := snap.Revision()
+	stats := api.TrackStatistics{PlayCount: "0"}
+	if sb, ok := snap.Get(storage.TrackStatistics, track); ok {
+		require(t, json.Unmarshal(sb, &stats))
+	}
+	require(t, snap.Close())
+	if stats.PlayCount == "" {
+		stats.PlayCount = "0"
+	}
+	count, e := strconv.ParseUint(stats.PlayCount, 10, 64)
+	require(t, e)
+	occurred := h.service.options.Clock()
+	o := api.PlayObservation{ObservationId: observation, OriginDeviceId: h.id, DeviceSequence: number(deviceSequence), TrackId: track, OccurredAt: occurred, FinishReason: "ended", ElapsedMilliseconds: 1000}
+	validate(t, "PlayObservation", o)
+	stats.PlayCount = number(count + 1)
+	stats.LastPlayedAt = &occurred
+	q := repository.CommitRequest{ExpectedRevision: rev}
+	put(&q, storage.Observations, o.ObservationId, o)
+	put(&q, storage.TrackStatistics, track, stats)
+	q.Appends = []repository.AppendRecord{{Stream: storage.HistoryStream, Value: raw(api.PlayHistoryEntry{Observation: o, CountContribution: "counted"})}}
+	_, e = h.repo.Commit(background, q)
+	require(t, e)
+}
+
+// playCountOf reads the play count of track as stored on h.
+func playCountOf(t *testing.T, h *host, track string) string {
+	t.Helper()
+	snap, e := h.repo.Snapshot(background)
+	require(t, e)
+	defer snap.Close()
+	var stats api.TrackStatistics
+	if sb, ok := snap.Get(storage.TrackStatistics, track); ok {
+		require(t, json.Unmarshal(sb, &stats))
+	} else if tb, ok := snap.Get(storage.Tracks, track); ok {
+		var tr api.Track
+		require(t, json.Unmarshal(tb, &tr))
+		stats = tr.Statistics
+	}
+	if stats.PlayCount == "" {
+		return "0"
+	}
+	return stats.PlayCount
+}
+
+// TestPullAfterPeerPlayObservation mirrors scenario 87. A already holds a play whose device sequence
+// is a nanosecond-sized number, B pulls, A records one more play, and B pulls again. The second pull
+// must finish with an item result and count the new play once; a third pull adds nothing.
+func TestPullAfterPeerPlayObservation(t *testing.T) {
+	const earlier, later = uint64(1794416456796387000), uint64(1794416468741876000)
+	a, b := newHost(t, "dev_a"), newHost(t, "dev_b")
+	pair(t, a, b)
+	seed(t, a, storage.Tracks, "track_a", fixtureTrack("track_a"))
+	countedPlay(t, a, "track_a", "obs_a_1", earlier)
+
+	first := targetRun(t, b, a.id, "pull", false, "first")
+	if first.Status != "succeeded" {
+		t.Fatalf("first pull: %s", raw(first))
+	}
+	before := playCountOf(t, b, "track_a")
+
+	countedPlay(t, a, "track_a", "obs_a_2", later)
+	second := targetRun(t, b, a.id, "pull", false, "second")
+	if second.Status != "succeeded" {
+		t.Fatalf("second pull: %s", raw(second))
+	}
+	items, e := b.jobs.ListJobItems(background, apicore.LocalPrincipal(), second.JobId, api.JobItemQuery{})
+	require(t, e)
+	if len(items.Items) == 0 {
+		t.Fatalf("second pull has no item result: %s", raw(second))
+	}
+	after := playCountOf(t, b, "track_a")
+	if after != number(mustParse(t, before)+1) {
+		t.Fatalf("play count %s -> %s, want +1", before, after)
+	}
+
+	third := targetRun(t, b, a.id, "pull", false, "third")
+	if third.Status != "succeeded" {
+		t.Fatalf("third pull: %s", raw(third))
+	}
+	if again := playCountOf(t, b, "track_a"); again != after {
+		t.Fatalf("third pull counted again: %s -> %s", after, again)
+	}
+}
+
+func mustParse(t *testing.T, s string) uint64 {
+	t.Helper()
+	n, e := strconv.ParseUint(s, 10, 64)
+	require(t, e)
+	return n
 }
