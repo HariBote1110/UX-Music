@@ -34,5 +34,19 @@
 | W1b | 携帯とのペアリングの欄を契約へ移す（QR v2・URI のコピー・コード方式と承認）。 | `src/renderer/**`、QR の binding が要れば `server/` の一ファイル |
 | W2 | 呼ばれなくなった旧 sync と旧 QR の Go を消す。 | `server/app_sync*.go`・`app_pairing.go`・`app_remote.go` の旧部分、`internal/uxsync`、Wails の生成物 |
 
+## W2 の範囲（2026-11-12 の調査のあと）
+
+- 契約と同じ method と path を持つ旧の route（`GET /v1/identity`・`POST /v1/pairing/redeem`）は、契約が先に受けるので、旧の handler には残りの method しか届かない。旧の handler と、旧 QR のための redeem の secret は消す。
+- 契約にない旧の route（`/v1/pairing/start`・`/v1/pairing/confirm`・`/v1/sync/discover`・`/v1/sync/library/snapshot`・`/v1/sync/library/import`・`/v1/sync/assets/`）は、どの端末からも呼ばれていない。消す。
+- mDNS の広告は、契約の探索が同じ service type を読むので残す。広告する role は、契約の `getIdentity` が返す role と同じにする（`LibraryHost` などをやめる）。旧の探索（`DiscoverMDNS` と dns-sd の代わりの実装）は消す。
+- 遠くの曲の一覧（`sync-remote-catalog` の store）は、書く処理がもうない。読むだけの処理と、それに頼るキューの取得（`DownloadSyncTrack`）は W2b で消す。曲を相手から落とすのは契約の `downloadTracks` が受け持つ。
+- 再生記録をすぐ相手に送る経路（`flushSyncPlayEventsToReachablePeers` と `/v1/sync/library/events`）は、この単位では残す。再生回数の扱いをユーザーに確かめている途中だからである。契約でつないだ相手は旧の端末記録を持たないので、この経路は実際には何も送らない。`runSync` は再生記録も運ぶ。
+- CLI の `--sync-reset-test-data` は旧のデータを消すためだけにあるので、消す。
+
+| 単位 | 内容 |
+|---|---|
+| W2a | 旧のペアリング・探索・転送・旧 QR・CLI の一つの動詞を消し、mDNS の role を直し、Wails の生成物を作り直す。 |
+| W2b | 遠くの曲の一覧とキューの取得を消す。 |
+
 - 同じファイル（`init-settings.ts`・`app_remote.go`）に触るので、W1a → W1b → W2 の順に一つずつ進める。
 - 確認：renderer の `typecheck`・`lint`・`test`、Go のテスト、ハーネス。Windows の実機での確認はユーザーに残る。
