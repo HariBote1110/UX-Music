@@ -478,12 +478,34 @@
                     <div class="settings-section hidden" data-section="integration" id="settings-section-integration">
                         <div class="setting-group" id="remote-mobile-pairing-group">
                             <div class="setting-item">
-                                <h4>モバイルアプリ連携（QR）</h4>
-                                <p class="setting-description">iPhone の UX Music アプリで Settings の「Pair with QR code」を選び、この
-                                    QR を読み取ります。デスクトップと iPhone を同じ Wi‑Fi に接続してください。</p>
-                                <div id="remote-pairing-qr-wrap" class="remote-pairing-qr-wrap hidden">
-                                    <img id="remote-pairing-qr" alt="モバイル連携用 QR コード" width="220" height="220">
+                                <h4>モバイルアプリ連携</h4>
+                                <p class="setting-description">iPhone の UX Music アプリからペアリングします。デスクトップと iPhone を同じ Wi‑Fi に接続してください。</p>
+                                <div class="remote-pairing-mode" role="group" aria-label="ペアリングの方式">
+                                    <button id="remote-pairing-mode-qr-btn" type="button" class="settings-button" aria-pressed="true">QR</button>
+                                    <button id="remote-pairing-mode-code-btn" type="button" class="settings-button" aria-pressed="false">コード</button>
                                 </div>
+                                <div id="remote-pairing-qr-panel">
+                                    <p class="setting-description">iPhone の UX Music アプリで QR を読み取ります。</p>
+                                    <div id="remote-pairing-qr-wrap" class="remote-pairing-qr-wrap hidden">
+                                        <img id="remote-pairing-qr" alt="モバイル連携用 QR コード" width="220" height="220">
+                                    </div>
+                                    <p id="remote-pairing-qr-expiry" class="remote-pairing-expiry" aria-live="polite"></p>
+                                </div>
+                                <div id="remote-pairing-code-panel" class="hidden">
+                                    <p class="setting-description">iPhone の UX Music アプリでコードを入力します。</p>
+                                    <p class="remote-pairing-code-line">コード <strong id="remote-pairing-code-value"></strong></p>
+                                    <p class="remote-pairing-code-line">確認の語句 <strong id="remote-pairing-phrase-value"></strong></p>
+                                    <p id="remote-pairing-code-instruction" class="setting-description"></p>
+                                    <p id="remote-pairing-code-expiry" class="remote-pairing-expiry" aria-live="polite"></p>
+                                    <p class="remote-pairing-subheading">承認待ちの端末</p>
+                                    <ul id="remote-pairing-session-list" class="remote-pairing-session-list"></ul>
+                                    <p id="remote-pairing-session-error" class="remote-pairing-error hidden" role="alert"></p>
+                                </div>
+                                <div class="remote-pairing-actions">
+                                    <button id="remote-pairing-copy-btn" type="button" class="settings-button">URI をコピー</button>
+                                    <button id="remote-pairing-refresh-btn" type="button" class="settings-button">更新</button>
+                                </div>
+                                <p id="remote-pairing-notice" class="remote-pairing-notice" aria-live="polite"></p>
                                 <p id="remote-pairing-url" class="remote-pairing-url" aria-live="polite"></p>
                                 <p id="remote-pairing-qr-error" class="remote-pairing-error hidden" role="alert"></p>
                                 <p id="lan-server-status-info" class="lan-server-status-info hidden" role="status"></p>

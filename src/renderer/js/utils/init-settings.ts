@@ -32,7 +32,14 @@ import {
     type SyncPeerRow,
 } from '../features/ux-sync-contract.js';
 import { getUxSyncService, InvalidPairingUriError, type UxSyncService, type CacheState } from '../features/ux-sync-service.js';
-import { ContractError } from '../core/api/contract.js';
+import { ContractError, getContractClient } from '../core/api/contract.js';
+import { CODE_PAIRING_INSTRUCTION, sessionRowMessage, type PairingSessionRow } from '../features/remote-pairing-contract.js';
+import {
+    createRemotePairingPanel,
+    createRemotePairingService,
+    type RemotePairingPanel,
+    type RemotePairingState,
+} from '../features/remote-pairing-service.js';
 let lanServerStatusUnsubscribe: (() => void) | null = null;
 
 /**
@@ -68,34 +75,122 @@ export function applyUiTheme(theme: string): void {
 const decaySliderValues = [1, 3, 7, 14, 30];
 const decaySliderLabels = ['1日', '3日', '7日', '2週間', '1ヶ月'];
 
-async function refreshRemotePairingQR() {
+/** The 携帯とのペアリング panel, created on first use over the contract client and the Go QR binding. */
+let remotePairingPanel: RemotePairingPanel | null = null;
+
+/** The panel polls and re-issues only while the 連携 section is on screen. */
+function remotePairingVisible(): boolean {
+    const section = document.getElementById('settings-section-integration');
+    return section !== null && section.closest('.hidden') === null;
+}
+
+/** Draws the QR through the stateless Go binding. Unbound, it fails and the panel reports it. */
+async function encodeQRCodeViaWails(text: string): Promise<string> {
+    const encode = getWailsApp()?.EncodeQRCodeDataURL;
+    if (typeof encode !== 'function') throw new Error('EncodeQRCodeDataURL is not bound');
+    return encode(text);
+}
+
+function remotePairingPanelInstance(): RemotePairingPanel {
+    remotePairingPanel ??= createRemotePairingPanel({
+        service: createRemotePairingService({ client: getContractClient(), encodeQRCode: encodeQRCodeViaWails }),
+        isActive: remotePairingVisible,
+        onChange: renderRemotePairing,
+        copyText: async text => {
+            await navigator.clipboard.writeText(text);
+        },
+    });
+    return remotePairingPanel;
+}
+
+/** Shows the panel for the 連携 section. Hidden when the Wails bindings are absent (browser development). */
+function refreshRemotePairing(): void {
     const group = document.getElementById('remote-mobile-pairing-group');
-    const wrap = document.getElementById('remote-pairing-qr-wrap');
-    const img = document.getElementById('remote-pairing-qr');
-    const urlEl = document.getElementById('remote-pairing-url');
-    const errEl = document.getElementById('remote-pairing-qr-error');
-    if (!group || !wrap || !img || !errEl) return;
-    errEl.classList.add('hidden');
-    errEl.textContent = '';
-    if (!getWailsApp()?.GetPairingQRDataURL) {
+    if (!group) return;
+    if (!getWailsApp()) {
         group.classList.add('hidden');
         return;
     }
     group.classList.remove('hidden');
-    try {
-        const dataUrl = await getWailsApp().GetPairingQRDataURL();
-        (img as HTMLImageElement).src = dataUrl;
-        wrap.classList.remove('hidden');
-        if (urlEl && getWailsApp()?.GetPairingURL) {
-            urlEl.textContent = await getWailsApp().GetPairingURL();
-        }
-    } catch (e) {
-        wrap.classList.add('hidden');
-        const msg = (e as Error)?.message || String(e);
-        errEl.textContent = 'QR の生成に失敗しました: ' + msg;
-        errEl.classList.remove('hidden');
+    void remotePairingPanelInstance().open();
+    void refreshLANServerStatus();
+}
+
+function setElementText(id: string, text: string): void {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+}
+
+function setElementHidden(id: string, hidden: boolean): void {
+    document.getElementById(id)?.classList.toggle('hidden', hidden);
+}
+
+function sessionRowElement(row: PairingSessionRow): HTMLLIElement {
+    const item = document.createElement('li');
+    const label = document.createElement('span');
+    label.textContent = sessionRowMessage(row);
+    item.appendChild(label);
+    if (row.phase === 'awaitingApproval') {
+        const approve = document.createElement('button');
+        approve.type = 'button';
+        approve.className = 'settings-button';
+        approve.textContent = '承認';
+        approve.addEventListener('click', () => {
+            void remotePairingPanelInstance().approve(row.id);
+        });
+        const reject = document.createElement('button');
+        reject.type = 'button';
+        reject.className = 'settings-button';
+        reject.textContent = '拒否';
+        reject.addEventListener('click', () => {
+            void remotePairingPanelInstance().reject(row.id);
+        });
+        item.append(approve, reject);
     }
-    await refreshLANServerStatus();
+    return item;
+}
+
+/** Draws one panel state. Device names come from the contract, so they are set as text, never as markup. */
+function renderRemotePairing(state: RemotePairingState): void {
+    document.getElementById('remote-pairing-mode-qr-btn')?.setAttribute('aria-pressed', String(state.mode === 'qr'));
+    document.getElementById('remote-pairing-mode-code-btn')?.setAttribute('aria-pressed', String(state.mode === 'code'));
+    setElementHidden('remote-pairing-qr-panel', state.mode !== 'qr');
+    setElementHidden('remote-pairing-code-panel', state.mode !== 'code');
+
+    const img = document.getElementById('remote-pairing-qr') as HTMLImageElement | null;
+    if (img) {
+        if (state.qrImage) img.src = state.qrImage;
+        else img.removeAttribute('src');
+    }
+    setElementHidden('remote-pairing-qr-wrap', !state.qrImage);
+    setElementText('remote-pairing-qr-expiry', state.qrExpiry);
+
+    setElementText('remote-pairing-code-value', state.code);
+    setElementText('remote-pairing-phrase-value', state.verificationPhrase);
+    setElementText('remote-pairing-code-instruction', state.code ? CODE_PAIRING_INSTRUCTION : '');
+    setElementText('remote-pairing-code-expiry', state.codeExpiry);
+    document.getElementById('remote-pairing-session-list')?.replaceChildren(...state.sessionRows.map(sessionRowElement));
+    setElementText('remote-pairing-session-error', state.sessionError);
+    setElementHidden('remote-pairing-session-error', !state.sessionError);
+
+    setElementText('remote-pairing-qr-error', state.error);
+    setElementHidden('remote-pairing-qr-error', !state.error);
+    setElementText('remote-pairing-notice', state.notice);
+    const copyButton = document.getElementById('remote-pairing-copy-btn') as HTMLButtonElement | null;
+    if (copyButton) copyButton.disabled = !state.pairingUri;
+}
+
+function bindRemotePairingControls(): void {
+    const bind = (id: string, handler: () => void) => {
+        const el = document.getElementById(id);
+        if (!el || el.dataset.listenerAttached) return;
+        el.addEventListener('click', handler);
+        el.dataset.listenerAttached = 'true';
+    };
+    bind('remote-pairing-mode-qr-btn', () => { void remotePairingPanelInstance().selectMode('qr'); });
+    bind('remote-pairing-mode-code-btn', () => { void remotePairingPanelInstance().selectMode('code'); });
+    bind('remote-pairing-refresh-btn', () => { void remotePairingPanelInstance().refresh(); });
+    bind('remote-pairing-copy-btn', () => { void remotePairingPanelInstance().copyPairingUri(); });
 }
 
 function renderLANServerStatus(status: LANServerStatus | null | undefined): void {
@@ -491,7 +586,7 @@ async function populateSettingsFields(): Promise<void> {
         gridDensityMount.appendChild(createGridDensityControl());
     }
 
-    void refreshRemotePairingQR();
+    refreshRemotePairing();
 }
 
 /** ラジオ/チェックボックスの変更を即時保存するリスナーを一度だけ配線する。 */
@@ -634,6 +729,7 @@ export function initSettings() {
     });
 
     bindLANServerStatus();
+    bindRemotePairingControls();
 
     const syncDiscoverBtn = document.getElementById('ux-sync-discover-btn');
     if (syncDiscoverBtn && !syncDiscoverBtn.dataset.listenerAttached) {
