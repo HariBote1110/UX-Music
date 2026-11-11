@@ -9,7 +9,6 @@ import (
 	"time"
 
 	api "ux-music-sidecar/api/generated/go"
-	"ux-music-sidecar/internal/apicore"
 	"ux-music-sidecar/internal/application"
 	"ux-music-sidecar/internal/storage"
 	"ux-music-sidecar/internal/store"
@@ -141,51 +140,47 @@ func TestLegacyPlayNaturalEndRecordsOneEndedObservation(t *testing.T) {
 	}
 }
 
-func TestLegacyPlayInterruptionUsesPositionAndTheContractRule(t *testing.T) {
+// Only a natural end is a counted play, as the host engine reports it. A play
+// that is skipped, replaced or stopped writes nothing.
+func TestLegacyPlaySkipRecordsNothing(t *testing.T) {
+	r := runtimeFor(t, APIRuntimeOptions{DataDir: runtimeData(t)})
+	paths := seedHostTracks(t, r)
+	events := &playCountEvents{}
+	a := &App{ctx: context.Background(), apiRuntime: r, playCountsEmitter: events.emitter()}
+
+	a.beginLegacyPlay(paths[0])
+	setLegacyPlaySnapshot(t, audio.PlaybackSnapshot{Position: 0.1, Duration: 200})
+	a.closeLegacyPlay(api.PlayObservationFinishReasonUserSkip)
+
+	if n := len(contractPlayEntries(t, r)); n != 0 {
+		t.Fatalf("history entries after skip = %d, want 0", n)
+	}
+	if got := contractStatistics(t, r, "a").PlayCount; got != "" && got != "0" {
+		t.Fatalf("playCount after skip = %q, want 0", got)
+	}
+	assertNoLegacyPlayWrites(t)
+	if len(events.payloads) != 0 {
+		t.Fatalf("play-counts-updated emitted for a skip")
+	}
+}
+
+func TestLegacyPlayReplacementRecordsNothing(t *testing.T) {
 	r := runtimeFor(t, APIRuntimeOptions{DataDir: runtimeData(t)})
 	paths := seedHostTracks(t, r)
 	a := &App{ctx: context.Background(), apiRuntime: r}
 
 	a.beginLegacyPlay(paths[0])
-	setLegacyPlaySnapshot(t, audio.PlaybackSnapshot{Position: 0.1, Duration: 200})
-	a.closeLegacyPlay("userSkip")
+	setLegacyPlaySnapshot(t, audio.PlaybackSnapshot{Position: 30, Duration: 200})
+	a.beginLegacyPlay(paths[1])
+	a.closeLegacyPlay(api.PlayObservationFinishReasonUserSkip)
 
-	entries := contractPlayEntries(t, r)
-	if len(entries) != 1 {
-		t.Fatalf("history entries = %d, want 1", len(entries))
+	if n := len(contractPlayEntries(t, r)); n != 0 {
+		t.Fatalf("history entries after replacement = %d, want 0", n)
 	}
-	legacy := entries[0]
-	if legacy.Observation.FinishReason != api.PlayObservationFinishReasonUserSkip {
-		t.Fatalf("finishReason = %q, want userSkip", legacy.Observation.FinishReason)
-	}
-	if legacy.Observation.ElapsedMilliseconds != 100 {
-		t.Fatalf("elapsedMilliseconds = %d, want 100", legacy.Observation.ElapsedMilliseconds)
-	}
-
-	// The same report sent by an engine must get the same contract decision.
-	sequence, err := r.nextObservationSequence(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	engine := api.PlayObservation{ObservationId: "obs_engine_skip", OriginDeviceId: r.hostDeviceID, DeviceSequence: sequence, TrackId: "b", OccurredAt: time.Now(), ElapsedMilliseconds: 100, FinishReason: api.PlayObservationFinishReasonUserSkip}
-	caller := application.Caller{Principal: apicore.LocalPrincipal(), RequestID: "engine_skip"}
-	ack, err := r.Playback.AppendPlayObservations(context.Background(), caller, api.AppendPlayObservationsRequest{Body: api.PlayObservationBatch{Observations: []api.PlayObservation{engine}}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(ack.Receipts) != 1 || ack.Receipts[0].Status != "applied" {
-		t.Fatalf("engine skip receipts = %+v, want one applied", ack.Receipts)
-	}
-	entries = contractPlayEntries(t, r)
-	if len(entries) != 2 {
-		t.Fatalf("history entries = %d, want 2", len(entries))
-	}
-	if legacy.CountContribution != entries[1].CountContribution {
-		t.Fatalf("legacy contribution %q != engine contribution %q for the same report", legacy.CountContribution, entries[1].CountContribution)
-	}
+	assertNoLegacyPlayWrites(t)
 }
 
-func TestLegacyPlayExplicitStopRecordsStopped(t *testing.T) {
+func TestLegacyPlayExplicitStopRecordsNothing(t *testing.T) {
 	r := runtimeFor(t, APIRuntimeOptions{DataDir: runtimeData(t)})
 	paths := seedHostTracks(t, r)
 	a := &App{ctx: context.Background(), apiRuntime: r}
@@ -196,13 +191,10 @@ func TestLegacyPlayExplicitStopRecordsStopped(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	entries := contractPlayEntries(t, r)
-	if len(entries) != 1 {
-		t.Fatalf("history entries = %d, want 1", len(entries))
+	if n := len(contractPlayEntries(t, r)); n != 0 {
+		t.Fatalf("history entries after stop = %d, want 0", n)
 	}
-	if entries[0].Observation.FinishReason != api.PlayObservationFinishReasonStopped || entries[0].Observation.ElapsedMilliseconds != 5000 {
-		t.Fatalf("observation = %+v, want stopped at 5000 ms", entries[0].Observation)
-	}
+	assertNoLegacyPlayWrites(t)
 }
 
 func TestLegacyPlayWithHostEngineAttachedRecordsNothing(t *testing.T) {
