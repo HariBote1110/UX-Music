@@ -44,7 +44,7 @@ describe('承認待ちの一覧', () => {
     });
 
     it('端末名がない session は、名前のない端末として扱う', () => {
-        const snapshot = pairingSessionSnapshot({ sessionId: 's_8', state: 'awaitingCode', expiresAt: '2026-11-12T10:02:00Z' });
+        const snapshot = pairingSessionSnapshot({ sessionId: 's_8', state: 'awaitingCode' });
         expect(snapshot.candidateName).toBe('名前のない端末');
     });
 

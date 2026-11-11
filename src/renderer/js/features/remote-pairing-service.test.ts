@@ -147,11 +147,12 @@ describe('QR の招待', () => {
 });
 
 describe('コード方式の招待と承認待ちの一覧', () => {
-    const codeInvitation = invitation({ mode: 'code', code: '123456', pairingUri: undefined, ttlSeconds: 120, expiresAt: new Date(Date.now() + 120_000).toISOString() });
+    /** Built per call, so its expiry is measured from the fake clock of the test that uses it. */
+    const codeInvitation = () => invitation({ mode: 'code', code: '123456', pairingUri: undefined, ttlSeconds: 120, expiresAt: new Date(Date.now() + 120_000).toISOString() });
 
     it('コード方式で招待を作り、コードと確認の語句を出し、一覧を読む', async () => {
         const h = harness((operation) => {
-            if (operation === 'createPairingInvitation') return codeInvitation;
+            if (operation === 'createPairingInvitation') return codeInvitation();
             if (operation === 'listPairingSessions') return sessionPage([]);
             return undefined;
         });
@@ -167,7 +168,7 @@ describe('コード方式の招待と承認待ちの一覧', () => {
 
     it('コード方式の間は 3 秒ごとに一覧を読み、QR に戻すと読むのを止める', async () => {
         const h = harness((operation) => {
-            if (operation === 'createPairingInvitation') return codeInvitation;
+            if (operation === 'createPairingInvitation') return codeInvitation();
             if (operation === 'listPairingSessions') return sessionPage([]);
             return undefined;
         });
@@ -187,7 +188,7 @@ describe('コード方式の招待と承認待ちの一覧', () => {
 
     it('パネルが隠れたら、次の読み取りで止まり、再び開くまで読まない', async () => {
         const h = harness((operation) => {
-            if (operation === 'createPairingInvitation') return codeInvitation;
+            if (operation === 'createPairingInvitation') return codeInvitation();
             if (operation === 'listPairingSessions') return sessionPage([]);
             return undefined;
         });
@@ -203,9 +204,9 @@ describe('コード方式の招待と承認待ちの一覧', () => {
     it('承認待ちの端末を行にし、承認すると承認済みの行に変え、一覧から消えても残す', async () => {
         let waiting = [waitingSession('s_1', 'iPhone')];
         const h = harness((operation) => {
-            if (operation === 'createPairingInvitation') return codeInvitation;
+            if (operation === 'createPairingInvitation') return codeInvitation();
             if (operation === 'listPairingSessions') return sessionPage(waiting);
-            if (operation === 'approvePairingSession') return { sessionId: 's_1', state: 'approved', expiresAt: codeInvitation.expiresAt };
+            if (operation === 'approvePairingSession') return { sessionId: 's_1', state: 'approved', expiresAt: new Date(Date.now() + 120_000).toISOString() };
             return undefined;
         });
         await h.panel.selectMode('code');
@@ -222,9 +223,9 @@ describe('コード方式の招待と承認待ちの一覧', () => {
 
     it('拒否すると行が消え、rejectPairingSession を呼ぶ', async () => {
         const h = harness((operation) => {
-            if (operation === 'createPairingInvitation') return codeInvitation;
+            if (operation === 'createPairingInvitation') return codeInvitation();
             if (operation === 'listPairingSessions') return sessionPage([waitingSession('s_2', 'Pixel')]);
-            if (operation === 'rejectPairingSession') return { sessionId: 's_2', state: 'cancelled', expiresAt: codeInvitation.expiresAt };
+            if (operation === 'rejectPairingSession') return { sessionId: 's_2', state: 'cancelled', expiresAt: new Date(Date.now() + 120_000).toISOString() };
             return undefined;
         });
         await h.panel.selectMode('code');
@@ -235,7 +236,7 @@ describe('コード方式の招待と承認待ちの一覧', () => {
 
     it('承認に失敗したら、行は残し、日本語で理由を出す', async () => {
         const h = harness((operation) => {
-            if (operation === 'createPairingInvitation') return codeInvitation;
+            if (operation === 'createPairingInvitation') return codeInvitation();
             if (operation === 'listPairingSessions') return sessionPage([waitingSession('s_3', 'iPad')]);
             if (operation === 'approvePairingSession') return new ContractError({ code: 'not_found', message: 'gone', retryable: false });
             return undefined;
@@ -248,7 +249,7 @@ describe('コード方式の招待と承認待ちの一覧', () => {
 
     it('一覧の読み取りに失敗したら、その旨を出す', async () => {
         const h = harness((operation) => {
-            if (operation === 'createPairingInvitation') return codeInvitation;
+            if (operation === 'createPairingInvitation') return codeInvitation();
             if (operation === 'listPairingSessions') return new Error('offline');
             return undefined;
         });
