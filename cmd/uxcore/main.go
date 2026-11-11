@@ -54,12 +54,19 @@ var lifecycleMu sync.Mutex
 var audioApp atomic.Pointer[server.App]
 var diagnosticsOnce sync.Once
 
+// startDataDir is the data directory an explicit start config asked for. It is written under v2.Lock
+// before the GUI start and read by initialise, so it wins over UXM_USER_DATA_PATH.
+var startDataDir string
+
 func main()             {}
 func reportPanic(v any) { fmt.Fprintln(os.Stderr, "uxcore panic:", v) }
 func initialise() {
 	diagnosticsOnce.Do(func() {
 		diagnostics.StartPprofIfEnabled(os.Getenv("UXMUSIC_PPROF"))
-		path := os.Getenv("UXM_USER_DATA_PATH")
+		path := startDataDir
+		if path == "" {
+			path = os.Getenv("UXM_USER_DATA_PATH")
+		}
 		if path == "" {
 			dir, _ := os.UserConfigDir()
 			path = filepath.Join(dir, "ux-music")

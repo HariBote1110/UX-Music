@@ -19,6 +19,7 @@ import "C"
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"sync"
@@ -94,26 +95,27 @@ func v2Start(p *C.uxm_input_byte, n C.uint64_t, headless bool) C.int32_t {
 	if v2.core != nil {
 		return C.UXM_INVALID
 	}
-	dataDir := config.GetUserDataPath()
-	if dataDir == "" {
-		dataDir = os.Getenv("UXM_USER_DATA_PATH")
-		if dataDir == "" {
-			base, err := os.UserConfigDir()
-			if err != nil {
-				return C.UXM_FAILED
-			}
-			dataDir = filepath.Join(base, "ux-music")
+	dataDir, err := resolveStartDataDir(b, config.GetUserDataPath(), os.Getenv("UXM_USER_DATA_PATH"), os.UserConfigDir)
+	if err != nil {
+		if errors.Is(err, errInvalidStartConfig) {
+			return C.UXM_INVALID
 		}
+		return C.UXM_FAILED
 	}
 	var runtime *server.APIRuntime
 	dialogs := &v2Dialogs{core: func() *nativebridge.Core { return runtime.NativeBridge() }}
 	if headless {
-		var err error
 		runtime, err = server.NewAPIRuntime(context.Background(), server.APIRuntimeOptions{Headless: true, DataDir: dataDir, FileDialog: dialogs})
 		if err != nil {
 			return C.UXM_FAILED
 		}
 	} else {
+		// An explicit start-config path must win over the GUI's own resolution in initialise(),
+		// which reads UXM_USER_DATA_PATH; the in-memory config path is set too for the instance lock.
+		if explicit, _ := startConfigDataPath(b); explicit != "" {
+			startDataDir = explicit
+			config.SetUserDataPath(explicit)
+		}
 		var code int32
 		runtime, code = startNativeGUI(dialogs)
 		if code != nativebridge.OK || runtime == nil {
@@ -129,6 +131,60 @@ func v2Start(p *C.uxm_input_byte, n C.uint64_t, headless bool) C.int32_t {
 	v2.runtime = runtime
 	v2.dispatcher = runtime.Dispatcher
 	return C.UXM_OK
+}
+
+// errInvalidStartConfig reports a start config that the caller must reject (UXM_INVALID).
+var errInvalidStartConfig = errors.New("invalid start config")
+
+// startConfigDataPath returns the absolute userDataPath from a start config, or "" when the
+// config is empty or does not set it. A non-absolute or non-string value is errInvalidStartConfig.
+func startConfigDataPath(configJSON []byte) (string, error) {
+	if len(configJSON) == 0 {
+		return "", nil
+	}
+	var config map[string]json.RawMessage
+	if json.Unmarshal(configJSON, &config) != nil || config == nil {
+		return "", errInvalidStartConfig
+	}
+	raw, ok := config["userDataPath"]
+	if !ok {
+		return "", nil
+	}
+	var explicit string
+	if json.Unmarshal(raw, &explicit) != nil {
+		return "", errInvalidStartConfig
+	}
+	if explicit == "" {
+		return "", nil
+	}
+	if !filepath.IsAbs(explicit) {
+		return "", errInvalidStartConfig
+	}
+	return filepath.Clean(explicit), nil
+}
+
+// resolveStartDataDir picks the data directory for a start. An explicit start-config path wins over
+// the persisted in-memory path, UXM_USER_DATA_PATH and <user config dir>/ux-music; without one the
+// order is unchanged.
+func resolveStartDataDir(configJSON []byte, persisted, env string, userConfigDir func() (string, error)) (string, error) {
+	explicit, err := startConfigDataPath(configJSON)
+	if err != nil {
+		return "", err
+	}
+	if explicit != "" {
+		return explicit, nil
+	}
+	if persisted != "" {
+		return persisted, nil
+	}
+	if env != "" {
+		return env, nil
+	}
+	base, err := userConfigDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(base, "ux-music"), nil
 }
 
 //export uxm_abi_version
