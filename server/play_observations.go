@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 	"sync"
@@ -15,6 +16,7 @@ import (
 	"ux-music-sidecar/internal/application"
 	"ux-music-sidecar/internal/repository"
 	"ux-music-sidecar/internal/storage"
+	"ux-music-sidecar/pkg/audio"
 )
 
 // legacyPlayCountHistoryLimit matches the history cap the legacy playcounts store kept.
@@ -68,13 +70,75 @@ func (r *APIRuntime) nextObservationSequence(ctx context.Context) (string, error
 	return strconv.FormatUint(maximum+1, 10), nil
 }
 
-// recordLegacyPlay records one counted play of the track at path as a contract
+// legacyPlayState is the one play the legacy Go player is sounding for the
+// queue and that is not yet recorded. It is recorded once, when it ends, is
+// replaced, or is stopped (closeLegacyPlay).
+type legacyPlayState struct {
+	sync.Mutex
+	open bool
+	path string
+}
+
+// legacyPlaySnapshot reads the legacy player's position and length. It is a
+// seam so tests can set the elapsed time without an audio device.
+var legacyPlaySnapshot = func(a *App) audio.PlaybackSnapshot {
+	if a == nil || a.audioPlayer == nil {
+		return audio.PlaybackSnapshot{}
+	}
+	return a.audioPlayer.Snapshot()
+}
+
+// beginLegacyPlay opens the play of the track at path. Nothing is written until
+// the play closes. While the host engine is attached it opens nothing, because
+// the engine reports its own plays. An open play that is still sounding is
+// replaced by this one, so it is closed first.
+func (a *App) beginLegacyPlay(path string) {
+	if a == nil || a.apiRuntime == nil || a.apiRuntime.host != nil || path == "" {
+		return
+	}
+	a.closeLegacyPlay(api.PlayObservationFinishReasonUserSkip)
+	a.legacyPlay.Lock()
+	a.legacyPlay.open = true
+	a.legacyPlay.path = path
+	a.legacyPlay.Unlock()
+}
+
+// closeLegacyPlay records the open play, if any, as one observation. The elapsed
+// time comes from the legacy player: a natural end counts up to the length, as
+// the host engine's finish does (max of position and duration); an interruption
+// counts the position. It must run before the player is re-pointed or stopped.
+func (a *App) closeLegacyPlay(reason api.PlayObservationFinishReason) {
+	if a == nil || a.apiRuntime == nil {
+		return
+	}
+	a.legacyPlay.Lock()
+	if !a.legacyPlay.open {
+		a.legacyPlay.Unlock()
+		return
+	}
+	path := a.legacyPlay.path
+	a.legacyPlay.open = false
+	a.legacyPlay.path = ""
+	a.legacyPlay.Unlock()
+
+	snapshot := legacyPlaySnapshot(a)
+	elapsed := snapshot.Position
+	if reason == api.PlayObservationFinishReasonEnded {
+		elapsed = math.Max(snapshot.Position, snapshot.Duration)
+	}
+	if err := a.apiRuntime.recordLegacyPlay(path, elapsed, reason, time.Now()); err != nil {
+		fmt.Printf("[Wails] play not recorded for %s: %v\n", path, err)
+		return
+	}
+	a.emitContractPlayCounts()
+}
+
+// recordLegacyPlay records one play of the track at path as a contract
 // observation. It is shaped like the host engine's report (the host device is
 // the origin, the deviceSequence comes from nextObservationSequence) and goes
-// through the playback service's public append operation. The start of a play
-// is recorded with finishReason "unknown", as the migration does for plays it
-// cannot prove finished.
-func (r *APIRuntime) recordLegacyPlay(path string, at time.Time) error {
+// through the playback service's public append operation, which decides whether
+// the play counts.
+func (r *APIRuntime) recordLegacyPlay(path string, elapsedSeconds float64, reason api.PlayObservationFinishReason, at time.Time) error {
 	legacyPlayMu.Lock()
 	defer legacyPlayMu.Unlock()
 	trackID, ok, err := r.contractTrackIDForPath(path)
@@ -88,7 +152,7 @@ func (r *APIRuntime) recordLegacyPlay(path string, at time.Time) error {
 	if err != nil {
 		return err
 	}
-	observation := api.PlayObservation{ObservationId: "obs_" + uuid.NewString(), OriginDeviceId: r.hostDeviceID, DeviceSequence: sequence, TrackId: trackID, OccurredAt: at, ElapsedMilliseconds: 0, FinishReason: api.PlayObservationFinishReasonUnknown}
+	observation := api.PlayObservation{ObservationId: "obs_" + uuid.NewString(), OriginDeviceId: r.hostDeviceID, DeviceSequence: sequence, TrackId: trackID, OccurredAt: at, ElapsedMilliseconds: int(elapsedSeconds * 1000), FinishReason: reason}
 	caller := application.Caller{Principal: apicore.LocalPrincipal(), RequestID: "legacy_play_" + uuid.NewString()}
 	ack, err := r.Playback.AppendPlayObservations(r.ctx, caller, api.AppendPlayObservationsRequest{Body: api.PlayObservationBatch{Observations: []api.PlayObservation{observation}}})
 	if err != nil {

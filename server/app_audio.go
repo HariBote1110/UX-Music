@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	api "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/pkg/audio"
 )
 
@@ -203,6 +204,8 @@ func (a *App) AudioStop() error {
 	if a.routeNativeEmbed("stop", 0) {
 		return nil
 	}
+	// The sounding queue play is stopped here: record it at the position it reached.
+	a.closeLegacyPlay(api.PlayObservationFinishReasonStopped)
 	unlock, err := a.lockLegacyPlayback()
 	if err != nil {
 		return err

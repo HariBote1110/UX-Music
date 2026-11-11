@@ -50,7 +50,7 @@ var nativeEmbedHooks = embedHooks{
 	tapStart: (*App).AudioStartWebViewTap, tapStop: (*App).AudioStopWebViewTap,
 	gain: (*App).AudioSetNormalisationGain, liveStart: (*App).AudioStartLiveLoudnessCorrection,
 	liveStop: (*App).AudioStopLiveLoudnessCorrection, relay: (*App).NotifyYouTubePlaybackState,
-	metadata: (*App).applyQueueItemNowPlayingMetadata, count: (*App).incrementPlayCountForQueueItem,
+	metadata: (*App).applyQueueItemNowPlayingMetadata, count: (*App).beginQueueItemPlay,
 }
 
 // watchNativeEmbedTap schedules checks outside the audio callback. Cancellation

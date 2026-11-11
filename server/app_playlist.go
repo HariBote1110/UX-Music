@@ -74,20 +74,15 @@ func (a *App) LoadPlayCounts() {
 	a.emit("play-counts-updated", a.playCountsForLegacyReaders())
 }
 
-// IncrementPlayCount records one counted play of song as a contract observation.
-// With the host engine attached, the engine reports the play itself, so nothing
-// is recorded here.
+// IncrementPlayCount opens the legacy play of song. It is recorded as one
+// contract observation when the play closes (see closeLegacyPlay).
 func (a *App) IncrementPlayCount(song map[string]interface{}) {
 	fmt.Printf("[Wails] IncrementPlayCount called for: %v\n", song["title"])
 	path, ok := song["path"].(string)
-	if !ok || a == nil || a.apiRuntime == nil || a.apiRuntime.host != nil {
+	if !ok {
 		return
 	}
-	if err := a.apiRuntime.recordLegacyPlay(path, time.Now()); err != nil {
-		fmt.Printf("[Wails] IncrementPlayCount not recorded for %s: %v\n", path, err)
-		return
-	}
-	a.emitContractPlayCounts()
+	a.beginLegacyPlay(path)
 }
 
 func scheduleImmediatePlaybackSync(a *App) {

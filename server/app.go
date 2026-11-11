@@ -34,20 +34,23 @@ type App struct {
 	// The name predates its generalisation to all events (Phase 0-1); it is
 	// kept so existing tests can inject a spy without depending on internals.
 	playCountsEmitter func(context.Context, string, interface{})
-	dialogs           DialogProvider
-	ripper            *cdrip.Ripper
-	mtpManager        *mtp.Manager
-	normalizer        *normalize.Normalizer
-	loudnessMu        sync.Mutex
-	audioPlayer       *audio.Player
-	mtpConnected      bool
-	mtpHotplugStop    func()
-	mtpMu             sync.Mutex
-	mediaStateMu      sync.Mutex
-	mediaTitle        string
-	mediaArtist       string
-	mediaAlbum        string
-	mediaArtwork      string
+	// legacyPlay is the queue play the legacy Go player is sounding, recorded
+	// as one contract observation when it closes (play_observations.go).
+	legacyPlay     legacyPlayState
+	dialogs        DialogProvider
+	ripper         *cdrip.Ripper
+	mtpManager     *mtp.Manager
+	normalizer     *normalize.Normalizer
+	loudnessMu     sync.Mutex
+	audioPlayer    *audio.Player
+	mtpConnected   bool
+	mtpHotplugStop func()
+	mtpMu          sync.Mutex
+	mediaStateMu   sync.Mutex
+	mediaTitle     string
+	mediaArtist    string
+	mediaAlbum     string
+	mediaArtwork   string
 	// mediaSongID/mediaArtworkID mirror the currently playing song's library
 	// ID and artwork hash (see artworkIDForRemoteSong), when the caller of
 	// AudioSetNowPlayingMetadata supplies them. Surfaced as top-level

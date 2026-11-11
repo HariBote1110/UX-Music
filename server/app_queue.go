@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"math"
 	"sync"
+	api "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/internal/store"
 	"ux-music-sidecar/internal/youtube"
 	"ux-music-sidecar/pkg/playqueue"
@@ -251,24 +252,11 @@ func (a *App) applyQueueItemNowPlayingMetadata(item playqueue.Item) {
 	})
 }
 
-// incrementPlayCountForQueueItem counts a play for item, reusing the exact
-// same IncrementPlayCount() used by the existing Wails binding (bridge.ts's
-// musicApi.playbackStarted) so there is only ever one place that decides
-// what counting a play means. Called once per native track start — see
-// startQueueItem — matching the frontend's "count on start, not on finish"
-// semantics (musicApi.playbackStarted is called right after playback
-// actually begins, not from the audio-playback-finished handler).
-func (a *App) incrementPlayCountForQueueItem(item playqueue.Item) {
-	song, ok := remoteLibrarySongByID(item.ID)
-	if !ok {
-		song = map[string]interface{}{
-			"path":   item.Path,
-			"title":  item.Title,
-			"artist": item.Artist,
-			"album":  item.Album,
-		}
-	}
-	a.IncrementPlayCount(song)
+// beginQueueItemPlay opens the play of item once it has started. The play is
+// counted when it closes (ends, is replaced or is stopped), with the elapsed
+// time the legacy player reports, so it counts as the host engine's plays do.
+func (a *App) beginQueueItemPlay(item playqueue.Item) {
+	a.beginLegacyPlay(item.Path)
 }
 
 // startQueueItem starts native playback for the current queue item.
@@ -285,8 +273,8 @@ func (a *App) startQueueItem(item playqueue.Item) error {
 //     any remote source (see pkg/audio.Player.Play's isRemoteSource path).
 //   - local: resolves loudness gain and plays the file directly.
 //
-// For stream/local, Now Playing metadata is updated and the play is counted
-// after a successful start.
+// For stream/local, Now Playing metadata is updated and the play is opened after
+// a successful start; it is recorded when it closes (see closeLegacyPlay).
 func (a *App) startResolvedQueueItem(item playqueue.Item) error {
 	if err := a.legacyPlaybackError(); err != nil {
 		return err
@@ -299,6 +287,9 @@ func (a *App) startResolvedQueueItem(item playqueue.Item) error {
 	route := resolveQueueItemRoute(item, settings)
 	if route != queueRouteEmbed {
 		a.endNativeEmbed(true)
+		// This item replaces the play that is sounding, so that play is recorded
+		// (with its position) before the player is re-pointed.
+		a.closeLegacyPlay(api.PlayObservationFinishReasonUserSkip)
 	}
 	switch route {
 	case queueRouteEmbed:
@@ -329,7 +320,7 @@ func (a *App) startResolvedQueueItem(item playqueue.Item) error {
 	}
 
 	a.applyQueueItemNowPlayingMetadata(item)
-	a.incrementPlayCountForQueueItem(item)
+	a.beginQueueItemPlay(item)
 	return nil
 }
 
@@ -543,13 +534,11 @@ func (a *App) QueueAdvanceFinished() {
 // state.playbackQueue/currentSongIndex to call musicApi.songFinished, which
 // would misattribute the analysed-queue score adjustment to whatever the
 // renderer still thinks is "current". Instead Go advances the queue itself
-// and starts the next item via startQueueItem, which counts the play via
-// IncrementPlayCount — the same call the frontend's musicApi.playbackStarted
-// makes on a user-driven play. Because a Go-driven auto-advance never goes
-// through the renderer's playSong()/musicApi.playbackStarted, there is no
-// double count: exactly one of {JS playSong, Go startQueueItem} runs per
-// track start. See progress/native-play-queue.md.
+// and starts the next item via startQueueItem. The finished play is recorded
+// first, at the end it reached (closeLegacyPlay), so an auto-advance counts
+// exactly one play per track. See progress/native-play-queue.md.
 func (a *App) handlePlaybackFinished() {
+	a.closeLegacyPlay(api.PlayObservationFinishReasonEnded)
 	if a.legacyPlaybackError() != nil {
 		return
 	}
