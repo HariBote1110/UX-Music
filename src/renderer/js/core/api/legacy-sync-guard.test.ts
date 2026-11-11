@@ -32,6 +32,20 @@ function sourceFiles(dir: string): string[] {
     });
 }
 
+describe('旧 UX Sync の Wails binding は生成物にも残らない', () => {
+    const bindingFiles = [
+        join(RENDERER_ROOT, 'wailsjs', 'go', 'server', 'App.js'),
+        join(RENDERER_ROOT, 'wailsjs', 'go', 'server', 'App.d.ts'),
+    ];
+
+    it('ListSyncDevices の binding を生成していない', () => {
+        const hits = bindingFiles
+            .filter((file) => readFileSync(file, 'utf8').includes('ListSyncDevices'))
+            .map((file) => relative(RENDERER_ROOT, file));
+        expect(hits).toEqual([]);
+    });
+});
+
 describe('旧 UX Sync の Wails メソッドとイベントは renderer に残らない', () => {
     const files = [
         ...sourceFiles(JS_ROOT),
