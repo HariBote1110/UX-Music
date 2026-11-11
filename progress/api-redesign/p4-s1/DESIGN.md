@@ -41,3 +41,19 @@
 | S3（Go） | 呼ばれていない旧 sync を消す。 | `server/app_sync*.go`、`internal/uxsync/pairing*.go` |
 
 - S1 と S2 は並べて進める。S3 は S1 のあとに進める。
+
+## 二台での検証で見つかったこと（2026-11-11）
+
+- `pairPeer` でつないだ相手が `syncPeer` として記録されていなかった。両端で `syncPeer` を足して直した（2500c1a8・68881e84）。
+- `runSync` の pull が `invalid_request` になる。原因は二つある。
+  1. snapshot の取り込みが `ownerRevision` の `"0"` を拒む（`internal/syncprotocol/snapshot_import.go:111`）。一回の変換で作った album・artist は revision `"0"` のままで、契約の Revision も `0` を許している。
+  2. 曲が入っている playlist を取り込めない。sync の payload が playlist の entries を運ばないので、`import.go:285-288` が deferred にし、snapshot 全体が `resync_required` になる。
+
+### 決めたこと
+
+- **snapshot では `ownerRevision` の `0` を許す。** snapshot はある時点の全体の状態で、「連続する revision」の検査は変更（change）に対するものだからである。変換したあと一度も書き換えていない entity は `0` のまま送られる。変更の取り込み（`import.go:86`）では、これまでどおり `0` を拒む。変更は revision を必ず進めるからである。
+- **`SyncPlaylistPayload` に `entries`（`PlaylistEntry` の配列、position の順）を足す。**
+  - `value.entryCount` と数が一致しなければ `invalid_request` にする。
+  - 取り込みは、playlist とその entries を同じ commit で置き換える。entries が指す曲は、同じ snapshot か、受け手のライブラリにあればよい。どちらにもなければ、その playlist だけを deferred にする（snapshot 全体は止めない）。
+  - entries は 5000 件（`MaxInlineTrackIds`）までにする。超える playlist は deferred にし、理由を item に残す。
+  - 変更（change）の payload も同じ形にする。
