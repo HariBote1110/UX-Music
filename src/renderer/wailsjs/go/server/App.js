@@ -150,10 +150,6 @@ export function CDStartRip(arg1) {
   return window['go']['server']['App']['CDStartRip'](arg1);
 }
 
-export function ConfirmSyncPairing(arg1, arg2, arg3, arg4) {
-  return window['go']['server']['App']['ConfirmSyncPairing'](arg1, arg2, arg3, arg4);
-}
-
 export function ConsumeParkedUIState() {
   return window['go']['server']['App']['ConsumeParkedUIState']();
 }
@@ -172,10 +168,6 @@ export function DeletePlaylist(arg1) {
 
 export function DeleteSongs(arg1, arg2) {
   return window['go']['server']['App']['DeleteSongs'](arg1, arg2);
-}
-
-export function DiscoverSyncDevices(arg1) {
-  return window['go']['server']['App']['DiscoverSyncDevices'](arg1);
 }
 
 export function DownloadSyncTrack(arg1, arg2) {
@@ -268,14 +260,6 @@ export function GetLyrics(arg1) {
 
 export function GetMTPDevices() {
   return window['go']['server']['App']['GetMTPDevices']();
-}
-
-export function GetPairingQRDataURL() {
-  return window['go']['server']['App']['GetPairingQRDataURL']();
-}
-
-export function GetPairingURL() {
-  return window['go']['server']['App']['GetPairingURL']();
 }
 
 export function GetPerformanceSnapshot() {
@@ -438,18 +422,6 @@ export function Ping() {
   return window['go']['server']['App']['Ping']();
 }
 
-export function PullSyncLibraryAssets(arg1, arg2) {
-  return window['go']['server']['App']['PullSyncLibraryAssets'](arg1, arg2);
-}
-
-export function PushSyncLibraryAssets(arg1, arg2) {
-  return window['go']['server']['App']['PushSyncLibraryAssets'](arg1, arg2);
-}
-
-export function PushSyncLibraryAssetsWithOptions(arg1, arg2, arg3) {
-  return window['go']['server']['App']['PushSyncLibraryAssetsWithOptions'](arg1, arg2, arg3);
-}
-
 export function QueueAdvanceFinished() {
   return window['go']['server']['App']['QueueAdvanceFinished']();
 }
@@ -580,10 +552,6 @@ export function SongSkipped(arg1) {
 
 export function StartDeviceWatcher() {
   return window['go']['server']['App']['StartDeviceWatcher']();
-}
-
-export function StartSyncPairing(arg1) {
-  return window['go']['server']['App']['StartSyncPairing'](arg1);
 }
 
 export function StopDeviceWatcher() {
