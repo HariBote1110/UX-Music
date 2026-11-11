@@ -95,20 +95,18 @@ func (s *Service) finishOrRecover(id string, status apitypes.JobStatus, failure 
 	h := JobHandle{service: s, id: id}
 	err := h.Finish(ctx, status, failure)
 	if err == nil || isPreconditionFailed(err) {
-		if err != nil {
-			slog.Warn("job finish skipped", "job_id", id, "operation", s.operationOf(id), "error", err)
-		}
 		return
 	}
-	slog.Error("job finish failed, retrying", "job_id", id, "operation", s.operationOf(id), "error", err)
+	operation := s.operationOf(id)
+	slog.Error("job finish failed, retrying", "job_id", id, "operation", operation, "error", err)
 	err = h.Finish(ctx, status, failure)
 	if err == nil || isPreconditionFailed(err) {
 		return
 	}
-	slog.Error("job finish failed again, writing internal failure", "job_id", id, "operation", s.operationOf(id), "error", err)
+	slog.Error("job finish failed again, writing internal failure", "job_id", id, "operation", operation, "error", err)
 	internal := apicore.InternalError().ErrorDTO()
 	if err = h.Finish(ctx, "failed", &internal); err != nil {
-		slog.Error("job internal failure write failed", "job_id", id, "operation", s.operationOf(id), "error", err)
+		slog.Error("job internal failure write failed", "job_id", id, "operation", operation, "error", err)
 	}
 }
 
