@@ -239,19 +239,28 @@ final class SyncStore {
         isDiscovering = true
         discoveryStatus = "LAN内のUX Musicを探索しています。"
         defer { isDiscovering = false }
-        async let found = try? await api.discover(timeoutMilliseconds: 2500)
-        async let devices = try? await api.devices()
-        async let reachable = try? await api.reachableDeviceIDs()
-        let candidates = await found
-        let records = await devices
-        let online = await reachable ?? []
-        if candidates == nil, records == nil {
-            discoveryStatus = "端末の一覧を取得できませんでした。"
+        async let found = outcome { try await self.api.discover(timeoutMilliseconds: 2500) }
+        async let devices = outcome { try await self.api.devices() }
+        async let reachable = outcome { try await self.api.reachableDeviceIDs() }
+        let foundResult = await found
+        let devicesResult = await devices
+        let online = (try? await reachable.get()) ?? []
+        if case .failure(let error) = devicesResult, case .failure = foundResult {
+            discoveryStatus = SyncFailureText.message(for: error, action: .deviceList)
             return
         }
-        rows = SyncPeerList.rows(candidates: candidates ?? [], devices: records ?? [], reachable: online)
+        rows = SyncPeerList.rows(candidates: (try? foundResult.get()) ?? [], devices: (try? devicesResult.get()) ?? [], reachable: online)
         refreshTransferSelection()
-        discoveryStatus = rows.isEmpty ? "同期端末は見つかりませんでした。" : "\(rows.count)台の同期端末を表示しています。"
+        if case .failure(let error) = foundResult {
+            discoveryStatus = SyncFailureText.message(for: error, action: .discovery)
+        } else {
+            discoveryStatus = rows.isEmpty ? "同期端末は見つかりませんでした。" : "\(rows.count)台の同期端末を表示しています。"
+        }
+    }
+
+    /// Runs `work` and keeps its outcome, so a failure can be shown as its sentence.
+    private func outcome<Value>(_ work: () async throws -> Value) async -> Result<Value, any Error> {
+        do { return .success(try await work()) } catch { return .failure(error) }
     }
 
     /// Pairs with the peer whose pairing URI the user pasted: `pairPeer` for each of its hosts in turn; the first that
@@ -259,7 +268,7 @@ final class SyncStore {
     func pairWithURI() async {
         guard !isPairing else { return }
         guard let uri = PeerPairingURI.parse(pairingURIText) else {
-            peerStatus = "ペアリング URI の形式が正しくありません。"
+            peerStatus = SyncFailureText.invalidPairingURI
             return
         }
         isPairing = true
@@ -275,10 +284,10 @@ final class SyncStore {
                 await discover()
                 return
             } catch {
-                lastFailure = error.localizedDescription
+                lastFailure = SyncFailureText.message(for: error, action: .pairing)
             }
         }
-        peerStatus = "ペアリングできませんでした: \(lastFailure)"
+        peerStatus = lastFailure
     }
 
     /// Asks for confirmation before a paired peer is removed.
@@ -294,7 +303,7 @@ final class SyncStore {
             peerStatus = "\(row.displayName) を解除しました。"
             await discover()
         } catch {
-            peerStatus = "解除できませんでした: \(error.localizedDescription)"
+            peerStatus = SyncFailureText.message(for: error, action: .revoke)
         }
     }
 
@@ -321,7 +330,7 @@ final class SyncStore {
             transferStatus = summary.text
             if direction != .push, summary.importedAny { await onLibraryChanged?() }
         } catch {
-            transferStatus = "\(direction.label)に失敗しました: \(error.localizedDescription)"
+            transferStatus = SyncFailureText.message(for: error, action: .runSync)
         }
     }
 
@@ -332,7 +341,7 @@ final class SyncStore {
         do {
             apply(try await api.cache())
         } catch {
-            storageStatus = "保存設定を読み込めませんでした: \(error.localizedDescription)"
+            storageStatus = SyncFailureText.message(for: error, action: .cacheLoad)
         }
     }
 
@@ -351,12 +360,9 @@ final class SyncStore {
         do {
             apply(try await api.saveCache(record))
         } catch {
-            if let failure = ContractError.failure(in: error), failure.isRevisionConflict {
-                await loadStorageSettings()
-                storageStatus = "ほかの画面で設定が変わったため読み直しました。もう一度保存してください。"
-            } else {
-                storageStatus = "設定の保存に失敗しました: \(error.localizedDescription)"
-            }
+            // A revision Go has moved past: reload the settings first, then say so (the reload sets its own status).
+            if ContractError.failure(in: error)?.isRevisionConflict == true { await loadStorageSettings() }
+            storageStatus = SyncFailureText.message(for: error, action: .cacheSave)
         }
     }
 
