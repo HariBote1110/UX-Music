@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"sort"
+	"strings"
 	"testing"
 
 	api "ux-music-sidecar/api/generated/go"
@@ -378,4 +380,114 @@ func TestSnapshotAcceptsZeroOwnerRevisionButChangesDoNot(t *testing.T) {
 	live := change(t, "dev_a", 3, 0, "album", "album_live", album)
 	_, err = f.service.ImportSyncChanges(ctx, f.command("dev_a"), api.ImportSyncChangesRequest{Body: api.SyncImportBatch{Changes: []api.SyncChange{live}}})
 	code(t, err, "invalid_request")
+}
+
+func playlistValue(id string, count int) api.Playlist {
+	return api.Playlist{Id: id, Title: id, Revision: "1", EntryCount: count, EntriesPageRef: api.PageRef{Cursor: "cursor_" + id, Resource: "playlists/" + id + "/entries", SnapshotRevision: "1"}}
+}
+
+func entryRow(playlist, suffix, track string, position int) api.PlaylistEntry {
+	return api.PlaylistEntry{EntryId: playlist + "/" + suffix, TrackId: track, Position: position}
+}
+
+// receivedEntries lists the entries the sink stores for a playlist, in position order.
+func receivedEntries(t *testing.T, f *fixture, playlist string) []api.PlaylistEntry {
+	t.Helper()
+	s, err := f.repo.Snapshot(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	rows, _ := s.List(storage.PlaylistEntries, repository.ListOptions{Limit: 1000})
+	out := []api.PlaylistEntry{}
+	for _, row := range rows {
+		var e api.PlaylistEntry
+		if err := json.Unmarshal(row.Value, &e); err != nil {
+			t.Fatal(err)
+		}
+		if strings.HasPrefix(row.ID, playlist+"/") {
+			out = append(out, e)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Position < out[j].Position })
+	return out
+}
+
+// exportPlaylists takes a snapshot from source for sink and returns its pages and watermarks.
+func exportPlaylists(t *testing.T, source *fixture) ([]api.SyncSnapshotPage, []api.OriginWatermark) {
+	t.Helper()
+	c := source.command("dev_sink")
+	view := source.snapshot(c)
+	if view.OriginWatermarks == nil {
+		t.Fatal("snapshot without origin watermarks")
+	}
+	return snapshotPages(t, source, c, view), *view.OriginWatermarks
+}
+
+func TestSnapshotImportsPlaylistEntriesInOrder(t *testing.T) {
+	source, sink := setup(t), setup(t)
+	sink.service.options.HostDeviceID = func() string { return "dev_sink" }
+	source.put(storage.Tracks, "tr_a", track("tr_a"))
+	source.put(storage.Tracks, "tr_b", track("tr_b"))
+	source.put(storage.Playlists, "playlist_one", playlistValue("playlist_one", 2))
+	source.put(storage.PlaylistEntries, "playlist_one/e1", entryRow("playlist_one", "e1", "tr_b", 0))
+	source.put(storage.PlaylistEntries, "playlist_one/e2", entryRow("playlist_one", "e2", "tr_a", 1))
+	pages, marks := exportPlaylists(t, source)
+	if _, err := sink.service.ImportSyncSnapshot(ctx, sink.command("dev_host"), pages, marks); err != nil {
+		t.Fatal(err)
+	}
+	want := []api.PlaylistEntry{entryRow("playlist_one", "e1", "tr_b", 0), entryRow("playlist_one", "e2", "tr_a", 1)}
+	if got := receivedEntries(t, sink, "playlist_one"); !reflect.DeepEqual(got, want) {
+		t.Fatalf("entries=%v want=%v", got, want)
+	}
+}
+
+func TestSnapshotRejectsPlaylistEntryCountMismatch(t *testing.T) {
+	cases := map[string]struct {
+		count     int
+		positions []int
+	}{
+		"count":    {count: 3, positions: []int{0, 1}},
+		"position": {count: 2, positions: []int{0, 2}},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			source, sink := setup(t), setup(t)
+			sink.service.options.HostDeviceID = func() string { return "dev_sink" }
+			source.put(storage.Tracks, "tr_a", track("tr_a"))
+			source.put(storage.Playlists, "playlist_bad", playlistValue("playlist_bad", tc.count))
+			for i, p := range tc.positions {
+				id := fmt.Sprintf("e%d", i)
+				source.put(storage.PlaylistEntries, "playlist_bad/"+id, entryRow("playlist_bad", id, "tr_a", p))
+			}
+			pages, marks := exportPlaylists(t, source)
+			_, err := sink.service.ImportSyncSnapshot(ctx, sink.command("dev_host"), pages, marks)
+			code(t, err, "invalid_request")
+		})
+	}
+}
+
+func TestSnapshotDefersOnlyPlaylistWithMissingTrack(t *testing.T) {
+	source, sink := setup(t), setup(t)
+	sink.service.options.HostDeviceID = func() string { return "dev_sink" }
+	source.put(storage.Tracks, "tr_ok", track("tr_ok"))
+	source.put(storage.Playlists, "playlist_good", playlistValue("playlist_good", 1))
+	source.put(storage.PlaylistEntries, "playlist_good/e1", entryRow("playlist_good", "e1", "tr_ok", 0))
+	source.put(storage.Playlists, "playlist_bad", playlistValue("playlist_bad", 1))
+	source.put(storage.PlaylistEntries, "playlist_bad/e1", entryRow("playlist_bad", "e1", "tr_missing", 0))
+	pages, marks := exportPlaylists(t, source)
+	if _, err := sink.service.ImportSyncSnapshot(ctx, sink.command("dev_host"), pages, marks); err != nil {
+		t.Fatalf("snapshot stopped: %v", err)
+	}
+	if got := receivedEntries(t, sink, "playlist_good"); len(got) != 1 || got[0].TrackId != "tr_ok" {
+		t.Fatalf("good playlist entries=%v", got)
+	}
+	var tr api.Track
+	if !sink.read(storage.Tracks, "tr_ok", &tr) {
+		t.Fatal("track in the same snapshot was not imported")
+	}
+	var pl api.Playlist
+	if sink.read(storage.Playlists, "playlist_bad", &pl) {
+		t.Fatal("playlist with a missing track was imported")
+	}
 }
