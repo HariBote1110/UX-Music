@@ -106,7 +106,7 @@ func (s *Service) ImportSyncSnapshot(ctx context.Context, c application.Caller, 
 		}
 		for _, v := range page.Items {
 			kind := string(v.EntityType)
-			if entityCollections[kind] == "" || v.EntityId == "" || !safePart(v.OwnerDeviceId) || !validNumber(v.OwnerRevision) || numeric(v.OwnerRevision) == 0 {
+			if entityCollections[kind] == "" || v.EntityId == "" || !safePart(v.OwnerDeviceId) || !validNumber(v.OwnerRevision) {
 				return 0, apicore.InvalidRequest()
 			}
 			key := kind + "/" + v.EntityId
