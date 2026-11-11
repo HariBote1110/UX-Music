@@ -48,5 +48,21 @@
 | W2a | 旧のペアリング・探索・転送・旧 QR・CLI の一つの動詞を消し、mDNS の role を直し、Wails の生成物を作り直す。 |
 | W2b | 遠くの曲の一覧とキューの取得を消す。 |
 
+## 実装と検証（2026-11-12）
+
+- W1a（3b23fd27〜0a174d3d）：同期画面を契約へ移した。`parsePeerPairingUri` は Mac と同じく `v=2` だけを受け付ける（旧の `host=` 形式は pin を持たないため）。
+- W1b（3c44241e〜6c83490e）：携帯とのペアリングの欄を契約へ移した。renderer に QR の部品がなかったので、Go に `EncodeQRCodeDataURL` を足した。LAN の状態の表示は `GetLANServerStatus` のまま残す。`getNetworkStatus` は待ち受け中かどうかと失敗の理由を返さないからである。
+- W2a（f55e728d〜21eccd18）・W2b（89c6d6dc〜e49bb9f3）：旧 sync の Go を消した。mDNS で広告する role は、契約の identity と同じ `LocalIdentityRoles()`（いまは `host`）から取る。Wails の生成物を作り直した。`models.ts` の `class string` は、MTP の匿名 struct から生成器が作る。手で外している。
+- 最後の検証：
+  - Go：失敗は既知の 1 件だけ。
+  - renderer：typecheck のエラー 0、テスト 515 件合格。
+  - ハーネス：pass 113・fail 0、sync と pairing の検査 45 件はすべて合格。
+  - Mac：1034 件合格。
+- この Mac からは Windows 向けのビルドができない。cgo の USB・音声と、`instancelock` の `Flock` が Unix 専用だからである。どちらも今回は触っていない。
+- 残るもの：
+  - 再生記録をすぐ相手へ送る経路（`/v1/sync/library/events`）。
+  - Mac の Swift に、もう届かない `sync-track-download` の解析と `syncSource*` の欄が残っている。
+  - Windows の実機での確認：画面の見た目、ペアリング、取得。
+
 - 同じファイル（`init-settings.ts`・`app_remote.go`）に触るので、W1a → W1b → W2 の順に一つずつ進める。
 - 確認：renderer の `typecheck`・`lint`・`test`、Go のテスト、ハーネス。Windows の実機での確認はユーザーに残る。
