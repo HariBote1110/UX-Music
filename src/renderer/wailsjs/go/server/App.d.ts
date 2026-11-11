@@ -64,8 +64,6 @@ export function AudioStopLiveLoudnessCorrection():Promise<void>;
 
 export function AudioStopWebViewTap():Promise<void>;
 
-export function AutoSyncPairedDevices():Promise<server.SyncAutoResult>;
-
 export function CDApplyMetadata(arg1:Record<string, any>):Promise<cdrip.ReleaseInfo>;
 
 export function CDApplyVocaDBMetadata(arg1:Record<string, any>):Promise<cdrip.ReleaseInfo>;
@@ -226,8 +224,6 @@ export function NotifyYouTubePlaybackState(arg1:boolean,arg2:string,arg3:string)
 
 export function Ping():Promise<string>;
 
-export function PrefetchSyncTracks(arg1:Array<server.SyncTrackRef>):Promise<server.SyncPullResult>;
-
 export function PullSyncLibraryAssets(arg1:string,arg2:number):Promise<server.SyncPullResult>;
 
 export function PushSyncLibraryAssets(arg1:string,arg2:number):Promise<server.SyncPushResult>;
@@ -257,8 +253,6 @@ export function QueueSetWithShuffle(arg1:Array<Record<string, any>>,arg2:number,
 export function QueueStartCollection(arg1:Array<Record<string, any>>,arg2:number,arg3:string,arg4:string):Promise<void>;
 
 export function RecordParkUIState(arg1:string,arg2:number):Promise<void>;
-
-export function RefreshSyncRemoteCatalog():Promise<void>;
 
 export function ReloadSongTagsFromFile(arg1:Array<string>):Promise<server.SongMetadataResult>;
 

@@ -114,10 +114,6 @@ export function AudioStopWebViewTap() {
   return window['go']['server']['App']['AudioStopWebViewTap']();
 }
 
-export function AutoSyncPairedDevices() {
-  return window['go']['server']['App']['AutoSyncPairedDevices']();
-}
-
 export function CDApplyMetadata(arg1) {
   return window['go']['server']['App']['CDApplyMetadata'](arg1);
 }
@@ -438,10 +434,6 @@ export function Ping() {
   return window['go']['server']['App']['Ping']();
 }
 
-export function PrefetchSyncTracks(arg1) {
-  return window['go']['server']['App']['PrefetchSyncTracks'](arg1);
-}
-
 export function PullSyncLibraryAssets(arg1, arg2) {
   return window['go']['server']['App']['PullSyncLibraryAssets'](arg1, arg2);
 }
@@ -500,10 +492,6 @@ export function QueueStartCollection(arg1, arg2, arg3, arg4) {
 
 export function RecordParkUIState(arg1, arg2) {
   return window['go']['server']['App']['RecordParkUIState'](arg1, arg2);
-}
-
-export function RefreshSyncRemoteCatalog() {
-  return window['go']['server']['App']['RefreshSyncRemoteCatalog']();
 }
 
 export function ReloadSongTagsFromFile(arg1) {
