@@ -57,3 +57,10 @@
   - 取り込みは、playlist とその entries を同じ commit で置き換える。entries が指す曲は、同じ snapshot か、受け手のライブラリにあればよい。どちらにもなければ、その playlist だけを deferred にする（snapshot 全体は止めない）。
   - entries は 5000 件（`MaxInlineTrackIds`）までにする。超える playlist は deferred にし、理由を item に残す。
   - 変更（change）の payload も同じ形にする。
+
+### 実装（2026-11-11）
+
+- revision 0：0cf75b0a・5042b4bc。playlist の entries：931ce485・e9d219d2・fe1cbc92。5000 件を超える playlist は snapshot と変更から外す：8819e232・31722041。
+- 曲の追加・削除・並べ替えは、どれも playlist の record を保存するので、変更として相手に届く（回帰テスト `TestEntryOnlyEditsEmitPlaylistChanges`）。
+- 二台での検証（シナリオ 85）は 4 項目とも合格した：違う pin は拒む・ペア成功・pull で 6 曲が届く・二度目は 0 件。
+- 残る制限：5000 件を超える playlist は、相手に届かない。超えたあとの変更も届かない。取り込みで後回しにした playlist も、次の snapshot まで入らない。
