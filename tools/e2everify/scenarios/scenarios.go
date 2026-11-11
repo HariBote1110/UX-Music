@@ -35,6 +35,7 @@ type Session struct {
 	notes    map[string]string
 	readOnly bool
 	parity   parityState
+	binary   string
 }
 
 // ProcessState is what a scenario may ask about the product child it is testing.
@@ -50,6 +51,15 @@ func (s *Session) WatchProcess(p ProcessState) { s.process = p }
 
 // LogPath is the product's combined stdout and stderr log, for assertions about startup lines.
 func (s *Session) LogPath() string { return s.logPath }
+
+// SetBinary records the product binary, so a scenario can start a second instance of it.
+func (s *Session) SetBinary(path string) { s.binary = path }
+
+// CallVia invokes one operation over the given invoker, which may belong to another product
+// instance, and records it in the same matrix.
+func (s *Session) CallVia(ctx context.Context, inv *invoke.Invoker, opID string, in invoke.Input) invoke.Result {
+	return s.do(ctx, inv, opID, in, true)
+}
 
 // Process returns the watched product child, or nil.
 func (s *Session) Process() ProcessState { return s.process }

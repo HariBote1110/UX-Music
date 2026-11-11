@@ -152,6 +152,7 @@ func run() int {
 	}
 	sess := scenarios.NewSession(inv)
 	sess.WatchProcess(proc)
+	sess.SetBinary(binary)
 	sess.SetReadOnly(mode == matrix.ModeCopy)
 	sess.SetParityInput(legacy, dataDir)
 	assertions := append(isolation, scenarios.Run(ctx, sess, manifest, logPath)...)
