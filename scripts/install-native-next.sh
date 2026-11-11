@@ -36,6 +36,11 @@ support_dir="${HOME}/Library/Application Support"
 source_data="${support_dir}/ux-music"
 target_data="${support_dir}/ux-music-next"
 
+# The xcodeproj is generated and not committed, so regenerate it from project.yml when possible.
+if command -v xcodegen >/dev/null 2>&1; then
+  (cd "${project_root}/UX-Music-Mac" && xcodegen generate --quiet)
+fi
+
 if [[ ! -f "${project_file}/project.pbxproj" ]]; then
   echo "Xcode プロジェクトが見つかりません: ${project_file}" >&2
   echo "先に UX-Music-Mac で xcodegen generate を実行してください。" >&2
