@@ -3,6 +3,7 @@ package syncrunner
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"strconv"
 	"time"
@@ -41,7 +42,7 @@ func trackAsset(tr api.Track) string {
 	}
 	return ""
 }
-func (s *Service) assets(ctx context.Context, id, peer, direction string, c application.Caller, changes []api.SyncChange, result api.SyncImportResult) error {
+func (s *Service) assets(ctx context.Context, id, peer, direction string, c application.Caller, changes []api.SyncChange, result api.SyncImportResult, archive *TransferArchive) error {
 	if direction == "push" {
 		seen := map[string]bool{}
 		for _, ch := range changes {
@@ -103,10 +104,10 @@ func (s *Service) assets(ctx context.Context, id, peer, direction string, c appl
 			ids = append(ids, tr.Id)
 		}
 	}
-	return s.downloadReplicas(ctx, ids)
+	return s.downloadReplicas(ctx, ids, archive)
 }
 
-func (s *Service) downloadReplicas(ctx context.Context, candidates []string) error {
+func (s *Service) downloadReplicas(ctx context.Context, candidates []string, archive *TransferArchive) error {
 	ids := []string{}
 	seen := map[string]bool{}
 	snap, e := s.options.Repository.Snapshot(ctx)
@@ -166,7 +167,53 @@ func (s *Service) downloadReplicas(ctx context.Context, candidates []string) err
 	if e = s.validate("Job", job); e != nil {
 		return apicore.DependencyUnavailable()
 	}
-	return s.awaitChild(ctx, job.JobId)
+	if err := s.awaitChild(ctx, job.JobId); err != nil {
+		return recordUnservable(ctx, s, job.JobId, ids, archive, err)
+	}
+	return nil
+}
+
+// recordUnservable turns per-track audio failures of a finished child download into rejections of those
+// tracks. A child that failed as a whole (no per-track items) keeps its error, so a real transport failure
+// still pauses the run.
+func recordUnservable(ctx context.Context, s *Service, childID string, ids []string, archive *TransferArchive, cause error) error {
+	snap, e := s.options.Repository.Snapshot(ctx)
+	if e != nil {
+		return failure(e)
+	}
+	type failedTrack struct {
+		track string
+		err   *api.ApiError
+	}
+	var failed []failedTrack
+	for i, track := range ids {
+		page, ok, err := read[api.JobItemPage](snap, storage.JobItems, fmt.Sprintf("%s/%020d", childID, i))
+		if err != nil {
+			snap.Close()
+			return err
+		}
+		if !ok {
+			continue
+		}
+		for _, item := range page.Items {
+			if item.Status == "failed" && item.Error != nil {
+				failed = append(failed, failedTrack{track: track, err: item.Error})
+			}
+		}
+	}
+	snap.Close()
+	if len(failed) == 0 || archive == nil {
+		return cause
+	}
+	if archive.RejectedEntities == nil {
+		archive.RejectedEntities = map[string]string{}
+	}
+	for _, f := range failed {
+		change := "audio:" + f.track
+		archive.Rejected = append(archive.Rejected, api.SyncImportItemResult{ChangeId: api.ChangeId(change), Status: "rejected", Error: f.err})
+		archive.RejectedEntities[change] = f.track
+	}
+	return nil
 }
 func (s *Service) awaitChild(ctx context.Context, id string) error {
 	ticker := time.NewTicker(10 * time.Millisecond)

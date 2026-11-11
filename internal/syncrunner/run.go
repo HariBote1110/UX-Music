@@ -320,7 +320,7 @@ func (s *Service) bootstrap(ctx context.Context, id, peer string, c application.
 				}
 			}
 		}
-		if err = s.downloadReplicas(ctx, ids); err != nil {
+		if err = s.downloadReplicas(ctx, ids, archive); err != nil {
 			return savedCursor{}, err
 		}
 	}
@@ -376,7 +376,7 @@ func (s *Service) transfer(ctx context.Context, id, peer, direction string, cata
 			return apicore.DependencyUnavailable()
 		}
 		for _, batch := range splitChanges(page.Items) {
-			result, e := s.processBatch(ctx, id, peer, direction, c, catalogue, batch)
+			result, e := s.processBatch(ctx, id, peer, direction, c, catalogue, batch, archive)
 			for _, item := range result.Items {
 				switch item.Status {
 				case "applied":
@@ -523,7 +523,7 @@ func (s *Service) RecordCancelledRun(ctx context.Context, c application.Caller, 
 	})
 }
 
-func (s *Service) processBatch(ctx context.Context, id, peer, direction string, c application.Caller, catalogue bool, batch []api.SyncChange) (api.SyncImportResult, error) {
+func (s *Service) processBatch(ctx context.Context, id, peer, direction string, c application.Caller, catalogue bool, batch []api.SyncChange, archive *TransferArchive) (api.SyncImportResult, error) {
 	result, e := s.importBatch(ctx, peer, direction, c, batch)
 	if e != nil {
 		return api.SyncImportResult{}, e
@@ -533,7 +533,7 @@ func (s *Service) processBatch(ctx context.Context, id, peer, direction string, 
 	}
 	deferred := selectChanges(batch, result, "deferred")
 	if !catalogue {
-		if e = s.assets(ctx, id, peer, direction, c, batch, result); e != nil {
+		if e = s.assets(ctx, id, peer, direction, c, batch, result, archive); e != nil {
 			return result, e
 		}
 	}
