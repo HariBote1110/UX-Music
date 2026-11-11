@@ -37,6 +37,8 @@ targets:
       path: Sources/App/Info.plist
       properties:
         CFBundleDisplayName: $(PRODUCT_NAME)
+        # Read by DataDirectoryOverride; empty for the shipped app (see UXM_DATA_DIRECTORY_NAME below).
+        UXMDataDirectoryName: $(UXM_DATA_DIRECTORY_NAME)
         NSMicrophoneUsageDescription: 音声を再生するために使用します。
         NSAudioCaptureUsageDescription: YouTube の公式再生の音声を、イコライザーや音量の調整に通すために使用します。
     settings:

@@ -24,5 +24,7 @@
 	<string>YouTube の公式再生の音声を、イコライザーや音量の調整に通すために使用します。</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>音声を再生するために使用します。</string>
+	<key>UXMDataDirectoryName</key>
+	<string>$(UXM_DATA_DIRECTORY_NAME)</string>
 </dict>
 </plist>
