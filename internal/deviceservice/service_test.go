@@ -73,11 +73,16 @@ func (f discoverFunc) Discover(c context.Context, d time.Duration) ([]Host, erro
 type fakePeer struct {
 	pin         string
 	redemptions atomic.Int32
+	mu          sync.Mutex
+	candidate   api.DeviceCandidate
 }
 
 func (p *fakePeer) Fingerprint(context.Context, string) (string, error) { return p.pin, nil }
 func (p *fakePeer) Redeem(_ context.Context, _ string, _ string, r api.PairingRedeem) (Peer, error) {
 	p.redemptions.Add(1)
+	p.mu.Lock()
+	p.candidate = r.Candidate
+	p.mu.Unlock()
 	return Peer{Identity: peerIdentity(), Credential: api.DeviceCredential{DeviceId: r.Candidate.DeviceId, CredentialGeneration: "1", CreatedAt: time.Unix(1, 0), ExpiresAt: time.Unix(2000000000, 0), Scopes: []api.FeatureScope{}}}, nil
 }
 
@@ -642,4 +647,67 @@ func TestMissingHostIdentity(t *testing.T) {
 	f.s.options.Discoverer = discoverFunc(func(context.Context, time.Duration) ([]Host, error) { return nil, nil })
 	_, e := f.s.DiscoverDevices(ctx, caller("missing-host"), api.DiscoverDevicesRequest{})
 	code(t, e, "dependency_unavailable")
+}
+
+func TestPairPeerRecordsSyncPeerRole(t *testing.T) {
+	f := setup(t)
+	j, e := f.s.PairPeer(ctx, caller("sync-role"), request(f.p.pin, "127.0.0.1:443"))
+	must(t, e)
+	if v := wait(t, f, j); v.Status != "succeeded" {
+		t.Fatalf("%+v", v)
+	}
+	f.p.mu.Lock()
+	candidateRoles := f.p.candidate.Roles
+	f.p.mu.Unlock()
+	if !hasRole(candidateRoles, "syncPeer") || !hasRole(candidateRoles, "host") {
+		t.Fatalf("candidate roles=%v want host and syncPeer", candidateRoles)
+	}
+	snap, e := f.r.Snapshot(ctx)
+	must(t, e)
+	defer snap.Close()
+	b, ok := snap.Get(storage.Devices, "dev_peer")
+	if !ok {
+		t.Fatal("device not stored")
+	}
+	var d api.Device
+	must(t, json.Unmarshal(b, &d))
+	if !deviceHasRole(d.Roles, "syncPeer") || !deviceHasRole(d.Roles, "host") {
+		t.Fatalf("stored device roles=%v want host and syncPeer", d.Roles)
+	}
+	b, ok = snap.Get(storage.PeerAuthorisations, "dev_peer")
+	if !ok {
+		t.Fatal("peer authorisation not stored")
+	}
+	var pa api.PeerAuthorisationRecord
+	must(t, json.Unmarshal(b, &pa))
+	if !stringsContain(pa.Roles, "syncPeer") {
+		t.Fatalf("peer authorisation roles=%v want syncPeer", pa.Roles)
+	}
+}
+
+func hasRole(roles []api.DeviceCandidateRoles, want string) bool {
+	for _, r := range roles {
+		if string(r) == want {
+			return true
+		}
+	}
+	return false
+}
+
+func stringsContain(values []string, want string) bool {
+	for _, v := range values {
+		if v == want {
+			return true
+		}
+	}
+	return false
+}
+
+func deviceHasRole(roles []api.DeviceRoles, want string) bool {
+	for _, r := range roles {
+		if string(r) == want {
+			return true
+		}
+	}
+	return false
 }
