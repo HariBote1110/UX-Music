@@ -67,12 +67,14 @@ func (s *Service) walkSyncEntities(snap repository.Snapshot, kind string, visit 
 	}
 	for hasLive || hasDead {
 		if hasLive && (!hasDead || l.ID <= d.EntityId) {
-			v, e := s.syncEntity(snap, kind, l.ID, l.Value)
+			v, ok, e := s.syncEntity(snap, kind, l.ID, l.Value)
 			if e != nil {
 				return e
 			}
-			if e = visit(v); e != nil {
-				return e
+			if ok {
+				if e = visit(v); e != nil {
+					return e
+				}
 			}
 			if hasDead && l.ID == d.EntityId {
 				d, hasDead, e = nextDead()

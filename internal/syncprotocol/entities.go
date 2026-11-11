@@ -2,6 +2,7 @@ package syncprotocol
 
 import (
 	"encoding/json"
+	"errors"
 	"sort"
 	"strings"
 
@@ -128,20 +129,25 @@ func entityRevision(b []byte, fallback string) string {
 	}
 	return fallback
 }
-func (s *Service) syncEntity(snap repository.Snapshot, kind, id string, b []byte) (api.SyncEntity, error) {
+
+// syncEntity builds a live entity for a snapshot. ok is false when the entity is left out.
+func (s *Service) syncEntity(snap repository.Snapshot, kind, id string, b []byte) (api.SyncEntity, bool, error) {
 	p, e := payloadFor(snap, kind, id, b)
+	if errors.Is(e, errPlaylistTooLarge) {
+		return api.SyncEntity{}, false, nil
+	}
 	if e != nil {
-		return api.SyncEntity{}, e
+		return api.SyncEntity{}, false, e
 	}
 	owner, rev := s.options.HostDeviceID(), entityRevision(b, snap.Revision())
 	ch, ok, e := replica(snap, nil, kind, id)
 	if e != nil {
-		return api.SyncEntity{}, e
+		return api.SyncEntity{}, false, e
 	}
 	if ok && ch.OwnerDeviceId != owner {
 		owner, rev = ch.OwnerDeviceId, ch.OwnerRevision
 	}
-	return api.SyncEntity{EntityId: id, EntityType: api.SyncEntityEntityType(kind), OwnerDeviceId: owner, OwnerRevision: rev, Payload: p}, nil
+	return api.SyncEntity{EntityId: id, EntityType: api.SyncEntityEntityType(kind), OwnerDeviceId: owner, OwnerRevision: rev, Payload: p}, true, nil
 }
 func tombstoneKind(snap repository.Snapshot, q *repository.CommitRequest, ch api.SyncChange) (string, error) {
 	if ch.Payload != nil {
@@ -205,6 +211,9 @@ func (s *Service) changeFromLog(snap repository.Snapshot, entry repository.Chang
 		}
 	} else {
 		ch.Payload, e = payloadFor(snap, kind, id, value)
+		if errors.Is(e, errPlaylistTooLarge) {
+			return api.SyncChange{}, false, nil
+		}
 		if e != nil {
 			return ch, false, e
 		}
@@ -234,6 +243,10 @@ func safePart(v string) bool { return v != "" && !strings.ContainsAny(v, "/\x00"
 
 // maxPlaylistEntries is the most entries one playlist payload carries (the contract's maxItems).
 const maxPlaylistEntries = 5000
+
+// errPlaylistTooLarge marks a playlist that cannot be sent in one payload. Its entity is left out of
+// snapshots and change feeds, so one large playlist does not stop everything else from syncing.
+var errPlaylistTooLarge = errors.New("playlist exceeds the entry limit")
 
 type playlistRow struct {
 	key   string
@@ -306,7 +319,7 @@ func payloadFor(snap repository.Snapshot, kind, id string, b []byte) (*api.SyncE
 		return nil, err
 	}
 	if len(rows) > maxPlaylistEntries {
-		return nil, apicore.DependencyUnavailable()
+		return nil, errPlaylistTooLarge
 	}
 	entries := make([]api.PlaylistEntry, 0, len(rows))
 	for _, r := range rows {
