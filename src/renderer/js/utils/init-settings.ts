@@ -167,6 +167,7 @@ function renderRemotePairing(state: RemotePairingState): void {
 
     setElementText('remote-pairing-code-value', state.code);
     setElementText('remote-pairing-phrase-value', state.verificationPhrase);
+    setElementHidden('remote-pairing-phrase-line', !state.verificationPhrase);
     setElementText('remote-pairing-code-instruction', state.code ? CODE_PAIRING_INSTRUCTION : '');
     setElementText('remote-pairing-code-expiry', state.codeExpiry);
     document.getElementById('remote-pairing-session-list')?.replaceChildren(...state.sessionRows.map(sessionRowElement));

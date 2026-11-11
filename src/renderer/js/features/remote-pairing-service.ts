@@ -68,7 +68,7 @@ export interface RemotePairingState {
     qrImage: string;
     qrExpiry: string;
     pairingUri: string;
-    /** Code mode: the code the other device types in, and the phrase both screens must show. */
+    /** Both modes: the phrase both screens must show before the pairing is trusted (the Mac shows it for QR too). */
     code: string;
     verificationPhrase: string;
     codeExpiry: string;
@@ -166,7 +166,7 @@ export function createRemotePairingPanel({ service, isActive, onChange, copyText
         publish({
             mode: 'qr',
             code: '',
-            verificationPhrase: '',
+            verificationPhrase: invitation.verificationPhrase,
             codeExpiry: '',
             pairingUri: uri,
             qrExpiry: pairingExpiryText(invitation.expiresAt, Date.now()),
