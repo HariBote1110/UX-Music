@@ -12,13 +12,7 @@ struct CoreClient {
         .init(name: "DeleteSongs", argumentCount: 2),
         .init(name: "EmbedStartAudioTap", argumentCount: 1),
         .init(name: "GetLANServerStatus", argumentCount: 0),
-        .init(name: "DiscoverSyncDevices", argumentCount: 1),
-        .init(name: "ListSyncDevices", argumentCount: 0),
         .init(name: "ListPairedRemoteDevices", argumentCount: 0),
-        .init(name: "StartSyncPairing", argumentCount: 1),
-        .init(name: "ConfirmSyncPairing", argumentCount: 4),
-        .init(name: "PullSyncLibraryAssets", argumentCount: 2),
-        .init(name: "PushSyncLibraryAssetsWithOptions", argumentCount: 3),
         .init(name: "GetSidecarTargetDevice", argumentCount: 0),
         .init(name: "SetSidecarTargetDevice", argumentCount: 1),
         .init(name: "GetMTPDevices", argumentCount: 0),
@@ -45,7 +39,7 @@ struct CoreClient {
     func getLibrarySongs() async throws -> [Song] { try await core.callAsync("GetLibrarySongs", args: [], as: [Song].self) }
     // LEGACY(P4-K6-M1): the library read is the contract now; this stays for the debug input script only.
     func getPlaylistSummaries() async throws -> [PlaylistSummary] { try await core.callAsync("GetPlaylistSummaries", args: [], as: [PlaylistSummary].self) }
-    // LEGACY(P4-K6-M5-sync): only the sync keys still use the legacy settings blob; the rest of the settings are the contract's.
+    // LEGACY(P4-K6-M5-sync): the legacy settings blob is kept for the non-sync keys that still read it.
     func getSettings() throws -> [String: JSONValue] { try core.call("GetSettings", args: [], as: [String: JSONValue].self) }
     /// Go merges `partial` into the saved settings (conditional sync: writes a small file).
     // LEGACY(P4-K6-M5-sync): see getSettings.
@@ -63,33 +57,14 @@ extension CoreClient {
 }
 
 extension CoreClient {
-    // MARK: - 連携: mobile pairing, UX Sync, sidecar (Go emits `lan-server-status`, `ux-sync-transfer-progress`, `ux-sync-auto-result`, `sync-track-download`)
+    // MARK: - 連携: mobile pairing, sidecar (Go emits `lan-server-status`, `sync-track-download`)
 
     func getLANServerStatus() async throws -> LANServerStatus {
         try await core.callAsync("GetLANServerStatus", args: [], as: LANServerStatus.self)
     }
 
-    /// Bonjour browse for `timeoutMs` (Go caps it at 10 s); read with `UXSync.peers(from:)`.
-    func discoverSyncDevices(timeoutMs: Int) async throws -> JSONValue {
-        try await core.callAsync("DiscoverSyncDevices", args: [timeoutMs], as: JSONValue.self)
-    }
-    func listSyncDevices() async throws -> JSONValue { try await core.callAsync("ListSyncDevices", args: [], as: JSONValue.self) }
     func listPairedRemoteDevices() async throws -> [PairedRemoteDevice] {
         try await core.callAsync("ListPairedRemoteDevices", args: [], as: [PairedRemoteDevice]?.self) ?? []
-    }
-
-    func startSyncPairing(baseURL: String) async throws -> JSONValue {
-        try await core.callAsync("StartSyncPairing", args: [baseURL], as: JSONValue.self)
-    }
-    func confirmSyncPairing(baseURL: String, sessionID: String, code: String, expectedRemoteDeviceID: String) async throws -> JSONValue {
-        try await core.callAsync("ConfirmSyncPairing", args: [baseURL, sessionID, code, expectedRemoteDeviceID], as: JSONValue.self)
-    }
-    /// `limit` 0 means every track. Progress arrives as `ux-sync-transfer-progress`.
-    func pullSyncLibraryAssets(baseURL: String, limit: Int) async throws -> JSONValue {
-        try await core.callAsync("PullSyncLibraryAssets", args: [baseURL, limit], as: JSONValue.self)
-    }
-    func pushSyncLibraryAssets(baseURL: String, limit: Int, encodingMode: UXSyncSettings.EncodingMode) async throws -> JSONValue {
-        try await core.callAsync("PushSyncLibraryAssetsWithOptions", args: [baseURL, limit, SyncTransferOptionsPayload(encodingMode: encodingMode.rawValue)], as: JSONValue.self)
     }
 
     func getSidecarTargetDevice() async throws -> String { try await core.callAsync("GetSidecarTargetDevice", args: [], as: String.self) }
@@ -160,4 +135,3 @@ private struct MTPWalkPayload: Encodable {
 private struct MTPUploadPayload: Encodable { let storageId: UInt32; let transferList: [MTPTransferItem] }
 private struct MTPDownloadPayload: Encodable { let storageId: UInt32; let sources: [String]; let destination: String; let preprocessFiles: Bool }
 private struct MTPDeletePayload: Encodable { let storageId: UInt32; let files: [String] }
-private struct SyncTransferOptionsPayload: Encodable { let encodingMode: String }

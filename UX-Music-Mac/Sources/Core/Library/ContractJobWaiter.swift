@@ -10,15 +10,19 @@ struct ContractJobWaiter {
     let client: Client
     let transport: ContractTransport
 
-    /// Waits until the job ends and returns it, whatever its outcome.
-    func wait(_ id: String) async throws -> Components.Schemas.Job {
+    /// Waits until the job ends and returns it, whatever its outcome. `onProgress` gets each `syncTransferProgress` the job
+    /// reports, in order, before this returns.
+    func wait(_ id: String, onProgress: (@Sendable (SyncProgressSnapshot) async -> Void)? = nil) async throws -> Components.Schemas.Job {
         while true {
             let subscription = try await transport.subscribe(topics: ["jobs"])
             let job = try await client.getJob(.init(path: .init(id: id))).ok.body.json.result
             if Self.terminalStatuses.contains(job.status.rawValue) { return job }
             var completed = false
             for await frame in subscription.frames {
-                if case .data(let data) = frame, case .completed(let jobID, _)? = NormalizeJobEvent.parse(data), jobID == id {
+                guard case .data(let data) = frame else { continue }
+                if let progress = SyncProgressEvent.parse(data), progress.jobID == id {
+                    await onProgress?(progress.progress)
+                } else if case .completed(let jobID, _)? = NormalizeJobEvent.parse(data), jobID == id {
                     completed = true
                     break
                 }
@@ -50,15 +54,20 @@ enum ContractArtwork {
 extension ContractJobWaiter {
     /// Waits for a job and returns its items. A job that failed or was cancelled with no items throws its error; with items,
     /// the items say which entries failed.
-    func finish(_ job: Components.Schemas.Job) async throws -> [Components.Schemas.JobItem] {
-        let ended = try await wait(job.jobId)
+    func finish(_ job: Components.Schemas.Job, onProgress: (@Sendable (SyncProgressSnapshot) async -> Void)? = nil) async throws -> [Components.Schemas.JobItem] {
+        let ended = try await wait(job.jobId, onProgress: onProgress)
         let collected = try await self.items(of: job.jobId)
         if collected.isEmpty, ["failed", "cancelled", "interrupted"].contains(ended.status.rawValue) {
-            throw ContractFailure(code: ended.error?.code.rawValue ?? ended.status.rawValue,
-                                  message: ended.error?.message ?? "処理に失敗しました",
-                                  retryable: ended.error?.retryable ?? false)
+            throw Self.failure(of: ended)
         }
         return collected
+    }
+
+    /// The error a job ended with, as the contract reports it.
+    static func failure(of job: Components.Schemas.Job) -> ContractFailure {
+        ContractFailure(code: job.error?.code.rawValue ?? job.status.rawValue,
+                        message: job.error?.message ?? "処理に失敗しました",
+                        retryable: job.error?.retryable ?? false)
     }
 
     /// Imports one image grant as artwork (`importLocalFiles`, purpose artwork) and returns the artwork id Go gives it.

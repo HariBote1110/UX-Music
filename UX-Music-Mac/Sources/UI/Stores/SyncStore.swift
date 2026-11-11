@@ -16,9 +16,9 @@ enum UXSyncTab: String, CaseIterable, Identifiable {
     }
 }
 
-/// State behind the 連携 page and the UX Sync sheet (`init-settings.ts`): the LAN server status, the pairing QR,
-/// the devices found, each device's pairing steps, the transfers and the storage settings. Go does the work;
-/// this only sequences the calls and holds what the views show.
+/// State behind the 連携 page and the UX Sync sheet: the LAN server status, the pairing QR and code, the devices, the
+/// transfers and the storage settings. Go does the work through the contract; this sequences the calls and holds what the
+/// views show.
 @MainActor
 @Observable
 final class SyncStore {
@@ -26,6 +26,8 @@ final class SyncStore {
     private(set) var lanStatus: LANServerStatus?
     private(set) var qrImage: NSImage?
     private(set) var pairingURLText = ""
+    /// The invitation's `pairingUri` as Go built it; nil while the LAN is off or in code mode.
+    private(set) var pairingURI: String?
     private(set) var qrError: String?
     private(set) var pairingMode = PairingMode.qr
     private(set) var pairingCode: PairingCodePresentation?
@@ -40,32 +42,32 @@ final class SyncStore {
     // 端末
     private(set) var isDiscovering = false
     private(set) var discoveryStatus = "未探索"
-    private(set) var peers: [SyncPeer] = []
-    private(set) var devices: [SyncDevice] = []
-    private(set) var flows: [String: PairingFlow] = [:]
-    var manualHost = ""
-    var manualPort = ""
-    private(set) var isManualConnecting = false
-    private(set) var manualStatus = ""
-    private(set) var manualPeer: SyncPeer?
+    private(set) var rows: [SyncPeerRow] = []
+    var pairingURIText = ""
+    private(set) var isPairing = false
+    private(set) var peerStatus = ""
+    /// The paired peer the user asked to remove; the view confirms before `confirmRemoval`.
+    private(set) var pendingRemoval: SyncPeerRow?
 
     // 同期
-    var selectedBaseURL = ""
+    var selectedPeerID = ""
     var encodingMode = UXSyncSettings.EncodingMode.original
     private(set) var isTransferring = false
     private(set) var transferStatus = "同期元端末を選択してください"
-    private(set) var transferLog = ""
 
     // 保存
     var minFreeSpaceText = "5"
     var cachePolicy = UXSyncSettings.CachePolicy.mirror
     var preferredFormat = UXSyncSettings.PreferredFormat.original
     private(set) var storageStatus = "未読み込み"
+    /// The revision the storage settings were read at; a save quotes it.
+    private var storageRevision: String?
 
     /// Remote songs being downloaded for playback.
     private(set) var downloads = SyncDownloadTracker()
 
     @ObservationIgnored private let client = CoreClient()
+    @ObservationIgnored private let api = ContractSyncAPI(transport: UXCore.shared.transport)
     @ObservationIgnored private let contract = ContractClient.make(transport: UXCore.shared.transport)
     @ObservationIgnored private weak var settings: SettingsStore?
     @ObservationIgnored private var lastPairingSessions: [PairingSessionSnapshot] = []
@@ -73,17 +75,12 @@ final class SyncStore {
     @ObservationIgnored var onLibraryChanged: (@MainActor () async -> Void)?
     @ObservationIgnored var notify: (@MainActor (String) -> Void)?
 
-    static let manualFlowKey = "manual"
-
     func attach(settings: SettingsStore) { self.settings = settings }
 
     var lanView: UXSyncSettings.LANStatusView { UXSyncSettings.describe(lanStatus) }
-    var transferOptions: [UXSyncSettings.TransferPeerOption] { UXSyncSettings.transferPeerOptions(peers: peers) }
-    var transferPlaceholder: String { UXSyncSettings.transferPlaceholder(hasPeersOrDevices: !peers.isEmpty || !devices.isEmpty) }
-    var pullState: UXSyncSettings.ActionState { UXSyncSettings.pullActionState(selectedBaseURL: selectedBaseURL) }
-    var pushState: UXSyncSettings.ActionState { UXSyncSettings.pushActionState(selectedBaseURL: selectedBaseURL) }
-
-    func flow(for peer: SyncPeer) -> PairingFlow { flows[peer.id] ?? PairingFlow(peer: peer) }
+    /// The paired peers, the only rows a transfer can be run with.
+    var pairedRows: [SyncPeerRow] { rows.filter(\.isPaired) }
+    var canTransfer: Bool { !selectedPeerID.isEmpty && !isTransferring }
 
     // MARK: - Events
 
@@ -92,9 +89,9 @@ final class SyncStore {
         fillAddressIfEmpty()
     }
 
-    func handle(progress: SyncTransferProgress) {
-        transferStatus = UXSyncSettings.transferProgressSummary(progress)
-        transferLog = UXSyncSettings.transferProgressLog(progress)
+    /// The `jobs.progress` of the running sync, as the 同期 tab's line.
+    func handle(progress: SyncProgressSnapshot) {
+        transferStatus = SyncProgressText.line(progress)
     }
 
     func handle(download: SyncTrackDownload) -> SyncDownloadTracker.Effect { downloads.apply(download) }
@@ -124,11 +121,13 @@ final class SyncStore {
                 pairingCode = PairingCodePresentation(code: invitation.code, verificationPhrase: invitation.verificationPhrase)
                 qrImage = nil
                 pairingURLText = ""
+                pairingURI = nil
                 if pairingCode == nil { qrError = "コードを作れませんでした" }
             } else {
                 pairingCode = nil
                 let uri = invitation.pairingUri ?? ""
                 pairingURLText = uri
+                pairingURI = uri.isEmpty ? nil : uri
                 qrImage = uri.isEmpty ? nil : PairingQR.image(for: uri)
                 if qrImage == nil {
                     qrError = uri.isEmpty ? "LAN が起動していないため QR を作れません" : "QR の生成に失敗しました: 画像を作れませんでした"
@@ -137,10 +136,19 @@ final class SyncStore {
         } catch {
             qrImage = nil
             pairingCode = nil
+            pairingURI = nil
             qrError = "\(label)の生成に失敗しました: \(error.localizedDescription)"
         }
         lanStatus = try? await client.getLANServerStatus()
         fillAddressIfEmpty()
+    }
+
+    /// Copies the invitation's pairing URI, the text the other device pastes on its 端末 tab.
+    func copyPairingURI() {
+        guard let pairingURI else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(pairingURI, forType: .string)
+        notify?("ペアリング URI をコピーしました")
     }
 
     // MARK: - Code-mode sessions
@@ -210,7 +218,7 @@ final class SyncStore {
     func openSheet() {
         tab = .devices
         isSheetOpen = true
-        loadStorageSettings()
+        Task { await loadStorageSettings() }
         Task { await discover() }
     }
 
@@ -219,166 +227,146 @@ final class SyncStore {
     func select(tab newTab: UXSyncTab) {
         tab = newTab
         if newTab == .sync { refreshTransferSelection() }
-        if newTab == .storage { loadStorageSettings() }
+        if newTab == .storage { Task { await loadStorageSettings() } }
     }
 
     // MARK: - 端末
 
-    /// Bonjour browse and the remembered devices together (`refreshUxSyncPeers`).
+    /// The devices found on the LAN (`discoverDevices`) and the paired peers (`listDevices`, `getNetworkStatus`).
+    /// Each part that fails leaves the others on screen.
     func discover() async {
         guard !isDiscovering else { return }
         isDiscovering = true
         discoveryStatus = "LAN内のUX Musicを探索しています。"
-        peers = []
-        flows = [:]
         defer { isDiscovering = false }
-        async let discovered = try? client.discoverSyncDevices(timeoutMs: 2500)
-        async let remembered = try? client.listSyncDevices()
-        let rawPeers = await discovered
-        devices = (await remembered).map(UXSync.devices) ?? []
-        peers = UXSyncSettings.mergePeers(rawPeers.map(UXSync.peers) ?? [], with: devices)
+        async let found = try? await api.discover(timeoutMilliseconds: 2500)
+        async let devices = try? await api.devices()
+        async let reachable = try? await api.reachableDeviceIDs()
+        let candidates = await found
+        let records = await devices
+        let online = await reachable ?? []
+        if candidates == nil, records == nil {
+            discoveryStatus = "端末の一覧を取得できませんでした。"
+            return
+        }
+        rows = SyncPeerList.rows(candidates: candidates ?? [], devices: records ?? [], reachable: online)
         refreshTransferSelection()
-        discoveryStatus = peers.isEmpty ? "同期端末は見つかりませんでした。" : "\(peers.count)台の同期端末を表示しています。"
+        discoveryStatus = rows.isEmpty ? "同期端末は見つかりませんでした。" : "\(rows.count)台の同期端末を表示しています。"
     }
 
-    func startPairing(_ peer: SyncPeer) async {
-        var flow = flow(for: peer)
-        guard flow.canStart else { return }
-        flow.begin()
-        flows[peer.id] = flow
-        do {
-            let raw = try await client.startSyncPairing(baseURL: UXSyncSettings.pairingBaseURL(peer))
-            guard let started = UXSync.pairingStart(from: raw) else { throw UXSyncError.invalidPairingStart }
-            flow.started(started, peerName: peer.displayName)
-        } catch {
-            flow.startFailed(error.localizedDescription)
+    /// Pairs with the peer whose pairing URI the user pasted: `pairPeer` for each of its hosts in turn; the first that
+    /// succeeds wins, and when none does the last failure is shown.
+    func pairWithURI() async {
+        guard !isPairing else { return }
+        guard let uri = PeerPairingURI.parse(pairingURIText) else {
+            peerStatus = "ペアリング URI の形式が正しくありません。"
+            return
         }
-        flows[peer.id] = flow
-    }
-
-    func confirmPairing(_ peer: SyncPeer) async { await confirm(key: peer.id, peer: peer) }
-    func cancelPairing(_ peer: SyncPeer) { flows[peer.id]?.cancel() }
-
-    func startManualConnection() async {
-        guard !isManualConnecting else { return }
-        isManualConnecting = true
-        manualStatus = "手動入力した端末へ接続しています。"
-        manualPeer = nil
-        flows[Self.manualFlowKey] = nil
-        defer { isManualConnecting = false }
-        do {
-            let result = try await UXSyncSettings.startManualPairing(host: manualHost, port: manualPort) { [client] baseURL in
-                try await client.startSyncPairing(baseURL: baseURL)
-            }
-            guard let result else {
-                manualStatus = "IP またはホスト名を入力してください。"
+        isPairing = true
+        peerStatus = "ペアリングしています..."
+        defer { isPairing = false }
+        var lastFailure = ""
+        for address in uri.addresses {
+            do {
+                _ = try await api.pair(address: address, spkiFingerprint: uri.spkiFingerprint, invitationID: uri.invitationID, secret: uri.secret)
+                pairingURIText = ""
+                peerStatus = "ペアリングしました。"
+                notify?(peerStatus)
+                await discover()
                 return
+            } catch {
+                lastFailure = error.localizedDescription
             }
-            manualStatus = "\(result.peer.reachableBaseUrl ?? "") から6桁コードを取得しました。"
-            var flow = PairingFlow(peer: result.peer)
-            flow.begin()
-            flow.started(result.started, peerName: result.peer.displayName)
-            manualPeer = result.peer
-            flows[Self.manualFlowKey] = flow
-        } catch {
-            manualStatus = "手動接続に失敗しました: \(error.localizedDescription)"
         }
+        peerStatus = "ペアリングできませんでした: \(lastFailure)"
     }
 
-    func confirmManualPairing() async {
-        guard let peer = manualPeer else { return }
-        await confirm(key: Self.manualFlowKey, peer: peer)
-    }
+    /// Asks for confirmation before a paired peer is removed.
+    func requestRemoval(_ row: SyncPeerRow) { pendingRemoval = row }
+    func cancelRemoval() { pendingRemoval = nil }
 
-    func cancelManualPairing() {
-        manualPeer = nil
-        flows[Self.manualFlowKey] = nil
-    }
-
-    private func confirm(key: String, peer: SyncPeer) async {
-        guard var flow = flows[key], case .awaitingConfirmation(let started) = flow.phase else { return }
-        flow.confirm()
-        flows[key] = flow
+    /// Removes the pending peer (`revokeDevice`) and reads the list again.
+    func confirmRemoval() async {
+        guard let row = pendingRemoval else { return }
+        pendingRemoval = nil
         do {
-            let raw = try await client.confirmSyncPairing(baseURL: started.baseUrl, sessionID: started.sessionId, code: started.code,
-                                                          expectedRemoteDeviceID: started.remoteDeviceId)
-            let confirmed = try UXSync.confirmedPairing(from: raw)
-            flow.confirmed(confirmed, started: started, peerName: peer.displayName)
-            flows[key] = flow
-            notify?(flow.status)
-            if key == Self.manualFlowKey { manualPeer = nil; flows[key] = nil }
+            try await api.revoke(deviceID: row.deviceId)
+            peerStatus = "\(row.displayName) を解除しました。"
             await discover()
         } catch {
-            flow.confirmFailed(error.localizedDescription)
-            flows[key] = flow
+            peerStatus = "解除できませんでした: \(error.localizedDescription)"
         }
     }
 
     // MARK: - 同期
 
+    /// Keeps the earlier choice while it is still a paired peer; with exactly one paired peer, that one is chosen.
     func refreshTransferSelection() {
-        selectedBaseURL = UXSyncSettings.resolveTransferSelection(previous: selectedBaseURL, options: transferOptions)
-        if !isTransferring { transferStatus = selectedBaseURL.isEmpty ? pullState.status : "待機中" }
+        let paired = pairedRows
+        if !selectedPeerID.isEmpty, paired.contains(where: { $0.deviceId == selectedPeerID }) { return }
+        selectedPeerID = paired.count == 1 ? paired[0].deviceId : ""
+        if !isTransferring { transferStatus = selectedPeerID.isEmpty ? "同期元端末を選択してください" : "待機中" }
     }
 
-    func pull(limit: Int) async {
-        guard !isTransferring, pullState.canRun else { return }
-        beginTransfer(status: "取得中...")
-        defer { isTransferring = false }
-        do {
-            guard let result = UXSync.pullResult(from: try await client.pullSyncLibraryAssets(baseURL: selectedBaseURL, limit: limit)) else {
-                throw UXSyncError.invalidPullResponse
-            }
-            transferStatus = UXSyncSettings.pullSummary(result)
-            transferLog = UXSyncSettings.resultLog(importedPaths: result.importedPaths, errors: result.errors)
-            if result.downloaded > 0 { await onLibraryChanged?() }
-        } catch {
-            transferStatus = "取得に失敗しました: \(error.localizedDescription)"
-        }
-    }
-
-    func push(limit: Int) async {
-        guard !isTransferring, pushState.canRun else { return }
-        beginTransfer(status: "転送中...")
-        defer { isTransferring = false }
-        do {
-            let raw = try await client.pushSyncLibraryAssets(baseURL: selectedBaseURL, limit: limit, encodingMode: encodingMode)
-            guard let result = UXSync.pushResult(from: raw) else { throw UXSyncError.invalidPushResponse }
-            transferStatus = UXSyncSettings.pushSummary(result)
-            transferLog = UXSyncSettings.resultLog(importedPaths: result.importedPaths, errors: result.errors)
-        } catch {
-            transferStatus = "転送に失敗しました: \(error.localizedDescription)"
-        }
-    }
-
-    private func beginTransfer(status: String) {
+    /// Runs `runSync` with the selected peer. Progress arrives as it is reported; the summary replaces it at the end.
+    func run(_ direction: SyncTransferDirection) async {
+        guard canTransfer else { return }
         isTransferring = true
-        transferStatus = status
-        transferLog = ""
+        transferStatus = "\(direction.label)を開始しています..."
+        defer { isTransferring = false }
+        do {
+            let summary = try await api.runSync(peerID: selectedPeerID, direction: direction, encoding: encodingMode) { @MainActor [weak self] progress in
+                self?.handle(progress: progress)
+            }
+            transferStatus = summary.text
+            if direction != .push, summary.importedAny { await onLibraryChanged?() }
+        } catch {
+            transferStatus = "\(direction.label)に失敗しました: \(error.localizedDescription)"
+        }
     }
 
     // MARK: - 保存
 
-    func loadStorageSettings() {
-        // LEGACY(P4-K6-M5-sync): the sync keys are not in the contract's settings (sync is deferred), so they are read from the legacy blob.
-        guard let saved = try? client.getSettings() else { return }
-        let stored = UXSyncSettings.StorageSettings(saved: saved)
-        minFreeSpaceText = Self.format(stored.minFreeSpaceGB)
-        cachePolicy = stored.cachePolicy
-        preferredFormat = stored.preferredFormat
-        storageStatus = UXSyncSettings.freeSpaceSafetyStatus(stored.minFreeSpaceGB)
+    /// Reads the cache policy (`getCache`) into the fields.
+    func loadStorageSettings() async {
+        do {
+            apply(try await api.cache())
+        } catch {
+            storageStatus = "保存設定を読み込めませんでした: \(error.localizedDescription)"
+        }
     }
 
-    func saveStorageSettings() {
-        let value = UXSyncSettings.normaliseMinFreeSpaceGB(minFreeSpaceText)
-        minFreeSpaceText = Self.format(value)
-        do {
-            // LEGACY(P4-K6-M5-sync): the sync keys are written through the legacy channel until sync moves to the contract.
-            try client.saveSettings(UXSyncSettings.storagePatch(minFreeSpaceGB: value, cachePolicy: cachePolicy, preferredFormat: preferredFormat))
-            storageStatus = UXSyncSettings.freeSpaceSafetyStatus(value)
-        } catch {
-            storageStatus = "設定の保存に失敗しました: \(error.localizedDescription)"
+    /// Writes the fields with `setCachePolicy` on the revision they were read at. A revision Go has moved past reloads the
+    /// settings and asks for another save.
+    func saveStorageSettings() async {
+        let gb = UXSyncSettings.normaliseMinFreeSpaceGB(minFreeSpaceText)
+        minFreeSpaceText = Self.format(gb)
+        guard let revision = storageRevision else {
+            storageStatus = "保存設定を読み込めていないため保存できません。"
+            await loadStorageSettings()
+            return
         }
+        let record = StorageRecord(revision: revision, evictionPolicy: cachePolicy.evictionPolicy,
+                                   minimumFreeBytes: UXSyncSettings.minimumFreeBytes(gb: gb), preferredProfile: preferredFormat.profile)
+        do {
+            apply(try await api.saveCache(record))
+        } catch {
+            if let failure = ContractError.failure(in: error), failure.isRevisionConflict {
+                await loadStorageSettings()
+                storageStatus = "ほかの画面で設定が変わったため読み直しました。もう一度保存してください。"
+            } else {
+                storageStatus = "設定の保存に失敗しました: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func apply(_ record: StorageRecord) {
+        storageRevision = record.revision
+        let gb = UXSyncSettings.minimumFreeSpaceGB(bytes: record.minimumFreeBytes)
+        minFreeSpaceText = Self.format(gb)
+        cachePolicy = UXSyncSettings.CachePolicy(evictionPolicy: record.evictionPolicy)
+        preferredFormat = UXSyncSettings.PreferredFormat(profile: record.preferredProfile)
+        storageStatus = UXSyncSettings.freeSpaceSafetyStatus(gb)
     }
 
     /// The number as the field shows it: whole values without a decimal point (`String(value)` in the web).

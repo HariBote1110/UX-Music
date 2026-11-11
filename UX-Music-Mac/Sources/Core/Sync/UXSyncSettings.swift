@@ -24,57 +24,43 @@ enum UXSyncSettings {
         return "空き容量が \(value == value.rounded() ? String(Int(value)) : String(value)) GB 未満の場合は同期を停止します。"
     }
 
+    /// The 保存 tab's two cache choices. `mirror` is the contract's `manual` eviction; `selective` is `lru`.
     enum CachePolicy: String, CaseIterable, Identifiable, Sendable {
         case mirror, selective
-        init(raw: String?) { self = raw == "selective" ? .selective : .mirror }
+        /// `leastPlayed` reads as `selective`: the tab offers no third choice.
+        init(evictionPolicy: String) { self = evictionPolicy == "manual" ? .mirror : .selective }
+        var evictionPolicy: String { self == .mirror ? "manual" : "lru" }
         var id: String { rawValue }
         var label: String { self == .mirror ? "全曲ミラー" : "最近再生＋キュー先読み" }
     }
 
+    /// The preferred media profile of the 保存 tab: the contract's `original` or `mp3_320`.
     enum PreferredFormat: String, CaseIterable, Identifiable, Sendable {
         case original, mp3_320
-        init(raw: String?) { self = raw == "mp3_320" ? .mp3_320 : .original }
+        init(profile: String) { self = profile == "mp3_320" ? .mp3_320 : .original }
+        var profile: String { rawValue }
         var id: String { rawValue }
         var label: String { self == .original ? "原本" : "MP3 320kbps" }
     }
 
-    /// 転送時の音質 of the 同期 tab.
+    /// 転送時の音質 of the 同期 tab, as the `DiscEncoding` of a `runSync` request.
     enum EncodingMode: String, CaseIterable, Identifiable, Sendable {
         case original, mp3_320
         var id: String { rawValue }
         var label: String { self == .original ? "原本のまま" : "MP3 320kbps" }
+        var format: String { self == .original ? "flac" : "mp3" }
+        var bitrateKbps: Int? { self == .original ? nil : 320 }
     }
 
-    struct StorageSettings: Equatable, Sendable {
-        var minFreeSpaceGB: Double
-        var cachePolicy: CachePolicy
-        var preferredFormat: PreferredFormat
-
-        /// What `refreshUxSyncStorageSettings` reads out of the saved settings: 5 GB when unset.
-        init(minFreeSpaceGB: Double, cachePolicy: CachePolicy, preferredFormat: PreferredFormat) {
-            self.minFreeSpaceGB = minFreeSpaceGB
-            self.cachePolicy = cachePolicy
-            self.preferredFormat = preferredFormat
-        }
-
-        init(saved: [String: JSONValue]) {
-            switch saved["syncMinFreeSpaceGB"] {
-            case .number(let value)?: minFreeSpaceGB = UXSyncSettings.normaliseMinFreeSpaceGB(value)
-            case .string(let text)?: minFreeSpaceGB = UXSyncSettings.normaliseMinFreeSpaceGB(text)
-            default: minFreeSpaceGB = UXSyncSettings.defaultMinFreeSpaceGB
-            }
-            cachePolicy = CachePolicy(raw: saved["syncCachePolicy"]?.stringValue)
-            preferredFormat = PreferredFormat(raw: saved["syncPreferredFormat"]?.stringValue)
-        }
+    /// The minimum free space as the contract sends it: decimal bytes, from a value rounded to a tenth of a GB.
+    static func minimumFreeBytes(gb: Double) -> String {
+        String(Int64((normaliseMinFreeSpaceGB(gb) * 1_000_000_000).rounded()))
     }
 
-    /// The patch the 保存 button sends through `SaveSettings`.
-    static func storagePatch(minFreeSpaceGB: Double, cachePolicy: CachePolicy, preferredFormat: PreferredFormat) -> [String: JSONValue] {
-        [
-            "syncMinFreeSpaceGB": .number(normaliseMinFreeSpaceGB(minFreeSpaceGB)),
-            "syncCachePolicy": .string(cachePolicy.rawValue),
-            "syncPreferredFormat": .string(preferredFormat.rawValue)
-        ]
+    /// The contract's decimal byte count back in GB; unreadable text reads as 0.
+    static func minimumFreeSpaceGB(bytes: String) -> Double {
+        guard let value = Int64(bytes.trimmingCharacters(in: .whitespacesAndNewlines)) else { return 0 }
+        return normaliseMinFreeSpaceGB(Double(value) / 1_000_000_000)
     }
 
     // MARK: - Peers (端末 tab)

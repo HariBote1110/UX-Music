@@ -102,6 +102,10 @@ struct MobilePairingView: View {
                     .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle(Theme.textSecondaryRaised)
             }
+            if sync.pairingMode == .qr, sync.pairingURI != nil {
+                PillButton(title: "URI をコピー") { sync.copyPairingURI() }
+                    .padding(.top, 8)
+            }
             if !sync.pairingURLText.isEmpty {
                 Text(sync.pairingURLText)
                     .font(.system(size: 11, design: .monospaced))

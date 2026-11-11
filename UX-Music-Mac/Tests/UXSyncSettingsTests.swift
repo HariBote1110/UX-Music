@@ -26,30 +26,11 @@ struct UXSyncStorageSettingsTests {
         #expect(UXSyncSettings.freeSpaceSafetyStatus(0) == "空き容量による同期停止は無効です。")
     }
 
-    @Test func cachePolicyAndPreferredFormatFallBackToTheirDefaults() {
-        #expect(UXSyncSettings.CachePolicy(raw: "selective") == .selective)
-        #expect(UXSyncSettings.CachePolicy(raw: "mirror") == .mirror)
-        #expect(UXSyncSettings.CachePolicy(raw: "other") == .mirror)
-        #expect(UXSyncSettings.CachePolicy(raw: nil) == .mirror)
-        #expect(UXSyncSettings.PreferredFormat(raw: "mp3_320") == .mp3_320)
-        #expect(UXSyncSettings.PreferredFormat(raw: "flac") == .original)
+    @Test func theChoicesHaveTheirLabelsAndRawValues() {
         #expect(UXSyncSettings.CachePolicy.allCases.map(\.label) == ["全曲ミラー", "最近再生＋キュー先読み"])
         #expect(UXSyncSettings.PreferredFormat.allCases.map(\.label) == ["原本", "MP3 320kbps"])
         #expect(UXSyncSettings.EncodingMode.allCases.map(\.label) == ["原本のまま", "MP3 320kbps"])
         #expect(UXSyncSettings.EncodingMode.allCases.map(\.rawValue) == ["original", "mp3_320"])
-    }
-
-    @Test func theStoragePatchUsesTheGoSettingKeys() {
-        let patch = UXSyncSettings.storagePatch(minFreeSpaceGB: 2.26, cachePolicy: .selective, preferredFormat: .mp3_320)
-        #expect(patch == ["syncMinFreeSpaceGB": .number(2.3), "syncCachePolicy": .string("selective"), "syncPreferredFormat": .string("mp3_320")])
-    }
-
-    @Test func savedStorageSettingsAreReadWithTheWebDefaults() {
-        let defaults = UXSyncSettings.StorageSettings(saved: [:])
-        #expect(defaults == .init(minFreeSpaceGB: 5, cachePolicy: .mirror, preferredFormat: .original))
-        let saved = UXSyncSettings.StorageSettings(saved: ["syncMinFreeSpaceGB": .number(12), "syncCachePolicy": .string("selective"), "syncPreferredFormat": .string("mp3_320")])
-        #expect(saved == .init(minFreeSpaceGB: 12, cachePolicy: .selective, preferredFormat: .mp3_320))
-        #expect(UXSyncSettings.StorageSettings(saved: ["syncMinFreeSpaceGB": .number(0)]).minFreeSpaceGB == 0) // an explicit 0 is kept
     }
 }
 

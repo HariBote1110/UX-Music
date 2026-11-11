@@ -10,9 +10,9 @@ struct SyncPeerListTests {
             SyncDeviceRecord(deviceId: "a", displayName: "Mac mini", roles: ["host", "syncPeer"], revoked: false),
             SyncDeviceRecord(deviceId: "b", displayName: "Studio", roles: ["syncPeer"], revoked: false),
         ], reachable: ["b"])
-        #expect(rows.map(\.deviceId) == ["a", "b"])
-        #expect(rows.map(\.isOnline) == [false, true])
-        #expect(rows.allSatisfy(\.isPaired))
+        #expect(rows.map { $0.deviceId } == ["a", "b"])
+        #expect(rows.map { $0.isOnline } == [false, true])
+        #expect(rows.allSatisfy { $0.isPaired })
         #expect(rows[0].statusText == "オフライン")
         #expect(rows[1].statusText == "接続中")
         #expect(rows[1].hintText == "")

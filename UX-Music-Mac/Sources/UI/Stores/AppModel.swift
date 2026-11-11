@@ -403,19 +403,10 @@ extension AppModel {
 }
 
 extension AppModel {
-    /// The 連携 events: LAN server status, transfer progress, the auto-sync toast and remote-song downloads.
+    /// The 連携 events: LAN server status and remote-song downloads.
     fileprivate func handleSync(_ event: CoreEvent) -> Bool {
         if let status = event.lanStatus() {
             sync.handle(lanStatus: status)
-            return true
-        }
-        if let progress = event.syncTransferProgress() {
-            sync.handle(progress: progress)
-            return true
-        }
-        if let result = event.syncAutoResult() {
-            let message = UXSyncSettings.autoResultNotification(result)
-            if !message.isEmpty { toasts.show(message, duration: 5) }
             return true
         }
         if let download = event.syncTrackDownload() {

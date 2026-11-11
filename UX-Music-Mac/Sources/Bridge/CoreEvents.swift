@@ -14,8 +14,6 @@ struct CoreEvent: Sendable {
     func notificationMessage() -> String? { name == "show-notification" ? (try? decode(String.self)) : nil }
     func embedCommand() -> EmbedCommandEvent? { name == "embed-command" ? try? decode(EmbedCommandEvent.self) : nil }
     func lanStatus() -> LANServerStatus? { name == "lan-server-status" ? try? decode(LANServerStatus.self) : nil }
-    func syncAutoResult() -> SyncAutoResult? { name == "ux-sync-auto-result" ? payload.flatMap(UXSync.autoResult) : nil }
-    func syncTransferProgress() -> SyncTransferProgress? { name == "ux-sync-transfer-progress" ? payload.flatMap(UXSync.transferProgress) : nil }
     func syncTrackDownload() -> SyncTrackDownload? { name == "sync-track-download" ? SyncTrackDownload.parse(data) : nil }
     func mtpConnected() -> MTPConnection? { name == "mtp-device-connected" ? MTPConnection.parse(data: data) : nil }
     var isMTPDisconnected: Bool { name == "mtp-device-disconnected" }

@@ -117,12 +117,7 @@ struct UXSyncModelsTests {
         #expect(status == LANServerStatus(listening: true, port: 8766, preferredPort: 8765, hopped: true, error: "", address: "http://192.168.0.5:8766"))
     }
 
-    @Test func theAutoResultEventCarriesItsPayload() throws {
-        let event = CoreEvent(name: "ux-sync-auto-result", data: Data(#"{"checkedDevices":1,"pulledTracks":2}"#.utf8))
-        #expect(event.syncAutoResult()?.pulledTracks == 2)
-        #expect(CoreEvent(name: "other", data: Data(#"{"checkedDevices":1}"#.utf8)).syncAutoResult() == nil)
-        let progress = CoreEvent(name: "ux-sync-transfer-progress", data: Data(#"{"direction":"push","stage":"uploading"}"#.utf8))
-        #expect(progress.syncTransferProgress()?.stage == "uploading")
+    @Test func theLANStatusEventCarriesItsPayload() throws {
         let lan = CoreEvent(name: "lan-server-status", data: Data(#"{"listening":false,"port":0,"preferredPort":8765,"hopped":false,"error":"busy","address":""}"#.utf8))
         #expect(lan.lanStatus()?.error == "busy")
     }

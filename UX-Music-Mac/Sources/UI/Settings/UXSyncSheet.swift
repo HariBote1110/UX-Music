@@ -119,6 +119,7 @@ private struct SyncTextField: View {
     }
 }
 
+
 // MARK: - 端末
 
 private struct DevicesPanel: View {
@@ -133,107 +134,60 @@ private struct DevicesPanel: View {
                 }
             }
             VStack(alignment: .leading, spacing: 10) {
-                FieldLabel("IP / ホスト")
-                SyncTextField(placeholder: "192.168.0.143", text: $sync.manualHost)
-                FieldLabel("ポート")
-                HStack(spacing: 10) {
-                    SyncTextField(placeholder: "8765", text: $sync.manualPort)
-                    PillButton(title: sync.isManualConnecting ? "接続中..." : "接続", isDisabled: sync.isManualConnecting) {
-                        Task { await sync.startManualConnection() }
-                    }
+                FieldLabel("ペアリング URI（相手の画面の「URI をコピー」で得た文字列）")
+                SyncTextField(placeholder: "uxmusic://pair?v=2&hosts=…", text: $sync.pairingURIText)
+                PillButton(title: sync.isPairing ? "ペアリング中..." : "ペアリング",
+                           isDisabled: sync.isPairing || sync.pairingURIText.isEmpty) {
+                    Task { await sync.pairWithURI() }
                 }
             }
             .padding(.top, 14)
-            if !sync.manualStatus.isEmpty {
-                Text(sync.manualStatus).font(.system(size: 12)).foregroundStyle(Theme.textSecondaryRaised).padding(.top, 10)
-            }
-            if let manual = sync.manualPeer, let flow = sync.flows[SyncStore.manualFlowKey] {
-                PairingActions(peer: manual, flow: flow, showsStart: false,
-                               start: {}, confirm: { Task { await sync.confirmManualPairing() } }, cancel: { sync.cancelManualPairing() })
-                    .padding(.top, 10)
+            if !sync.peerStatus.isEmpty {
+                Text(sync.peerStatus).font(.system(size: 12)).foregroundStyle(Theme.textSecondaryRaised).padding(.top, 10)
             }
             VStack(spacing: 8) {
-                ForEach(sync.peers) { peer in PeerRow(peer: peer) }
+                ForEach(sync.rows) { row in PeerRow(row: row) }
             }
             .padding(.top, 10)
+        }
+        .confirmationDialog("このペアリングを解除しますか？", isPresented: Binding(
+            get: { sync.pendingRemoval != nil },
+            set: { if !$0 { sync.cancelRemoval() } }
+        ), titleVisibility: .visible) {
+            Button("解除", role: .destructive) { Task { await sync.confirmRemoval() } }
+            Button("キャンセル", role: .cancel) { sync.cancelRemoval() }
+        } message: {
+            Text("\(sync.pendingRemoval?.displayName ?? "") との同期を止めます。")
         }
     }
 }
 
+/// One device row: a paired peer with its online state and 解除, or a found device with the pairing hint.
 private struct PeerRow: View {
-    let peer: SyncPeer
+    let row: SyncPeerRow
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let sync = model.sync
-        VStack(alignment: .leading, spacing: 5) {
-            HStack(spacing: 12) {
-                Text(peer.displayName).font(.system(size: 13.33, weight: .bold))
-                Spacer(minLength: 0)
-                Text(UXSyncSettings.connectionLabel(peer)).font(.system(size: 12)).foregroundStyle(Theme.highlightBlue)
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(row.displayName).font(.system(size: 13.33, weight: .bold))
+                Text(row.statusText)
+                    .font(.system(size: 12))
+                    .foregroundStyle(row.isOnline ? Theme.highlightBlue : Theme.textSecondaryRaised)
+                if !row.hintText.isEmpty {
+                    Text(row.hintText).font(.system(size: 12)).foregroundStyle(Theme.textSecondaryRaised)
+                }
             }
-            meta(UXSyncSettings.endpoint(peer))
-            meta(UXSyncSettings.roles(peer))
-            meta(peer.hosts.isEmpty ? "候補アドレスなし" : peer.hosts.joined(separator: " / "))
-            PairingActions(peer: peer, flow: sync.flow(for: peer), showsStart: true,
-                           start: { Task { await sync.startPairing(peer) } },
-                           confirm: { Task { await sync.confirmPairing(peer) } },
-                           cancel: { sync.cancelPairing(peer) })
-                .padding(.top, 5)
+            Spacer(minLength: 0)
+            if row.isPaired {
+                PillButton(title: "解除") { model.sync.requestRemoval(row) }
+            }
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.03)))
         .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.bgLight, lineWidth: 1))
         .accessibilityElement(children: .contain)
-    }
-
-    private func meta(_ text: String) -> some View {
-        Text(text).font(.system(size: 12)).foregroundStyle(Theme.textSecondaryRaised).textSelection(.enabled)
-    }
-}
-
-/// `.ux-sync-pairing-actions`: the 接続 button; then the 6-digit code with 確定 / キャンセル.
-private struct PairingActions: View {
-    let peer: SyncPeer
-    let flow: PairingFlow
-    let showsStart: Bool
-    let start: () -> Void
-    let confirm: () -> Void
-    let cancel: () -> Void
-
-    var body: some View {
-        WrapLayout(spacing: 8, rowSpacing: 8) {
-            switch flow.phase {
-            case .awaitingConfirmation(let started), .confirming(let started):
-                Text(started.code)
-                    .font(.system(size: 18, weight: .bold, design: .monospaced))
-                    .padding(.horizontal, 10).padding(.vertical, 6)
-                    .frame(minWidth: 96)
-                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.highlightBlue, lineWidth: 1))
-                    .accessibilityLabel("確認コード \(started.code.map(String.init).joined(separator: " "))")
-                status
-                PillButton(title: flow.phase == .confirming(started) ? "確定中..." : "確定", isDisabled: flow.isBusy, action: confirm)
-                    .frame(minWidth: 76)
-                PillButton(title: "キャンセル", isDisabled: flow.isBusy, action: cancel)
-                    .frame(minWidth: 76)
-            case .done:
-                status.foregroundStyle(Theme.highlightBlue)
-            case .idle, .starting:
-                if showsStart {
-                    PillButton(title: flow.connectTitle, isDisabled: !flow.canStart, action: start)
-                        .frame(minWidth: 76)
-                    status
-                }
-            }
-        }
-    }
-
-    private var status: some View {
-        Text(flow.status)
-            .font(.system(size: 12))
-            .foregroundStyle(Theme.textSecondaryRaised)
-            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -245,29 +199,29 @@ private struct TransferPanel: View {
     var body: some View {
         @Bindable var sync = model.sync
         VStack(alignment: .leading, spacing: 0) {
-            PanelToolbar(title: "音源同期", status: sync.transferStatus) { EmptyView() }
+            PanelToolbar(title: "音源同期", status: sync.isTransferring ? "同期中" : (sync.selectedPeerID.isEmpty ? "同期元端末を選択してください" : "待機中")) {
+                EmptyView()
+            }
             VStack(alignment: .leading, spacing: 10) {
                 FieldLabel("相手端末")
-                Picker("相手端末", selection: $sync.selectedBaseURL) {
-                    Text(sync.transferPlaceholder).tag("")
-                    ForEach(sync.transferOptions) { option in Text(option.label).tag(option.value) }
+                Picker("相手端末", selection: $sync.selectedPeerID) {
+                    Text(sync.pairedRows.isEmpty ? "ペアリング済み端末なし" : "同期相手を選択").tag("")
+                    ForEach(sync.pairedRows) { row in Text(row.displayName).tag(row.deviceId) }
                 }
                 .labelsHidden()
-                .onChange(of: sync.selectedBaseURL) { sync.refreshTransferSelection() }
                 FieldLabel("転送時の音質")
                 Picker("転送時の音質", selection: $sync.encodingMode) {
                     ForEach(UXSyncSettings.EncodingMode.allCases) { mode in Text(mode.label).tag(mode) }
                 }
                 .labelsHidden()
                 WrapLayout(spacing: 8, rowSpacing: 8) {
-                    PillButton(title: "1曲取得", isDisabled: !sync.pullState.canRun || sync.isTransferring) { Task { await sync.pull(limit: 1) } }
-                    PillButton(title: "全曲取得", isDisabled: !sync.pullState.canRun || sync.isTransferring) { Task { await sync.pull(limit: 0) } }
-                    PillButton(title: "1曲転送", isDisabled: !sync.pushState.canRun || sync.isTransferring) { Task { await sync.push(limit: 1) } }
-                    PillButton(title: "全曲転送", isDisabled: !sync.pushState.canRun || sync.isTransferring) { Task { await sync.push(limit: 0) } }
+                    ForEach(SyncTransferDirection.allCases) { direction in
+                        PillButton(title: direction.label, isDisabled: !sync.canTransfer) { Task { await sync.run(direction) } }
+                    }
                 }
             }
             .padding(.top, 14)
-            Text(sync.transferLog)
+            Text(sync.transferStatus)
                 .font(.system(size: 12, design: .monospaced))
                 .foregroundStyle(Theme.textSecondaryRaised)
                 .textSelection(.enabled)
@@ -302,7 +256,7 @@ private struct StoragePanel: View {
                     ForEach(UXSyncSettings.PreferredFormat.allCases) { format in Text(format.label).tag(format) }
                 }
                 .labelsHidden()
-                PillButton(title: "保存") { sync.saveStorageSettings() }
+                PillButton(title: "保存") { Task { await sync.saveStorageSettings() } }
             }
             .padding(.top, 14)
         }
