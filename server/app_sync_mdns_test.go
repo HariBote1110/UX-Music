@@ -35,7 +35,7 @@ func TestSyncMDNSAdvertiseInfo_usesHostIdentity(t *testing.T) {
 			t.Fatalf("mDNS TXT item exceeds 255 bytes: len=%d item=%q", len([]byte(item)), item)
 		}
 	}
-	if values["roles"] != "LibraryHost,PlaybackTarget,Controller" {
+	if values["roles"] != "host" {
 		t.Fatalf("unexpected roles TXT: %#v", values)
 	}
 }
