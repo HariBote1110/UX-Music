@@ -91,8 +91,6 @@ export function DeletePlaylist(arg1:string):Promise<void>;
 
 export function DeleteSongs(arg1:Array<string>,arg2:boolean):Promise<Array<string>>;
 
-export function DownloadSyncTrack(arg1:string,arg2:string):Promise<server.SyncPullResult>;
-
 export function EmbedDebugLog(arg1:string):Promise<void>;
 
 export function EmbedReportEnded(arg1:string):Promise<void>;

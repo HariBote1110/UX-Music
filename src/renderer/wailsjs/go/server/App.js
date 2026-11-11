@@ -170,10 +170,6 @@ export function DeleteSongs(arg1, arg2) {
   return window['go']['server']['App']['DeleteSongs'](arg1, arg2);
 }
 
-export function DownloadSyncTrack(arg1, arg2) {
-  return window['go']['server']['App']['DownloadSyncTrack'](arg1, arg2);
-}
-
 export function EmbedDebugLog(arg1) {
   return window['go']['server']['App']['EmbedDebugLog'](arg1);
 }

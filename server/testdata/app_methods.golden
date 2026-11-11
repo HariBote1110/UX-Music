@@ -41,7 +41,6 @@ ConsumePendingIntent
 CreatePlaylist
 DeletePlaylist
 DeleteSongs
-DownloadSyncTrack
 EmbedDebugLog
 EmbedReportEnded
 EmbedReportError
