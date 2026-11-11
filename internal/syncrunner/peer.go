@@ -175,7 +175,7 @@ func (p *PeerClient) request(ctx context.Context, peer string, c application.Cal
 		if json.Unmarshal(data, &f) != nil {
 			return apicore.DependencyUnavailable()
 		}
-		return &apicore.APIError{Code: string(f.Error.Code), Message: f.Error.Message, Retryable: f.Error.Retryable, Details: f.Error.Details}
+		return peerFailure(f)
 	}
 	schema := strings.ToUpper(operation[:1]) + operation[1:] + "Response"
 	if p.schemas[schema] == nil || p.schemas[schema].Value.VisitJSON(decoded) != nil {
@@ -191,6 +191,18 @@ func (p *PeerClient) request(ctx context.Context, peer string, c application.Cal
 	}
 	return nil
 }
+
+// peerFailure converts a peer's failure response. Details is set only when present: a nil
+// *ErrorDetails stored in the any field would serialise as "details": null, which the
+// ApiError contract rejects, so the job could not be finished with the peer's error code.
+func peerFailure(f api.FailureResponse) *apicore.APIError {
+	e := &apicore.APIError{Code: string(f.Error.Code), Message: f.Error.Message, Retryable: f.Error.Retryable}
+	if f.Error.Details != nil {
+		e.Details = *f.Error.Details
+	}
+	return e
+}
+
 func queryString(q any) string {
 	if q == nil {
 		return ""
