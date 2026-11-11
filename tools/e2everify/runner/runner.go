@@ -51,6 +51,19 @@ type Config struct {
 	Isolated bool
 }
 
+// LoopbackOnlyEnv makes a synthetic run's product bind its LAN listener to 127.0.0.1 and skip mDNS advertising.
+const LoopbackOnlyEnv = "UXM_LAN_LOOPBACK_ONLY=1"
+
+// childEnv is the product's environment: the data folder, plus isolation for a copy run or
+// loopback-only LAN for a synthetic run.
+func childEnv(cfg Config) []string {
+	env := append(os.Environ(), "UXM_USER_DATA_PATH="+cfg.DataDir)
+	if cfg.Isolated {
+		return append(env, IsolatedEnv)
+	}
+	return append(env, LoopbackOnlyEnv)
+}
+
 // SocketPath is where the product's local IPC listens for a given data folder.
 func SocketPath(dataDir string) string {
 	return filepath.Join(dataDir, "ipc", "api.sock")
@@ -90,10 +103,7 @@ func Start(ctx context.Context, cfg Config) (*Process, error) {
 		return nil, fmt.Errorf("create process log: %w", err)
 	}
 	cmd := exec.Command(cfg.Binary, "--serve")
-	cmd.Env = append(os.Environ(), "UXM_USER_DATA_PATH="+cfg.DataDir)
-	if cfg.Isolated {
-		cmd.Env = append(cmd.Env, IsolatedEnv)
-	}
+	cmd.Env = childEnv(cfg)
 	cmd.Stdout = logFile
 	cmd.Stderr = logFile
 	launched := time.Now()
