@@ -110,6 +110,8 @@ export function EmbedSessionEnd(arg1:string):Promise<void>;
 
 export function EmbedStartAudioTap(arg1:string):Promise<server.EmbedTapResult>;
 
+export function EncodeQRCodeDataURL(arg1:string):Promise<string>;
+
 export function GetAllLoudnessData():Promise<Record<string, any>>;
 
 export function GetAllPlaylists():Promise<Array<string>>;

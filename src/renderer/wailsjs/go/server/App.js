@@ -206,6 +206,10 @@ export function EmbedStartAudioTap(arg1) {
   return window['go']['server']['App']['EmbedStartAudioTap'](arg1);
 }
 
+export function EncodeQRCodeDataURL(arg1) {
+  return window['go']['server']['App']['EncodeQRCodeDataURL'](arg1);
+}
+
 export function GetAllLoudnessData() {
   return window['go']['server']['App']['GetAllLoudnessData']();
 }
