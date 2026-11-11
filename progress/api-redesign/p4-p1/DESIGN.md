@@ -28,3 +28,20 @@
 | P3 | 呼ばれなくなった旧の経路を消す。 | `server/app_sync*.go`・`app_remote_play_event.go`・`internal/uxsync` |
 
 - P1 と P2 は並べて進める。P3 は P1 のあとに進める。
+
+## 実装と検証（2026-11-12）
+
+- P1（b30eb041〜0ddeacd0）：host の再生エンジンがないとき（Windows・`--serve`）は、曲が最後まで再生されたときだけ observation を一件作る。止めた・飛ばした・置き換えた再生は記録しない。Mac の再生エンジンも `ended` しか報告しないので、二つの数え方がそろう。旧の版は曲を始めた時点で数えていたが、それはやめた。旧の再生回数の読み手は、`playCountsForLegacyReaders()` で契約の統計から同じ形を作る。
+- P2（60336c0d）：シナリオ 87 を足した。
+- シナリオ 87 で見つけて直したもの：
+  - observation の `deviceSequence` を、変更の log の通し番号と同じものとして扱っていた。B の ack が A の head を超え、A に拒まれていた（9391a54a・8a045006）。
+  - 相手の失敗を変換するときに、型付きの nil の details が `details: null` になっていた。job の終わりの書き込みが拒まれ、job が `running` のまま残っていた（c3cca945〜d26a51fe）。終わりの書き込みが失敗したときは記録して一度やり直し、それでも失敗したら `internal_error` で終える。
+- P3（e777005b〜5a048af1）：旧のすぐ送る経路、`/v1/sync/library/events`、`/v1/remote/play-event`、`ListSyncDevices`、旧の端末記録を読む処理を消した。TV は契約の `appendPlayObservations` で報告するので、影響はない。
+- 最後の検証：
+  - Go：失敗は既知の 1 件だけ。
+  - renderer：テスト 516 件合格。
+  - ハーネス：pass 113・fail 0。sync と pairing の検査 48 件はすべて合格（シナリオ 87 の 3 件を含む）。
+  - Mac：1034 件合格。
+- 残るもの：
+  - 再生ごとに `FileLocators` を順に探す（性能は測っていない）。
+  - 本物の音声で、曲の終わりの位置を確かめていない。
