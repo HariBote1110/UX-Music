@@ -182,6 +182,36 @@ func TestDiscoveryJob(t *testing.T) {
 	_, e = f.s.DiscoverDevices(ctx, caller("bad"), api.DiscoverDevicesRequest{Body: api.DiscoveryRequest{TimeoutMilliseconds: &n}})
 	code(t, e, "invalid_request")
 }
+// A LAN peer advertises roles in its mDNS text that are not contract DeviceCandidate roles. The job must still succeed:
+// the unknown roles are dropped and the peer is listed with the contract roles it does carry.
+func TestDiscoveryDropsRolesOutsideContract(t *testing.T) {
+	f := setup(t)
+	f.s.options.Discoverer = discoverFunc(func(context.Context, time.Duration) ([]Host, error) {
+		return []Host{{DeviceID: "dev_lib", Address: "lib.local:8765", DisplayName: "Library", Roles: []string{"LibraryHost", "PlaybackTarget", "host", "Controller"}}}, nil
+	})
+	j, e := f.s.DiscoverDevices(ctx, caller("discover-roles"), api.DiscoverDevicesRequest{})
+	must(t, e)
+	if v := wait(t, f, j); v.Status != "succeeded" {
+		t.Fatalf("job ended %+v; a peer with non-contract roles must not fail discovery", v)
+	}
+	snap, e := f.r.Snapshot(ctx)
+	must(t, e)
+	defer snap.Close()
+	items, _ := snap.List(storage.JobItems, repository.ListOptions{})
+	if len(items) != 1 {
+		t.Fatalf("pages=%d", len(items))
+	}
+	var page api.JobItemPage
+	must(t, json.Unmarshal(items[0].Value, &page))
+	if len(page.Items) != 1 || page.Items[0].Status != "succeeded" || page.Items[0].Result == nil {
+		t.Fatalf("items=%+v", page.Items)
+	}
+	candidate, e := page.Items[0].Result.AsDiscoveryItemResult()
+	must(t, e)
+	if got := candidate.Candidate.Roles; len(got) != 1 || got[0] != api.DeviceCandidateRolesHost {
+		t.Fatalf("roles=%v; want only the contract role host", got)
+	}
+}
 func TestPairPeerTargets(t *testing.T) {
 	f := setup(t)
 	for _, address := range []string{"8.8.8.8:443", "https://127.0.0.1:443", "example.com:443", "peer.local:443", "127.0.0.1:0"} {
