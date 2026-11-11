@@ -1,14 +1,14 @@
 {
   "run": {
     "mode": "gui",
-    "binary": "UX-Music-Mac/build/trial-DerivedData/Build/Products/Debug/UX Music Native.app/Contents/MacOS/UX Music Native",
+    "binary": "UX Music Native",
     "dataDir": "removed after run",
     "dataDirKept": false,
-    "startedAt": "2026-11-11T02:54:35.346263+09:00",
-    "finishedAt": "2026-11-11T02:55:12.733978+09:00",
-    "processExit": "pid 96766 exited by itself (script quit)",
+    "startedAt": "2026-11-11T16:54:19.028447+09:00",
+    "finishedAt": "2026-11-11T16:54:58.862985+09:00",
+    "processExit": "pid 98238 exited by itself (script quit)",
     "socketRemoved": true,
-    "startMs": 2124
+    "startMs": 2325
   },
   "summary": {
     "total": 0,
@@ -22,7 +22,7 @@
     {
       "name": "gui.launch.socket",
       "pass": true,
-      "message": "IPC socket answered after 2.124s"
+      "message": "IPC socket answered after 2.326s"
     },
     {
       "name": "gui.capabilities",
@@ -77,7 +77,7 @@
     {
       "name": "gui.outputs.current",
       "pass": true,
-      "message": "session ps_e8b3d4cb0f799301c898c0cee7378e99 reports output \"hostAudio\" (listed as host audio: true)"
+      "message": "session ps_d11404640817ab5c2afb2d60036a9715 reports output \"hostAudio\" (listed as host audio: true)"
     },
     {
       "name": "gui.outputs.set-same",
@@ -107,17 +107,27 @@
     {
       "name": "gui.drop-import.new-track",
       "pass": true,
-      "message": "tracks added by the drop: 1 ([track_3410bba09075ecf443fdb33355dbaf7c]), want 1"
+      "message": "tracks added by the drop: 1 ([track_be38cf37ffe3b27b58c41b8a3c77ae97]), want 1"
     },
     {
       "name": "gui.drop-import.bytes",
       "pass": true,
-      "message": "resolveMedia for track_3410bba09075ecf443fdb33355dbaf7c: lease read status 200, sha256 b32f598c4c36d912df509909b290e4d1b0795ded1b1a07aca5a8c9006ea38f73, want b32f598c4c36d912df509909b290e4d1b0795ded1b1a07aca5a8c9006ea38f73 (err \u003cnil\u003e). Files with the same bytes under the temp folder: the dropped file itself"
+      "message": "resolveMedia for track_be38cf37ffe3b27b58c41b8a3c77ae97: lease read status 200, sha256 b32f598c4c36d912df509909b290e4d1b0795ded1b1a07aca5a8c9006ea38f73, want b32f598c4c36d912df509909b290e4d1b0795ded1b1a07aca5a8c9006ea38f73 (err \u003cnil\u003e). Files with the same bytes under the temp folder: the dropped file itself"
     },
     {
       "name": "gui.drop-import.dump",
       "pass": true,
       "message": "app dump after the drop: uiSongs=7 (want 7); legacy songs=6 (information only)"
+    },
+    {
+      "name": "gui.contract.getCache",
+      "pass": true,
+      "message": "in-process bridge: getCache: status=200 bytes=318"
+    },
+    {
+      "name": "gui.contract.createPairingInvitation",
+      "pass": true,
+      "message": "in-process bridge: createPairingInvitation: status=200 bytes=726"
     },
     {
       "name": "gui.quit.exit",

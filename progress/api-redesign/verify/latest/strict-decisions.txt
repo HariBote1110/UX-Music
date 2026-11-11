@@ -1,6 +1,6 @@
 # ux-music-sidecar/internal/contracttest.test
 ld: warning: ignoring duplicate libraries: '-lobjc'
---- FAIL: TestClientDecisionLedger (0.19s)
+--- FAIL: TestClientDecisionLedger (0.18s)
     client_decisions_test.go:123: open D013 [mac/embedPolicy] UX-Music-Mac/Sources/UI/Stores/YouTubeEmbedSession.swift:receive -> delegate:reportEmbedEngine
     client_decisions_test.go:123: open D014 [mac/embedPolicy] UX-Music-Mac/Sources/Core/YouTube/EmbedSessionMachine.swift:observe -> delegate:reportEmbedEngine
     client_decisions_test.go:123: open D019 [ios/selection] UX-Music-Mobile/UX-Music-Mobile/Services/MusicPlayerService.swift:play -> delegate:replaceQueue
@@ -45,5 +45,5 @@ ld: warning: ignoring duplicate libraries: '-lobjc'
     client_decisions_test.go:133: kind embedPolicy: 2 rows
     client_decisions_test.go:135: decision rows: 71; resolved: 45; open: 26
 FAIL
-FAIL	ux-music-sidecar/internal/contracttest	0.581s
+FAIL	ux-music-sidecar/internal/contracttest	0.551s
 FAIL

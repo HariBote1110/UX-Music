@@ -1,11 +1,11 @@
-operations=150 pass=112 fail=0 unavailable=24 waived=0 uncalled=14
-legacy rows=369 verified=145 broken=0 unavailable=37 unverified=14 unknown-target=0 not-applicable=173
+operations=150 pass=113 fail=0 unavailable=24 waived=0 uncalled=13
+legacy rows=369 verified=152 broken=0 unavailable=37 unverified=7 unknown-target=0 not-applicable=173
 assertion migration.tracks pass=true: listTracks returned 6 items as the fixture defines
 assertion migration.albums pass=true: listAlbums returned 2 items as the fixture defines
 assertion migration.artists pass=true: listArtists returned 2 items as the fixture defines
 assertion migration.playlists pass=true: listPlaylists returned 1 items as the fixture defines
 assertion migration.log pass=true: process log contains "legacy library migrated"
-assertion parity.startup-scan pass=true: start-up scan job 9add1e04-c024-479b-a189-1eaeb35bcd45 reached succeeded after 0s before the parity phase
+assertion parity.startup-scan pass=true: start-up scan job 448c1f80-fc06-4fff-87cb-bc47e2002e1f reached succeeded after 0s before the parity phase
 assertion parity.tracks pass=true: legacy library 6, listTracks 6 (contract items 6); missing from contract 0; contract tracks without a legacy id 0, of which local audio 0 (counted by the disk-files check)
 assertion parity.track-fields pass=true: 0 field mismatches over 6 legacy tracks (title, artist, album, duration, availability)
 assertion parity.playlists pass=true: 1 of 1 legacy playlists match by name, resolvable entries and order
@@ -120,7 +120,7 @@ assertion sync.policy-readback pass=true: setSyncPolicy toggles catalogueOnly
 assertion sync.policy-restored pass=true: the original sync policy is restored
 assertion sync.run-absent-peer-not-found pass=true: runSync against an absent peer answers 404 not_found before any job starts
 assertion sync.pair-peer-absent-terminal pass=true: pairPeer with an absent invitation ends in terminal status "failed"
-assertion sync.discover-terminal pass=true: discoverDevices ends in terminal status "failed"
+assertion sync.discover-terminal pass=true: discoverDevices with a valid body ends "succeeded" (error ""), not invalid_request
 assertion sync.sidecar-cleared pass=true: setSidecarAssignment clears the receiver
 assertion sync.device-preference-import pass=true: legacy device preferences imported
 assertion sync.lan-snapshot pass=true: createSyncSnapshot over LAN returned a snapshot
@@ -130,12 +130,17 @@ assertion sync.lan-ack-without-stream-rejected pass=true: ackSyncChanges without
 assertion sync.lan-import-empty-rejected pass=true: importSyncChanges with no peer-origin changes rejected (400 invalid_request)
 assertion sync.propose-unauthorised-peer-denied pass=true: proposeSyncMutation from an unauthorised peer denied (403 permission_denied)
 assertion relay.create-gated pass=true: createRelay over LAN answers capability_unavailable (relay.source) headless
+assertion sync.peer-pair-wrong-pin pass=true: pairPeer with a wrong pin ends failed and adds no device on B
+assertion sync.peer-pair-success pass=true: pairPeer on B succeeds with A's device id, and B lists A with role syncPeer
+assertion sync.peer-run-pull pass=true: runSync pull on B from A imports 16 entities; B holds 6 tracks (A holds 6), every A title is present, and no pauseReason is set
+assertion sync.peer-run-repeat pass=true: a second identical pull imports 0 and B still holds 6 tracks, none duplicated
 assertion platform.cache-policy-readback pass=true: setCachePolicy keeps the quota, read back
 assertion platform.cache-evict-terminal pass=true: evictCache with a 1-byte target ends in terminal status "succeeded"
 assertion platform.youtube-resolve-terminal pass=true: resolveYouTube (nonexistent video, once) ends in "failed"
 assertion platform.lan-upload-write pass=true: writeUpload over LAN accepted the byte
 assertion platform.lan-upload-commit pass=true: commitUpload over LAN returned an asset
 assertion platform.lan-upload-cancel pass=true: cancelUpload over LAN passed
+assertion sync.peer-unservable-track pass=true: a pull whose sender cannot serve one track's audio reports no pauseReason, and lists fixture-track-01 in rejections
 assertion shutdown.exits pass=true: process exited by itself within 10s: true, with exit status 0: true
 assertion shutdown.socket-removed pass=true: IPC socket file removed after shutdown: true
-outputs: progress/api-redesign/verify/latest
+outputs: synthetic

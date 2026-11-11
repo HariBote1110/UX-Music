@@ -2,10 +2,10 @@
 
 実行モード: synthetic
 
-- 開始: 2026-11-11 02:54:03
-- 終了: 2026-11-11 02:54:13
+- 開始: 2026-11-11 16:48:14
+- 終了: 2026-11-11 16:48:30
 - バイナリ: `uxm`
-- データフォルダ: `uxv-2179838327`（保持: いいえ）
+- データフォルダ: `uxv-4092100081`（保持: いいえ）
 - プロセス終了: exit status 0 / ソケットファイル削除: はい
 - 起動時間（IPC 応答まで）: 2.4 s
 
@@ -14,11 +14,11 @@
 | 分類 | 件数 |
 |---|---|
 | 合計（registry の operation） | 150 |
-| pass（期待どおり・schema 適合） | 112 |
+| pass（期待どおり・schema 適合） | 113 |
 | fail | 0 |
 | unavailable（capability_unavailable） | 24 |
 | waived（lan-only・IPC 不可） | 0 |
-| uncalled（呼べていない） | 14 |
+| uncalled（呼べていない） | 13 |
 
 ## シナリオの主張
 
@@ -29,7 +29,7 @@
 | migration.artists | 合格 | listArtists returned 2 items as the fixture defines |
 | migration.playlists | 合格 | listPlaylists returned 1 items as the fixture defines |
 | migration.log | 合格 | process log contains "legacy library migrated" |
-| parity.startup-scan | 合格 | start-up scan job 9add1e04-c024-479b-a189-1eaeb35bcd45 reached succeeded after 0s before the parity phase |
+| parity.startup-scan | 合格 | start-up scan job 448c1f80-fc06-4fff-87cb-bc47e2002e1f reached succeeded after 0s before the parity phase |
 | parity.tracks | 合格 | legacy library 6, listTracks 6 (contract items 6); missing from contract 0; contract tracks without a legacy id 0, of which local audio 0 (counted by the disk-files check) |
 | parity.track-fields | 合格 | 0 field mismatches over 6 legacy tracks (title, artist, album, duration, availability) |
 | parity.playlists | 合格 | 1 of 1 legacy playlists match by name, resolvable entries and order |
@@ -144,7 +144,7 @@
 | sync.policy-restored | 合格 | the original sync policy is restored |
 | sync.run-absent-peer-not-found | 合格 | runSync against an absent peer answers 404 not_found before any job starts |
 | sync.pair-peer-absent-terminal | 合格 | pairPeer with an absent invitation ends in terminal status "failed" |
-| sync.discover-terminal | 合格 | discoverDevices ends in terminal status "failed" |
+| sync.discover-terminal | 合格 | discoverDevices with a valid body ends "succeeded" (error ""), not invalid_request |
 | sync.sidecar-cleared | 合格 | setSidecarAssignment clears the receiver |
 | sync.device-preference-import | 合格 | legacy device preferences imported |
 | sync.lan-snapshot | 合格 | createSyncSnapshot over LAN returned a snapshot |
@@ -154,12 +154,17 @@
 | sync.lan-import-empty-rejected | 合格 | importSyncChanges with no peer-origin changes rejected (400 invalid_request) |
 | sync.propose-unauthorised-peer-denied | 合格 | proposeSyncMutation from an unauthorised peer denied (403 permission_denied) |
 | relay.create-gated | 合格 | createRelay over LAN answers capability_unavailable (relay.source) headless |
+| sync.peer-pair-wrong-pin | 合格 | pairPeer with a wrong pin ends failed and adds no device on B |
+| sync.peer-pair-success | 合格 | pairPeer on B succeeds with A's device id, and B lists A with role syncPeer |
+| sync.peer-run-pull | 合格 | runSync pull on B from A imports 16 entities; B holds 6 tracks (A holds 6), every A title is present, and no pauseReason is set |
+| sync.peer-run-repeat | 合格 | a second identical pull imports 0 and B still holds 6 tracks, none duplicated |
 | platform.cache-policy-readback | 合格 | setCachePolicy keeps the quota, read back |
 | platform.cache-evict-terminal | 合格 | evictCache with a 1-byte target ends in terminal status "succeeded" |
 | platform.youtube-resolve-terminal | 合格 | resolveYouTube (nonexistent video, once) ends in "failed" |
 | platform.lan-upload-write | 合格 | writeUpload over LAN accepted the byte |
 | platform.lan-upload-commit | 合格 | commitUpload over LAN returned an asset |
 | platform.lan-upload-cancel | 合格 | cancelUpload over LAN passed |
+| sync.peer-unservable-track | 合格 | a pull whose sender cannot serve one track's audio reports no pauseReason, and lists fixture-track-01 in rejections |
 | shutdown.exits | 合格 | process exited by itself within 10s: true, with exit status 0: true |
 | shutdown.socket-removed | 合格 | IPC socket file removed after shutdown: true |
 
@@ -210,10 +215,9 @@
 
 - `cancelJob` POST /v1/jobs/{id}/cancel: only a finished job was available: the contract rejects it with 412 precondition_failed (probed, not recorded); a successful cancel needs a running job, which the sub-second fixture jobs never are
 
-### /v1/local（3 件）
+### /v1/local（2 件）
 
 - `importLocalFiles` POST /v1/local/file-imports: grant ids come only from selectLocalFiles or grantDroppedFiles, both platform.gui and capability_unavailable headless; no grant can be made, so the import is not called
-- `runSync` POST /v1/local/sync/runs: only the absent-peer error path is probed: a 404 not_found for an unknown peer (declared in api/openapi.yaml); no real sync peer is created headlessly, so the successful run is not called
 - `setSyncPeerAuthorisation` PUT /v1/local/sync-peers/{id}/authorisation: sync peer record は実際の同期ペア作成（pairPeer、headless では不可）でしか生まれない。この run では未登録端末に対する not_found だけを Probe で確認（pairing.peer-authorisation-unknown-not-found）
 
 ### /v1/offline-playback-plans（3 件）
@@ -242,10 +246,10 @@
 | 状態 | 件数 |
 |---|---|
 | 合計（台帳の行） | 369 |
-| verified（全ての目標が pass） | 145 |
+| verified（全ての目標が pass） | 152 |
 | broken（目標に fail がある） | 0 |
 | unavailable（目標が capability_unavailable） | 37 |
-| unverified（目標が未呼び出しまたは waived） | 14 |
+| unverified（目標が未呼び出しまたは waived） | 7 |
 | unknown-target（台帳の目標が registry にない） | 0 |
 | not-applicable（operation 以外の disposition） | 173 |
 
@@ -299,16 +303,11 @@ disposition 別: deleted 26, event 36, operation 196, schema 71, transportIntern
 
 ### unverified（目標が未呼び出しまたは waived・source 別）
 
-#### appMethod（8 件）
+#### appMethod（3 件）
 
-- AutoSyncPairedDevices（server/app_sync_auto.go:37）→ runSync
 - CDCancelRip（server/app_cdrip.go:197）→ cancelJob
 - DownloadSyncTrack（server/app_sync_unified.go:26）→ downloadTracks
 - NormalizeCancelJob（server/app_normalize.go:143）→ cancelJob
-- PullSyncLibraryAssets（server/app_sync_assets.go:301）→ runSync
-- PushSyncLibraryAssets（server/app_sync_assets.go:372）→ runSync
-- PushSyncLibraryAssetsWithOptions（server/app_sync_assets.go:376）→ runSync
-- RefreshSyncRemoteCatalog（server/app_sync_unified.go:15）→ runSync
 
 #### lanRoute（3 件）
 
@@ -316,11 +315,9 @@ disposition 別: deleted 26, event 36, operation 196, schema 71, transportIntern
 - /v1/sync/library/events（server/app_sync.go:494）→ appendPlayObservations, importSyncChanges, ackSyncChanges
 - /v1/sync/library/import（server/app_sync_assets.go:247）→ createUpload, writeUpload, commitUpload, importSyncChanges
 
-#### musicApi（3 件）
+#### musicApi（1 件）
 
 - downloadSyncTrack（src/renderer/js/core/bridge.ts:258）→ downloadTracks
-- pullSyncLibraryAssets（src/renderer/js/core/bridge.ts:251）→ runSync
-- pushSyncLibraryAssets（src/renderer/js/core/bridge.ts:274）→ runSync
 
 ### unknown-target（台帳の目標が registry に存在しない）
 
@@ -380,7 +377,7 @@ disposition 別: deleted 26, event 36, operation 196, schema 71, transportIntern
 ### decisions の未解決の行（最大 40 行）
 
 ```
---- FAIL: TestClientDecisionLedger (0.19s)
+--- FAIL: TestClientDecisionLedger (0.18s)
     client_decisions_test.go:123: open D013 [mac/embedPolicy] UX-Music-Mac/Sources/UI/Stores/YouTubeEmbedSession.swift:receive -> delegate:reportEmbedEngine
     client_decisions_test.go:123: open D014 [mac/embedPolicy] UX-Music-Mac/Sources/Core/YouTube/EmbedSessionMachine.swift:observe -> delegate:reportEmbedEngine
     client_decisions_test.go:123: open D019 [ios/selection] UX-Music-Mobile/UX-Music-Mobile/Services/MusicPlayerService.swift:play -> delegate:replaceQueue

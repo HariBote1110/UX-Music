@@ -2,21 +2,21 @@
   "run": {
     "mode": "synthetic",
     "binary": "uxm",
-    "dataDir": "uxv-2179838327",
+    "dataDir": "uxv-4092100081",
     "dataDirKept": false,
-    "startedAt": "2026-11-11T02:54:03.424718+09:00",
-    "finishedAt": "2026-11-11T02:54:13.61332+09:00",
+    "startedAt": "2026-11-11T16:48:14.408628+09:00",
+    "finishedAt": "2026-11-11T16:48:30.436292+09:00",
     "processExit": "exit status 0",
     "socketRemoved": true,
-    "startMs": 2419
+    "startMs": 2412
   },
   "summary": {
     "total": 150,
-    "pass": 112,
+    "pass": 113,
     "fail": 0,
     "unavailable": 24,
     "waived": 0,
-    "uncalled": 14
+    "uncalled": 13
   },
   "assertions": [
     {
@@ -47,7 +47,7 @@
     {
       "name": "parity.startup-scan",
       "pass": true,
-      "message": "start-up scan job 9add1e04-c024-479b-a189-1eaeb35bcd45 reached succeeded after 0s before the parity phase"
+      "message": "start-up scan job 448c1f80-fc06-4fff-87cb-bc47e2002e1f reached succeeded after 0s before the parity phase"
     },
     {
       "name": "parity.tracks",
@@ -622,7 +622,7 @@
     {
       "name": "sync.discover-terminal",
       "pass": true,
-      "message": "discoverDevices ends in terminal status \"failed\""
+      "message": "discoverDevices with a valid body ends \"succeeded\" (error \"\"), not invalid_request"
     },
     {
       "name": "sync.sidecar-cleared",
@@ -670,6 +670,26 @@
       "message": "createRelay over LAN answers capability_unavailable (relay.source) headless"
     },
     {
+      "name": "sync.peer-pair-wrong-pin",
+      "pass": true,
+      "message": "pairPeer with a wrong pin ends failed and adds no device on B"
+    },
+    {
+      "name": "sync.peer-pair-success",
+      "pass": true,
+      "message": "pairPeer on B succeeds with A's device id, and B lists A with role syncPeer"
+    },
+    {
+      "name": "sync.peer-run-pull",
+      "pass": true,
+      "message": "runSync pull on B from A imports 16 entities; B holds 6 tracks (A holds 6), every A title is present, and no pauseReason is set"
+    },
+    {
+      "name": "sync.peer-run-repeat",
+      "pass": true,
+      "message": "a second identical pull imports 0 and B still holds 6 tracks, none duplicated"
+    },
+    {
       "name": "platform.cache-policy-readback",
       "pass": true,
       "message": "setCachePolicy keeps the quota, read back"
@@ -698,6 +718,11 @@
       "name": "platform.lan-upload-cancel",
       "pass": true,
       "message": "cancelUpload over LAN passed"
+    },
+    {
+      "name": "sync.peer-unservable-track",
+      "pass": true,
+      "message": "a pull whose sender cannot serve one track's audio reports no pauseReason, and lists fixture-track-01 in rejections"
     },
     {
       "name": "shutdown.exits",
@@ -767,9 +792,9 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-52",
+          "requestId": "e2everify-9b67502f-52",
           "status": 200,
-          "durationMs": 6,
+          "durationMs": 4,
           "outcome": "pass",
           "message": "ok"
         }
@@ -788,9 +813,9 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-138",
+          "requestId": "e2everify-9b67502f-138",
           "status": 202,
-          "durationMs": 8,
+          "durationMs": 9,
           "outcome": "pass",
           "message": "ok"
         }
@@ -810,9 +835,9 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-303",
+          "requestId": "e2everify-9b67502f-303",
           "status": 200,
-          "durationMs": 4,
+          "durationMs": 5,
           "outcome": "pass",
           "message": "ok"
         }
@@ -831,7 +856,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-341",
+          "requestId": "e2everify-9b67502f-341",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
@@ -853,15 +878,15 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-154",
+          "requestId": "e2everify-9b67502f-154",
           "status": 200,
-          "durationMs": 6,
+          "durationMs": 7,
           "outcome": "pass",
           "message": "ok"
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-314",
+          "requestId": "e2everify-9b67502f-314",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
@@ -882,7 +907,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-421",
+          "requestId": "e2everify-9b67502f-428",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -919,7 +944,15 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-348",
+          "requestId": "e2everify-9b67502f-348",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-404",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
@@ -941,17 +974,17 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-81",
+          "requestId": "e2everify-9b67502f-81",
           "status": 200,
-          "durationMs": 11,
+          "durationMs": 9,
           "outcome": "pass",
           "message": "ok"
         },
         {
           "transport": "lan",
-          "requestId": "e2everify-52124f88-6",
+          "requestId": "e2everify-8f289074-6",
           "status": 200,
-          "durationMs": 9,
+          "durationMs": 8,
           "outcome": "pass",
           "message": "ok"
         }
@@ -971,15 +1004,15 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-156",
+          "requestId": "e2everify-9b67502f-156",
           "status": 200,
-          "durationMs": 7,
+          "durationMs": 6,
           "outcome": "pass",
           "message": "ok"
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-316",
+          "requestId": "e2everify-9b67502f-316",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
@@ -1000,7 +1033,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-415",
+          "requestId": "e2everify-9b67502f-422",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -1024,7 +1057,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-286",
+          "requestId": "e2everify-9b67502f-286",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
@@ -1032,15 +1065,15 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-293",
+          "requestId": "e2everify-9b67502f-293",
           "status": 200,
-          "durationMs": 5,
+          "durationMs": 53,
           "outcome": "pass",
           "message": "ok"
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-308",
+          "requestId": "e2everify-9b67502f-308",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
@@ -1048,15 +1081,15 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-331",
+          "requestId": "e2everify-9b67502f-331",
           "status": 200,
-          "durationMs": 5,
+          "durationMs": 6,
           "outcome": "pass",
           "message": "ok"
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-398",
+          "requestId": "e2everify-9b67502f-399",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
@@ -1078,7 +1111,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-177",
+          "requestId": "e2everify-9b67502f-177",
           "status": 200,
           "durationMs": 5,
           "outcome": "pass",
@@ -1086,7 +1119,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-188",
+          "requestId": "e2everify-9b67502f-188",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
@@ -1094,7 +1127,15 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-192",
+          "requestId": "e2everify-9b67502f-192",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-197",
           "status": 200,
           "durationMs": 5,
           "outcome": "pass",
@@ -1102,31 +1143,15 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-197",
+          "requestId": "e2everify-9b67502f-205",
           "status": 200,
-          "durationMs": 6,
+          "durationMs": 14,
           "outcome": "pass",
           "message": "ok"
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-205",
-          "status": 200,
-          "durationMs": 11,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-213",
-          "status": 200,
-          "durationMs": 6,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-221",
+          "requestId": "e2everify-9b67502f-213",
           "status": 200,
           "durationMs": 5,
           "outcome": "pass",
@@ -1134,15 +1159,23 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-228",
+          "requestId": "e2everify-9b67502f-221",
           "status": 200,
-          "durationMs": 6,
+          "durationMs": 4,
           "outcome": "pass",
           "message": "ok"
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-245",
+          "requestId": "e2everify-9b67502f-228",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-245",
           "status": 200,
           "durationMs": 6,
           "outcome": "pass",
@@ -1164,17 +1197,17 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-75",
+          "requestId": "e2everify-9b67502f-75",
           "status": 200,
-          "durationMs": 19,
+          "durationMs": 16,
           "outcome": "pass",
           "message": "ok"
         },
         {
           "transport": "lan",
-          "requestId": "e2everify-52124f88-4",
+          "requestId": "e2everify-8f289074-4",
           "status": 200,
-          "durationMs": 21,
+          "durationMs": 16,
           "outcome": "pass",
           "message": "ok"
         }
@@ -1194,7 +1227,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-342",
+          "requestId": "e2everify-9b67502f-342",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
@@ -1215,7 +1248,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-410",
+          "requestId": "e2everify-9b67502f-417",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -1239,9 +1272,9 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-317",
+          "requestId": "e2everify-9b67502f-317",
           "status": 202,
-          "durationMs": 9,
+          "durationMs": 7,
           "outcome": "pass",
           "message": "ok"
         }
@@ -1260,7 +1293,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-333",
+          "requestId": "e2everify-9b67502f-333",
           "status": 200,
           "durationMs": 16,
           "outcome": "pass",
@@ -1268,7 +1301,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-335",
+          "requestId": "e2everify-9b67502f-335",
           "status": 200,
           "durationMs": 13,
           "outcome": "pass",
@@ -1276,7 +1309,15 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-343",
+          "requestId": "e2everify-9b67502f-343",
+          "status": 200,
+          "durationMs": 11,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-356",
           "status": 200,
           "durationMs": 12,
           "outcome": "pass",
@@ -1284,7 +1325,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-356",
+          "requestId": "e2everify-9b67502f-394",
           "status": 200,
           "durationMs": 12,
           "outcome": "pass",
@@ -1292,7 +1333,15 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-393",
+          "requestId": "e2everify-9b67502f-402",
+          "status": 200,
+          "durationMs": 12,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-405",
           "status": 200,
           "durationMs": 13,
           "outcome": "pass",
@@ -1300,9 +1349,17 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-434",
+          "requestId": "e2everify-9b67502f-441",
           "status": 200,
-          "durationMs": 32,
+          "durationMs": 27,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-444",
+          "status": 200,
+          "durationMs": 14,
           "outcome": "pass",
           "message": "ok"
         }
@@ -1322,23 +1379,15 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-153",
+          "requestId": "e2everify-9b67502f-153",
           "status": 200,
-          "durationMs": 7,
+          "durationMs": 8,
           "outcome": "pass",
           "message": "ok"
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-289",
-          "status": 200,
-          "durationMs": 4,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-298",
+          "requestId": "e2everify-9b67502f-289",
           "status": 200,
           "durationMs": 5,
           "outcome": "pass",
@@ -1346,7 +1395,15 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-310",
+          "requestId": "e2everify-9b67502f-298",
+          "status": 200,
+          "durationMs": 6,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-310",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
@@ -1354,7 +1411,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-396",
+          "requestId": "e2everify-9b67502f-397",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
@@ -1376,9 +1433,9 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-51",
+          "requestId": "e2everify-9b67502f-51",
           "status": 200,
-          "durationMs": 7,
+          "durationMs": 4,
           "outcome": "pass",
           "message": "ok"
         }
@@ -1398,10 +1455,10 @@
       "calls": [
         {
           "transport": "lan",
-          "requestId": "e2everify-f59d540f-8",
+          "requestId": "e2everify-9a4b01b2-8",
           "status": 409,
           "errorCode": "capability_unavailable",
-          "durationMs": 0,
+          "durationMs": 1,
           "outcome": "unavailable",
           "errorMessage": "capability unavailable",
           "message": "status 409: capability_unavailable"
@@ -1422,9 +1479,9 @@
       "calls": [
         {
           "transport": "lan",
-          "requestId": "e2everify-f59d540f-2",
+          "requestId": "e2everify-9a4b01b2-2",
           "status": 200,
-          "durationMs": 17,
+          "durationMs": 20,
           "outcome": "pass",
           "message": "ok"
         }
@@ -1444,23 +1501,15 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-73",
+          "requestId": "e2everify-9b67502f-73",
           "status": 200,
-          "durationMs": 14,
+          "durationMs": 12,
           "outcome": "pass",
           "message": "ok"
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-80",
-          "status": 200,
-          "durationMs": 17,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "lan",
-          "requestId": "e2everify-52124f88-2",
+          "requestId": "e2everify-9b67502f-80",
           "status": 200,
           "durationMs": 16,
           "outcome": "pass",
@@ -1468,7 +1517,15 @@
         },
         {
           "transport": "lan",
-          "requestId": "e2everify-52124f88-5",
+          "requestId": "e2everify-8f289074-2",
+          "status": 200,
+          "durationMs": 12,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "lan",
+          "requestId": "e2everify-8f289074-5",
           "status": 200,
           "durationMs": 12,
           "outcome": "pass",
@@ -1489,7 +1546,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-411",
+          "requestId": "e2everify-9b67502f-418",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -1513,9 +1570,9 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-63",
+          "requestId": "e2everify-9b67502f-63",
           "status": 200,
-          "durationMs": 5,
+          "durationMs": 4,
           "outcome": "pass",
           "message": "ok"
         }
@@ -1535,7 +1592,15 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-46",
+          "requestId": "e2everify-9b67502f-46",
+          "status": 202,
+          "durationMs": 8,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-108",
           "status": 202,
           "durationMs": 11,
           "outcome": "pass",
@@ -1543,25 +1608,17 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-108",
+          "requestId": "e2everify-9b67502f-149",
           "status": 202,
-          "durationMs": 10,
+          "durationMs": 9,
           "outcome": "pass",
           "message": "ok"
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-149",
+          "requestId": "e2everify-9b67502f-437",
           "status": 202,
-          "durationMs": 12,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-430",
-          "status": 202,
-          "durationMs": 13,
+          "durationMs": 11,
           "outcome": "pass",
           "message": "ok"
         }
@@ -1581,7 +1638,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-284",
+          "requestId": "e2everify-9b67502f-284",
           "status": 200,
           "durationMs": 5,
           "outcome": "pass",
@@ -1589,7 +1646,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-329",
+          "requestId": "e2everify-9b67502f-329",
           "status": 200,
           "durationMs": 6,
           "outcome": "pass",
@@ -1610,9 +1667,9 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-382",
+          "requestId": "e2everify-9b67502f-382",
           "status": 202,
-          "durationMs": 13,
+          "durationMs": 12,
           "outcome": "pass",
           "message": "ok"
         }
@@ -1646,7 +1703,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-267",
+          "requestId": "e2everify-9b67502f-267",
           "status": 200,
           "durationMs": 5,
           "outcome": "pass",
@@ -1654,7 +1711,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-270",
+          "requestId": "e2everify-9b67502f-270",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
@@ -1662,7 +1719,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-273",
+          "requestId": "e2everify-9b67502f-273",
           "status": 200,
           "durationMs": 5,
           "outcome": "pass",
@@ -1683,7 +1740,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-417",
+          "requestId": "e2everify-9b67502f-424",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -1706,7 +1763,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-414",
+          "requestId": "e2everify-9b67502f-421",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -1729,7 +1786,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-423",
+          "requestId": "e2everify-9b67502f-430",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -1752,9 +1809,9 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-403",
+          "requestId": "e2everify-9b67502f-410",
           "status": 202,
-          "durationMs": 10,
+          "durationMs": 11,
           "outcome": "pass",
           "message": "ok"
         }
@@ -1774,17 +1831,17 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-82",
+          "requestId": "e2everify-9b67502f-82",
           "status": 200,
-          "durationMs": 35,
+          "durationMs": 31,
           "outcome": "pass",
           "message": "ok"
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-467",
+          "requestId": "e2everify-9b67502f-477",
           "status": 200,
-          "durationMs": 57,
+          "durationMs": 59,
           "outcome": "pass",
           "message": "ok"
         }
@@ -1804,7 +1861,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-40",
+          "requestId": "e2everify-9b67502f-40",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1812,7 +1869,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-103",
+          "requestId": "e2everify-9b67502f-103",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1820,7 +1877,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-105",
+          "requestId": "e2everify-9b67502f-105",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1828,7 +1885,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-161",
+          "requestId": "e2everify-9b67502f-161",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1836,7 +1893,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-468",
+          "requestId": "e2everify-9b67502f-478",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1858,7 +1915,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-42",
+          "requestId": "e2everify-9b67502f-42",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1866,7 +1923,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-469",
+          "requestId": "e2everify-9b67502f-479",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1887,7 +1944,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-400",
+          "requestId": "e2everify-9b67502f-407",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1895,7 +1952,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-436",
+          "requestId": "e2everify-9b67502f-446",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1917,7 +1974,7 @@
       "calls": [
         {
           "transport": "lan",
-          "requestId": "e2everify-a6d83358-2",
+          "requestId": "e2everify-4093ace0-2",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -1925,9 +1982,9 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-437",
+          "requestId": "e2everify-9b67502f-447",
           "status": 200,
-          "durationMs": 0,
+          "durationMs": 2,
           "outcome": "pass",
           "message": "ok"
         }
@@ -1947,7 +2004,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-119",
+          "requestId": "e2everify-9b67502f-119",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1955,7 +2012,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-121",
+          "requestId": "e2everify-9b67502f-121",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1963,7 +2020,7 @@
         },
         {
           "transport": "lan",
-          "requestId": "e2everify-a6d83358-3",
+          "requestId": "e2everify-4093ace0-3",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1971,7 +2028,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-438",
+          "requestId": "e2everify-9b67502f-448",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -1992,9 +2049,9 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-439",
+          "requestId": "e2everify-9b67502f-449",
           "status": 200,
-          "durationMs": 209,
+          "durationMs": 234,
           "outcome": "pass",
           "message": "ok"
         }
@@ -2013,7 +2070,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-440",
+          "requestId": "e2everify-9b67502f-450",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2035,7 +2092,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-152",
+          "requestId": "e2everify-9b67502f-152",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -2043,7 +2100,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-288",
+          "requestId": "e2everify-9b67502f-288",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2051,7 +2108,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-297",
+          "requestId": "e2everify-9b67502f-297",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2059,7 +2116,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-309",
+          "requestId": "e2everify-9b67502f-309",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2067,7 +2124,7 @@
         },
         {
           "transport": "lan",
-          "requestId": "e2everify-a6d83358-4",
+          "requestId": "e2everify-4093ace0-4",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2075,7 +2132,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-374",
+          "requestId": "e2everify-9b67502f-374",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2083,7 +2140,31 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-441",
+          "requestId": "e2everify-e09aadf8-1",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-401",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-443",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-451",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2105,7 +2186,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-29",
+          "requestId": "e2everify-9b67502f-29",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2113,7 +2194,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-30",
+          "requestId": "e2everify-9b67502f-30",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2121,7 +2202,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-35",
+          "requestId": "e2everify-9b67502f-35",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2129,7 +2210,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-36",
+          "requestId": "e2everify-9b67502f-36",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2137,7 +2218,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-47",
+          "requestId": "e2everify-9b67502f-47",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2145,7 +2226,135 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-48",
+          "requestId": "e2everify-9b67502f-48",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-77",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-78",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-88",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-89",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-94",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-95",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-99",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-100",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-109",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-110",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-128",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-135",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-136",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-139",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-140",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-143",
           "status": 200,
           "durationMs": 2,
           "outcome": "pass",
@@ -2153,7 +2362,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-77",
+          "requestId": "e2everify-9b67502f-144",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2161,289 +2370,281 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-78",
+          "requestId": "e2everify-9b67502f-146",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-147",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-150",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-151",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-318",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-319",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-380",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-381",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-383",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-384",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-385",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-386",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-387",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-388",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-389",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-e09aadf8-3",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-e09aadf8-4",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-e09aadf8-7",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-e09aadf8-8",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-e09aadf8-12",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-e09aadf8-13",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-e09aadf8-14",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-e09aadf8-19",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-e09aadf8-20",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-411",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-412",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-433",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-434",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-438",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-439",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-c37d14f2-2",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-c37d14f2-3",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-c37d14f2-5",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-c37d14f2-6",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-c37d14f2-7",
           "status": 200,
           "durationMs": 2,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-88",
-          "status": 200,
-          "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-89",
-          "status": 200,
-          "durationMs": 0,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-94",
-          "status": 200,
-          "durationMs": 0,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-95",
-          "status": 200,
-          "durationMs": 2,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-99",
-          "status": 200,
-          "durationMs": 0,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-100",
-          "status": 200,
-          "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-109",
-          "status": 200,
-          "durationMs": 0,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-110",
-          "status": 200,
-          "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-128",
-          "status": 200,
-          "durationMs": 0,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-135",
-          "status": 200,
-          "durationMs": 0,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-136",
-          "status": 200,
-          "durationMs": 0,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-139",
-          "status": 200,
-          "durationMs": 0,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-140",
-          "status": 200,
-          "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-143",
-          "status": 200,
-          "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-144",
-          "status": 200,
-          "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-146",
-          "status": 200,
-          "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-147",
-          "status": 200,
-          "durationMs": 2,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-150",
-          "status": 200,
-          "durationMs": 0,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-151",
-          "status": 200,
-          "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-318",
-          "status": 200,
-          "durationMs": 0,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-319",
-          "status": 200,
-          "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-380",
-          "status": 200,
-          "durationMs": 0,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-381",
-          "status": 200,
-          "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-383",
-          "status": 200,
-          "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-384",
-          "status": 200,
-          "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-385",
-          "status": 200,
-          "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-386",
-          "status": 200,
-          "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-387",
-          "status": 200,
-          "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-388",
-          "status": 200,
-          "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-404",
-          "status": 200,
-          "durationMs": 0,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-405",
-          "status": 200,
-          "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-426",
-          "status": 200,
-          "durationMs": 0,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-427",
-          "status": 200,
-          "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-431",
-          "status": 200,
-          "durationMs": 0,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-432",
-          "status": 200,
-          "durationMs": 3,
           "outcome": "pass",
           "message": "ok"
         }
@@ -2462,7 +2663,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-24",
+          "requestId": "e2everify-9b67502f-24",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2470,7 +2671,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-26",
+          "requestId": "e2everify-9b67502f-26",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2478,7 +2679,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-33",
+          "requestId": "e2everify-9b67502f-33",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2486,7 +2687,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-86",
+          "requestId": "e2everify-9b67502f-86",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2494,7 +2695,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-133",
+          "requestId": "e2everify-9b67502f-133",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2502,7 +2703,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-442",
+          "requestId": "e2everify-9b67502f-452",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2523,7 +2724,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-443",
+          "requestId": "e2everify-9b67502f-453",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -2547,7 +2748,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-10",
+          "requestId": "e2everify-9b67502f-10",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2555,7 +2756,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-11",
+          "requestId": "e2everify-9b67502f-11",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2563,7 +2764,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-12",
+          "requestId": "e2everify-9b67502f-12",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2571,7 +2772,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-13",
+          "requestId": "e2everify-9b67502f-13",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2579,7 +2780,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-14",
+          "requestId": "e2everify-9b67502f-14",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2587,7 +2788,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-15",
+          "requestId": "e2everify-9b67502f-15",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2595,7 +2796,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-66",
+          "requestId": "e2everify-9b67502f-66",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2603,7 +2804,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-68",
+          "requestId": "e2everify-9b67502f-68",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2611,7 +2812,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-70",
+          "requestId": "e2everify-9b67502f-70",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2619,7 +2820,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-72",
+          "requestId": "e2everify-9b67502f-72",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2627,7 +2828,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-79",
+          "requestId": "e2everify-9b67502f-79",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2635,7 +2836,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-83",
+          "requestId": "e2everify-9b67502f-83",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2643,7 +2844,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-471",
+          "requestId": "e2everify-9b67502f-481",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2664,7 +2865,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-334",
+          "requestId": "e2everify-9b67502f-334",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2672,7 +2873,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-444",
+          "requestId": "e2everify-9b67502f-454",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2694,7 +2895,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-320",
+          "requestId": "e2everify-9b67502f-320",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -2715,7 +2916,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-337",
+          "requestId": "e2everify-9b67502f-337",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2723,7 +2924,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-347",
+          "requestId": "e2everify-9b67502f-347",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2731,7 +2932,15 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-349",
+          "requestId": "e2everify-9b67502f-349",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-403",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2753,7 +2962,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-339",
+          "requestId": "e2everify-9b67502f-339",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2775,7 +2984,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-155",
+          "requestId": "e2everify-9b67502f-155",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2783,7 +2992,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-157",
+          "requestId": "e2everify-9b67502f-157",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2791,7 +3000,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-162",
+          "requestId": "e2everify-9b67502f-162",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2799,7 +3008,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-167",
+          "requestId": "e2everify-9b67502f-167",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2807,7 +3016,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-171",
+          "requestId": "e2everify-9b67502f-171",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2815,7 +3024,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-173",
+          "requestId": "e2everify-9b67502f-173",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2823,7 +3032,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-176",
+          "requestId": "e2everify-9b67502f-176",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2831,7 +3040,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-182",
+          "requestId": "e2everify-9b67502f-182",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2839,7 +3048,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-184",
+          "requestId": "e2everify-9b67502f-184",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2847,7 +3056,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-185",
+          "requestId": "e2everify-9b67502f-185",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2855,7 +3064,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-186",
+          "requestId": "e2everify-9b67502f-186",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2863,7 +3072,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-187",
+          "requestId": "e2everify-9b67502f-187",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2871,7 +3080,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-191",
+          "requestId": "e2everify-9b67502f-191",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2879,7 +3088,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-195",
+          "requestId": "e2everify-9b67502f-195",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2887,7 +3096,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-196",
+          "requestId": "e2everify-9b67502f-196",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2895,7 +3104,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-202",
+          "requestId": "e2everify-9b67502f-202",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2903,7 +3112,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-203",
+          "requestId": "e2everify-9b67502f-203",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2911,7 +3120,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-204",
+          "requestId": "e2everify-9b67502f-204",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2919,7 +3128,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-210",
+          "requestId": "e2everify-9b67502f-210",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2927,7 +3136,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-211",
+          "requestId": "e2everify-9b67502f-211",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2935,7 +3144,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-212",
+          "requestId": "e2everify-9b67502f-212",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2943,7 +3152,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-218",
+          "requestId": "e2everify-9b67502f-218",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2951,7 +3160,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-219",
+          "requestId": "e2everify-9b67502f-219",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2959,7 +3168,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-220",
+          "requestId": "e2everify-9b67502f-220",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2967,7 +3176,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-224",
+          "requestId": "e2everify-9b67502f-224",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2975,7 +3184,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-225",
+          "requestId": "e2everify-9b67502f-225",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2983,7 +3192,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-227",
+          "requestId": "e2everify-9b67502f-227",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2991,7 +3200,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-233",
+          "requestId": "e2everify-9b67502f-233",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -2999,7 +3208,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-240",
+          "requestId": "e2everify-9b67502f-240",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3007,7 +3216,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-241",
+          "requestId": "e2everify-9b67502f-241",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3015,7 +3224,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-242",
+          "requestId": "e2everify-9b67502f-242",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3023,7 +3232,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-244",
+          "requestId": "e2everify-9b67502f-244",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3031,7 +3240,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-250",
+          "requestId": "e2everify-9b67502f-250",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3039,7 +3248,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-257",
+          "requestId": "e2everify-9b67502f-257",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3047,7 +3256,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-258",
+          "requestId": "e2everify-9b67502f-258",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3055,7 +3264,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-259",
+          "requestId": "e2everify-9b67502f-259",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3063,7 +3272,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-262",
+          "requestId": "e2everify-9b67502f-262",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3071,7 +3280,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-263",
+          "requestId": "e2everify-9b67502f-263",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3079,7 +3288,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-266",
+          "requestId": "e2everify-9b67502f-266",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3087,7 +3296,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-269",
+          "requestId": "e2everify-9b67502f-269",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3095,7 +3304,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-272",
+          "requestId": "e2everify-9b67502f-272",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3103,7 +3312,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-275",
+          "requestId": "e2everify-9b67502f-275",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3111,7 +3320,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-280",
+          "requestId": "e2everify-9b67502f-280",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3119,7 +3328,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-285",
+          "requestId": "e2everify-9b67502f-285",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3127,7 +3336,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-290",
+          "requestId": "e2everify-9b67502f-290",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3135,7 +3344,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-292",
+          "requestId": "e2everify-9b67502f-292",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3143,7 +3352,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-299",
+          "requestId": "e2everify-9b67502f-299",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3151,7 +3360,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-307",
+          "requestId": "e2everify-9b67502f-307",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3159,7 +3368,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-311",
+          "requestId": "e2everify-9b67502f-311",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3167,7 +3376,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-315",
+          "requestId": "e2everify-9b67502f-315",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3175,7 +3384,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-330",
+          "requestId": "e2everify-9b67502f-330",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3183,7 +3392,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-397",
+          "requestId": "e2everify-9b67502f-398",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3205,7 +3414,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-59",
+          "requestId": "e2everify-9b67502f-59",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3213,7 +3422,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-166",
+          "requestId": "e2everify-9b67502f-166",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3221,7 +3430,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-472",
+          "requestId": "e2everify-9b67502f-482",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3243,7 +3452,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-159",
+          "requestId": "e2everify-9b67502f-159",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3251,7 +3460,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-164",
+          "requestId": "e2everify-9b67502f-164",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3259,7 +3468,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-170",
+          "requestId": "e2everify-9b67502f-170",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3267,7 +3476,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-175",
+          "requestId": "e2everify-9b67502f-175",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3275,7 +3484,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-234",
+          "requestId": "e2everify-9b67502f-234",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3283,7 +3492,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-251",
+          "requestId": "e2everify-9b67502f-251",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3291,7 +3500,15 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-256",
+          "requestId": "e2everify-9b67502f-256",
+          "status": 200,
+          "durationMs": 2,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-261",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3299,7 +3516,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-261",
+          "requestId": "e2everify-9b67502f-265",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3307,7 +3524,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-265",
+          "requestId": "e2everify-9b67502f-268",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3315,7 +3532,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-268",
+          "requestId": "e2everify-9b67502f-271",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3323,7 +3540,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-271",
+          "requestId": "e2everify-9b67502f-274",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3331,15 +3548,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-274",
-          "status": 200,
-          "durationMs": 0,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-313",
+          "requestId": "e2everify-9b67502f-313",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3360,7 +3569,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-22",
+          "requestId": "e2everify-9b67502f-22",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3368,15 +3577,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-111",
-          "status": 200,
-          "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-113",
+          "requestId": "e2everify-9b67502f-111",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3384,7 +3585,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-115",
+          "requestId": "e2everify-9b67502f-113",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3392,7 +3593,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-117",
+          "requestId": "e2everify-9b67502f-115",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3400,7 +3601,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-124",
+          "requestId": "e2everify-9b67502f-117",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3408,7 +3609,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-391",
+          "requestId": "e2everify-9b67502f-124",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3416,7 +3617,15 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-445",
+          "requestId": "e2everify-9b67502f-392",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-455",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3438,7 +3647,7 @@
       "calls": [
         {
           "transport": "lan",
-          "requestId": "e2everify-a6d83358-5",
+          "requestId": "e2everify-4093ace0-5",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3446,7 +3655,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-389",
+          "requestId": "e2everify-9b67502f-390",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3454,7 +3663,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-446",
+          "requestId": "e2everify-9b67502f-456",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3475,7 +3684,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-375",
+          "requestId": "e2everify-9b67502f-375",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3483,7 +3692,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-447",
+          "requestId": "e2everify-9b67502f-457",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3505,7 +3714,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-39",
+          "requestId": "e2everify-9b67502f-39",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3513,7 +3722,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-96",
+          "requestId": "e2everify-9b67502f-96",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -3521,7 +3730,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-102",
+          "requestId": "e2everify-9b67502f-102",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -3529,7 +3738,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-302",
+          "requestId": "e2everify-9b67502f-302",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3537,7 +3746,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-305",
+          "requestId": "e2everify-9b67502f-305",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3545,7 +3754,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-395",
+          "requestId": "e2everify-9b67502f-396",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3553,7 +3762,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-473",
+          "requestId": "e2everify-9b67502f-483",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3575,15 +3784,15 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-91",
+          "requestId": "e2everify-9b67502f-91",
           "status": 200,
-          "durationMs": 9,
+          "durationMs": 7,
           "outcome": "pass",
           "message": "ok"
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-97",
+          "requestId": "e2everify-9b67502f-97",
           "status": 200,
           "durationMs": 2,
           "outcome": "pass",
@@ -3604,7 +3813,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-448",
+          "requestId": "e2everify-9b67502f-458",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -3627,7 +3836,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-131",
+          "requestId": "e2everify-9b67502f-131",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -3637,7 +3846,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-424",
+          "requestId": "e2everify-9b67502f-431",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -3661,9 +3870,9 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-392",
+          "requestId": "e2everify-9b67502f-393",
           "status": 200,
-          "durationMs": 115,
+          "durationMs": 105,
           "outcome": "pass",
           "message": "ok"
         }
@@ -3696,9 +3905,9 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-76",
+          "requestId": "e2everify-9b67502f-76",
           "status": 202,
-          "durationMs": 11,
+          "durationMs": 8,
           "outcome": "pass",
           "message": "ok"
         }
@@ -3732,9 +3941,9 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-433",
+          "requestId": "e2everify-9b67502f-440",
           "status": 202,
-          "durationMs": 14,
+          "durationMs": 11,
           "outcome": "pass",
           "message": "ok"
         }
@@ -3776,7 +3985,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-41",
+          "requestId": "e2everify-9b67502f-41",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3784,7 +3993,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-474",
+          "requestId": "e2everify-9b67502f-484",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3806,7 +4015,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-2",
+          "requestId": "e2everify-9b67502f-2",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3814,7 +4023,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-7",
+          "requestId": "e2everify-9b67502f-7",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3822,7 +4031,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-43",
+          "requestId": "e2everify-9b67502f-43",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3830,15 +4039,15 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-160",
+          "requestId": "e2everify-9b67502f-160",
           "status": 200,
-          "durationMs": 1,
+          "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
           "transport": "lan",
-          "requestId": "e2everify-a6d83358-6",
+          "requestId": "e2everify-4093ace0-6",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3846,7 +4055,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-449",
+          "requestId": "e2everify-9b67502f-459",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3868,7 +4077,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-3",
+          "requestId": "e2everify-9b67502f-3",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3876,7 +4085,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-44",
+          "requestId": "e2everify-9b67502f-44",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3884,7 +4093,7 @@
         },
         {
           "transport": "lan",
-          "requestId": "e2everify-a6d83358-7",
+          "requestId": "e2everify-4093ace0-7",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -3892,7 +4101,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-450",
+          "requestId": "e2everify-9b67502f-460",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3913,7 +4122,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-350",
+          "requestId": "e2everify-9b67502f-350",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3921,7 +4130,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-355",
+          "requestId": "e2everify-9b67502f-355",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3929,7 +4138,23 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-451",
+          "requestId": "e2everify-e09aadf8-5",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-e09aadf8-9",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-461",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -3950,7 +4175,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-416",
+          "requestId": "e2everify-9b67502f-423",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -3960,7 +4185,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-452",
+          "requestId": "e2everify-9b67502f-462",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -3984,7 +4209,47 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-129",
+          "requestId": "e2everify-9b67502f-129",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-e09aadf8-15",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-e09aadf8-17",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-e09aadf8-21",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-c37d14f2-8",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-c37d14f2-9",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4006,7 +4271,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-5",
+          "requestId": "e2everify-9b67502f-5",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4014,23 +4279,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-126",
-          "status": 200,
-          "durationMs": 2,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-127",
-          "status": 200,
-          "durationMs": 2,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "lan",
-          "requestId": "e2everify-a6d83358-8",
+          "requestId": "e2everify-9b67502f-126",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -4038,7 +4287,23 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-453",
+          "requestId": "e2everify-9b67502f-127",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "lan",
+          "requestId": "e2everify-4093ace0-8",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-463",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -4060,7 +4325,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-141",
+          "requestId": "e2everify-9b67502f-141",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4068,7 +4333,7 @@
         },
         {
           "transport": "lan",
-          "requestId": "e2everify-a6d83358-9",
+          "requestId": "e2everify-4093ace0-9",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4076,7 +4341,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-454",
+          "requestId": "e2everify-9b67502f-464",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4097,7 +4362,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-406",
+          "requestId": "e2everify-9b67502f-413",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -4107,7 +4372,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-455",
+          "requestId": "e2everify-9b67502f-465",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -4130,7 +4395,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-409",
+          "requestId": "e2everify-9b67502f-416",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -4153,7 +4418,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-408",
+          "requestId": "e2everify-9b67502f-415",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -4177,7 +4442,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-321",
+          "requestId": "e2everify-9b67502f-321",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -4185,7 +4450,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-324",
+          "requestId": "e2everify-9b67502f-324",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -4207,9 +4472,9 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-322",
+          "requestId": "e2everify-9b67502f-322",
           "status": 200,
-          "durationMs": 4,
+          "durationMs": 3,
           "outcome": "pass",
           "message": "ok"
         }
@@ -4229,7 +4494,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-279",
+          "requestId": "e2everify-9b67502f-279",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4237,7 +4502,7 @@
         },
         {
           "transport": "lan",
-          "requestId": "e2everify-a6d83358-10",
+          "requestId": "e2everify-4093ace0-10",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4245,7 +4510,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-456",
+          "requestId": "e2everify-9b67502f-466",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4266,7 +4531,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-336",
+          "requestId": "e2everify-9b67502f-336",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4274,7 +4539,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-457",
+          "requestId": "e2everify-9b67502f-467",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4295,7 +4560,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-458",
+          "requestId": "e2everify-9b67502f-468",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4317,7 +4582,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-304",
+          "requestId": "e2everify-9b67502f-304",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4325,7 +4590,7 @@
         },
         {
           "transport": "lan",
-          "requestId": "e2everify-a6d83358-11",
+          "requestId": "e2everify-4093ace0-11",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4333,7 +4598,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-459",
+          "requestId": "e2everify-9b67502f-469",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4355,7 +4620,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-178",
+          "requestId": "e2everify-9b67502f-178",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4363,7 +4628,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-189",
+          "requestId": "e2everify-9b67502f-189",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4371,7 +4636,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-193",
+          "requestId": "e2everify-9b67502f-193",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4379,7 +4644,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-198",
+          "requestId": "e2everify-9b67502f-198",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4387,7 +4652,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-206",
+          "requestId": "e2everify-9b67502f-206",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4395,7 +4660,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-214",
+          "requestId": "e2everify-9b67502f-214",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4403,7 +4668,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-222",
+          "requestId": "e2everify-9b67502f-222",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4411,7 +4676,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-229",
+          "requestId": "e2everify-9b67502f-229",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4419,7 +4684,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-236",
+          "requestId": "e2everify-9b67502f-236",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4427,25 +4692,25 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-246",
+          "requestId": "e2everify-9b67502f-246",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-253",
+          "status": 200,
+          "durationMs": 0,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-277",
           "status": 200,
           "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-253",
-          "status": 200,
-          "durationMs": 0,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-277",
-          "status": 200,
-          "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         }
@@ -4465,7 +4730,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-123",
+          "requestId": "e2everify-9b67502f-123",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4473,7 +4738,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-282",
+          "requestId": "e2everify-9b67502f-282",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4481,7 +4746,7 @@
         },
         {
           "transport": "lan",
-          "requestId": "e2everify-a6d83358-12",
+          "requestId": "e2everify-4093ace0-12",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4489,7 +4754,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-460",
+          "requestId": "e2everify-9b67502f-470",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4511,7 +4776,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-9",
+          "requestId": "e2everify-9b67502f-9",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4519,7 +4784,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-53",
+          "requestId": "e2everify-9b67502f-53",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4527,7 +4792,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-55",
+          "requestId": "e2everify-9b67502f-55",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4535,7 +4800,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-57",
+          "requestId": "e2everify-9b67502f-57",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4543,7 +4808,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-169",
+          "requestId": "e2everify-9b67502f-169",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4551,7 +4816,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-475",
+          "requestId": "e2everify-9b67502f-485",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4573,15 +4838,15 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-62",
+          "requestId": "e2everify-9b67502f-62",
           "status": 200,
-          "durationMs": 1,
+          "durationMs": 0,
           "outcome": "pass",
           "message": "ok"
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-476",
+          "requestId": "e2everify-9b67502f-486",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4603,7 +4868,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-61",
+          "requestId": "e2everify-9b67502f-61",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4611,7 +4876,7 @@
         },
         {
           "transport": "lan",
-          "requestId": "e2everify-a6d83358-13",
+          "requestId": "e2everify-4093ace0-13",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4619,7 +4884,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-461",
+          "requestId": "e2everify-9b67502f-471",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4641,7 +4906,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-4",
+          "requestId": "e2everify-9b67502f-4",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4649,7 +4914,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-8",
+          "requestId": "e2everify-9b67502f-8",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4657,7 +4922,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-60",
+          "requestId": "e2everify-9b67502f-60",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4665,7 +4930,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-64",
+          "requestId": "e2everify-9b67502f-64",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4673,7 +4938,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-118",
+          "requestId": "e2everify-9b67502f-118",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4681,7 +4946,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-165",
+          "requestId": "e2everify-9b67502f-165",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4689,7 +4954,7 @@
         },
         {
           "transport": "lan",
-          "requestId": "e2everify-a6d83358-14",
+          "requestId": "e2everify-4093ace0-14",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4697,7 +4962,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-462",
+          "requestId": "e2everify-9b67502f-472",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4719,7 +4984,7 @@
       "calls": [
         {
           "transport": "lan",
-          "requestId": "e2everify-a6d83358-15",
+          "requestId": "e2everify-4093ace0-15",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -4727,7 +4992,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-463",
+          "requestId": "e2everify-9b67502f-473",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -4749,7 +5014,7 @@
       "calls": [
         {
           "transport": "lan",
-          "requestId": "e2everify-a6d83358-16",
+          "requestId": "e2everify-4093ace0-16",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
@@ -4757,15 +5022,15 @@
         },
         {
           "transport": "lan",
-          "requestId": "e2everify-f59d540f-4",
+          "requestId": "e2everify-9a4b01b2-4",
           "status": 200,
-          "durationMs": 3,
+          "durationMs": 5,
           "outcome": "pass",
           "message": "ok"
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-464",
+          "requestId": "e2everify-9b67502f-474",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
@@ -4787,7 +5052,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-1",
+          "requestId": "e2everify-9b67502f-1",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -4795,7 +5060,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-6",
+          "requestId": "e2everify-9b67502f-6",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -4803,15 +5068,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-23",
-          "status": 200,
-          "durationMs": 0,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-31",
+          "requestId": "e2everify-9b67502f-23",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -4819,7 +5076,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-32",
+          "requestId": "e2everify-9b67502f-31",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -4827,15 +5084,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-37",
-          "status": 200,
-          "durationMs": 2,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-38",
+          "requestId": "e2everify-9b67502f-32",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -4843,7 +5092,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-45",
+          "requestId": "e2everify-9b67502f-37",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -4851,15 +5100,47 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-49",
+          "requestId": "e2everify-9b67502f-38",
           "status": 200,
-          "durationMs": 4,
+          "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-50",
+          "requestId": "e2everify-9b67502f-45",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-49",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-50",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-65",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-85",
           "status": 200,
           "durationMs": 3,
           "outcome": "pass",
@@ -4867,15 +5148,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-65",
-          "status": 200,
-          "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-85",
+          "requestId": "e2everify-9b67502f-90",
           "status": 200,
           "durationMs": 3,
           "outcome": "pass",
@@ -4883,7 +5156,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-90",
+          "requestId": "e2everify-9b67502f-92",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -4891,31 +5164,15 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-92",
+          "requestId": "e2everify-9b67502f-101",
           "status": 200,
-          "durationMs": 1,
+          "durationMs": 5,
           "outcome": "pass",
           "message": "ok"
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-101",
-          "status": 200,
-          "durationMs": 4,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-107",
-          "status": 200,
-          "durationMs": 2,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-132",
+          "requestId": "e2everify-9b67502f-107",
           "status": 200,
           "durationMs": 3,
           "outcome": "pass",
@@ -4923,7 +5180,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-137",
+          "requestId": "e2everify-9b67502f-132",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -4931,23 +5188,39 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-148",
+          "requestId": "e2everify-9b67502f-137",
           "status": 200,
-          "durationMs": 4,
+          "durationMs": 2,
           "outcome": "pass",
           "message": "ok"
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-306",
+          "requestId": "e2everify-9b67502f-148",
           "status": 200,
-          "durationMs": 0,
+          "durationMs": 1,
           "outcome": "pass",
           "message": "ok"
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-332",
+          "requestId": "e2everify-9b67502f-306",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-332",
+          "status": 200,
+          "durationMs": 8,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "lan",
+          "requestId": "e2everify-c8159555-2",
           "status": 200,
           "durationMs": 2,
           "outcome": "pass",
@@ -4955,7 +5228,7 @@
         },
         {
           "transport": "lan",
-          "requestId": "e2everify-f108820d-2",
+          "requestId": "e2everify-c8159555-8",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -4963,15 +5236,7 @@
         },
         {
           "transport": "lan",
-          "requestId": "e2everify-f108820d-8",
-          "status": 200,
-          "durationMs": 1,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "lan",
-          "requestId": "e2everify-a6d83358-17",
+          "requestId": "e2everify-4093ace0-17",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -4979,7 +5244,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-394",
+          "requestId": "e2everify-9b67502f-395",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -4987,15 +5252,23 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-402",
+          "requestId": "e2everify-9b67502f-406",
           "status": 200,
-          "durationMs": 0,
+          "durationMs": 12,
           "outcome": "pass",
           "message": "ok"
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-429",
+          "requestId": "e2everify-e09aadf8-10",
+          "status": 200,
+          "durationMs": 1,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-e09aadf8-16",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
@@ -5003,7 +5276,47 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-465",
+          "requestId": "e2everify-e09aadf8-22",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-409",
+          "status": 200,
+          "durationMs": 3,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-436",
+          "status": 200,
+          "durationMs": 3,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-c37d14f2-10",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-445",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-475",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -5024,9 +5337,9 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-145",
+          "requestId": "e2everify-9b67502f-145",
           "status": 202,
-          "durationMs": 12,
+          "durationMs": 9,
           "outcome": "pass",
           "message": "ok"
         }
@@ -5045,7 +5358,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-407",
+          "requestId": "e2everify-9b67502f-414",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -5068,7 +5381,31 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-379",
+          "requestId": "e2everify-9b67502f-379",
+          "status": 202,
+          "durationMs": 9,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-e09aadf8-2",
+          "status": 202,
+          "durationMs": 9,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-e09aadf8-6",
+          "status": 202,
+          "durationMs": 8,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-c37d14f2-1",
           "status": 202,
           "durationMs": 8,
           "outcome": "pass",
@@ -5089,7 +5426,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-412",
+          "requestId": "e2everify-9b67502f-419",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -5113,7 +5450,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-301",
+          "requestId": "e2everify-9b67502f-301",
           "status": 200,
           "durationMs": 5,
           "outcome": "pass",
@@ -5134,9 +5471,9 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-142",
+          "requestId": "e2everify-9b67502f-142",
           "status": 202,
-          "durationMs": 11,
+          "durationMs": 10,
           "outcome": "pass",
           "message": "ok"
         }
@@ -5168,23 +5505,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-67",
-          "status": 200,
-          "durationMs": 4,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-69",
-          "status": 200,
-          "durationMs": 4,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-71",
+          "requestId": "e2everify-9b67502f-67",
           "status": 200,
           "durationMs": 5,
           "outcome": "pass",
@@ -5192,9 +5513,25 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-84",
+          "requestId": "e2everify-9b67502f-69",
           "status": 200,
-          "durationMs": 6,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-71",
+          "status": 200,
+          "durationMs": 3,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-84",
+          "status": 200,
+          "durationMs": 5,
           "outcome": "pass",
           "message": "ok"
         }
@@ -5214,7 +5551,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-287",
+          "requestId": "e2everify-9b67502f-287",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -5222,7 +5559,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-294",
+          "requestId": "e2everify-9b67502f-294",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -5230,7 +5567,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-295",
+          "requestId": "e2everify-9b67502f-295",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -5254,7 +5591,7 @@
           "transport": "ipc",
           "requestId": "",
           "status": 206,
-          "durationMs": 0,
+          "durationMs": 5,
           "outcome": "pass",
           "message": "range read: status 206, 44144 bytes"
         },
@@ -5278,7 +5615,7 @@
           "transport": "ipc",
           "requestId": "",
           "status": 206,
-          "durationMs": 1,
+          "durationMs": 0,
           "outcome": "pass",
           "message": "range read: status 206, 44144 bytes"
         },
@@ -5342,7 +5679,7 @@
       "calls": [
         {
           "transport": "lan",
-          "requestId": "e2everify-f59d540f-3",
+          "requestId": "e2everify-9a4b01b2-3",
           "status": 200,
           "durationMs": 1,
           "outcome": "pass",
@@ -5362,23 +5699,7 @@
       "calls": [
         {
           "transport": "lan",
-          "requestId": "e2everify-f108820d-1",
-          "status": 200,
-          "durationMs": 5,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "lan",
-          "requestId": "e2everify-a6d83358-1",
-          "status": 200,
-          "durationMs": 5,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "lan",
-          "requestId": "e2everify-f59d540f-1",
+          "requestId": "e2everify-c8159555-1",
           "status": 200,
           "durationMs": 6,
           "outcome": "pass",
@@ -5386,9 +5707,25 @@
         },
         {
           "transport": "lan",
-          "requestId": "e2everify-52124f88-1",
+          "requestId": "e2everify-4093ace0-1",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "lan",
+          "requestId": "e2everify-9a4b01b2-1",
           "status": 200,
           "durationMs": 6,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "lan",
+          "requestId": "e2everify-8f289074-1",
+          "status": 200,
+          "durationMs": 5,
           "outcome": "pass",
           "message": "ok"
         }
@@ -5408,9 +5745,9 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-428",
+          "requestId": "e2everify-9b67502f-435",
           "status": 200,
-          "durationMs": 8,
+          "durationMs": 7,
           "outcome": "pass",
           "message": "ok"
         }
@@ -5429,7 +5766,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-345",
+          "requestId": "e2everify-9b67502f-345",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
@@ -5450,9 +5787,9 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-98",
+          "requestId": "e2everify-9b67502f-98",
           "status": 202,
-          "durationMs": 14,
+          "durationMs": 13,
           "outcome": "pass",
           "message": "ok"
         }
@@ -5472,9 +5809,9 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-56",
+          "requestId": "e2everify-9b67502f-56",
           "status": 200,
-          "durationMs": 6,
+          "durationMs": 4,
           "outcome": "pass",
           "message": "ok"
         }
@@ -5494,15 +5831,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-158",
-          "status": 200,
-          "durationMs": 7,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-163",
+          "requestId": "e2everify-9b67502f-158",
           "status": 200,
           "durationMs": 6,
           "outcome": "pass",
@@ -5510,31 +5839,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-168",
-          "status": 200,
-          "durationMs": 6,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-174",
-          "status": 200,
-          "durationMs": 5,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-291",
-          "status": 200,
-          "durationMs": 5,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-300",
+          "requestId": "e2everify-9b67502f-163",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
@@ -5542,7 +5847,39 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-312",
+          "requestId": "e2everify-9b67502f-168",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-174",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-291",
+          "status": 200,
+          "durationMs": 7,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-300",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-312",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
@@ -5563,7 +5900,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-422",
+          "requestId": "e2everify-9b67502f-429",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -5587,7 +5924,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-179",
+          "requestId": "e2everify-9b67502f-179",
           "status": 200,
           "durationMs": 5,
           "outcome": "pass",
@@ -5595,175 +5932,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-180",
-          "status": 200,
-          "durationMs": 6,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-181",
-          "status": 200,
-          "durationMs": 5,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-183",
-          "status": 200,
-          "durationMs": 5,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-190",
-          "status": 200,
-          "durationMs": 5,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-194",
-          "status": 200,
-          "durationMs": 6,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-199",
-          "status": 200,
-          "durationMs": 6,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-200",
-          "status": 200,
-          "durationMs": 6,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-201",
-          "status": 200,
-          "durationMs": 11,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-207",
-          "status": 200,
-          "durationMs": 5,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-208",
-          "status": 200,
-          "durationMs": 5,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-209",
-          "status": 200,
-          "durationMs": 6,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-215",
-          "status": 200,
-          "durationMs": 5,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-216",
-          "status": 200,
-          "durationMs": 5,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-217",
-          "status": 200,
-          "durationMs": 7,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-223",
-          "status": 200,
-          "durationMs": 7,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-230",
-          "status": 200,
-          "durationMs": 5,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-231",
-          "status": 200,
-          "durationMs": 6,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-232",
-          "status": 200,
-          "durationMs": 6,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-235",
-          "status": 200,
-          "durationMs": 7,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-237",
-          "status": 200,
-          "durationMs": 5,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-238",
-          "status": 200,
-          "durationMs": 5,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-239",
+          "requestId": "e2everify-9b67502f-180",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
@@ -5771,15 +5940,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-247",
-          "status": 200,
-          "durationMs": 5,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-248",
+          "requestId": "e2everify-9b67502f-181",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
@@ -5787,31 +5948,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-249",
-          "status": 200,
-          "durationMs": 6,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-252",
-          "status": 200,
-          "durationMs": 6,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-254",
-          "status": 200,
-          "durationMs": 5,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-255",
+          "requestId": "e2everify-9b67502f-183",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
@@ -5819,7 +5956,207 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-278",
+          "requestId": "e2everify-9b67502f-190",
+          "status": 200,
+          "durationMs": 3,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-194",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-199",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-200",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-201",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-207",
+          "status": 200,
+          "durationMs": 8,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-208",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-209",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-215",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-216",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-217",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-223",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-230",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-231",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-232",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-235",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-237",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-238",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-239",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-247",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-248",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-249",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-252",
+          "status": 200,
+          "durationMs": 6,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-254",
+          "status": 200,
+          "durationMs": 10,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-255",
+          "status": 200,
+          "durationMs": 8,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-278",
           "status": 200,
           "durationMs": 6,
           "outcome": "pass",
@@ -5841,31 +6178,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-16",
-          "status": 200,
-          "durationMs": 4,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-17",
-          "status": 200,
-          "durationMs": 4,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-18",
-          "status": 200,
-          "durationMs": 4,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-19",
+          "requestId": "e2everify-9b67502f-16",
           "status": 200,
           "durationMs": 5,
           "outcome": "pass",
@@ -5873,7 +6186,15 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-20",
+          "requestId": "e2everify-9b67502f-17",
+          "status": 200,
+          "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-18",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
@@ -5881,7 +6202,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-21",
+          "requestId": "e2everify-9b67502f-19",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
@@ -5889,7 +6210,23 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-296",
+          "requestId": "e2everify-9b67502f-20",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-21",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-296",
           "status": 200,
           "durationMs": 0,
           "outcome": "pass",
@@ -5911,9 +6248,9 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-425",
+          "requestId": "e2everify-9b67502f-432",
           "status": 202,
-          "durationMs": 13,
+          "durationMs": 11,
           "outcome": "pass",
           "message": "ok"
         }
@@ -5947,7 +6284,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-323",
+          "requestId": "e2everify-9b67502f-323",
           "status": 200,
           "durationMs": 10,
           "outcome": "pass",
@@ -5968,7 +6305,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-353",
+          "requestId": "e2everify-9b67502f-353",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
@@ -5976,7 +6313,15 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-354",
+          "requestId": "e2everify-9b67502f-354",
+          "status": 200,
+          "durationMs": 3,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-373",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
@@ -5984,25 +6329,17 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-373",
-          "status": 200,
-          "durationMs": 4,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-399",
-          "status": 200,
-          "durationMs": 4,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-435",
+          "requestId": "e2everify-9b67502f-400",
           "status": 200,
           "durationMs": 5,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-442",
+          "status": 200,
+          "durationMs": 4,
           "outcome": "pass",
           "message": "ok"
         }
@@ -6021,7 +6358,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-420",
+          "requestId": "e2everify-9b67502f-427",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -6043,9 +6380,9 @@
       "calls": [
         {
           "transport": "lan",
-          "requestId": "e2everify-f108820d-6",
+          "requestId": "e2everify-c8159555-6",
           "status": 200,
-          "durationMs": 5,
+          "durationMs": 4,
           "outcome": "pass",
           "message": "ok"
         }
@@ -6060,9 +6397,33 @@
         "bridge",
         "wails"
       ],
-      "classification": "uncalled",
-      "note": "only the absent-peer error path is probed: a 404 not_found for an unknown peer (declared in api/openapi.yaml); no real sync peer is created headlessly, so the successful run is not called",
-      "calls": null
+      "classification": "pass",
+      "calls": [
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-e09aadf8-11",
+          "status": 202,
+          "durationMs": 8,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-e09aadf8-18",
+          "status": 202,
+          "durationMs": 11,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-c37d14f2-4",
+          "status": 202,
+          "durationMs": 9,
+          "outcome": "pass",
+          "message": "ok"
+        }
+      ]
     },
     {
       "id": "scanLibrary",
@@ -6077,23 +6438,23 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-28",
+          "requestId": "e2everify-9b67502f-28",
           "status": 202,
-          "durationMs": 8,
+          "durationMs": 9,
           "outcome": "pass",
           "message": "ok"
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-34",
+          "requestId": "e2everify-9b67502f-34",
           "status": 202,
-          "durationMs": 10,
+          "durationMs": 9,
           "outcome": "pass",
           "message": "ok"
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-87",
+          "requestId": "e2everify-9b67502f-87",
           "status": 202,
           "durationMs": 11,
           "outcome": "pass",
@@ -6101,9 +6462,9 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-134",
+          "requestId": "e2everify-9b67502f-134",
           "status": 202,
-          "durationMs": 13,
+          "durationMs": 10,
           "outcome": "pass",
           "message": "ok"
         }
@@ -6122,7 +6483,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-418",
+          "requestId": "e2everify-9b67502f-425",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -6145,7 +6506,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-419",
+          "requestId": "e2everify-9b67502f-426",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -6168,7 +6529,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-27",
+          "requestId": "e2everify-9b67502f-27",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -6206,15 +6567,15 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-104",
+          "requestId": "e2everify-9b67502f-104",
           "status": 200,
-          "durationMs": 7,
+          "durationMs": 5,
           "outcome": "pass",
           "message": "ok"
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-106",
+          "requestId": "e2everify-9b67502f-106",
           "status": 200,
           "durationMs": 6,
           "outcome": "pass",
@@ -6235,9 +6596,9 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-401",
+          "requestId": "e2everify-9b67502f-408",
           "status": 200,
-          "durationMs": 4,
+          "durationMs": 6,
           "outcome": "pass",
           "message": "ok"
         }
@@ -6257,7 +6618,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-120",
+          "requestId": "e2everify-9b67502f-120",
           "status": 200,
           "durationMs": 5,
           "outcome": "pass",
@@ -6265,7 +6626,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-122",
+          "requestId": "e2everify-9b67502f-122",
           "status": 200,
           "durationMs": 6,
           "outcome": "pass",
@@ -6286,7 +6647,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-25",
+          "requestId": "e2everify-9b67502f-25",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
@@ -6308,7 +6669,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-281",
+          "requestId": "e2everify-9b67502f-281",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -6332,9 +6693,9 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-276",
+          "requestId": "e2everify-9b67502f-276",
           "status": 200,
-          "durationMs": 5,
+          "durationMs": 7,
           "outcome": "pass",
           "message": "ok"
         }
@@ -6354,9 +6715,9 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-54",
+          "requestId": "e2everify-9b67502f-54",
           "status": 200,
-          "durationMs": 6,
+          "durationMs": 4,
           "outcome": "pass",
           "message": "ok"
         }
@@ -6376,41 +6737,41 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-172",
-          "status": 200,
-          "durationMs": 5,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-226",
-          "status": 200,
-          "durationMs": 5,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-243",
-          "status": 200,
-          "durationMs": 5,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-260",
-          "status": 200,
-          "durationMs": 5,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-264",
+          "requestId": "e2everify-9b67502f-172",
           "status": 200,
           "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-226",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-243",
+          "status": 200,
+          "durationMs": 4,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-260",
+          "status": 200,
+          "durationMs": 8,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-264",
+          "status": 200,
+          "durationMs": 5,
           "outcome": "pass",
           "message": "ok"
         }
@@ -6429,9 +6790,9 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-390",
+          "requestId": "e2everify-9b67502f-391",
           "status": 200,
-          "durationMs": 6,
+          "durationMs": 8,
           "outcome": "pass",
           "message": "ok"
         }
@@ -6463,7 +6824,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-376",
+          "requestId": "e2everify-9b67502f-376",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
@@ -6471,9 +6832,9 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-377",
+          "requestId": "e2everify-9b67502f-377",
           "status": 200,
-          "durationMs": 3,
+          "durationMs": 4,
           "outcome": "pass",
           "message": "ok"
         }
@@ -6492,9 +6853,9 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-477",
+          "requestId": "e2everify-9b67502f-487",
           "status": 200,
-          "durationMs": 5,
+          "durationMs": 4,
           "outcome": "pass",
           "message": "ok"
         }
@@ -6514,7 +6875,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-338",
+          "requestId": "e2everify-9b67502f-338",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
@@ -6522,9 +6883,9 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-344",
+          "requestId": "e2everify-9b67502f-344",
           "status": 200,
-          "durationMs": 5,
+          "durationMs": 4,
           "outcome": "pass",
           "message": "ok"
         }
@@ -6560,7 +6921,7 @@
           "transport": "ipc",
           "requestId": "",
           "status": 200,
-          "durationMs": 118,
+          "durationMs": 269,
           "outcome": "pass",
           "message": "subscribeEvents delivered 1 valid EventEnvelope frame(s) within 3s"
         }
@@ -6579,7 +6940,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-413",
+          "requestId": "e2everify-9b67502f-420",
           "status": 409,
           "errorCode": "capability_unavailable",
           "durationMs": 0,
@@ -6602,7 +6963,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-351",
+          "requestId": "e2everify-9b67502f-351",
           "status": 200,
           "durationMs": 4,
           "outcome": "pass",
@@ -6624,9 +6985,9 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-58",
+          "requestId": "e2everify-9b67502f-58",
           "status": 200,
-          "durationMs": 5,
+          "durationMs": 4,
           "outcome": "pass",
           "message": "ok"
         }
@@ -6645,7 +7006,7 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-112",
+          "requestId": "e2everify-9b67502f-112",
           "status": 200,
           "durationMs": 7,
           "outcome": "pass",
@@ -6653,15 +7014,7 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-114",
-          "status": 200,
-          "durationMs": 5,
-          "outcome": "pass",
-          "message": "ok"
-        },
-        {
-          "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-116",
+          "requestId": "e2everify-9b67502f-114",
           "status": 200,
           "durationMs": 6,
           "outcome": "pass",
@@ -6669,9 +7022,17 @@
         },
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-125",
+          "requestId": "e2everify-9b67502f-116",
           "status": 200,
-          "durationMs": 7,
+          "durationMs": 6,
+          "outcome": "pass",
+          "message": "ok"
+        },
+        {
+          "transport": "ipc",
+          "requestId": "e2everify-9b67502f-125",
+          "status": 200,
+          "durationMs": 6,
           "outcome": "pass",
           "message": "ok"
         }
@@ -6691,9 +7052,9 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-93",
+          "requestId": "e2everify-9b67502f-93",
           "status": 202,
-          "durationMs": 8,
+          "durationMs": 9,
           "outcome": "pass",
           "message": "ok"
         }
@@ -6713,17 +7074,17 @@
       "calls": [
         {
           "transport": "ipc",
-          "requestId": "e2everify-77fefdaf-74",
+          "requestId": "e2everify-9b67502f-74",
           "status": 200,
-          "durationMs": 15,
+          "durationMs": 13,
           "outcome": "pass",
           "message": "ok"
         },
         {
           "transport": "lan",
-          "requestId": "e2everify-52124f88-3",
+          "requestId": "e2everify-8f289074-3",
           "status": 200,
-          "durationMs": 18,
+          "durationMs": 13,
           "outcome": "pass",
           "message": "ok"
         }
@@ -7320,7 +7681,7 @@
       "targets": [
         "runSync"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -8151,7 +8512,7 @@
       "targets": [
         "runSync"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -8161,7 +8522,7 @@
       "targets": [
         "runSync"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -8171,7 +8532,7 @@
       "targets": [
         "runSync"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -8300,7 +8661,7 @@
       "targets": [
         "runSync"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "appMethod",
@@ -10075,7 +10436,7 @@
       "targets": [
         "runSync"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "musicApi",
@@ -10085,7 +10446,7 @@
       "targets": [
         "runSync"
       ],
-      "status": "unverified"
+      "status": "verified"
     },
     {
       "source": "musicApi",
@@ -10193,10 +10554,10 @@
   ],
   "legacyFeatureSummary": {
     "total": 369,
-    "verified": 145,
+    "verified": 152,
     "broken": 0,
     "unavailable": 37,
-    "unverified": 14,
+    "unverified": 7,
     "unknownTarget": 0,
     "notApplicable": 173,
     "byDisposition": {

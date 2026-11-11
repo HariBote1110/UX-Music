@@ -1,8 +1,8 @@
-2026/11/11 02:54:04 INFO legacy library migrated issues=1 already_applied=false
-[LAN] HTTPS server listening on :8766
-[Sync] mDNS advertising YukinoMac-mini on _uxmusic-sync._tcp.local.:8766
-[Serve] LAN server address: 192.168.1.182:8766
-[Serve] initial library scan started (job 9add1e04-c024-479b-a189-1eaeb35bcd45, 1 root(s))
-[Serve] initial library scan succeeded (job 9add1e04-c024-479b-a189-1eaeb35bcd45, 6 item(s) processed)
-2026/11/11 02:54:10 http: TLS handshake error from 127.0.0.1:54875: remote error: tls: bad certificate
+2026/11/11 16:48:15 INFO legacy library migrated issues=1 already_applied=false
+[LAN] HTTPS server listening on :54429
+[LAN] loopback-only mode: bound to 127.0.0.1, mDNS advertising disabled
+[Serve] LAN server address: 127.0.0.1:54429
+[Serve] initial library scan started (job 448c1f80-fc06-4fff-87cb-bc47e2002e1f, 1 root(s))
+[Serve] initial library scan succeeded (job 448c1f80-fc06-4fff-87cb-bc47e2002e1f, 6 item(s) processed)
+2026/11/11 16:48:21 http: TLS handshake error from 127.0.0.1:54438: remote error: tls: bad certificate
 [Serve] shutdown requested via /v1/local/shutdown
