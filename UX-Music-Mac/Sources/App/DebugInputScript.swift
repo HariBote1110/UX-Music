@@ -81,6 +81,7 @@ final class DebugInputScript {
             case "dump": await dump(args.joined(separator: " "))
             case "state": await state(args.joined(separator: " "))
             case "call": await directCall(args)
+            case "contract": await contractCall(line.drop(while: { $0 != " " }).dropFirst())
             case "quit": NSApp.terminate(nil)
             default: emit("unknown command: \(line)")
             }
@@ -210,6 +211,20 @@ final class DebugInputScript {
         case ("gridDensity", .string(let raw)): model.settings.setGridDensity(GridDensity(storedValue: raw))
         case ("enableEasterEggs", .bool(let enabled)): model.settings.setEnableEasterEggs(enabled)
         default: emit("setting: \(key) is not a settings key the Mac changes")
+        }
+    }
+
+    /// `contract <operationId> [json input]`: one request through the app's in-process contract transport, the same
+    /// path the Sync sheet's storage tab and invitation QR use. Reports the reply status and size, or the error, not the body.
+    private func contractCall(_ rest: Substring) async {
+        let parts = rest.trimmingCharacters(in: .whitespaces).split(separator: " ", maxSplits: 1).map(String.init)
+        guard let operation = parts.first else { emit("contract: missing operation id"); return }
+        let input = parts.count > 1 ? parts[1] : "{}"
+        do {
+            let reply = try await UXCore.shared.transport.call(operationID: operation, input: Data(input.utf8))
+            emit("contract \(operation): status=\(reply.status) bytes=\(reply.result.count)")
+        } catch {
+            emit("contract \(operation): failed: \(error.localizedDescription)")
         }
     }
 
