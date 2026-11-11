@@ -26,7 +26,6 @@ AudioStartWebViewTap
 AudioStop
 AudioStopLiveLoudnessCorrection
 AudioStopWebViewTap
-AutoSyncPairedDevices
 BeforeClose
 CDApplyMetadata
 CDApplyVocaDBMetadata
@@ -108,7 +107,6 @@ NormalizeGetFFmpegStatus
 NormalizeStartJob
 NotifyYouTubePlaybackState
 Ping
-PrefetchSyncTracks
 PullSyncLibraryAssets
 PushSyncLibraryAssets
 PushSyncLibraryAssetsWithOptions
@@ -124,7 +122,6 @@ QueueSetShuffle
 QueueSetWithShuffle
 QueueStartCollection
 RecordParkUIState
-RefreshSyncRemoteCatalog
 ReloadSongTagsFromFile
 RenamePlaylist
 ReportEmbedPlaybackState

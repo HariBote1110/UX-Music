@@ -1,7 +1,6 @@
 package server
 
 import (
-	"context"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -116,57 +115,6 @@ func TestGetUnifiedLibraryDeduplicatesSameRemoteAcrossPeers(t *testing.T) {
 	}
 }
 
-func TestRefreshSyncRemoteCatalogStoresSnapshotAndPreservesExistingOnFailure(t *testing.T) {
-	newTempSyncStore(t)
-	if err := store.Instance.Save("settings", map[string]interface{}{
-		syncDeviceIDSettingsKey:   "dev_portable",
-		deviceAuthTokensSettingsKey: map[string]interface{}{"dev_host": "tok_host", "dev_stale": "tok_stale"},
-	}); err != nil {
-		t.Fatalf("seed settings: %v", err)
-	}
-	if err := store.Instance.Save(syncRemoteCatalogStoreName, map[string]interface{}{
-		"dev_stale": map[string]interface{}{"displayName": "Stale", "tracks": []interface{}{map[string]interface{}{"id": "old"}}},
-	}); err != nil {
-		t.Fatalf("seed stale catalog: %v", err)
-	}
-	remote := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("Authorization") != "Bearer tok_host" {
-			http.Error(w, "Unauthorized", http.StatusUnauthorized)
-			return
-		}
-		writeJSON(w, syncLibrarySnapshotResponse{
-			DeviceID:    "dev_host",
-			DisplayName: "Mac mini",
-			GeneratedAt: "2026-06-09T07:50:00Z",
-			Tracks: []map[string]interface{}{
-				{"id": "remote-1", "title": "Remote"},
-			},
-		})
-	}))
-	defer remote.Close()
-
-	err := refreshSyncRemoteCatalog(context.Background(), []SyncDeviceRecord{
-		{DeviceID: "dev_host", DisplayName: "Mac mini", BaseURL: remote.URL, Roles: []string{"LibraryHost"}, Paired: true},
-		{DeviceID: "dev_stale", DisplayName: "Stale", BaseURL: "http://127.0.0.1:1", Roles: []string{"LibraryHost"}, Paired: true},
-	})
-	if err != nil {
-		t.Fatalf("refreshSyncRemoteCatalog: %v", err)
-	}
-	catalog, err := store.Instance.LoadMap(syncRemoteCatalogStoreName)
-	if err != nil {
-		t.Fatalf("load remote catalog: %v", err)
-	}
-	host, _ := catalog["dev_host"].(map[string]interface{})
-	if host == nil || host["displayName"] != "Mac mini" {
-		t.Fatalf("expected fresh host catalog, got %#v", catalog)
-	}
-	stale, _ := catalog["dev_stale"].(map[string]interface{})
-	tracks, _ := stale["tracks"].([]interface{})
-	if len(tracks) != 1 {
-		t.Fatalf("expected failed peer catalog to be preserved, got %#v", catalog)
-	}
-}
-
 func TestDownloadSyncTrackImportsRemoteCatalogTrack(t *testing.T) {
 	newTempSyncStore(t)
 	remote := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -191,9 +139,9 @@ func TestDownloadSyncTrackImportsRemoteCatalogTrack(t *testing.T) {
 	}))
 	defer remote.Close()
 	if err := store.Instance.Save("settings", map[string]interface{}{
-		syncDeviceIDSettingsKey:   "dev_portable",
+		syncDeviceIDSettingsKey:     "dev_portable",
 		deviceAuthTokensSettingsKey: map[string]interface{}{"dev_host": "tok_host"},
-		syncKnownPeersSettingsKey: []syncKnownPeerRecord{{DeviceID: "dev_host", DisplayName: "Mac mini", BaseURL: remote.URL, Roles: []string{"LibraryHost"}}},
+		syncKnownPeersSettingsKey:   []syncKnownPeerRecord{{DeviceID: "dev_host", DisplayName: "Mac mini", BaseURL: remote.URL, Roles: []string{"LibraryHost"}}},
 	}); err != nil {
 		t.Fatalf("seed settings: %v", err)
 	}

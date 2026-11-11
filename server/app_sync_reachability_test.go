@@ -1,7 +1,6 @@
 package server
 
 import (
-	"encoding/json"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -102,19 +101,6 @@ func TestSyncContactDoesNotRecoverUnpinnedStalePeerPort(t *testing.T) {
 	}
 	if len(devices) != 1 || devices[0].BaseURL != "https://127.0.0.1:"+strconv.Itoa(preferredPort) {
 		t.Fatalf("ListSyncDevices should keep the stored URL, got %#v", devices)
-	}
-
-	if _, err := (&App{}).AutoSyncPairedDevices(); err != nil {
-		t.Fatalf("auto sync: %v", err)
-	}
-	settings, err := store.Instance.LoadMap("settings")
-	if err != nil {
-		t.Fatalf("load settings: %v", err)
-	}
-	known := decodeSyncKnownPeerRecords(settings[syncKnownPeersSettingsKey])
-	if len(known) != 1 || known[0].BaseURL != "https://127.0.0.1:"+strconv.Itoa(preferredPort) {
-		raw, _ := json.Marshal(known)
-		t.Fatalf("an unpinned self-signed peer must not replace the stored URL, got %s", raw)
 	}
 }
 
