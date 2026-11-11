@@ -136,8 +136,9 @@ export function createRemotePairingPanel({ service, isActive, onChange, copyText
         onChange(state);
     }
 
-    function publishRows(): void {
-        publish({ sessionRows: pairingSessionRows(waiting, approved) });
+    /** Publishes the session rows derived from the latest read, with any session-list fields changed alongside. */
+    function publishRows(patch: Partial<RemotePairingState> = {}): void {
+        publish({ ...patch, sessionRows: pairingSessionRows(waiting, approved) });
     }
 
     function stopExpiry(): void {
@@ -229,8 +230,7 @@ export function createRemotePairingPanel({ service, isActive, onChange, copyText
             const sessions = await service.listSessions();
             if (epoch !== pollEpoch) return;
             waiting = sessions.map(pairingSessionSnapshot);
-            publish({ sessionError: '' });
-            publishRows();
+            publishRows({ sessionError: '' });
         } catch (error) {
             if (epoch !== pollEpoch) return;
             publish({ sessionError: pairingFailureMessage(error, 'listSessions') });
@@ -283,8 +283,7 @@ export function createRemotePairingPanel({ service, isActive, onChange, copyText
                     const name = known?.candidateName ?? pairingSessionSnapshot(session).candidateName;
                     approved = [...approved, { id: sessionId, deviceName: name, phase: 'approved' }];
                 }
-                publish({ sessionError: '' });
-                publishRows();
+                publishRows({ sessionError: '' });
             } catch (error) {
                 publish({ sessionError: pairingFailureMessage(error, 'approve') });
             }
@@ -293,8 +292,7 @@ export function createRemotePairingPanel({ service, isActive, onChange, copyText
             try {
                 await service.reject(sessionId);
                 waiting = waiting.filter(row => row.sessionId !== sessionId);
-                publish({ sessionError: '' });
-                publishRows();
+                publishRows({ sessionError: '' });
             } catch (error) {
                 publish({ sessionError: pairingFailureMessage(error, 'reject') });
             }
