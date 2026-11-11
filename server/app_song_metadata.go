@@ -165,13 +165,6 @@ func metadataLoad() ([]interface{}, map[string]map[string]interface{}, error) {
 			cloned[i] = item
 		}
 	}
-	for _, item := range syncRemoteLibrarySongs(map[string]bool{}, true) {
-		m := item.(map[string]interface{})
-		id, _ := m["id"].(string)
-		if index[id] == nil {
-			index[id] = m
-		}
-	}
 	return cloned, index, nil
 }
 func metadataIDs(ids []string) []string {

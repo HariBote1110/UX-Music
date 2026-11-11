@@ -21,12 +21,8 @@ import (
 const syncPlayEventsStoreName = "sync-play-events"
 const syncPlayCountBaseStoreName = "playcounts-base"
 const syncPlayCountBaseMigrationStoreName = "playcounts-base-migration"
-const syncRemoteCatalogStoreName = "sync-remote-catalog"
 const syncDeviceIDSettingsKey = "syncDeviceId"
 const syncKnownPeersSettingsKey = "syncKnownPeers"
-const syncMinFreeSpaceGBSettingsKey = "syncMinFreeSpaceGB"
-const syncCachePolicySettingsKey = "syncCachePolicy"
-const syncPreferredFormatSettingsKey = "syncPreferredFormat"
 
 type syncLibraryEventsRequest struct {
 	DeviceID   string             `json:"deviceId"`
@@ -122,24 +118,6 @@ func (a *App) ListSyncDevices() ([]SyncDeviceRecord, error) {
 	return records, nil
 }
 
-func normaliseSyncBaseURL(raw string) (string, error) {
-	raw = strings.TrimRight(strings.TrimSpace(raw), "/")
-	if raw == "" {
-		return "", fmt.Errorf("missing sync peer URL")
-	}
-	parsed, err := url.Parse(raw)
-	if err != nil || parsed.Host == "" {
-		return "", fmt.Errorf("invalid sync peer URL")
-	}
-	if parsed.Scheme != "http" && parsed.Scheme != "https" {
-		return "", fmt.Errorf("unsupported sync peer URL scheme")
-	}
-	parsed.Path = ""
-	parsed.RawQuery = ""
-	parsed.Fragment = ""
-	return strings.TrimRight(parsed.String(), "/"), nil
-}
-
 func fetchSyncIdentity(ctx context.Context, baseURL string) (syncIdentityResponse, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, baseURL+"/v1/identity", nil)
 	if err != nil {
@@ -175,16 +153,6 @@ func fetchSyncIdentity(ctx context.Context, baseURL string) (syncIdentityRespons
 
 func syncHTTPClient() *http.Client {
 	return &http.Client{Timeout: 5 * time.Second}
-}
-
-func syncIdentityDisplayName(identity syncIdentityResponse) string {
-	if identity.DisplayName != "" {
-		return identity.DisplayName
-	}
-	if identity.Hostname != "" {
-		return identity.Hostname
-	}
-	return identity.DeviceID
 }
 
 func rememberSyncKnownPeer(peer syncKnownPeerRecord) error {

@@ -14,7 +14,6 @@ import (
 	"unicode"
 
 	"golang.org/x/text/unicode/norm"
-	"ux-music-sidecar/internal/config"
 	"ux-music-sidecar/internal/store"
 	"ux-music-sidecar/internal/uxsync"
 )
@@ -86,33 +85,6 @@ func (a *App) flushSyncPlayEventsToReachablePeers() (SyncAutoResult, error) {
 		result.SyncedDevices++
 	}
 	return result, nil
-}
-
-func ensureSyncFreeSpaceAvailable() error {
-	minBytes := syncMinFreeSpaceBytes()
-	if minBytes == 0 {
-		return nil
-	}
-	freeBytes, err := syncAvailableFreeSpaceBytes(config.GetUserDataPath())
-	if err != nil {
-		return err
-	}
-	if freeBytes < minBytes {
-		return fmt.Errorf("sync paused because free space is below safety limit: free=%d min=%d", freeBytes, minBytes)
-	}
-	return nil
-}
-
-func syncMinFreeSpaceBytes() uint64 {
-	settings, err := store.Instance.LoadMap("settings")
-	if err != nil {
-		return 0
-	}
-	gb := syncSettingFloat64(settings[syncMinFreeSpaceGBSettingsKey])
-	if gb <= 0 {
-		return 0
-	}
-	return uint64(gb * 1024 * 1024 * 1024)
 }
 
 func syncSettingFloat64(raw interface{}) float64 {

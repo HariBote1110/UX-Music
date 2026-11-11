@@ -91,7 +91,7 @@ func TestSyncSongMatchKeyIgnoresTransferredFormat(t *testing.T) {
 		"album":                "album",
 		"duration":             240.0,
 		"fileType":             ".mp3",
-		"syncTransferEncoding": syncTransferEncodingMP3320,
+		"syncTransferEncoding": "mp3_320",
 		"audioBitrateKbps":     320,
 	})
 
@@ -456,10 +456,10 @@ func TestIncrementPlayCountKeepsImportedSyncPlayCountBase(t *testing.T) {
 	if err := store.Instance.Save(syncPlayCountBaseMigrationStoreName, map[string]interface{}{"migrated": true}); err != nil {
 		t.Fatalf("seed migrated marker: %v", err)
 	}
-	if err := applySyncImportedPlayCount(map[string]interface{}{
-		"syncPlayCount": map[string]interface{}{"count": 12},
-	}, songPath); err != nil {
-		t.Fatalf("apply sync playcount: %v", err)
+	if err := store.Instance.Save(syncPlayCountBaseStoreName, map[string]interface{}{
+		songPath: map[string]interface{}{"count": 12},
+	}); err != nil {
+		t.Fatalf("seed imported sync playcount base: %v", err)
 	}
 
 	NewApp().IncrementPlayCount(song)

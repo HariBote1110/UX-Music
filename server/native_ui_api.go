@@ -13,22 +13,8 @@ func (a *App) GetLibrarySongs() ([]map[string]interface{}, error) {
 	if err != nil {
 		return nil, err
 	}
-	library, err := store.Instance.LoadSlice("library")
-	if err != nil {
-		return nil, err
-	}
-	localMatchKeys := syncSongMatchKeys(library)
 	for _, song := range songs {
 		song["syncAvailability"] = "local"
-	}
-	for _, raw := range syncRemoteLibrarySongs(localMatchKeys, true) {
-		song := raw.(map[string]interface{})
-		if syncTrackString(song, "id") == "" {
-			song["id"] = "sync:" + syncTrackString(song, "syncSourceDeviceId") + ":" + syncTrackString(song, "syncSourceTrackId")
-		}
-		song["hasLocalAudio"] = false
-		song["artworkId"] = ""
-		songs = append(songs, song)
 	}
 	return songs, nil
 }

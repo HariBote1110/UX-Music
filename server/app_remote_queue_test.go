@@ -33,7 +33,7 @@ func remoteQueueRequest(t *testing.T, handler http.Handler, method, path, body, 
 
 func remoteQueueItems() []playqueue.Item {
 	return []playqueue.Item{
-		{ID: "a", Type: playqueue.ItemTypeLocal, Path: "/private/a.flac", Title: "A", Artist: "Artist", Album: "Album", ArtworkID: "art-a", SyncSourceDeviceID: "device", SyncSourceTrackID: "track"},
+		{ID: "a", Type: playqueue.ItemTypeLocal, Path: "/private/a.flac", Title: "A", Artist: "Artist", Album: "Album", ArtworkID: "art-a"},
 		{ID: "b", Type: playqueue.ItemTypeYouTube, Path: "https://youtu.be/b", Title: "B"},
 		{ID: "c", Type: playqueue.ItemTypeLocal, Path: "/private/c.flac", Title: "C"},
 	}
@@ -164,10 +164,6 @@ func TestRemoteQueueJump(t *testing.T) {
 	var started []string
 	app.queueItemStarter = func(item playqueue.Item) error { started = append(started, item.ID); return nil }
 	items := remoteQueueItems()
-	for i := range items {
-		items[i].SyncSourceDeviceID = ""
-		items[i].SyncSourceTrackID = ""
-	}
 	app.ensureQueue().SetQueue(items, 0)
 	app.queue.SetShuffle(true)
 	snapshot := app.queue.Snapshot()

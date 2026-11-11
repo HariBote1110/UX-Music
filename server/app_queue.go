@@ -93,10 +93,6 @@ func resolveEffectiveShuffle(baseline bool, preference string, isNewQueue bool) 
 // explicit "type" but a "path" is treated as a local track.
 func songMapToQueueItem(song map[string]interface{}) playqueue.Item {
 	item := playqueue.Item{}
-	if song["syncAvailability"] == "remote" {
-		item.SyncSourceDeviceID = syncTrackString(song, "syncSourceDeviceId")
-		item.SyncSourceTrackID = syncTrackString(song, "syncSourceTrackId")
-	}
 	if v, ok := song["id"].(string); ok {
 		item.ID = v
 	}
@@ -147,12 +143,6 @@ func queueItemPayload(item playqueue.Item) map[string]interface{} {
 		"artist":    item.Artist,
 		"album":     item.Album,
 		"artworkId": item.ArtworkID,
-	}
-	if item.SyncSourceDeviceID != "" {
-		payload["syncSourceDeviceId"] = item.SyncSourceDeviceID
-	}
-	if item.SyncSourceTrackID != "" {
-		payload["syncSourceTrackId"] = item.SyncSourceTrackID
 	}
 	return payload
 }
@@ -281,7 +271,12 @@ func (a *App) incrementPlayCountForQueueItem(item playqueue.Item) {
 	a.IncrementPlayCount(song)
 }
 
-// startResolvedQueueItem starts native playback after any sync download:
+// startQueueItem starts native playback for the current queue item.
+func (a *App) startQueueItem(item playqueue.Item) error {
+	return a.startResolvedQueueItem(item)
+}
+
+// startResolvedQueueItem starts native playback for a queue item:
 //   - embed: Go cannot play an official YouTube embed itself (Core Audio
 //     process-tap territory, explicitly out of scope for this task) — it
 //     emits "queue-play-embed" for the renderer to pick up and returns,

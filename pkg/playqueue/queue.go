@@ -38,15 +38,13 @@ const (
 // for ItemTypeLocal, or the original source URL for ItemTypeYouTube (from
 // which a stream URL is resolved on demand — see server/app_queue.go).
 type Item struct {
-	ID                 string   `json:"id"`
-	Type               ItemType `json:"type"`
-	Path               string   `json:"path"`
-	Title              string   `json:"title"`
-	Artist             string   `json:"artist"`
-	Album              string   `json:"album"`
-	ArtworkID          string   `json:"artworkId"`
-	SyncSourceDeviceID string   `json:"syncSourceDeviceId,omitempty"`
-	SyncSourceTrackID  string   `json:"syncSourceTrackId,omitempty"`
+	ID        string   `json:"id"`
+	Type      ItemType `json:"type"`
+	Path      string   `json:"path"`
+	Title     string   `json:"title"`
+	Artist    string   `json:"artist"`
+	Album     string   `json:"album"`
+	ArtworkID string   `json:"artworkId"`
 }
 
 // State is a read-only snapshot of the queue, suitable for the

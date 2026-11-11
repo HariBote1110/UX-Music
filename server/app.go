@@ -17,8 +17,8 @@ import (
 )
 
 // eventsEmitFunc is the process-wide event emission hook shared by every App
-// instance and by package-level helpers that do not carry an *App (e.g.
-// emitSyncTransferProgress). It defaults to a no-op so the server package
+// instance and by package-level helpers that do not carry an *App. It
+// defaults to a no-op so the server package
 // stays headless-safe; app_wails_adapter.go's wireWailsRuntime rewires it to
 // wailsRuntime.EventsEmit when running under the GUI.
 var eventsEmitFunc = func(context.Context, string, interface{}) {}

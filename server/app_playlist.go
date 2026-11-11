@@ -37,7 +37,6 @@ func (a *App) GetUnifiedLibrary() (map[string]interface{}, error) {
 	}
 
 	migrated := false
-	localMatchKeys := syncSongMatchKeys(songs)
 	unified := make([]interface{}, 0, len(songs))
 	for _, item := range songs {
 		songMap, ok := item.(map[string]interface{})
@@ -57,9 +56,6 @@ func (a *App) GetUnifiedLibrary() (map[string]interface{}, error) {
 	if migrated {
 		_ = store.Instance.Save("library", songs)
 	}
-
-	remoteSongs := syncUnifiedRemoteSongs(localMatchKeys)
-	unified = append(unified, remoteSongs...)
 
 	return map[string]interface{}{
 		"songs":  unified,
