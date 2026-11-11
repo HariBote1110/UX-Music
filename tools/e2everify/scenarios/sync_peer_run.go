@@ -140,13 +140,17 @@ func pullTwice(ctx context.Context, s *Session, c *checks, peer *peerInstance, a
 	job1, imported1, err1 := runPullVia(ctx, s, peer.inv, aID)
 	after1, aerr1 := libraryVia(ctx, s, peer.inv)
 	missing := missingTitles(aLib.titles, after1.titles)
-	pullOK := aerr == nil && berr == nil && aerr1 == nil && err1 == nil && before.count == 0 &&
+	// A completed pull has no pause: neither the job result nor any transfer item may carry a pauseReason.
+	pauses, perr := pauseReasonsVia(ctx, s, peer.inv, str(job1, "jobId"))
+	jobPause := str(mapField(job1, "result"), "pauseReason")
+	// imported counts applied entities (tracks, albums, playlists, tombstones), so it is at least the track count.
+	pullOK := aerr == nil && berr == nil && aerr1 == nil && err1 == nil && perr == nil && before.count == 0 &&
 		str(job1, "status") == "succeeded" && imported1 > 0 && len(aLib.titles) > 0 &&
-		after1.count == aLib.count && len(missing) == 0
+		after1.count == aLib.count && len(missing) == 0 && jobPause == "" && len(pauses) == 0 && imported1 >= after1.count
 	c.expect("sync.peer-run-pull", pullOK,
-		fmt.Sprintf("runSync pull on B from A imports %d items; B holds %d tracks (A holds %d), and every A title is present", imported1, after1.count, aLib.count),
-		fmt.Sprintf("runSync pull: A library error %v, B before error %v (B held %d), job error %v, job error object %s, status %q, imported %d, B after %d tracks (A holds %d), missing titles %v, after-pull error %v",
-			aerr, berr, before.count, err1, jobErrorText(job1), str(job1, "status"), imported1, after1.count, aLib.count, missing, aerr1))
+		fmt.Sprintf("runSync pull on B from A imports %d entities; B holds %d tracks (A holds %d), every A title is present, and no pauseReason is set", imported1, after1.count, aLib.count),
+		fmt.Sprintf("runSync pull: A library error %v, B before error %v (B held %d), job error %v, job error object %s, status %q, imported %d, job pauseReason %q, item pauseReasons %v (error %v), B after %d tracks (A holds %d), missing titles %v, after-pull error %v",
+			aerr, berr, before.count, err1, jobErrorText(job1), str(job1, "status"), imported1, jobPause, pauses, perr, after1.count, aLib.count, missing, aerr1))
 
 	job2, imported2, err2 := runPullVia(ctx, s, peer.inv, aID)
 	after2, aerr2 := libraryVia(ctx, s, peer.inv)
@@ -218,6 +222,24 @@ func importedTotalVia(ctx context.Context, s *Session, inv *invoke.Invoker, jobI
 		total += int(n)
 	}
 	return total, nil
+}
+
+// pauseReasonsVia returns the pauseReason of every transfer item of one job that carries one.
+func pauseReasonsVia(ctx context.Context, s *Session, inv *invoke.Invoker, jobID string) ([]string, error) {
+	res := s.CallVia(ctx, inv, "listJobItems", invoke.Input{PathParams: map[string]string{"id": jobID}})
+	page := resultOf(res)
+	if page == nil {
+		return nil, fmt.Errorf("listJobItems did not pass: %s", res.Message)
+	}
+	items, _ := page["items"].([]any)
+	var out []string
+	for _, raw := range items {
+		item, _ := raw.(map[string]any)
+		if reason := str(mapField(item, "result"), "pauseReason"); reason != "" {
+			out = append(out, reason)
+		}
+	}
+	return out, nil
 }
 
 // awaitJobVia polls getJob on the instance behind inv until the job is terminal.
