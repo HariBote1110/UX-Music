@@ -64,3 +64,10 @@
 - 曲の追加・削除・並べ替えは、どれも playlist の record を保存するので、変更として相手に届く（回帰テスト `TestEntryOnlyEditsEmitPlaylistChanges`）。
 - 二台での検証（シナリオ 85）は 4 項目とも合格した：違う pin は拒む・ペア成功・pull で 6 曲が届く・二度目は 0 件。
 - 残る制限：5000 件を超える playlist は、相手に届かない。超えたあとの変更も届かない。取り込みで後回しにした playlist も、次の snapshot まで入らない。
+
+## Mac アプリの中で契約の操作の半分以上が呼べなかった（2026-11-11）
+
+- 原因：Swift の手書きの経路表（`UX-Music-Mac/Sources/Bridge/ContractRoutes.swift`）に、bridge の操作 146 件のうち 83 件がなかった。経路がない操作は `ContractError.unsupported` で落ちる。Go 側は、アプリの中でも全部の操作を受け付けていた。
+  - 抜けていたもの：ペアリング・端末・同期・キャッシュ・MTP・CD・upload・relay・オフライン再生計画など。前の単位で入れた Mac の QR 表示（T2）も、実際のアプリの中では動いていなかった。
+- 直したこと（e512bfd9〜bb03bd92）：83 件を経路表に足した。契約で bridge を持つ操作がすべて経路表にあることを、Swift のテストで確かめる。GUI の検査に `getCache` と `createPairingInvitation` を足した（25 件）。
+- 教訓：ハーネスの第 1 層は IPC ソケットを通すので、Swift の経路表は通らない。アプリの中の経路は、第 2 層かこのテストでしか確かめられない。
