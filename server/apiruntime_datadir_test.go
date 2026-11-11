@@ -11,7 +11,6 @@ func TestAppHelpersUseTemporaryData(t *testing.T) {
 		"queue":           func(t *testing.T) { newQueueTestApp(t) },
 		"remoteCommand":   func(t *testing.T) { newRemoteCommandTestApp(t) },
 		"park":            func(t *testing.T) { newParkTestApp(t) },
-		"remotePlayEvent": func(t *testing.T) { newRemotePlayEventTestApp(t) },
 	} {
 		t.Run(name, func(t *testing.T) {
 			makeApp(t)

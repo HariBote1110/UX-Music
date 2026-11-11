@@ -8,7 +8,7 @@ import (
 	"ux-music-sidecar/internal/store"
 )
 
-func TestDeviceAuthMiddlewareRequiresTokenForLibraryEvents(t *testing.T) {
+func TestDeviceAuthMiddlewareRequiresTokenForPairedDevice(t *testing.T) {
 	newTempSyncStore(t)
 	token := ensureDeviceAuthToken("macbook-air")
 	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -17,13 +17,13 @@ func TestDeviceAuthMiddlewareRequiresTokenForLibraryEvents(t *testing.T) {
 	handler := deviceAuthMiddleware(next)
 
 	missing := httptest.NewRecorder()
-	handler.ServeHTTP(missing, httptest.NewRequest(http.MethodPost, "/v1/sync/library/events", nil))
+	handler.ServeHTTP(missing, httptest.NewRequest(http.MethodGet, "/v1/remote/songs", nil))
 	if missing.Code != http.StatusUnauthorized {
 		t.Fatalf("expected unauthorised without token, got %d", missing.Code)
 	}
 
 	withToken := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodPost, "/v1/sync/library/events", nil)
+	req := httptest.NewRequest(http.MethodGet, "/v1/remote/songs", nil)
 	req.Header.Set("Authorization", "Bearer "+token)
 	handler.ServeHTTP(withToken, req)
 	if withToken.Code != http.StatusAccepted {
@@ -31,7 +31,7 @@ func TestDeviceAuthMiddlewareRequiresTokenForLibraryEvents(t *testing.T) {
 	}
 }
 
-func TestDeviceAuthMiddlewareSharesOneTokenAcrossSyncAndRemoteRoutes(t *testing.T) {
+func TestDeviceAuthMiddlewareSharesOneTokenAcrossRemoteRoutes(t *testing.T) {
 	newTempSyncStore(t)
 	token := ensureDeviceAuthToken("macbook-air")
 	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -39,20 +39,20 @@ func TestDeviceAuthMiddlewareSharesOneTokenAcrossSyncAndRemoteRoutes(t *testing.
 	})
 	handler := deviceAuthMiddleware(next)
 
-	syncReq := httptest.NewRequest(http.MethodPost, "/v1/sync/library/events", nil)
-	syncReq.Header.Set("Authorization", "Bearer "+token)
-	syncRec := httptest.NewRecorder()
-	handler.ServeHTTP(syncRec, syncReq)
-	if syncRec.Code != http.StatusAccepted {
-		t.Fatalf("expected device token to pass sync route, got %d", syncRec.Code)
+	songsReq := httptest.NewRequest(http.MethodGet, "/v1/remote/songs", nil)
+	songsReq.Header.Set("Authorization", "Bearer "+token)
+	songsRec := httptest.NewRecorder()
+	handler.ServeHTTP(songsRec, songsReq)
+	if songsRec.Code != http.StatusAccepted {
+		t.Fatalf("expected device token to pass the songs route, got %d", songsRec.Code)
 	}
 
-	remoteReq := httptest.NewRequest(http.MethodGet, "/v1/remote/songs", nil)
-	remoteReq.Header.Set("Authorization", "Bearer "+token)
-	remoteRec := httptest.NewRecorder()
-	handler.ServeHTTP(remoteRec, remoteReq)
-	if remoteRec.Code != http.StatusAccepted {
-		t.Fatalf("expected the same device token to pass the remote route, got %d", remoteRec.Code)
+	stateReq := httptest.NewRequest(http.MethodGet, "/v1/remote/state", nil)
+	stateReq.Header.Set("Authorization", "Bearer "+token)
+	stateRec := httptest.NewRecorder()
+	handler.ServeHTTP(stateRec, stateReq)
+	if stateRec.Code != http.StatusAccepted {
+		t.Fatalf("expected the same device token to pass the state route, got %d", stateRec.Code)
 	}
 }
 
@@ -92,7 +92,7 @@ func TestDeviceAuthMiddlewareRejectsWrongSyncToken(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			nextCalled = false
-			req := httptest.NewRequest(http.MethodPost, "/v1/sync/library/events", nil)
+			req := httptest.NewRequest(http.MethodGet, "/v1/remote/songs", nil)
 			tc.prepare(req)
 			rec := httptest.NewRecorder()
 			handler.ServeHTTP(rec, req)
@@ -129,7 +129,7 @@ func TestDeviceAuthMiddlewareRejectsTokenOfUnpairedSyncDevice(t *testing.T) {
 		nextCalled = true
 		w.WriteHeader(http.StatusAccepted)
 	}))
-	req := httptest.NewRequest(http.MethodPost, "/v1/sync/library/events", nil)
+	req := httptest.NewRequest(http.MethodGet, "/v1/remote/songs", nil)
 	req.Header.Set("Authorization", "Bearer "+unpaired)
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)

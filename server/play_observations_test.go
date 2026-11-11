@@ -37,7 +37,7 @@ func setLegacyPlaySnapshot(t *testing.T, snap audio.PlaybackSnapshot) {
 // assertNoLegacyPlayWrites fails when a play wrote the legacy sync log or playcounts store.
 func assertNoLegacyPlayWrites(t *testing.T) {
 	t.Helper()
-	events, _ := store.Instance.Load(syncPlayEventsStoreName)
+	events, _ := store.Instance.Load("sync-play-events")
 	if events != nil {
 		t.Fatalf("sync-play-events was written: %v", events)
 	}

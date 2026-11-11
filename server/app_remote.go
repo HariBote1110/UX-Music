@@ -212,7 +212,6 @@ func NewLANHTTPHandler(app *App) http.Handler {
 	ls := &LANServer{app: app}
 	mux := http.NewServeMux()
 	registerRemoteRoutes(mux, ls)
-	registerSyncRoutes(mux, app)
 	registerLocalRoutes(mux)
 	authenticated := deviceAuthMiddleware(mux)
 	legacy := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -248,7 +247,6 @@ func registerRemoteRoutes(mux *http.ServeMux, ls *LANServer) {
 	mux.HandleFunc("/v1/remote/queue", ls.remoteQueueHandler)
 	mux.HandleFunc("/v1/remote/relay", remoteRelayHandler)
 	mux.HandleFunc("/v1/remote/command", ls.remoteCommandHandler)
-	mux.HandleFunc("/v1/remote/play-event", ls.app.remotePlayEventHandler)
 }
 
 // GetLANServerAddress returns the LAN address of this machine for display in the UI.
