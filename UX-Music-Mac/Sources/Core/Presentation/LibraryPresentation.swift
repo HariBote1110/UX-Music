@@ -52,6 +52,8 @@ struct LibraryIndex {
     func songs(for ids: [String]) -> [Song] { ids.compactMap { song(forID: $0) } }
     /// The key of the album Go grouped the song into (`song.albumKey` in the web UI); empty when none.
     func albumKey(forSongID id: String) -> String { albumKeysBySongID[id] ?? "" }
+    /// Red-phase stub: the song's own artwork only. Replaced by the album fallback in the fix commit.
+    func artworkID(forSongID id: String) -> String { song(forID: id)?.artworkId ?? "" }
     func song(forID id: String) -> Song? { songOffsetsByID[id].map { songs[$0] } }
     func album(forKey key: String) -> LibraryAlbum? { albumOffsetsByKey[key].map { collections.albums[$0] } }
     func artist(named name: String) -> LibraryArtist? { artistOffsetsByName[name].map { collections.artists[$0] } }

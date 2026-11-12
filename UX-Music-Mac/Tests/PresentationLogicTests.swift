@@ -143,6 +143,21 @@ struct LibraryIndexTests {
         #expect(library.artist(named: "missing") == nil)
     }
 
+    @Test func artworkFallsBackToTheAlbumsFirstTrackThatHasOne() {
+        let songs = [song("t1", title: "One"), song("t2", title: "Two", artworkId: "art2"),
+                     song("t3", title: "Three", artworkId: "art3"), song("t4", title: "Four"),
+                     song("solo", title: "Solo", album: "Lonely")]
+        let albums = [LibraryAlbum(key: "alb", title: "Album", artist: "Artist", artworkId: "", songIds: ["t1", "t2", "t3", "t4"]),
+                      LibraryAlbum(key: "lonely", title: "Lonely", artist: "Artist", artworkId: "", songIds: ["solo"])]
+        let library = LibraryIndex(songs: songs, collections: LibraryCollections(albums: albums, artists: []), playlists: [])
+        #expect(library.artworkID(forSongID: "t2") == "art2")
+        #expect(library.artworkID(forSongID: "t3") == "art3")
+        #expect(library.artworkID(forSongID: "t1") == "art2")
+        #expect(library.artworkID(forSongID: "t4") == "art2")
+        #expect(library.artworkID(forSongID: "solo") == "")
+        #expect(library.artworkID(forSongID: "missing") == "")
+    }
+
     private func song(_ id: String, title: String, artist: String = "Artist", album: String = "Album", artworkId: String? = nil) -> Song {
         Song(id: id, path: nil, title: title, artist: artist, album: album, albumArtist: nil, year: nil, genre: nil,
              duration: 60, trackNumber: nil, discNumber: nil, fileSize: nil, fileType: nil, sampleRate: nil, bitDepth: nil,
