@@ -1,6 +1,7 @@
 # Progress Index
 
 
+- [native-mac-output-devices.md](native-mac-output-devices.md) — 出力先：ホスト所有時の既定出力追従と再生開始の再試行、物理機器を `hostDevice/<名前>` で契約に追加し Go で保存・復元
 - [api-redesign/RETROSPECTIVE.md](api-redesign/RETROSPECTIVE.md) — API 再編の範囲と変更点の振り返り（前後比較・フェーズ別の経過・設計判断・不具合と教訓・検証の数字・残件）
 - [native-mac-next-trial-app.md](native-mac-next-trial-app.md) — 新 API 版を別アプリ「UX Music Next」（別バンドル ID・データは ux-music の複製）として試用する決定と注意点
 - [network-isolated-switch.md](network-isolated-switch.md) — UXM_NETWORK_ISOLATED=1 で LAN・mDNS・ピア接続を止める隔離スイッチ（検証用データコピーで実機に触れないため）＋ headless の getNetworkStatus が dependency_unavailable になる原因（Network 未配線）
