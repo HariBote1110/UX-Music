@@ -4,44 +4,84 @@ import Testing
 
 @MainActor
 struct DeviceStoreTests {
-    private func output(_ id: String, _ name: String, isDefault: Bool = false) -> OutputDevice {
-        OutputDevice(id: id, name: name, isDefault: isDefault, maxChannels: 0)
+    private let system = OutputDevice(id: "hostAudio", name: "System", isDefault: true, maxChannels: 0, kind: .hostAudio)
+    private let dac = OutputDevice(id: "hostDevice/USB DAC", name: "USB DAC", isDefault: false, maxChannels: 0, kind: .hostDevice)
+    private let speakers = OutputDevice(id: "hostDevice/Speakers", name: "Speakers", isDefault: true, maxChannels: 0, kind: .hostDevice)
+
+    /// A store whose device list and switch are recorded: `chosen` collects every id sent to Go.
+    private func recording(listing: [OutputDevice]) -> (DeviceStore, Box) {
+        let store = DeviceStore()
+        let box = Box()
+        store.listOutputs = { box.listed += 1; return listing }
+        store.setOutput = { box.chosen.append($0) }
+        return (store, box)
+    }
+
+    final class Box: @unchecked Sendable {
+        var chosen: [String] = []
+        var listed = 0
     }
 
     @Test func refreshShowsTheOutputsGoListsInItsOrder() async {
         let store = DeviceStore()
-        store.listOutputs = { [self.output("o1", "Speakers", isDefault: true), self.output("o2", "DAC")] }
+        store.listOutputs = { [self.system, self.dac] }
         await store.refresh()
-        #expect(store.devices.map(\.id) == ["o1", "o2"])
+        #expect(store.devices.map(\.id) == ["hostAudio", "hostDevice/USB DAC"])
     }
 
-    @Test func selectingAnOutputAsksGoAndRefreshes() async {
-        let store = DeviceStore()
-        var chosen: [String] = []
-        store.setOutput = { chosen.append($0) }
-        store.listOutputs = { [self.output("o2", "DAC")] }
-        #expect(await store.select("o2"))
-        #expect(chosen == ["o2"])
-        #expect(store.devices.map(\.id) == ["o2"])
+    @Test func selectingAPhysicalDeviceSendsItsOutputIdAndRefreshes() async {
+        let (store, box) = recording(listing: [dac])
+        #expect(await store.select(dac.id))
+        #expect(box.chosen == [dac.id])
+        #expect(store.devices.map(\.id) == [dac.id])
     }
 
     @Test func aRefusedSwitchIsReportedAndReturnsFalse() async {
         let store = DeviceStore()
         var reported: [String] = []
         store.errorReporter = { reported.append($0) }
+        store.listOutputs = { [self.dac] }
         store.setOutput = { _ in throw ContractFailure(code: "permission_denied", message: "no", retryable: false) }
-        #expect(await store.select("o2") == false)
+        #expect(await store.select(dac.id) == false)
         #expect(reported.count == 1)
     }
 
-    @Test func theSystemDefaultChoiceIsTheOutputGoMarksAsDefault() async {
-        let store = DeviceStore()
-        var chosen: [String] = []
-        store.setOutput = { chosen.append($0) }
-        store.listOutputs = { [self.output("o1", "Speakers", isDefault: true), self.output("o2", "DAC")] }
+    @Test func selectingTheSystemDefaultSendsHostAudioAsItIs() async {
+        let (store, box) = recording(listing: [system, speakers])
         await store.refresh()
         _ = await store.select(OutputDeviceList.systemDefaultID)
-        #expect(chosen == ["o1"])
+        #expect(box.chosen == ["hostAudio"])
+    }
+
+    @Test func selectingTheCurrentOutputSendsNothing() async {
+        let (store, box) = recording(listing: [system, dac])
+        store.currentOutputID = { self.dac.id }
+        #expect(await store.select(dac.id))
+        #expect(box.chosen.isEmpty)
+    }
+
+    @Test func selectingAnotherOutputWhileOneIsCurrentSendsIt() async {
+        let (store, box) = recording(listing: [system, dac])
+        store.currentOutputID = { self.dac.id }
+        _ = await store.select(OutputDeviceList.systemDefaultID)
+        #expect(box.chosen == ["hostAudio"])
+    }
+
+    @Test func anEmptyListNeverSendsAGuessedDefault() async {
+        let (store, box) = recording(listing: [])
+        #expect(await store.select(OutputDeviceList.systemDefaultID) == false)
+        #expect(box.chosen.isEmpty)
+        #expect(box.listed == 1) // it refreshed first, found nothing, and stopped
+    }
+
+    @Test func anEmptyListIsRefreshedBeforeTheSelectionIsSent() async {
+        let store = DeviceStore()
+        let box = Box()
+        store.listOutputs = { box.listed += 1; return [self.dac] }
+        store.setOutput = { box.chosen.append($0) }
+        #expect(await store.select(dac.id))
+        #expect(box.chosen == [dac.id])
+        #expect(box.listed >= 1)
     }
 }
 

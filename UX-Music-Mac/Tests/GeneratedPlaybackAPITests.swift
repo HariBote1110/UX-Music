@@ -152,6 +152,15 @@ struct GeneratedPlaybackAPITests {
         #expect(outputs.map(\.isDefault) == [true, false])
     }
 
+    @Test func outputsKeepTheirKindSoHostDevicesAreToldApartFromReceivers() async throws {
+        let invoker = FakeInvoker()
+        let page = #"{"items":[{"outputId":"hostAudio","targetDeviceId":"dev","displayName":"System","kind":"hostAudio","isDefault":true,"availability":"available","capabilities":[]},{"outputId":"hostDevice/USB DAC","targetDeviceId":"dev","displayName":"USB DAC","kind":"hostDevice","isDefault":false,"availability":"available","capabilities":[]},{"outputId":"receiver/r1","targetDeviceId":"dev","displayName":"Living room","kind":"receiver","isDefault":false,"availability":"available","capabilities":[]}],"revision":"1","snapshotCursor":"c","eventWatermark":"0"}"#
+        let outputs = try await api(invoker) { _ in page }.listOutputs()
+        #expect(outputs.map(\.id) == ["hostAudio", "hostDevice/USB DAC", "receiver/r1"])
+        #expect(outputs.map(\.name) == ["System", "USB DAC", "Living room"])
+        #expect(outputs.map(\.kind) == [.hostAudio, .hostDevice, .receiver])
+    }
+
     @Test func theOutputIsSetOnTheSessionWithItsRevision() async throws {
         let invoker = FakeInvoker()
         try await api(invoker) { _ in sessionWithEntry }.setOutput(sessionID: "s1", expectedRevision: "3", outputID: "o2")
