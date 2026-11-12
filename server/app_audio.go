@@ -52,6 +52,13 @@ var (
 	webViewPlayProcessTap          = (*audio.Player).PlayProcessTap
 )
 
+// Output-device seams for the watcher. systemOutputDeviceNames returns nil when
+// CoreAudio gives no reading.
+var (
+	audioRefreshOutputDevicesPlayer = (*audio.Player).RefreshOutputDevices
+	systemOutputDeviceNames         = audio.SystemOutputDeviceNames
+)
+
 type AudioEqualizerSettings struct {
 	Active bool      `json:"active"`
 	Preamp float64   `json:"preamp"`
@@ -537,6 +544,7 @@ func (a *App) StartDeviceWatcher() {
 
 		var lastListFP string
 		var lastDefaultName string
+		lastNamesKey := outputNamesKey(systemOutputDeviceNames())
 		if devices, err := a.audioPlayer.ListDevices(); err == nil {
 			lastListFP = deviceListFingerprint(devices)
 			lastDefaultName = liveDefaultName(devices)
@@ -550,6 +558,8 @@ func (a *App) StartDeviceWatcher() {
 			case <-a.deviceWatcherStop:
 				return
 			case <-ticker.C:
+				// Refresh PortAudio first, so the list read below sees new devices.
+				lastNamesKey = a.settleSystemOutputNames(lastNamesKey, systemOutputDeviceNames())
 				devices, err := a.audioPlayer.ListDevices()
 				if err != nil {
 					continue
@@ -572,6 +582,46 @@ func (a *App) StartDeviceWatcher() {
 			}
 		}
 	}()
+}
+
+// outputNamesKey joins the CoreAudio output names into a comparable key.
+func outputNamesKey(names []string) string {
+	return strings.Join(names, "\x00")
+}
+
+// settleSystemOutputNames returns the CoreAudio name-set key the watcher should
+// remember. A nil reading means no information and changes nothing. A changed set
+// asks the player to re-read PortAudio's device list. A failed refresh keeps the
+// previous key, so the next poll retries.
+func (a *App) settleSystemOutputNames(remembered string, names []string) string {
+	if names == nil {
+		return remembered
+	}
+	key := outputNamesKey(names)
+	if key == remembered {
+		return remembered
+	}
+	if a.refreshOutputDevices() {
+		return key
+	}
+	return remembered
+}
+
+// refreshOutputDevices re-reads the player's PortAudio device list. Legacy playback
+// holds the ownership read lock. Host-owned playback refreshes without it, as
+// followSystemDefaultOutput does. It reports whether the refresh succeeded.
+func (a *App) refreshOutputDevices() bool {
+	if a.audioPlayer == nil {
+		return true
+	}
+	if unlock, err := a.lockLegacyPlayback(); err == nil {
+		defer unlock()
+	}
+	if err := audioRefreshOutputDevicesPlayer(a.audioPlayer); err != nil {
+		fmt.Printf("[Audio] Failed to refresh output devices: %v\n", err)
+		return false
+	}
+	return true
 }
 
 // settleDefaultOutput returns the default name the watcher should remember.

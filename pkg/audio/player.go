@@ -676,6 +676,34 @@ func (p *Player) FollowSystemDefault(newDefaultName string) (bool, error) {
 	return true, nil
 }
 
+// RefreshOutputDevices re-reads PortAudio's device list so devices connected or
+// removed since the last read become visible. The selection is then re-resolved:
+// a pinned device that is still listed stays pinned, otherwise the player follows
+// the default and keeps the preference for later. While playing, the stream moves
+// to the re-resolved device at the same position.
+func (p *Player) RefreshOutputDevices() error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.preferredName != "" {
+		// Old DeviceInfo pointers become invalid once PortAudio is reinitialised.
+		p.currentDevice = nil
+		p.devices = nil
+		if err := reinitialisePortAudio(); err != nil {
+			return err
+		}
+		if err := p.refreshDevices(); err != nil {
+			return err
+		}
+		if p.findDeviceLocked(p.preferredName) != nil {
+			p.explicitDevice = true
+			return p.setDeviceLocked(deviceNamePrefix + p.preferredName)
+		}
+	}
+	// The default lookup re-initialises PortAudio itself.
+	p.explicitDevice = false
+	return p.setDeviceLocked("default")
+}
+
 // setDeviceLocked is shared by explicit selection and default following. Holding
 // mu throughout keeps a pending watcher switch from overriding an explicit choice.
 func (p *Player) setDeviceLocked(deviceID string) error {

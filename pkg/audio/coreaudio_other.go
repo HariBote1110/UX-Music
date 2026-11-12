@@ -8,3 +8,9 @@ package audio
 func SystemDefaultOutputName() string {
 	return ""
 }
+
+// SystemOutputDeviceNames has no CoreAudio source off darwin, so it reports no
+// reading and callers keep their previous device state.
+func SystemOutputDeviceNames() []string {
+	return nil
+}
