@@ -108,7 +108,11 @@ struct GeneratedPlaybackAPI: PlaybackAPI, PlaybackProcessingAPI {
             var cursor: String?
             repeat {
                 let page = try await client.listOutputs(.init(query: .init(cursor: cursor, limit: 200))).ok.body.json.result
-                outputs += page.items.map { OutputDevice(id: $0.outputId, name: $0.displayName, isDefault: $0.isDefault, maxChannels: 0) }
+                // An output of a kind this build does not know is left out: nothing in the UI can show or select it.
+                outputs += page.items.compactMap { item in
+                    guard let kind = OutputKind(rawValue: item.kind.rawValue) else { return nil }
+                    return OutputDevice(id: item.outputId, name: item.displayName, isDefault: item.isDefault, maxChannels: 0, kind: kind)
+                }
                 cursor = page.nextCursor
             } while cursor != nil
             return outputs

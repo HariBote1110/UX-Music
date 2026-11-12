@@ -272,9 +272,11 @@ final class AppModel {
         devices.listOutputs = { [player] in try await player.listOutputs() }
         player.onOutputsChanged = { [devices] in Task { await devices.refresh() } }
         devices.setOutput = { [player] in try await player.setOutput($0) }
+        devices.currentOutputID = { [player] in player.outputID }
         equaliser.applier = { [player] in try await player.setEqualiser($0) }
         player.loadInitialState()
         await player.restoreSession()
+        await devices.refresh()
         Task { await mtp.restore() }
         lyrics.sync(to: player.currentItem)
         await shuffle.reload()

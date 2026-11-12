@@ -439,6 +439,7 @@ final class PlayerStore {
         case .outputsChanged:
             onOutputsChanged?()
         case .resync:
+            onOutputsChanged?() // an outputs.changed may have been missed while the stream was down
             guard session != nil else { return }
             await refreshSession()
             try? await reloadEntries()

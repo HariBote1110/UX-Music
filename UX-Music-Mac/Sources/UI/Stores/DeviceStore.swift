@@ -11,6 +11,8 @@ final class DeviceStore {
     @ObservationIgnored var listOutputs: @MainActor () async throws -> [OutputDevice] = { [] }
     /// `setPlaybackOutput` with the output id Go listed.
     @ObservationIgnored var setOutput: @MainActor (String) async throws -> Void = { _ in }
+    /// The session's current `outputId`; choosing it again sends nothing.
+    @ObservationIgnored var currentOutputID: @MainActor () -> String? = { nil }
 
     func refresh() async {
         do {
@@ -20,11 +22,15 @@ final class DeviceStore {
         }
     }
 
-    /// Asks Go to switch the output (the caller then remembers the choice). 「システムデフォルト」 is the output Go marks as default.
+    /// Asks Go to switch the session's output to the id Go listed (Go persists the choice). Choosing the current
+    /// output sends nothing. With no list there is no id to send, so the list is fetched first and an empty list
+    /// does nothing.
     func select(_ id: String) async -> Bool {
-        let target = id == OutputDeviceList.systemDefaultID ? (devices.first(where: \.isDefault)?.id ?? id) : id
+        if currentOutputID() == id { return true }
+        if devices.isEmpty { await refresh() }
+        guard !devices.isEmpty else { return false }
         do {
-            try await setOutput(target)
+            try await setOutput(id)
             await refresh()
             return true
         } catch {

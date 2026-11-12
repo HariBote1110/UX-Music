@@ -9,10 +9,10 @@ struct OutputDevicesTests {
     private let receiver = OutputDevice(id: "receiver/r1", name: "Living room", isDefault: false, maxChannels: 0, kind: .receiver)
 
     @Test func theSystemDefaultComesFirstThenPhysicalDevicesThenReceivers() {
-        // Go's order is irrelevant: the popup groups them as the system default, host devices, then receivers.
+        // The popup groups them as the system default, host devices, then receivers; within a group Go's order stands.
         let entries = OutputDeviceList.entries(devices: [receiver, dac, system, speakers], hiddenIDs: [], activeID: "hostAudio")
-        #expect(entries.map(\.id) == ["hostAudio", speakers.id, dac.id, receiver.id])
-        #expect(entries.map(\.title) == ["システムデフォルト", "MacBook Proのスピーカー ★", "USB DAC", "Living room"])
+        #expect(entries.map(\.id) == ["hostAudio", dac.id, speakers.id, receiver.id])
+        #expect(entries.map(\.title) == ["システムデフォルト", "USB DAC", "MacBook Proのスピーカー ★", "Living room"])
         #expect(entries.map(\.canHide) == [false, true, true, true])
     }
 
