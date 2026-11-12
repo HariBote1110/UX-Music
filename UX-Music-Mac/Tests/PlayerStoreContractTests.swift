@@ -371,6 +371,22 @@ struct PlayerStoreControlTests {
         #expect(h.store.isShuffled)
     }
 
+    @Test func repeatButtonCyclesOffAllOneOffLikeTheWebUI() async {
+        let h = await started()
+        h.store.cycleLoopMode()
+        await h.store.settle()
+        #expect((await h.api.policies).last?.repeatMode == .all)
+        #expect(h.store.loopMode == .all)
+        h.store.cycleLoopMode()
+        await h.store.settle()
+        #expect((await h.api.policies).last?.repeatMode == .one)
+        #expect(h.store.loopMode == .one)
+        h.store.cycleLoopMode()
+        await h.store.settle()
+        #expect((await h.api.policies).last?.repeatMode == .off)
+        #expect(h.store.loopMode == .off)
+    }
+
     @Test func repeatSendsTheChosenMode() async {
         let h = await started()
         h.store.setRepeat(.one)

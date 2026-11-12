@@ -38,6 +38,11 @@ enum SeekBarMath {
 }
 
 
+extension QueueLoopMode {
+    /// Red-phase stub: the cycle is not implemented yet.
+    var next: QueueLoopMode { self }
+}
+
 enum VolumeLevel {
     /// The contract's `playback.defaultVolume`, clamped to 0...1.
     static func initial(defaultVolume: Double) -> Double {
