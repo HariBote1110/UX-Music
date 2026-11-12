@@ -248,7 +248,17 @@ func (r *APIRuntime) wirePlayback(lifetime context.Context, o APIRuntimeOptions)
 	r.bootEpoch = "boot_" + uuid.NewString()
 	r.Media = &runtimeMedia{Service: media.New(r.composition.MediaOptions(media.Options{Repository: r.repo, Clock: o.Clock, Transcoder: r.transcoder})), subjects: map[string]bool{}, host: r.hostDeviceID}
 	r.hostOutputAvailable = func() bool { return !o.Headless && o.HostPlayer != nil }
-	r.Playback = playback.New(playback.Options{Repository: r.repo, Clock: o.Clock, HostDeviceID: r.hostDeviceID, Collections: r.composition.CollectionResolver(), BootEpoch: r.bootEpoch, Media: runtimeMediaResolver{repo: r.repo, media: r.composition.Ports().Media, host: r.hostDeviceID, clock: o.Clock}, Directives: runtimeDirectives{repo: r.repo, broker: r.Broker}, Events: runtimePlaybackEvents{broker: r.Broker}, Loudness: runtimeLoudness{repo: r.repo}, HostOutputAvailable: r.hostOutputAvailable})
+	host := o.HostPlayer
+	selectOutput := func(name string) error {
+		if host == nil {
+			return apicore.CapabilityUnavailable()
+		}
+		return selectHostOutput(host, name)
+	}
+	persistOutput := func(ctx context.Context, outputID string) error {
+		return persistPreferredOutput(ctx, r.repo, outputID)
+	}
+	r.Playback = playback.New(playback.Options{Repository: r.repo, Clock: o.Clock, HostDeviceID: r.hostDeviceID, Collections: r.composition.CollectionResolver(), BootEpoch: r.bootEpoch, Media: runtimeMediaResolver{repo: r.repo, media: r.composition.Ports().Media, host: r.hostDeviceID, clock: o.Clock}, Directives: runtimeDirectives{repo: r.repo, broker: r.Broker}, Events: runtimePlaybackEvents{broker: r.Broker}, Loudness: runtimeLoudness{repo: r.repo}, HostOutputAvailable: r.hostOutputAvailable, HostOutputSelect: selectOutput, PersistPreferredOutput: persistOutput})
 	r.Offline = offline.New(offline.Options{Repository: r.repo, Playback: r.Playback, Jobs: r.Jobs, Assets: runtimeOfflineAssets{resolver: runtimeMediaResolver{repo: r.repo, media: r.composition.Ports().Media, host: r.hostDeviceID, clock: o.Clock}}, MaxOfflineBytes: offline.DefaultMaxOfflineBytes, Clock: o.Clock, CredentialExpiry: func(device api.DeviceId) (time.Time, bool) {
 		snap, err := r.repo.Snapshot(lifetime)
 		if err != nil {

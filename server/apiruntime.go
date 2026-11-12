@@ -401,6 +401,11 @@ func (a *App) startAPIRuntime(ctx context.Context) {
 		fmt.Printf("[API] runtime construction failed: %v\n", err)
 		return
 	}
+	if o.HostPlayer != nil {
+		if err := applyPreferredHostOutput(ctx, runtime.repo, o.HostPlayer); err != nil {
+			fmt.Printf("[API] preferred host output could not be applied: %v\n", err)
+		}
+	}
 	a.apiRuntime = runtime
 	a.setHostOutputsObserver(runtime.observeHostOutputs)
 }

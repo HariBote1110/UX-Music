@@ -561,6 +561,7 @@ func (a *App) StartDeviceWatcher() {
 					lastListFP = listFP
 					fmt.Println("[Audio] Device list changed, notifying frontend")
 					a.emit("audio-devices-changed", nil)
+					a.reconcilePreferredOutput()
 				}
 				currentDefault := liveDefaultName(devices)
 				if currentDefault != lastDefaultName {
@@ -592,6 +593,20 @@ func (a *App) handleDefaultOutputChange(name string) bool {
 	a.emit("audio-default-device-changed", nil)
 	a.observeHostOutputs(name)
 	return followed
+}
+
+// reconcilePreferredOutput pins playback back onto the preferred device once it
+// is listed again. It does nothing while no device is preferred.
+func (a *App) reconcilePreferredOutput() {
+	if a.audioPlayer == nil {
+		return
+	}
+	if unlock, err := a.lockLegacyPlayback(); err == nil {
+		defer unlock()
+	}
+	if _, err := a.audioPlayer.ReconcilePreferredDevice(); err != nil {
+		fmt.Printf("[Audio] Failed to reconcile preferred device: %v\n", err)
+	}
 }
 
 // followSystemDefaultOutput moves the player to the new default. Legacy playback

@@ -34,6 +34,20 @@ var _ HostPlayer = AudioHostPlayer{}
 
 var audioHostPlayerForApp = func(player *audio.Player) HostPlayer { return AudioHostPlayer{player} }
 
+// SelectOutput pins the player to the named output device, or follows the
+// system default for an empty name.
+func (p AudioHostPlayer) SelectOutput(name string) error {
+	if name == "" {
+		return p.SetDevice("default")
+	}
+	return p.SetDeviceByName(name)
+}
+
+// FollowPreferredOutput remembers the preferred device and pins to it when present.
+func (p AudioHostPlayer) FollowPreferredOutput(name string) (bool, error) {
+	return p.FollowPreferredDevice(name)
+}
+
 // appHostPlayer releases ownership only after the executor has stopped and
 // detached. Close of the audio device remains the App's responsibility.
 type appHostPlayer struct {
@@ -236,6 +250,22 @@ func (p *appHostPlayer) RecoverOutput() error {
 		return errors.New("host player cannot recover its output")
 	}
 	return recoverer.RecoverOutput()
+}
+
+func (p *appHostPlayer) SelectOutput(name string) error {
+	selector, ok := p.HostPlayer.(hostOutputSelector)
+	if !ok {
+		return errors.New("host player cannot select an output")
+	}
+	return selector.SelectOutput(name)
+}
+
+func (p *appHostPlayer) FollowPreferredOutput(name string) (bool, error) {
+	follower, ok := p.HostPlayer.(hostOutputFollower)
+	if !ok {
+		return false, errors.New("host player cannot follow a preferred output")
+	}
+	return follower.FollowPreferredOutput(name)
 }
 
 func (p *appHostPlayer) SetEqualizer(enabled bool, preamp float64, bands []float64) {
