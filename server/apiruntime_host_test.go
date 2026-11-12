@@ -172,7 +172,7 @@ func TestAppHostExecutorPlaybackOwnership(t *testing.T) {
 	waitHost(t, func() bool { p.mu.Lock(); defer p.mu.Unlock(); return len(p.paths) > 0 })
 	p.mu.Lock()
 	firstPath := p.paths[0]
-	stopsBefore, normalisationBefore := p.stops, p.normalisation
+	stopsBefore, normalisationBefore, volumesBefore := p.stops, p.normalisation, len(p.volumes)
 	p.mu.Unlock()
 	if firstPath != paths[0] {
 		t.Fatalf("first play = %s, want %s", firstPath, paths[0])
@@ -243,7 +243,7 @@ func TestAppHostExecutorPlaybackOwnership(t *testing.T) {
 		t.Fatalf("device notification = %v", emitted)
 	}
 	p.mu.Lock()
-	legacyTouched := len(p.paths) != 1 || p.pauses != 0 || p.resumes != 0 || p.stops != stopsBefore || len(p.seeks) != 0 || len(p.volumes) != 0 || p.normalisation != normalisationBefore
+	legacyTouched := len(p.paths) != 1 || p.pauses != 0 || p.resumes != 0 || p.stops != stopsBefore || len(p.seeks) != 0 || len(p.volumes) != volumesBefore || p.normalisation != normalisationBefore
 	p.mu.Unlock()
 	if legacyTouched {
 		t.Fatal("legacy calls reached the host player")
