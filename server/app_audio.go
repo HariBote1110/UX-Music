@@ -521,28 +521,34 @@ func (a *App) StartDeviceWatcher() {
 	}
 	a.deviceWatcherStop = make(chan struct{})
 
+	// liveDefaultName returns the live OS default output name. On
+	// darwin we go through CoreAudio because PortAudio caches its
+	// DefaultOutputDevice() lookup at Pa_Initialize() time and never
+	// observes runtime changes. On other platforms we fall back to
+	// the PortAudio-reported default from ListDevices().
+	liveDefaultName := func(devices []audio.Device) string {
+		if name := audio.SystemDefaultOutputName(); name != "" {
+			return name
+		}
+		return defaultDeviceName(devices)
+	}
+
+	// The baseline is observed before the goroutine starts, so the first
+	// listOutputs after startup already lists the physical devices. Changes
+	// are only observed from the poll loop, so without this the baseline
+	// would never be committed.
+	var lastListFP string
+	var lastDefaultName string
+	initialNames := systemOutputDeviceNames()
+	lastNamesKey := outputNamesKey(initialNames)
+	if devices, err := audioListDevicesPlayer(a.audioPlayer); err == nil {
+		lastListFP = outputNamesKey(displayedOutputNames(initialNames, devices))
+		lastDefaultName = liveDefaultName(devices)
+		a.hostOutputsFingerprint = lastListFP
+		a.observeHostOutputs(lastDefaultName)
+	}
+
 	go func() {
-		// liveDefaultName returns the live OS default output name. On
-		// darwin we go through CoreAudio because PortAudio caches its
-		// DefaultOutputDevice() lookup at Pa_Initialize() time and never
-		// observes runtime changes. On other platforms we fall back to
-		// the PortAudio-reported default from ListDevices().
-		liveDefaultName := func(devices []audio.Device) string {
-			if name := audio.SystemDefaultOutputName(); name != "" {
-				return name
-			}
-			return defaultDeviceName(devices)
-		}
-
-		var lastListFP string
-		var lastDefaultName string
-		initialNames := systemOutputDeviceNames()
-		lastNamesKey := outputNamesKey(initialNames)
-		if devices, err := a.audioPlayer.ListDevices(); err == nil {
-			lastListFP = outputNamesKey(displayedOutputNames(initialNames, devices))
-			lastDefaultName = liveDefaultName(devices)
-		}
-
 		ticker := time.NewTicker(3 * time.Second)
 		defer ticker.Stop()
 
@@ -554,7 +560,7 @@ func (a *App) StartDeviceWatcher() {
 				// Refresh PortAudio first, so the list read below sees new devices.
 				names := systemOutputDeviceNames()
 				lastNamesKey = a.settleSystemOutputNames(lastNamesKey, names)
-				devices, err := a.audioPlayer.ListDevices()
+				devices, err := audioListDevicesPlayer(a.audioPlayer)
 				if err != nil {
 					continue
 				}
