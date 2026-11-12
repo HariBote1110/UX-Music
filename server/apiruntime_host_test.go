@@ -233,12 +233,21 @@ func TestAppHostExecutorPlaybackOwnership(t *testing.T) {
 		t.Fatalf("legacy devices = %+v, %v", got, err)
 	}
 	previousFollow := audioFollowSystemDefaultPlayer
-	audioFollowSystemDefaultPlayer = func(*audio.Player, string) (bool, error) {
-		t.Fatal("legacy watcher touched the owned player")
-		return false, nil
+	// A host-owned executor still follows the system default on the Player,
+	// which guards itself. The host queue and host player must stay untouched.
+	var followed []string
+	audioFollowSystemDefaultPlayer = func(player *audio.Player, name string) (bool, error) {
+		if player != a.audioPlayer {
+			t.Fatal("follow received a different player")
+		}
+		followed = append(followed, name)
+		return true, nil
 	}
 	t.Cleanup(func() { audioFollowSystemDefaultPlayer = previousFollow })
 	a.handleDefaultOutputChange("Test output")
+	if !reflect.DeepEqual(followed, []string{"Test output"}) {
+		t.Fatalf("owned default change follow calls = %v", followed)
+	}
 	if !reflect.DeepEqual(emitted, []string{"audio-default-device-changed"}) {
 		t.Fatalf("device notification = %v", emitted)
 	}
