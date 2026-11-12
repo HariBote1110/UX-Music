@@ -64,6 +64,10 @@ final class PlayerStore {
     @ObservationIgnored private var eventTask: Task<Void, Never>?
     @ObservationIgnored private var pendingVolume: Double?
     @ObservationIgnored private var volumeJobQueued = false
+    /// True from the first drag tick until the release's command has been sent.
+    @ObservationIgnored private var volumeDragging = false
+    /// True while a volume command is being sent.
+    @ObservationIgnored private var volumeSending = false
     @ObservationIgnored private var notifiedItemID: String?
 
     init(itemResolver: @escaping @MainActor (String) -> QueueItem = PlayerStore.unresolvedItem,
@@ -206,16 +210,31 @@ final class PlayerStore {
     func setVolume(_ value: Double, commit: Bool) {
         volume = min(1, max(0, value))
         pendingVolume = volume
-        if commit { volumeSaver(volume) }
+        if commit {
+            volumeDragging = false
+            volumeSaver(volume)
+        } else {
+            volumeDragging = true
+        }
         guard !volumeJobQueued else { return }
         volumeJobQueued = true
         enqueue { store in
             store.volumeJobQueued = false
             guard let level = store.pendingVolume else { return }
             store.pendingVolume = nil
-            try await store.command(.setVolume(level))
+            store.volumeSending = true
+            defer { store.volumeSending = false }
+            do {
+                try await store.command(.setVolume(level))
+            } catch where ContractError.failure(in: error)?.isRevisionConflict == true {
+                // Go moved on under this send; the refresh that follows shows the level Go holds, without a toast.
+            }
         }
     }
+
+    /// Whether the user's slider value must win over Go's report: while dragging, while a send is in flight, or while a
+    /// newer value is waiting to be sent.
+    private var volumeHeld: Bool { volumeDragging || volumeSending || volumeJobQueued || pendingVolume != nil }
 
     private func source(for songIDs: [String], collection: CollectionRef?) async -> PlaybackSource {
         guard let collection, let resolver = collectionResolver,
@@ -379,8 +398,8 @@ final class PlayerStore {
         if state.outputID != outputID { outputID = state.outputID }
         // A reported current entry wins; "nothing current" arrives as a `playback.transitioned` with no entry.
         if let entry = state.currentEntryID { currentEntryID = entry }
-        // The slider keeps what the user is dragging; otherwise the volume is Go's.
-        if let level = state.volume, pendingVolume == nil, !volumeJobQueued, level != volume { volume = level }
+        // The slider keeps what the user is dragging or sending; otherwise the volume is Go's.
+        if let level = state.volume, !volumeHeld, level != volume { volume = level }
         let playing = state.phase == .playing || state.phase == .preparing
         if playing != isPlaying { isPlaying = playing }
         let paused = state.phase == .paused

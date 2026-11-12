@@ -54,7 +54,10 @@ struct ContractFailure: Error, Sendable, Equatable {
     /// The `details.reason` Go attaches to a conflict, such as `revision_mismatch`.
     var reason: String? = nil
 
-    var isRevisionConflict: Bool { code == "revision_conflict" }
+    /// Go's own conflict (`revision_conflict`), or the precondition that a command's expected revision no longer matches.
+    var isRevisionConflict: Bool {
+        code == "revision_conflict" || (code == "precondition_failed" && reason == "revision_mismatch")
+    }
 }
 
 extension ContractFailure: LocalizedError {
@@ -308,9 +311,11 @@ final class ContractTransport: ClientTransport, @unchecked Sendable {
 
     private static func failure(from error: [String: Any]) -> ContractFailure? {
         guard let code = error["code"] as? String else { return nil }
+        let details = error["details"] as? [String: Any]
         return ContractFailure(code: code, message: error["message"] as? String ?? code, retryable: error["retryable"] as? Bool ?? false,
                                resourceID: error["resourceId"] as? String, currentRevision: error["currentRevision"] as? String,
-                               retryAfterMilliseconds: error["retryAfterMilliseconds"] as? Int)
+                               retryAfterMilliseconds: error["retryAfterMilliseconds"] as? Int,
+                               reason: details?["reason"] as? String)
     }
 }
 
