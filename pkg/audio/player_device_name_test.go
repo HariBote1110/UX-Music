@@ -2,6 +2,7 @@ package audio
 
 import (
 	"errors"
+	"sort"
 	"testing"
 
 	"github.com/gordonklaus/portaudio"
@@ -19,10 +20,19 @@ func newFakeOutputs(t *testing.T, def string, names ...string) *fakeOutputs {
 	t.Helper()
 	f := &fakeOutputs{def: def}
 	f.setDevices(names...)
-	origList, origDefault, origReinit := listOutputDevices, defaultOutputDevice, reinitialisePortAudio
+	origList, origDefault, origReinit, origNames := listOutputDevices, defaultOutputDevice, reinitialisePortAudio, systemOutputNames
 	t.Cleanup(func() {
-		listOutputDevices, defaultOutputDevice, reinitialisePortAudio = origList, origDefault, origReinit
+		listOutputDevices, defaultOutputDevice, reinitialisePortAudio, systemOutputNames = origList, origDefault, origReinit, origNames
 	})
+	// CoreAudio mirrors the cached list here, so existing tests see one consistent device set.
+	systemOutputNames = func() []string {
+		names := make([]string, 0, len(f.devices))
+		for _, d := range f.devices {
+			names = append(names, d.Name)
+		}
+		sort.Strings(names)
+		return names
+	}
 	listOutputDevices = func() ([]*portaudio.DeviceInfo, error) { return f.devices, nil }
 	defaultOutputDevice = func() (*portaudio.DeviceInfo, error) {
 		for _, d := range f.devices {

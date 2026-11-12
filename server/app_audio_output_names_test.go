@@ -3,10 +3,55 @@ package server
 import (
 	"context"
 	"errors"
+	"reflect"
 	"testing"
 
 	"ux-music-sidecar/pkg/audio"
 )
+
+// stubCurrentDevice fixes the device the player reports as in use.
+func stubCurrentDevice(t *testing.T, name string) {
+	t.Helper()
+	original := audioCurrentDevicePlayer
+	t.Cleanup(func() { audioCurrentDevicePlayer = original })
+	audioCurrentDevicePlayer = func(*audio.Player) string { return name }
+}
+
+// E1: the list shows the CoreAudio set when it can be read, else PortAudio's list.
+func TestDisplayedOutputNamesPrefersCoreAudioSet(t *testing.T) {
+	devices := []audio.Device{{Name: "Speakers"}}
+	if got := displayedOutputNames([]string{"USB", "Speakers"}, devices); !reflect.DeepEqual(got, []string{"USB", "Speakers"}) {
+		t.Fatalf("CoreAudio set: got %q", got)
+	}
+	if got := displayedOutputNames(nil, []audio.Device{{Name: "USB"}, {Name: "Speakers"}}); !reflect.DeepEqual(got, []string{"Speakers", "USB"}) {
+		t.Fatalf("PortAudio fallback: got %q", got)
+	}
+}
+
+// E2: a changed CoreAudio set leaves PortAudio and the stream alone while the
+// device in use is still listed; the new set is remembered.
+func TestSettleSystemOutputNamesSkipsRefreshWhenCurrentDevicePresent(t *testing.T) {
+	stubCurrentDevice(t, "Speakers")
+	calls := stubOutputRefresh(t, func(*audio.Player) error { return nil })
+	app := newOutputNamesApp()
+
+	got := app.settleSystemOutputNames("Speakers", []string{"Speakers", "USB"})
+	if *calls != 0 || got != "Speakers\x00USB" {
+		t.Fatalf("present device: calls %d, remembered %q", *calls, got)
+	}
+}
+
+// E3: when the device in use disappears, the player refreshes.
+func TestSettleSystemOutputNamesRefreshesWhenCurrentDeviceRemoved(t *testing.T) {
+	stubCurrentDevice(t, "USB")
+	calls := stubOutputRefresh(t, func(*audio.Player) error { return nil })
+	app := newOutputNamesApp()
+
+	got := app.settleSystemOutputNames("Speakers\x00USB", []string{"Speakers"})
+	if *calls != 1 || got != "Speakers" {
+		t.Fatalf("removed device: calls %d, remembered %q", *calls, got)
+	}
+}
 
 func stubOutputRefresh(t *testing.T, refresh func(*audio.Player) error) *int {
 	t.Helper()
