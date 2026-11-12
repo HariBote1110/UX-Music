@@ -26,6 +26,8 @@ type testHostPlayer struct {
 	gains         []float64
 	seeks         []float64
 	volumes       []float64
+	volume        float64
+	playVolumes   []float64
 	normalisation float64
 	finished      func()
 	pauses        int
@@ -38,6 +40,7 @@ func (p *testHostPlayer) Play(path string, gain float64) error {
 	defer p.mu.Unlock()
 	p.paths = append(p.paths, path)
 	p.gains = append(p.gains, gain)
+	p.playVolumes = append(p.playVolumes, p.volume)
 	p.snapshot = audio.PlaybackSnapshot{Playing: true, Duration: 180}
 	return nil
 }
@@ -76,6 +79,7 @@ func (p *testHostPlayer) SetVolume(v float64) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.volumes = append(p.volumes, v)
+	p.volume = v
 }
 func (p *testHostPlayer) SetNormalisationGain(v float64) {
 	p.mu.Lock()
@@ -366,5 +370,39 @@ func TestHostEngineDirectivesHandoverKeepsAttachment(t *testing.T) {
 	h.fence(id)
 	if !h.fenced {
 		t.Fatal("detached attachment remained executable")
+	}
+}
+
+// A new session starts at the persisted default volume, and the host player
+// holds that volume before the first item plays, without any setVolume command.
+func TestHostEngineAppliesPersistedVolumeBeforeFirstPlay(t *testing.T) {
+	p := &testHostPlayer{}
+	ticks := make(chan time.Time, 1)
+	r := runtimeFor(t, APIRuntimeOptions{DataDir: runtimeData(t), HostPlayer: p, hostTicks: ticks})
+	paths := seedHostTracks(t, r)
+	settings := runtimeDefaultSettings()
+	settings.Revision = "1"
+	settings.Playback.DefaultVolume = 0.4
+	raw, err := json.Marshal(settings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = r.repo.Commit(context.Background(), repository.CommitRequest{Entities: []repository.EntityChange{{Collection: storage.Settings, ID: storage.SingletonID, Value: raw}}}); err != nil {
+		t.Fatal(err)
+	}
+	id := hostSession(t, r, r.hostDeviceID)
+	if got := playbackSession(t, r, id).Volume; got != 0.4 {
+		t.Fatalf("new session volume = %v, want persisted 0.4", got)
+	}
+	waitHost(t, func() bool { s := playbackSession(t, r, id); return s.AckedDirectiveWatermark == s.DirectiveWatermark })
+	hostCommand(t, r, id, "play", "first-play", nil)
+	waitHost(t, func() bool { p.mu.Lock(); defer p.mu.Unlock(); return len(p.paths) == 1 })
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.paths[0] != paths[0] {
+		t.Fatalf("played %s, want %s", p.paths[0], paths[0])
+	}
+	if p.playVolumes[0] != 0.4 {
+		t.Fatalf("player volume at first play = %v, want persisted 0.4", p.playVolumes[0])
 	}
 }
