@@ -2,10 +2,47 @@ package playback
 
 import (
 	"context"
+	"strings"
 
 	"ux-music-sidecar/internal/apicore"
 	"ux-music-sidecar/internal/application"
 )
+
+// hostDeviceOutputPrefix starts the outputId of a physical host output device.
+const hostDeviceOutputPrefix = "hostDevice/"
+
+// hostDeviceNamesOf splits a device fingerprint into distinct device names,
+// keeping the first occurrence of each name.
+func hostDeviceNamesOf(fingerprint string) []string {
+	var names []string
+	seen := map[string]bool{}
+	for _, name := range strings.Split(fingerprint, "\x00") {
+		if name == "" || seen[name] {
+			continue
+		}
+		seen[name] = true
+		names = append(names, name)
+	}
+	return names
+}
+
+// hostDeviceListed reports whether the last committed observation lists a device with this name.
+func (c *Core) hostDeviceListed(name string) bool {
+	c.hostDevicesMu.RLock()
+	defer c.hostDevicesMu.RUnlock()
+	for _, n := range c.hostDeviceNames {
+		if n == name {
+			return true
+		}
+	}
+	return false
+}
+
+func (c *Core) hostDeviceNamesSnapshot() []string {
+	c.hostDevicesMu.RLock()
+	defer c.hostDevicesMu.RUnlock()
+	return append([]string(nil), c.hostDeviceNames...)
+}
 
 // HostOutputState is the host audio observation that the outputs read model
 // depends on: the physical device list, the system default output name, and
@@ -36,6 +73,9 @@ func (c *Core) ObserveHostOutputs(ctx context.Context, state HostOutputState) er
 	if err != nil {
 		return err
 	}
+	c.hostDevicesMu.Lock()
+	c.hostDeviceNames = hostDeviceNamesOf(state.DeviceFingerprint)
+	c.hostDevicesMu.Unlock()
 	c.hostOutputs = state
 	c.hostOutputsSeen = true
 	return nil

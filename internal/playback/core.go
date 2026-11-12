@@ -53,6 +53,12 @@ type Options struct {
 	HostDeviceID        api.DeviceId
 	BootEpoch           api.BootId
 	HostOutputAvailable func() bool
+	// HostOutputSelect moves the host player to a physical output. An empty name
+	// follows the system default. It runs after the engine claim succeeds.
+	HostOutputSelect func(name string) error
+	// PersistPreferredOutput stores the chosen host output (hostAudio or
+	// hostDevice/<name>) as the platform preference after a successful selection.
+	PersistPreferredOutput func(ctx context.Context, outputID string) error
 }
 type sessionMemory struct {
 	mu         sync.Mutex
@@ -77,6 +83,10 @@ type Core struct {
 	hostOutputsMu   sync.Mutex
 	hostOutputs     HostOutputState
 	hostOutputsSeen bool
+	// hostDeviceNames is the device list of the last committed observation. It
+	// has its own lock so projections never wait on hostOutputsMu.
+	hostDevicesMu   sync.RWMutex
+	hostDeviceNames []string
 }
 
 func New(o Options) *Core {

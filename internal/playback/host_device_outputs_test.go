@@ -88,6 +88,7 @@ func TestSetPlaybackOutputHostDeviceSelectsByNameAndPersists(t *testing.T) {
 	rec := installHostOutputRecorder(f.c)
 	s := f.session("dev_host")
 	f.attach("dev_host", "engine")
+	s = f.get(s.SessionId)
 
 	if _, err := setPlaybackOutput(f, s, "hostDevice/USB"); err != nil {
 		t.Fatal(err)
@@ -106,6 +107,7 @@ func TestSetPlaybackOutputHostAudioFollowsDefaultAndPersists(t *testing.T) {
 	rec := installHostOutputRecorder(f.c)
 	s := f.session("dev_host")
 	f.attach("dev_host", "engine")
+	s = f.get(s.SessionId)
 
 	if _, err := setPlaybackOutput(f, s, "hostAudio"); err != nil {
 		t.Fatal(err)
@@ -124,6 +126,7 @@ func TestSetPlaybackOutputUnknownHostDeviceIsNotFound(t *testing.T) {
 	rec := installHostOutputRecorder(f.c)
 	s := f.session("dev_host")
 	f.attach("dev_host", "engine")
+	s = f.get(s.SessionId)
 
 	if _, err := setPlaybackOutput(f, s, "hostDevice/Missing"); !isAPIError(err, "not_found") {
 		t.Fatalf("error = %v, want not_found", err)
@@ -140,6 +143,7 @@ func TestSetPlaybackOutputFailedSelectionDoesNotPersist(t *testing.T) {
 	rec.selectErr = errors.New("device busy")
 	s := f.session("dev_host")
 	f.attach("dev_host", "engine")
+	s = f.get(s.SessionId)
 
 	if _, err := setPlaybackOutput(f, s, "hostDevice/USB"); err == nil {
 		t.Fatal("expected the selection failure to be returned")

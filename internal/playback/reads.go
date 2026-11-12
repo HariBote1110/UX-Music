@@ -242,6 +242,9 @@ func (c *Core) outputs(s repository.Snapshot) ([]api.Output, error) {
 		availability = "available"
 	}
 	outputs := []api.Output{{OutputId: "hostAudio", TargetDeviceId: c.options.HostDeviceID, DisplayName: "Host audio", Kind: "hostAudio", IsDefault: true, Availability: availability, Capabilities: []string{"playback"}}}
+	for _, name := range c.hostDeviceNamesSnapshot() {
+		outputs = append(outputs, api.Output{OutputId: api.OutputId(hostDeviceOutputPrefix + name), TargetDeviceId: c.options.HostDeviceID, DisplayName: name, Kind: "hostDevice", IsDefault: false, Availability: availability, Capabilities: []string{"playback"}})
+	}
 	as, err := all[api.EngineAttachmentRecord](s, storage.EngineAttachments)
 	if err != nil {
 		return nil, err

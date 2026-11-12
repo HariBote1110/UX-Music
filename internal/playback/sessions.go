@@ -430,14 +430,14 @@ func (c *Core) SetPlaybackOutput(ctx context.Context, caller application.Caller,
 		_ = snap.Close()
 		return s, err
 	}
-	target := ""
+	target, kind, hostName := "", "", ""
 	for _, o := range outputs {
 		if o.OutputId == r.Body.OutputId {
 			if o.Availability != "available" {
 				_ = snap.Close()
 				return s, apicore.CapabilityUnavailable()
 			}
-			target = o.TargetDeviceId
+			target, kind, hostName = o.TargetDeviceId, string(o.Kind), o.DisplayName
 		}
 	}
 	as, err := all[api.EngineAttachmentRecord](snap, storage.EngineAttachments)
@@ -450,8 +450,33 @@ func (c *Core) SetPlaybackOutput(ctx context.Context, caller application.Caller,
 	}
 	for _, a := range as {
 		if a.TargetDeviceId == target && a.State != "detached" {
-			return c.claimLocked(ctx, caller, "setPlaybackOutput", r.Path.Id, api.TargetClaim{TargetDeviceId: target, EngineInstanceId: a.EngineInstanceId, ExpectedRevision: r.Body.ExpectedRevision, ExpectedAuthorityEpoch: s.AuthorityEpoch})
+			claimed, err := c.claimLocked(ctx, caller, "setPlaybackOutput", r.Path.Id, api.TargetClaim{TargetDeviceId: target, EngineInstanceId: a.EngineInstanceId, ExpectedRevision: r.Body.ExpectedRevision, ExpectedAuthorityEpoch: s.AuthorityEpoch})
+			if err != nil {
+				return claimed, err
+			}
+			switch kind {
+			case "hostAudio":
+				return claimed, c.applyHostOutput(ctx, r.Body.OutputId, "")
+			case "hostDevice":
+				return claimed, c.applyHostOutput(ctx, r.Body.OutputId, hostName)
+			}
+			return claimed, nil
 		}
 	}
 	return s, precondition(s.Revision, "engine_not_attached")
+}
+
+// applyHostOutput moves the host player to the chosen output and then stores the
+// choice as the preference. A failed selection stores nothing.
+func (c *Core) applyHostOutput(ctx context.Context, outputID api.OutputId, name string) error {
+	if c.options.HostOutputSelect == nil {
+		return nil
+	}
+	if err := c.options.HostOutputSelect(name); err != nil {
+		return err
+	}
+	if c.options.PersistPreferredOutput == nil {
+		return nil
+	}
+	return c.options.PersistPreferredOutput(ctx, string(outputID))
 }

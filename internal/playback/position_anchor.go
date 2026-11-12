@@ -3,6 +3,7 @@ package playback
 import (
 	"context"
 	"math"
+	"strings"
 
 	api "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/internal/apicore"
@@ -61,7 +62,7 @@ func (t *transaction) projectController() error {
 		if attachment.State != "detached" {
 			output := "receiver/" + t.session.TargetDeviceId
 			if t.session.TargetDeviceId == t.c.options.HostDeviceID {
-				output = "hostAudio"
+				output = t.hostOutputID()
 			}
 			t.session.OutputId = &output
 		}
@@ -69,6 +70,20 @@ func (t *transaction) projectController() error {
 	t.session.CurrentEntryId = t.runtime.CurrentEntryId
 	t.session.Volume = t.runtime.Volume
 	return nil
+}
+
+// hostOutputID names the host output in use: the stored device preference when
+// that device is listed now, otherwise hostAudio, which follows the default.
+func (t *transaction) hostOutputID() string {
+	settings, ok, err := read[api.Settings](t.snap, storage.Settings, storage.SingletonID)
+	if err != nil || !ok || settings.Platform.PreferredOutputId == nil {
+		return "hostAudio"
+	}
+	id := string(*settings.Platform.PreferredOutputId)
+	if name, named := strings.CutPrefix(id, hostDeviceOutputPrefix); named && t.c.hostDeviceListed(name) {
+		return id
+	}
+	return "hostAudio"
 }
 
 func sameEntry(a, b *string) bool { return a == nil && b == nil || a != nil && b != nil && *a == *b }
