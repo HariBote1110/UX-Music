@@ -188,12 +188,19 @@ func sortValid(q query, allowed ...string) error {
 	return apicore.InvalidRequest()
 }
 func (c *Catalog) tracks(ctx context.Context, s repository.Snapshot, caller application.Caller, q query) ([]api.Track, error) {
-	if e := sortValid(q, "title", "id", "trackNumber"); e != nil {
+	if e := sortValid(q, "title", "id", "trackNumber", "album"); e != nil {
 		return nil, e
 	}
 	items, e := all[api.Track](s, storage.Tracks)
 	if e != nil {
 		return nil, e
+	}
+	var albums albumIndex
+	if strings.TrimPrefix(value(q.Sort), "-") == "album" {
+		albums, e = newAlbumIndex(s)
+		if e != nil {
+			return nil, e
+		}
 	}
 	var playlist map[string]bool
 	if q.PlaylistId != nil {
@@ -227,6 +234,8 @@ func (c *Catalog) tracks(ctx context.Context, s repository.Snapshot, caller appl
 			if order == 0 {
 				order = compareNumber(a.Metadata.TrackNumber, b.Metadata.TrackNumber)
 			}
+		case "album":
+			order = albums.compare(a, b)
 		default:
 			order = strings.Compare(strings.ToLower(a.Title), strings.ToLower(b.Title))
 		}
@@ -249,6 +258,100 @@ func compareNumber(a, b *int) int {
 		bv = *b
 	}
 	return av - bv
+}
+
+// albumIndex serves the album-grouped track order: albums by title, and within an
+// album the album's trackOrder position.
+type albumIndex struct {
+	albums   map[string]api.Album
+	position map[[2]string]int
+}
+
+func newAlbumIndex(s repository.Snapshot) (albumIndex, error) {
+	list, e := all[api.Album](s, storage.Albums)
+	if e != nil {
+		return albumIndex{}, e
+	}
+	idx := albumIndex{albums: map[string]api.Album{}, position: map[[2]string]int{}}
+	for _, a := range list {
+		idx.albums[a.Id] = a
+		for i, id := range a.TrackOrder {
+			key := [2]string{a.Id, string(id)}
+			if _, seen := idx.position[key]; !seen {
+				idx.position[key] = i
+			}
+		}
+	}
+	return idx, nil
+}
+
+// compare orders tracks with an album first (grouped by album title, then album id),
+// then by trackOrder, then by disc, track number, title and id. Tracks without an album,
+// or whose album is unknown, follow by title and id.
+func (idx albumIndex) compare(a, b api.Track) int {
+	aa, okA := idx.album(a)
+	bb, okB := idx.album(b)
+	if okA != okB {
+		if okA {
+			return -1
+		}
+		return 1
+	}
+	if !okA {
+		return titleOrder(a, b)
+	}
+	if c := strings.Compare(strings.ToLower(aa.Title), strings.ToLower(bb.Title)); c != 0 {
+		return c
+	}
+	if c := strings.Compare(aa.Id, bb.Id); c != 0 {
+		return c
+	}
+	pa, okPA := idx.position[[2]string{aa.Id, a.Id}]
+	pb, okPB := idx.position[[2]string{aa.Id, b.Id}]
+	if okPA != okPB {
+		if okPA {
+			return -1
+		}
+		return 1
+	}
+	if okPA && pa != pb {
+		return pa - pb
+	}
+	if c := compareNumberLast(a.Metadata.DiscNumber, b.Metadata.DiscNumber); c != 0 {
+		return c
+	}
+	if c := compareNumberLast(a.Metadata.TrackNumber, b.Metadata.TrackNumber); c != 0 {
+		return c
+	}
+	return titleOrder(a, b)
+}
+
+func (idx albumIndex) album(t api.Track) (api.Album, bool) {
+	if t.AlbumId == nil {
+		return api.Album{}, false
+	}
+	a, ok := idx.albums[*t.AlbumId]
+	return a, ok
+}
+
+func titleOrder(a, b api.Track) int {
+	if c := strings.Compare(strings.ToLower(a.Title), strings.ToLower(b.Title)); c != 0 {
+		return c
+	}
+	return strings.Compare(a.Id, b.Id)
+}
+
+// compareNumberLast is compareNumber with missing numbers ordered after present ones.
+func compareNumberLast(a, b *int) int {
+	switch {
+	case a == nil && b == nil:
+		return 0
+	case a == nil:
+		return 1
+	case b == nil:
+		return -1
+	}
+	return *a - *b
 }
 func (c *Catalog) ListTracks(ctx context.Context, caller application.Caller, r api.ListTracksRequest) (api.TrackPage, error) {
 	if e := scope(caller, "library.read"); e != nil {

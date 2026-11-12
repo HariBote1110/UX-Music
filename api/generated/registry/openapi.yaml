@@ -22840,6 +22840,11 @@ components:
           type: string
         sort:
           type: string
+          description: |
+            並び順。既定は `title`（小文字化したタイトル順）。許可値は `title`、`id`、`trackNumber`（disc・track 順）、`album`。
+            `album` はアルバムごとにまとめる。アルバムはタイトル順（同名は id 順）、アルバム内は当該アルバムの `trackOrder` 順、
+            `trackOrder` に無い曲は disc・track 順（番号なしは後）、アルバムに属さない曲は最後にタイトル順で並ぶ。
+            先頭に `-` を付けると降順になる。
         albumId:
           $ref: '#/components/schemas/AlbumId'
         artistId:

@@ -49,10 +49,10 @@ func albumSortFixture(t *testing.T) (*Catalog, application.Caller) {
 	for _, tr := range tracks {
 		m := map[string]any{
 			"id": tr.id, "title": tr.title, "revision": "1",
-			"artists":    []any{map[string]any{"artistId": "r1", "name": "Same"}},
-			"source":     map[string]any{"kind": "file"},
-			"metadata":   map[string]any{"albumArtistText": "Same", "artistText": "Same", "composerText": "", "composers": []any{}, "genreText": "", "genres": []any{}, "discNumber": tr.disc, "trackNumber": tr.number, "originalTechnicalMetadata": map[string]any{"format": "flac", "formatLabel": "FLAC"}},
-			"statistics": map[string]any{"playCount": "0", "skipCount": "0"},
+			"artists":      []any{map[string]any{"artistId": "r1", "name": "Same"}},
+			"source":       map[string]any{"kind": "file"},
+			"metadata":     map[string]any{"albumArtistText": "Same", "artistText": "Same", "composerText": "", "composers": []any{}, "genreText": "", "genres": []any{}, "discNumber": tr.disc, "trackNumber": tr.number, "originalTechnicalMetadata": map[string]any{"format": "flac", "formatLabel": "FLAC"}},
+			"statistics":   map[string]any{"playCount": "0", "skipCount": "0"},
 			"availability": map[string]any{"localAudio": false, "playable": false, "remoteDeviceIds": []any{}, "state": "local", "revision": "1"},
 		}
 		if tr.album != "" {
