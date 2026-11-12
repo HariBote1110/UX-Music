@@ -201,7 +201,7 @@ final class AppModel {
         player.itemResolver = { [library] id in
             guard let song = library.index.song(forID: id) else { return PlayerStore.unresolvedItem(id) }
             return QueueItem(id: song.id, type: (song.sourceType ?? .local).rawValue, path: song.path ?? "", title: song.title ?? "",
-                             artist: song.artist ?? "", album: song.album ?? "", artworkId: song.artworkId ?? "", duration: song.duration)
+                             artist: song.artist ?? "", album: song.album ?? "", artworkId: library.index.artworkID(forSongID: id), duration: song.duration)
         }
         player.onCurrentItemChanged = { [weak self] in
             guard let self else { return }
