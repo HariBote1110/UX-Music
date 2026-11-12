@@ -502,16 +502,6 @@ func (a *App) AudioSetNowPlayingMetadata(metadata map[string]interface{}) error 
 	return nil
 }
 
-// deviceListFingerprint creates a comparable string from device names only (detects add/remove).
-func deviceListFingerprint(devices []audio.Device) string {
-	names := make([]string, len(devices))
-	for i, d := range devices {
-		names[i] = d.Name
-	}
-	sort.Strings(names)
-	return strings.Join(names, "\x00")
-}
-
 // defaultDeviceName returns the name of the device currently flagged as default, or empty string.
 func defaultDeviceName(devices []audio.Device) string {
 	for _, d := range devices {

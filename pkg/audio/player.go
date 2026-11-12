@@ -574,11 +574,7 @@ func (p *Player) resolveNamedLocked(name string, reinitIfUnknown bool) (*portaud
 	if (listed == nil && !reinitIfUnknown) || (listed != nil && !slices.Contains(listed, name)) {
 		return nil, notFound
 	}
-	if p.stream != nil {
-		_ = p.stream.Stop()
-		_ = p.stream.Close()
-		p.stream = nil
-	}
+	p.closeStreamLocked()
 	p.currentDevice = nil
 	p.devices = nil
 	if err := reinitialisePortAudio(); err != nil {
@@ -591,6 +587,15 @@ func (p *Player) resolveNamedLocked(name string, reinitIfUnknown bool) (*portaud
 		return d, nil
 	}
 	return nil, notFound
+}
+
+// closeStreamLocked stops and closes the open output stream, if any.
+func (p *Player) closeStreamLocked() {
+	if p.stream != nil {
+		_ = p.stream.Stop()
+		_ = p.stream.Close()
+		p.stream = nil
+	}
 }
 
 // switchToNamedLocked pins playback to the named device. When re-initialisation
@@ -756,11 +761,7 @@ func (p *Player) RefreshOutputDevices() error {
 // setDeviceLocked is shared by explicit selection and default following. Holding
 // mu throughout keeps a pending watcher switch from overriding an explicit choice.
 func (p *Player) setDeviceLocked(deviceID string) error {
-	if p.stream != nil {
-		_ = p.stream.Stop()
-		_ = p.stream.Close()
-		p.stream = nil
-	}
+	p.closeStreamLocked()
 	resumePos := p.GetPosition()
 	selectDevice := p.selectOutputDevice
 	if selectDevice == nil {
