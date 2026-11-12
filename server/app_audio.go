@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -56,6 +57,7 @@ var (
 // CoreAudio gives no reading.
 var (
 	audioRefreshOutputDevicesPlayer = (*audio.Player).RefreshOutputDevices
+	audioCurrentDevicePlayer        = (*audio.Player).GetCurrentDevice
 	systemOutputDeviceNames         = audio.SystemOutputDeviceNames
 )
 
@@ -544,9 +546,10 @@ func (a *App) StartDeviceWatcher() {
 
 		var lastListFP string
 		var lastDefaultName string
-		lastNamesKey := outputNamesKey(systemOutputDeviceNames())
+		initialNames := systemOutputDeviceNames()
+		lastNamesKey := outputNamesKey(initialNames)
 		if devices, err := a.audioPlayer.ListDevices(); err == nil {
-			lastListFP = deviceListFingerprint(devices)
+			lastListFP = outputNamesKey(displayedOutputNames(initialNames, devices))
 			lastDefaultName = liveDefaultName(devices)
 		}
 
@@ -559,12 +562,13 @@ func (a *App) StartDeviceWatcher() {
 				return
 			case <-ticker.C:
 				// Refresh PortAudio first, so the list read below sees new devices.
-				lastNamesKey = a.settleSystemOutputNames(lastNamesKey, systemOutputDeviceNames())
+				names := systemOutputDeviceNames()
+				lastNamesKey = a.settleSystemOutputNames(lastNamesKey, names)
 				devices, err := a.audioPlayer.ListDevices()
 				if err != nil {
 					continue
 				}
-				listFP := deviceListFingerprint(devices)
+				listFP := outputNamesKey(displayedOutputNames(names, devices))
 				listChanged := listFP != lastListFP
 				a.hostOutputsFingerprint = listFP
 				if listChanged {
@@ -589,10 +593,25 @@ func outputNamesKey(names []string) string {
 	return strings.Join(names, "\x00")
 }
 
+// displayedOutputNames returns the sorted device names the output list shows.
+// The live CoreAudio set is used when it can be read; otherwise PortAudio's list.
+func displayedOutputNames(listed []string, devices []audio.Device) []string {
+	if listed != nil {
+		return append([]string(nil), listed...)
+	}
+	names := make([]string, 0, len(devices))
+	for _, d := range devices {
+		names = append(names, d.Name)
+	}
+	sort.Strings(names)
+	return names
+}
+
 // settleSystemOutputNames returns the CoreAudio name-set key the watcher should
 // remember. A nil reading means no information and changes nothing. A changed set
-// asks the player to re-read PortAudio's device list. A failed refresh keeps the
-// previous key, so the next poll retries.
+// refreshes the player only when the device in use has disappeared; otherwise
+// PortAudio and the stream are left alone. A failed refresh keeps the previous key,
+// so the next poll retries.
 func (a *App) settleSystemOutputNames(remembered string, names []string) string {
 	if names == nil {
 		return remembered
@@ -601,10 +620,22 @@ func (a *App) settleSystemOutputNames(remembered string, names []string) string 
 	if key == remembered {
 		return remembered
 	}
+	if a.currentOutputListed(names) {
+		return key
+	}
 	if a.refreshOutputDevices() {
 		return key
 	}
 	return remembered
+}
+
+// currentOutputListed reports whether the device in use is still in names.
+func (a *App) currentOutputListed(names []string) bool {
+	if a.audioPlayer == nil {
+		return false
+	}
+	current := audioCurrentDevicePlayer(a.audioPlayer)
+	return current != "" && slices.Contains(names, current)
 }
 
 // refreshOutputDevices re-reads the player's PortAudio device list. Legacy playback

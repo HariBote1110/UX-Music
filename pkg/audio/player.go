@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -140,6 +141,8 @@ const deviceNamePrefix = "name:"
 var (
 	listOutputDevices   = portaudio.Devices
 	defaultOutputDevice = portaudio.DefaultOutputDevice
+	// systemOutputNames reads the live CoreAudio output names; nil means no reading.
+	systemOutputNames = SystemOutputDeviceNames
 )
 
 // Player handles audio playback using PortAudio
@@ -545,18 +548,67 @@ func (p *Player) SetDevice(deviceID string) error {
 func (p *Player) SetDeviceByName(name string) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if err := p.refreshDevices(); err != nil {
-		return err
-	}
-	if p.findDeviceLocked(name) == nil {
-		return fmt.Errorf("%w: %q", ErrDeviceNotFound, name)
-	}
-	if err := p.setDeviceLocked(deviceNamePrefix + name); err != nil {
+	if err := p.switchToNamedLocked(name, true); err != nil {
 		return err
 	}
 	p.explicitDevice = true
 	p.preferredName = name
 	return nil
+}
+
+// resolveNamedLocked finds the output device with the given name. It searches
+// PortAudio's cached list first. When the name is missing there, PortAudio is
+// re-initialised once, but only if CoreAudio lists the name, or if no CoreAudio
+// reading exists and reinitIfUnknown is set. A name CoreAudio does not list is
+// not found, and PortAudio and the stream are left alone. Re-initialisation ends
+// any open stream, so the stream is closed first; the caller reopens playback.
+func (p *Player) resolveNamedLocked(name string, reinitIfUnknown bool) (*portaudio.DeviceInfo, error) {
+	if err := p.refreshDevices(); err != nil {
+		return nil, fmt.Errorf("failed to refresh devices: %w", err)
+	}
+	if d := p.findDeviceLocked(name); d != nil {
+		return d, nil
+	}
+	notFound := fmt.Errorf("%w: %q", ErrDeviceNotFound, name)
+	listed := systemOutputNames()
+	if (listed == nil && !reinitIfUnknown) || (listed != nil && !slices.Contains(listed, name)) {
+		return nil, notFound
+	}
+	if p.stream != nil {
+		_ = p.stream.Stop()
+		_ = p.stream.Close()
+		p.stream = nil
+	}
+	p.currentDevice = nil
+	p.devices = nil
+	if err := reinitialisePortAudio(); err != nil {
+		return nil, err
+	}
+	if err := p.refreshDevices(); err != nil {
+		return nil, fmt.Errorf("failed to refresh devices: %w", err)
+	}
+	if d := p.findDeviceLocked(name); d != nil {
+		return d, nil
+	}
+	return nil, notFound
+}
+
+// switchToNamedLocked pins playback to the named device. When re-initialisation
+// closed the open stream but the name still cannot be found, playback is reopened
+// on the device that was in use.
+func (p *Player) switchToNamedLocked(name string, reinitIfUnknown bool) error {
+	prev := ""
+	if p.currentDevice != nil {
+		prev = p.currentDevice.Name
+	}
+	hadStream, wasPlaying := p.stream != nil, p.playing.Load()
+	if _, err := p.resolveNamedLocked(name, reinitIfUnknown); err != nil {
+		if hadStream && wasPlaying && p.stream == nil && prev != "" {
+			_ = p.setDeviceLocked(deviceNamePrefix + prev)
+		}
+		return err
+	}
+	return p.setDeviceLocked(deviceNamePrefix + name)
 }
 
 // FollowPreferredDevice remembers name as the preferred device and pins to it
@@ -591,13 +643,10 @@ func (p *Player) ReconcilePreferredDevice() (bool, error) {
 	if p.explicitDevice || p.preferredName == "" {
 		return false, nil
 	}
-	if err := p.refreshDevices(); err != nil {
-		return false, err
-	}
-	if p.findDeviceLocked(p.preferredName) == nil {
-		return false, nil
-	}
-	if err := p.setDeviceLocked(deviceNamePrefix + p.preferredName); err != nil {
+	if err := p.switchToNamedLocked(p.preferredName, false); err != nil {
+		if errors.Is(err, ErrDeviceNotFound) {
+			return false, nil
+		}
 		return false, err
 	}
 	p.explicitDevice = true
@@ -751,13 +800,7 @@ func (p *Player) setDeviceLocked(deviceID string) error {
 // lookupOutputDeviceLocked refreshes PortAudio and resolves the requested device.
 func (p *Player) lookupOutputDeviceLocked(deviceID string) (*portaudio.DeviceInfo, error) {
 	if name, named := strings.CutPrefix(deviceID, deviceNamePrefix); named {
-		if err := p.refreshDevices(); err != nil {
-			return nil, fmt.Errorf("failed to refresh devices: %w", err)
-		}
-		if d := p.findDeviceLocked(name); d != nil {
-			return d, nil
-		}
-		return nil, fmt.Errorf("%w: %q", ErrDeviceNotFound, name)
+		return p.resolveNamedLocked(name, true)
 	}
 	if deviceID == "default" {
 		// PortAudio caches the default until it is reinitialised. Previous
