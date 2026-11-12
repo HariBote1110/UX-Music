@@ -10,18 +10,26 @@ struct RightPaneView: View {
     var body: some View {
         let item = model.player.currentItem
         GeometryReader { proxy in
-            content(item: item, artworkSide: Self.artworkSide(for: proxy.size), paneWidth: proxy.size.width, windowHeight: proxy.size.height + 56)
+            // `proxy` measures inside the padding, so add the horizontal padding back to get the whole pane.
+            let paneSize = CGSize(width: proxy.size.width + 2 * Self.horizontalPadding, height: proxy.size.height)
+            content(item: item, artworkSide: Self.artworkSide(for: paneSize), paneWidth: proxy.size.width, windowHeight: proxy.size.height + 56)
         }
         .padding(24)
         .padding(.bottom, 0)
+        .clipped()
         .background(Theme.sidebarBackground)
         .overlay(alignment: .leading) { Theme.bgLight.frame(width: 1) }
     }
 
-    /// Full pane width like the web UI, but never more than ~55% of the height so the tabs keep room.
+    /// `.right-sidebar` in Wails (border-box, `border-left: 1px`, `padding: 24px`): the artwork is the
+    /// content width, square, with no height cap. A short window clips what lies below it, as `overflow: hidden` does.
+    /// `size` is the whole pane (divider included); its height is deliberately ignored.
     static func artworkSide(for size: CGSize) -> CGFloat {
-        max(80, min(size.width, size.height * 0.55))
+        max(0, size.width - Self.dividerWidth - 2 * Self.horizontalPadding)
     }
+
+    private static let horizontalPadding: CGFloat = 24
+    private static let dividerWidth: CGFloat = 1
 
     private func content(item: QueueItem?, artworkSide: CGFloat, paneWidth: CGFloat, windowHeight: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
