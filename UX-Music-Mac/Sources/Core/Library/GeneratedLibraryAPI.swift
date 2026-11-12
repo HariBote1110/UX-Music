@@ -167,9 +167,10 @@ struct GeneratedLibraryBackend: ContractLibraryBackend {
 
     init(transport: ContractTransport) { client = ContractClient.make(transport: transport) }
 
+    // The song list is Go's album order (`sort: "album"`): albums grouped, each in its own track order.
     func trackPage(cursor: String?) async throws -> ContractLibraryPage<Components.Schemas.Track> {
         try await contractCall {
-            let page = try await client.listTracks(.init(query: .init(cursor: cursor, limit: 200))).ok.body.json.result
+            let page = try await client.listTracks(.init(query: .init(cursor: cursor, limit: 200, sort: "album"))).ok.body.json.result
             return ContractLibraryPage(items: page.items, nextCursor: page.nextCursor)
         }
     }
