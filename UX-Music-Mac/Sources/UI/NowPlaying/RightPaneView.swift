@@ -19,7 +19,7 @@ struct RightPaneView: View {
     }
 
     /// Full pane width like the web UI, but never more than ~55% of the height so the tabs keep room.
-    private static func artworkSide(for size: CGSize) -> CGFloat {
+    static func artworkSide(for size: CGSize) -> CGFloat {
         max(80, min(size.width, size.height * 0.55))
     }
 
