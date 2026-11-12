@@ -41,7 +41,8 @@ func TestRecoverOutputReresolvesSelectedDevice(t *testing.T) {
 	if err := p.RecoverOutput(); err != nil {
 		t.Fatal(err)
 	}
-	if reinits != 1 || !reflect.DeepEqual(selected, []string{"default"}) {
+	// The default lookup re-initialises PortAudio itself, which the stub bypasses.
+	if reinits != 0 || !reflect.DeepEqual(selected, []string{"default"}) {
 		t.Fatalf("following: reinits=%d selected=%v", reinits, selected)
 	}
 	if p.playing.Load() {

@@ -136,6 +136,8 @@ type Player struct {
 	currentDevice *portaudio.DeviceInfo
 	// explicitDevice is guarded by mu; its zero value follows the system default.
 	explicitDevice bool
+	// explicitDeviceID is the ID passed to the last explicit SetDevice (guarded by mu).
+	explicitDeviceID string
 	// selectOutputDevice replaces the PortAudio rescan and lookup in device-free tests.
 	selectOutputDevice func(string) (*portaudio.DeviceInfo, error)
 	decoder            Decoder
@@ -511,7 +513,42 @@ func (p *Player) SetDevice(deviceID string) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.explicitDevice = deviceID != "default"
+	p.explicitDeviceID = deviceID
 	return p.setDeviceLocked(deviceID)
+}
+
+// RecoverOutput re-resolves the selected output after a stream failed to open,
+// so a stale or removed device is replaced. It leaves the player not playing;
+// the caller starts playback again.
+func (p *Player) RecoverOutput() error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.playing.Store(false)
+	p.paused.Store(false)
+	deviceID := "default"
+	if p.explicitDevice {
+		deviceID = p.explicitDeviceID
+		// The default lookup re-initialises PortAudio itself; an explicit ID does not.
+		p.currentDevice = nil
+		p.devices = nil
+		if err := reinitialisePortAudio(); err != nil {
+			return err
+		}
+	}
+	return p.setDeviceLocked(deviceID)
+}
+
+// reinitialisePortAudio makes PortAudio re-read the live device state. Devices
+// and DeviceInfo pointers from before the call are invalid afterwards. It is a
+// variable so device-free tests can replace it.
+var reinitialisePortAudio = func() error {
+	_ = portaudio.Terminate()
+	if err := portaudio.Initialize(); err != nil {
+		if recovErr := portaudio.Initialize(); recovErr != nil {
+			return fmt.Errorf("PortAudio reinitialisation failed (%w); recovery also failed: %v", err, recovErr)
+		}
+	}
+	return nil
 }
 
 // FollowsSystemDefault reports whether output follows the live system default.
@@ -549,6 +586,8 @@ func (p *Player) setDeviceLocked(deviceID string) error {
 	}
 	device, err := selectDevice(deviceID)
 	if err != nil {
+		// The old stream is already closed, so nothing is playing.
+		p.playing.Store(false)
 		return err
 	}
 	p.currentDevice = device
@@ -559,6 +598,7 @@ func (p *Player) setDeviceLocked(deviceID string) error {
 	}
 	// Restore the decoder before starting callbacks on the replacement stream.
 	if err := p.seekLocked(resumePos); err != nil {
+		p.playing.Store(false)
 		return fmt.Errorf("failed to seek after device change: %w", err)
 	}
 	if p.paused.Load() {
@@ -568,6 +608,7 @@ func (p *Player) setDeviceLocked(deviceID string) error {
 		err = p.reopenStream()
 	}
 	if err != nil {
+		p.playing.Store(false)
 		return fmt.Errorf("failed to reopen stream on new device: %w", err)
 	}
 	fmt.Printf("[Audio] Device switched at %.2fs\n", resumePos)
@@ -581,11 +622,8 @@ func (p *Player) lookupOutputDeviceLocked(deviceID string) (*portaudio.DeviceInf
 		// DeviceInfo pointers become invalid as soon as Terminate is called.
 		p.currentDevice = nil
 		p.devices = nil
-		_ = portaudio.Terminate()
-		if err := portaudio.Initialize(); err != nil {
-			if recovErr := portaudio.Initialize(); recovErr != nil {
-				return nil, fmt.Errorf("PortAudio reinitialisation failed (%w); recovery also failed: %v", err, recovErr)
-			}
+		if err := reinitialisePortAudio(); err != nil {
+			return nil, err
 		}
 	}
 	if err := p.refreshDevices(); err != nil {
