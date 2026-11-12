@@ -51,6 +51,8 @@ struct ContractFailure: Error, Sendable, Equatable {
     var resourceID: String? = nil
     var currentRevision: String? = nil
     var retryAfterMilliseconds: Int? = nil
+    /// The `details.reason` Go attaches to a conflict, such as `revision_mismatch`.
+    var reason: String? = nil
 
     var isRevisionConflict: Bool { code == "revision_conflict" }
 }

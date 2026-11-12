@@ -123,6 +123,25 @@ struct ContractTransportTests {
         }
     }
 
+    @Test func aPreconditionFailureKeepsItsDetailsReason() async throws {
+        let invoker = FakeInvoker()
+        let transport = ContractTransport(invoker: invoker)
+        invoker.respond = { request, handle in
+            let id = request["requestId"] as? String ?? ""
+            let body = #"{"requestId":"\#(id)","ok":false,"error":{"code":"precondition_failed","message":"stale","retryable":false,"details":{"kind":"conflict","currentRevision":"9","reason":"revision_mismatch"}}}"#
+            transport.deliver(completion: ContractCompletion(handle: handle, status: 1, json: contractJSON(body)))
+        }
+        do {
+            _ = try await makeClient(transport).getPlaybackSession(.init(path: .init(id: "s1")))
+            Issue.record("expected a failure")
+        } catch {
+            let failure = try #require(ContractError.failure(in: error))
+            #expect(failure.code == "precondition_failed")
+            #expect(failure.reason == "revision_mismatch")
+            #expect(failure.isRevisionConflict)
+        }
+    }
+
     @Test func aCancelledCompletionReadsAsCancellation() async throws {
         let invoker = FakeInvoker()
         let transport = ContractTransport(invoker: invoker)

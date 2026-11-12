@@ -22,8 +22,20 @@ actor FakePlaybackAPI: PlaybackAPI {
     var deviceID = "dev"
     /// What `hostSession` answers (a session that already exists when the app connects).
     var existing: PlaybackSessionState?
+    /// Number of `setVolume` sends that are currently suspended by `holdVolumeSends()`.
+    private(set) var heldVolumeSends = 0
+    private var holdsVolume = false
+    private var volumeWaiters: [CheckedContinuation<Void, Never>] = []
 
     func script(failures: [ContractFailure]) { self.failures = failures }
+    /// Makes every `setVolume` send wait until `releaseVolumeSends()`, as a slow Go core would.
+    func holdVolumeSends() { holdsVolume = true }
+    func releaseVolumeSends() {
+        holdsVolume = false
+        let waiters = volumeWaiters
+        volumeWaiters = []
+        for waiter in waiters { waiter.resume() }
+    }
     func script(collectionTracks: [String: [String]]) { self.collectionTracks = collectionTracks }
     func script(pollsUntilEngine: Int) { self.pollsUntilEngine = pollsUntilEngine }
     func script(goOrder: [String]?) { self.goOrder = goOrder }
@@ -99,7 +111,12 @@ actor FakePlaybackAPI: PlaybackAPI {
     func send(_ control: PlaybackControl, sessionID: String, expectedRevision: String, idempotencyKey: String) async throws {
         calls.append("send:\(control.label)")
         sends.append((control, expectedRevision, idempotencyKey))
+        if case .setVolume = control, holdsVolume {
+            heldVolumeSends += 1
+            await withCheckedContinuation { volumeWaiters.append($0) }
+        }
         try failIfScripted()
+        if case .setVolume(let level) = control { state.volume = level }
         bump()
     }
 
@@ -155,6 +172,20 @@ private func item(_ id: String) -> QueueItem {
 @MainActor private func waitUntil(_ description: String = "", _ condition: @MainActor () -> Bool) async {
     for _ in 0..<400 where !condition() { try? await Task.sleep(for: .milliseconds(5)) }
     #expect(condition(), "timed out waiting for \(description)")
+}
+
+/// Waits until the fake has a `setVolume` send suspended in flight.
+private func waitForHeldVolumeSend(_ api: FakePlaybackAPI) async {
+    for _ in 0..<400 {
+        if await api.heldVolumeSends > 0 { return }
+        try? await Task.sleep(for: .milliseconds(5))
+    }
+    #expect(await api.heldVolumeSends > 0, "timed out waiting for a volume send in flight")
+}
+
+/// A flag a test's callback sets on the main actor.
+private final class Flag: @unchecked Sendable {
+    var isSet = false
 }
 
 @MainActor
@@ -389,6 +420,58 @@ struct PlayerStoreControlTests {
         #expect(nexts.count == 2)
         #expect(nexts[0].key == nexts[1].key)
         #expect(h.errors.messages.isEmpty)
+    }
+
+    @Test func aVolumeRevisionMismatchIsRetriedAndShowsNoToast() async {
+        let h = await started()
+        await h.api.script(failures: [ContractFailure(code: "precondition_failed", message: "revision mismatch", retryable: false, reason: "revision_mismatch")])
+        h.store.setVolume(0.4, commit: true)
+        await h.store.settle()
+        let volumes = await h.api.sends.compactMap { send -> Double? in
+            if case .setVolume(let value) = send.control { return value }
+            return nil
+        }
+        let state = await h.api.state
+        #expect(volumes == [0.4, 0.4])
+        #expect(state.volume == 0.4)
+        #expect(h.store.volume == 0.4)
+        #expect(h.errors.messages.isEmpty)
+        #expect(h.store.lastError == nil)
+    }
+
+    @Test func aServerReportDuringAVolumeSendDoesNotMoveTheSlider() async {
+        let h = await started()
+        let transitioned = Flag()
+        h.store.onTransitioned = { transitioned.isSet = true }
+        await h.api.holdVolumeSends()
+        h.store.setVolume(0.8, commit: true)
+        await waitForHeldVolumeSend(h.api)
+        // Go reports an older level while the user's value is still on its way.
+        await h.api.script(currentEntryID: nil, volume: 0.3)
+        h.events.yield(.transitioned(sessionID: "s1", entryID: "e0", reason: "volume"))
+        await waitUntil("transition re-read") { transitioned.isSet }
+        #expect(h.store.volume == 0.8)
+
+        await h.api.releaseVolumeSends()
+        await h.store.settle()
+        #expect(h.store.volume == 0.8)
+
+        // Once the send has completed, Go's own level is adopted again.
+        transitioned.isSet = false
+        await h.api.script(currentEntryID: nil, volume: 0.5)
+        h.events.yield(.transitioned(sessionID: "s1", entryID: "e0", reason: "volume"))
+        await waitUntil("second transition re-read") { transitioned.isSet }
+        #expect(h.store.volume == 0.5)
+    }
+
+    @Test func aPreconditionFailureForAnotherReasonIsNotRetried() async {
+        let h = await started()
+        await h.api.script(failures: [ContractFailure(code: "precondition_failed", message: "closed", retryable: false, reason: "session_closed")])
+        h.store.next()
+        await h.store.settle()
+        let nexts = (await h.api.sends).filter { $0.control == .next }
+        #expect(nexts.count == 1)
+        #expect(h.errors.messages == ["closed"])
     }
 
     @Test func aFailureIsReportedWithGosMessage() async {
