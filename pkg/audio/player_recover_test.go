@@ -23,7 +23,7 @@ func TestSetDeviceLockedErrorLeavesPlayerStopped(t *testing.T) {
 }
 
 // RecoverOutput re-initialises PortAudio and re-resolves the selected device:
-// "default" while following the system output, the explicit ID otherwise.
+// "default" while following the system output, the remembered name otherwise.
 func TestRecoverOutputReresolvesSelectedDevice(t *testing.T) {
 	original := reinitialisePortAudio
 	t.Cleanup(func() { reinitialisePortAudio = original })
@@ -49,14 +49,16 @@ func TestRecoverOutputReresolvesSelectedDevice(t *testing.T) {
 		t.Fatal("recovery left the player marked playing")
 	}
 
+	// An explicit choice is remembered by name, so recovery re-resolves it by name.
 	if err := p.SetDevice("2"); err != nil {
 		t.Fatal(err)
 	}
-	selected, reinits = nil, 0
+	fo := newFakeOutputs(t, "Headphones", "Headphones")
+	selected = nil
 	if err := p.RecoverOutput(); err != nil {
 		t.Fatal(err)
 	}
-	if reinits != 1 || !reflect.DeepEqual(selected, []string{"2"}) {
-		t.Fatalf("explicit: reinits=%d selected=%v", reinits, selected)
+	if fo.reinits != 1 || !reflect.DeepEqual(selected, []string{"name:Headphones"}) {
+		t.Fatalf("explicit: reinits=%d selected=%v", fo.reinits, selected)
 	}
 }

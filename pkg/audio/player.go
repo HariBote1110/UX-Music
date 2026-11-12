@@ -128,6 +128,20 @@ type equalizerSettings struct {
 	bandDB   [equalizerBandCount]float64
 }
 
+// ErrDeviceNotFound reports that no output device has the requested name.
+var ErrDeviceNotFound = errors.New("output device not found")
+
+// deviceNamePrefix marks a device ID that names a device rather than an index
+// or "default". Names, unlike indices, survive PortAudio re-initialisation.
+const deviceNamePrefix = "name:"
+
+// Device listing and default lookup are variables so device-free tests can
+// replace them.
+var (
+	listOutputDevices   = portaudio.Devices
+	defaultOutputDevice = portaudio.DefaultOutputDevice
+)
+
 // Player handles audio playback using PortAudio
 type Player struct {
 	mu            sync.RWMutex
@@ -136,8 +150,9 @@ type Player struct {
 	currentDevice *portaudio.DeviceInfo
 	// explicitDevice is guarded by mu; its zero value follows the system default.
 	explicitDevice bool
-	// explicitDeviceID is the ID passed to the last explicit SetDevice (guarded by mu).
-	explicitDeviceID string
+	// preferredName is the device name the player should use, guarded by mu. It
+	// survives a fallback to the default so the device can be re-pinned later.
+	preferredName string
 	// selectOutputDevice replaces the PortAudio rescan and lookup in device-free tests.
 	selectOutputDevice func(string) (*portaudio.DeviceInfo, error)
 	decoder            Decoder
@@ -456,7 +471,7 @@ func (p *Player) Close() error {
 
 // refreshDevices updates the list of available devices
 func (p *Player) refreshDevices() error {
-	devices, err := portaudio.Devices()
+	devices, err := listOutputDevices()
 	if err != nil {
 		return fmt.Errorf("failed to get devices: %w", err)
 	}
@@ -512,9 +527,91 @@ func (p *Player) ListDevices() ([]Device, error) {
 func (p *Player) SetDevice(deviceID string) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.explicitDevice = deviceID != "default"
-	p.explicitDeviceID = deviceID
-	return p.setDeviceLocked(deviceID)
+	explicit := deviceID != "default"
+	p.explicitDevice = explicit
+	if err := p.setDeviceLocked(deviceID); err != nil {
+		return err
+	}
+	if explicit {
+		p.preferredName = p.currentDevice.Name
+	} else {
+		p.preferredName = ""
+	}
+	return nil
+}
+
+// SetDeviceByName pins the player to the output device with the given name. It
+// returns ErrDeviceNotFound, leaving playback untouched, when no such device exists.
+func (p *Player) SetDeviceByName(name string) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if err := p.refreshDevices(); err != nil {
+		return err
+	}
+	if p.findDeviceLocked(name) == nil {
+		return fmt.Errorf("%w: %q", ErrDeviceNotFound, name)
+	}
+	if err := p.setDeviceLocked(deviceNamePrefix + name); err != nil {
+		return err
+	}
+	p.explicitDevice = true
+	p.preferredName = name
+	return nil
+}
+
+// FollowPreferredDevice remembers name as the preferred device and pins to it
+// when present. When absent, or when name is empty, the player follows the
+// system default and keeps the preference. It reports whether the player is pinned.
+func (p *Player) FollowPreferredDevice(name string) (bool, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.preferredName = name
+	if name != "" {
+		if err := p.refreshDevices(); err != nil {
+			return false, err
+		}
+		if p.findDeviceLocked(name) != nil {
+			if err := p.setDeviceLocked(deviceNamePrefix + name); err != nil {
+				return false, err
+			}
+			p.explicitDevice = true
+			return true, nil
+		}
+	}
+	p.explicitDevice = false
+	return false, p.setDeviceLocked("default")
+}
+
+// ReconcilePreferredDevice pins the player to its preferred device once that
+// device is listed again. It does nothing while the player is already pinned,
+// or when no device is preferred. It reports whether the player was pinned.
+func (p *Player) ReconcilePreferredDevice() (bool, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.explicitDevice || p.preferredName == "" {
+		return false, nil
+	}
+	if err := p.refreshDevices(); err != nil {
+		return false, err
+	}
+	if p.findDeviceLocked(p.preferredName) == nil {
+		return false, nil
+	}
+	if err := p.setDeviceLocked(deviceNamePrefix + p.preferredName); err != nil {
+		return false, err
+	}
+	p.explicitDevice = true
+	return true, nil
+}
+
+// findDeviceLocked returns the first listed output device with the given name.
+func (p *Player) findDeviceLocked(name string) *portaudio.DeviceInfo {
+	for _, d := range p.devices {
+		if d.Name == name {
+			return d
+		}
+	}
+	return nil
 }
 
 // RecoverOutput re-resolves the selected output after a stream failed to open,
@@ -525,17 +622,25 @@ func (p *Player) RecoverOutput() error {
 	defer p.mu.Unlock()
 	p.playing.Store(false)
 	p.paused.Store(false)
-	deviceID := "default"
-	if p.explicitDevice {
-		deviceID = p.explicitDeviceID
-		// The default lookup re-initialises PortAudio itself; an explicit ID does not.
-		p.currentDevice = nil
-		p.devices = nil
-		if err := reinitialisePortAudio(); err != nil {
-			return err
-		}
+	if p.preferredName == "" {
+		return p.setDeviceLocked("default")
 	}
-	return p.setDeviceLocked(deviceID)
+	// The default lookup re-initialises PortAudio itself; a named lookup does not.
+	p.currentDevice = nil
+	p.devices = nil
+	if err := reinitialisePortAudio(); err != nil {
+		return err
+	}
+	if err := p.refreshDevices(); err != nil {
+		return err
+	}
+	if p.findDeviceLocked(p.preferredName) != nil {
+		p.explicitDevice = true
+		return p.setDeviceLocked(deviceNamePrefix + p.preferredName)
+	}
+	// The preferred device is gone: follow the default but keep the preference.
+	p.explicitDevice = false
+	return p.setDeviceLocked("default")
 }
 
 // reinitialisePortAudio makes PortAudio re-read the live device state. Devices
@@ -617,6 +722,15 @@ func (p *Player) setDeviceLocked(deviceID string) error {
 
 // lookupOutputDeviceLocked refreshes PortAudio and resolves the requested device.
 func (p *Player) lookupOutputDeviceLocked(deviceID string) (*portaudio.DeviceInfo, error) {
+	if name, named := strings.CutPrefix(deviceID, deviceNamePrefix); named {
+		if err := p.refreshDevices(); err != nil {
+			return nil, fmt.Errorf("failed to refresh devices: %w", err)
+		}
+		if d := p.findDeviceLocked(name); d != nil {
+			return d, nil
+		}
+		return nil, fmt.Errorf("%w: %q", ErrDeviceNotFound, name)
+	}
 	if deviceID == "default" {
 		// PortAudio caches the default until it is reinitialised. Previous
 		// DeviceInfo pointers become invalid as soon as Terminate is called.
@@ -631,7 +745,7 @@ func (p *Player) lookupOutputDeviceLocked(deviceID string) (*portaudio.DeviceInf
 	}
 	var idx int
 	if deviceID == "default" {
-		defaultDev, err := portaudio.DefaultOutputDevice()
+		defaultDev, err := defaultOutputDevice()
 		if err != nil || defaultDev == nil {
 			return nil, fmt.Errorf("no default output device available")
 		}
