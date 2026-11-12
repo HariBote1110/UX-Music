@@ -564,8 +564,7 @@ func (a *App) StartDeviceWatcher() {
 				}
 				currentDefault := liveDefaultName(devices)
 				if currentDefault != lastDefaultName {
-					lastDefaultName = currentDefault
-					a.handleDefaultOutputChange(currentDefault)
+					lastDefaultName = a.settleDefaultOutput(lastDefaultName, currentDefault)
 				} else if listChanged {
 					a.observeHostOutputs(currentDefault)
 				}
@@ -574,25 +573,44 @@ func (a *App) StartDeviceWatcher() {
 	}()
 }
 
+// settleDefaultOutput returns the default name the watcher should remember.
+// A failed follow keeps the previous name, so the next poll sees the change again.
+func (a *App) settleDefaultOutput(remembered, current string) string {
+	if current == remembered {
+		return remembered
+	}
+	if a.handleDefaultOutputChange(current) {
+		return current
+	}
+	return remembered
+}
+
 // handleDefaultOutputChange moves playback before notifying device-list consumers.
-func (a *App) handleDefaultOutputChange(name string) {
-	unlock, err := a.lockLegacyPlayback()
-	if err != nil {
-		a.emit("audio-default-device-changed", nil)
-		a.observeHostOutputs(name)
-		return
-	}
-	if a.audioPlayer != nil {
-		switched, err := audioFollowSystemDefaultPlayer(a.audioPlayer, name)
-		if err != nil {
-			fmt.Printf("[Audio] Failed to follow default device %q: %v\n", name, err)
-		} else {
-			fmt.Printf("[Audio] Default device changed to: %s (stream switched: %t)\n", name, switched)
-		}
-	}
-	unlock()
+// It reports whether the follow succeeded, so the caller can retry on failure.
+func (a *App) handleDefaultOutputChange(name string) bool {
+	followed := a.followSystemDefaultOutput(name)
 	a.emit("audio-default-device-changed", nil)
 	a.observeHostOutputs(name)
+	return followed
+}
+
+// followSystemDefaultOutput moves the player to the new default. Legacy playback
+// holds the ownership read lock. Host-owned playback follows without it, because
+// the Player guards itself with its own mutex.
+func (a *App) followSystemDefaultOutput(name string) bool {
+	if a.audioPlayer == nil {
+		return true
+	}
+	if unlock, err := a.lockLegacyPlayback(); err == nil {
+		defer unlock()
+	}
+	switched, err := audioFollowSystemDefaultPlayer(a.audioPlayer, name)
+	if err != nil {
+		fmt.Printf("[Audio] Failed to follow default device %q: %v\n", name, err)
+		return false
+	}
+	fmt.Printf("[Audio] Default device changed to: %s (stream switched: %t)\n", name, switched)
+	return true
 }
 
 // hostOutputsObserverFunc receives the device-list fingerprint and the system

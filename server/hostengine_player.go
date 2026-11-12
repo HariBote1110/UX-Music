@@ -1,6 +1,8 @@
 package server
 
 import (
+	"errors"
+	"fmt"
 	"math"
 	"strings"
 	"sync"
@@ -142,10 +144,19 @@ func (h *hostEngine) execute(d api.PlaybackDirective) error {
 		if previous.entry == prepared.entry && h.player.Snapshot().Paused {
 			h.current.gain = previous.gain
 			h.player.SetNormalisationGain(math.Pow(10, (prepared.gain-previous.gain)/20))
-			return h.player.Resume()
+			if err := h.player.Resume(); err != nil {
+				h.current = hostPrepared{}
+				return err
+			}
+			return nil
 		}
 		h.player.SetNormalisationGain(1)
-		return h.player.Play(prepared.path, math.Pow(10, prepared.gain/20))
+		if err := h.playWithOutputRecovery(prepared); err != nil {
+			// Nothing is playing this entry after a failed start.
+			h.current = hostPrepared{}
+			return err
+		}
+		return nil
 	case "pause":
 		return h.player.Pause()
 	case "stop":
@@ -190,9 +201,41 @@ func (h *hostEngine) execute(d api.PlaybackDirective) error {
 	}
 }
 
+// hostOutputRecoverer re-resolves the output device after a failed stream open.
+type hostOutputRecoverer interface {
+	RecoverOutput() error
+}
+
+// playWithOutputRecovery starts prepared audio. If the start fails, it recovers
+// the output device once and tries again. A failed recovery returns the original error.
+func (h *hostEngine) playWithOutputRecovery(prepared hostPrepared) error {
+	gain := math.Pow(10, prepared.gain/20)
+	err := h.player.Play(prepared.path, gain)
+	if err == nil {
+		return nil
+	}
+	recoverer, ok := h.player.(hostOutputRecoverer)
+	if !ok {
+		return err
+	}
+	if recoverErr := recoverer.RecoverOutput(); recoverErr != nil {
+		fmt.Printf("[Audio] Output recovery failed: %v\n", recoverErr)
+		return err
+	}
+	return h.player.Play(prepared.path, gain)
+}
+
 // hostEqualiserPlayer applies the audio engine's existing equaliser controls.
 type hostEqualiserPlayer interface {
 	SetEqualizer(bool, float64, []float64)
+}
+
+func (p *appHostPlayer) RecoverOutput() error {
+	recoverer, ok := p.HostPlayer.(hostOutputRecoverer)
+	if !ok {
+		return errors.New("host player cannot recover its output")
+	}
+	return recoverer.RecoverOutput()
 }
 
 func (p *appHostPlayer) SetEqualizer(enabled bool, preamp float64, bands []float64) {
