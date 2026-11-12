@@ -49,7 +49,7 @@ UX Music の API を、LAN（別の端末からの接続）、Mac アプリ内�
 | 再生の判断 | Mac・iPhone・Watch・TV・Windows の各クライアントが、次の曲やゲインを自分で決めていた（phase4-plan.md） | Go が決める。クライアントは指示（PlaybackDirective）を実行し、結果（EngineReport）を返す（README §2.2） |
 | オフライン再生 | iPhone・Watch が独自の判断（WatchPlaybackLogic 等）を持つ（decisions.tsv） | Go が再生計画（OfflinePlaybackPlan）を作り、manifestHash と遷移表で確かめる（README §2.2） |
 | 同期 | 旧の自動同期ループと旧 event（phase4-plan.md） | 持ち主（owner）だけが書き込み、連続した範囲で確認応答（ack）する（README §2.2、contract-decisions.md C05） |
-| 再生記録 | 旧経路が再生回数を直接書き、旧の同期で送っていた（P4-P1 の調査） | `PlayObservation` を履歴に受理し、二重計上を防ぐ（P4-P1/DESIGN.md。Windows 版は未接続） |
+| 再生記録 | 旧経路が再生回数を直接書き、旧の同期ですぐ相手へ送っていた（P4-P1 の調査） | 一回の再生は `PlayObservation` 一件だけ。最後まで聴いたときだけ数える。相手へは `runSync` だけで届け、二重計上を防ぐ。Windows も同じ形で記録する（p4-p1/DESIGN.md） |
 | 保存 | 個別のファイル書き込み（`os.WriteFile`）（README §2.2a） | 一括のコミット（実体・変更記録・受理記録を同時に確定）。保存は SQLite を採用（p1-03/BENCHMARK.md） |
 | 媒体 | 記録なし | 期限付きの `MediaLease`（5 分、更新可）。長期トークンを URL に載せない。固定した URLSession でダウンロードしてから再生（README §2.2・§2.2a） |
 | 検証 | 記録なし | 契約の単体・結合テスト、実プロセス検証ハーネス、台帳の検査（§7） |
@@ -83,11 +83,12 @@ UX Music の API を、LAN（別の端末からの接続）、Mac アプリ内�
 | P4-K4 | 11-05（549113fd〜740d8ade、15 コミット） | ファイルの許可（grant）、旧イコライザーの移行、再生の遷移理由、出力先の変化 | 報告あり |
 | P4-K5 | 11-08（8eb5e8e9〜0d1996ee、12 コミット） | 音量補正を契約へ（preview・apply） | 報告あり |
 | P4-K6・K9 | 11-08（2b9de7e5〜b054e8a5、21 コミット） | 旧ライブラリの起動時の一回変換、一覧カーソルの修正、ソケットの残骸の修正 | 報告あり |
-| P4-T1 | 11-05〜11-11（12681e5a〜699e944f、7 コミット） | AAC の事前変換と同期 push の変換 | 報告あり。実機の聴感は残る |
+| P4-T1（LAN の TLS） | 11-10〜11-11 | LAN を TLS だけにする。handoff を IPC へ。QR v2（pin 付き）。iOS・TV の pin 照合。コード方式のペアリング（T6・T7：確認の語句と Mac での承認） | 完了。実機でのペアリングは残る（p4-t1/DESIGN.md） |
 | P4-V1・検証 | 11-10〜11-11（d03cf3cc、8bbdd4ab〜4ba820f0） | 実プロセス検証ハーネスの設計と実行 | 実行結果は §7 |
-| P4-S1（Mac 同期） | 11-11（699e944f〜4ba820f0、5 コミット） | Mac の同期画面を契約へ | 残りは §8 |
-| P4-P1（再生記録） | 11-12（deb7bef4〜57f18763、2 コミット） | 再生記録を契約に寄せる | 設計まで（DESIGN.md） |
-| P4-W1（Windows 同期） | 11-12（2efe0d9a〜fd56b71d、3 コミット） | Windows の同期画面を契約へ | 設計と一部の実装。実機は残る |
+| P4-S1（Mac 同期） | 11-11 | Mac の同期画面を契約へ（pairing URI・`runSync`・保存の設定）。二台の検証（シナリオ 85） | 完了。実機は残る（p4-s1/DESIGN.md） |
+| P4-W1（Windows 同期） | 11-12（3b23fd27〜e49bb9f3） | Windows の同期画面と携帯とのペアリング欄を契約へ（QR v2・コード方式）。旧 sync・旧 QR・旧ペアリングの Go を削除 | 完了。Windows 実機は残る（p4-w1/DESIGN.md） |
+| P4-P1（再生記録） | 11-12（b30eb041〜57f18763） | 再生記録を契約の一本に。二台の再生回数のシナリオ 87。旧のすぐ送る経路・`/v1/remote/play-event` を削除 | 完了。本物の音声での曲の終わりは未確認（p4-p1/DESIGN.md） |
+| 試用版「UX Music Next」 | 11-12 | 新 API 版を別アプリとして /Applications に入れ、実データの複製で使う | 使い始めた。曲一覧の並び順の退行を修正中（native-mac-next-trial-app.md） |
 | P4-C2（TV）・C3（Watch）・D（受入） | 未着手 | TV・Watch の再生、受入 | 作業フォルダなし（§8） |
 
 ## 5. 主な設計判断
@@ -116,10 +117,19 @@ UX Music の API を、LAN（別の端末からの接続）、Mac アプリ内�
 - **target の往復で、古い epoch の報告がホストの実行器を永久に止めた**（p2-05/INTEGRATION.md）。古い指示と既に動いている新しい指示を区別するように直した。
 - **承認待ちの pairing の検査が、旧前提の fixture で誤って失敗していた**（p4-b4/REPORT.md）。契約の承認の仕様は正しく、fixture の前提が古かった。
   - 教訓: 失敗の原因を、契約と fixture のどちらにあるか先に切り分ける。
-- **Windows 版の QR は旧形式（pin なし）のままで、iPhone と TV からはペアリングできない**（p4-w1/DESIGN.md）。
+- **Windows 版の QR が旧形式（pin なし）で、iPhone と TV からペアリングできなかった**。W1b で v2 の QR とコード方式に移して直した（p4-w1/DESIGN.md）。
 - **Watch と iPhone のビルドが、同じ生成物の書き出しで衝突した**。Watch は Swift 生成物をまだつないでいない（phase4-plan.md、A3 の結果）。
 - **画像の取得に失敗したパスを空文字で保存し、その後の読み直しが止まっていた**（p4-b1/REPORT-k6-m2.md）。
-- **Windows で聴いた曲の再生回数は契約に入らない**。旧経路だけが数えている（P4-P1/DESIGN.md）。
+- **Windows で聴いた曲の再生回数が契約に入らず、相手に届かなかった**。P4-P1 で契約の形の記録に直した（p4-p1/DESIGN.md）。
+- **二台の同期で見つかったもの**（p4-s1・p4-p1/DESIGN.md）：
+  - `pairPeer` でつないだ相手が同期の相手として記録されていなかった。
+  - 一回変換した album の revision `0` と、playlist の曲順が運ばれないことで、pull が `invalid_request` になっていた。
+  - 再生記録の通し番号を変更の通し番号と取り違え、相手を含む取得が終わらなかった。
+  - 失敗の書き込みが契約の形に合わず、同期の job が「実行中」のまま残っていた。
+  - 教訓: 二台を実際に立てる検査でしか出ない不具合が多い。
+- **検証のときの LAN が 127.0.0.1:8765 を取れてしまい、本番のアプリの port と重なった**。OS が選ぶ port にした（p4-s1/DESIGN.md）。
+- **新しい版の曲一覧が曲名の順になり、アルバムがばらばらになった**（11-12、試用版で発見）。並べ替えを Mac から契約の `listTracks` に移したが、アルバム単位の並びを用意していなかった。
+  - 教訓: 画面の並べ替えを中核に移すときは、旧の並び方を検査に入れる。
 - **既存の iOS の全テストで、3 件（カタログの整合・バンドル ID・Watch の Info.plist）が失敗する**。API 再編より前からの失敗で、main にもある（p4-b2/REPORT.md、phase4-plan.md）。
 
 ## 7. 検証の仕組み
@@ -141,9 +151,10 @@ UX Music の API を、LAN（別の端末からの接続）、Mac アプリ内�
 
 - **Phase 4**: TV の再生（C2）、Watch の再生（C3）、受入（D）。C2・C3 の作業フォルダは無い（記録なし）。
 - **未解消のクライアント判断 26 行**（`p4-00/decisions.tsv`）。例: Mac の埋め込み再生の判断（D013・D014）、iPhone の次の曲・前の曲・繰り返し・シャッフル（D019・D023〜D028）、iPhone の選曲と Watch の選曲（D039〜D043・D048）、TV の次の曲（D049）ほか。
-- **Phase 5**: 旧の経路・メソッドの削除。コード内の `LEGACY(...)` の印が 77 か所、`P4-DELEGATED(...)` の印が 15 か所（件数はソースの数え上げ）。旧の経路は `/v1/remote/*`、`/v1/sync/library/*`、`/v1/pairing/start`・`confirm` など（phase4-plan.md）。
+- **Phase 5**: 旧の経路・メソッドの削除。コード内の `LEGACY(...)` の印が 77 か所、`P4-DELEGATED(...)` の印が 15 か所（件数はソースの数え上げ）。旧の同期・ペアリング・旧 QR・再生記録のすぐ送る経路（`/v1/sync/library/*`、`/v1/pairing/start`・`confirm`、`/v1/remote/play-event` など）は、P4-W1 と P4-P1 で先に消した。残る旧の経路は `/v1/remote/*` の残りなど（phase4-plan.md）。
 - **旧 App の既知の失敗**: `TestMetadataLibrarySaveFailureRestoresFiles`（旧 App と一緒に Phase 5 で消す）と、負荷下の `TestQueueReplaceLarge`（phase4-plan.md）。
-- **Windows の同期画面**: 契約への移行は設計まで。QR の形式、ペアリング、取得は実機で確かめる（p4-w1/DESIGN.md）。
+- **Windows の同期画面**: 契約への移行は終わった。画面の見た目、ペアリング、取得は Windows の実機で確かめる。この Mac からは Windows 向けのビルドができない（p4-w1/DESIGN.md）。
+- **同期の制限**: 5000 曲を超える playlist は相手に届かない（p4-s1/DESIGN.md）。Mac の Swift に、もう届かない `sync-track-download` の解析と `syncSource*` の欄が残る（p4-w1/DESIGN.md）。
 - **Mac の同期**: 同じ Mac 同士の LAN でのペアリングと取得、ドロップした曲が相手に届くか（p4-s1/DESIGN.md）。
 - **Mac に残る旧経路**: MTP（7 件）、CD 取込（9 件）、連携（13 件）、YouTube 埋め込みの tap（1 件）（p4-v1/DESIGN.md）。
 - **契約の追補で残る不足**: K1〜K4 で埋めたものを除く一覧は phase4-plan.md の表にある。K5 の後に残るものは次のとおり。解析ボタンと行の選択がなくなったこと（仕様として受入れ、実機で確認）、保存先がフォルダ名だけで表示されること、旧 `server/app_normalize.go` が旧 event を出し続けること（Phase 5 で消す）、ライブラリへのドロップ取込がまだ旧 scan であること（phase4-plan.md）。
@@ -154,7 +165,7 @@ UX Music の API を、LAN（別の端末からの接続）、Mac アプリ内�
 
 | 項目 | 数 | 出典 |
 |---|---|---|
-| 契約の操作（operationId の行） | 155 | `grep -c "operationId:" api/openapi.yaml` |
+| 契約の操作（operationId の行） | 155（検証の登録表は 150。差の理由は記録なし） | `grep -c "operationId:" api/openapi.yaml` |
 | 契約のパス（一つのパスに複数の操作が付くことがある）の内訳 | `/v1/local` 50、`/v1/playback-sessions` 11、`/v1/offline-playback-plans` 7、`/v1/sync` 6 など | 同上（`^  /` の数え上げ） |
 | 検証の登録表の操作 | 150 | `verify/latest/REPORT.md` |
 | Phase 1 完了時の操作 | 143 | `p1-01-report.md` |
