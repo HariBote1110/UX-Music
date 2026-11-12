@@ -2,6 +2,7 @@ package playback
 
 import (
 	"context"
+	"math"
 	"sort"
 
 	api "ux-music-sidecar/api/generated/go"
@@ -36,7 +37,17 @@ func (c *Core) CreatePlaybackSession(ctx context.Context, caller application.Cal
 			}
 		}
 		t.session = api.PlaybackSession{SessionId: id, Revision: "1", State: "open", Phase: "idle", AuthorityDeviceId: c.options.HostDeviceID, TargetDeviceId: r.Body.TargetDeviceId, AuthorityEpoch: "1", BootEpoch: c.options.BootEpoch, QueueRevision: "0", ExecutionMode: "online", DirectiveWatermark: "0", AckedDirectiveWatermark: "0", ResolvedPolicy: policy}
-		t.runtime = api.PlaybackRuntimeRecord{SessionId: id, Volume: 1, LastAcceptedReportSequence: "0"}
+		// A new session starts at the persisted default volume, so the host player
+		// plays at the level the user saved rather than at full volume.
+		volume := 1.0
+		settings, found, err := read[api.Settings](t.snap, storage.Settings, storage.SingletonID)
+		if err != nil {
+			return api.PlaybackSession{}, err
+		}
+		if found {
+			volume = math.Max(0, math.Min(1, settings.Playback.DefaultVolume))
+		}
+		t.runtime = api.PlaybackRuntimeRecord{SessionId: id, Volume: volume, LastAcceptedReportSequence: "0"}
 		t.queue = api.PlaybackQueueRecord{SessionId: id, QueueRevision: "0", Entries: []api.QueueEntry{}, PlayOrder: []string{}, Policy: policy}
 		t.queueChanged = true
 		t.topics["playback"] = true

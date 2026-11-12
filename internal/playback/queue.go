@@ -501,6 +501,12 @@ func (t *transaction) playFrom(start int, wrap bool) error {
 			return err
 		}
 		prepareSequence := t.session.DirectiveWatermark
+		// The host player keeps the volume it last received, and a new item
+		// (or a new session) must not play before the session's volume is
+		// applied, so the session volume is sent ahead of every play.
+		var volume api.DirectiveAction
+		_ = volume.FromSetVolumeDirectiveAction(api.SetVolumeDirectiveAction{Kind: "setVolume", Volume: t.runtime.Volume})
+		t.emit(volume, nil)
 		var play api.DirectiveAction
 		_ = play.FromPlayDirectiveAction(api.PlayDirectiveAction{Kind: "play"})
 		seq := t.emit(play, &prepareSequence)

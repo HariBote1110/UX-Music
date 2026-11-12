@@ -266,16 +266,17 @@ func TestHostEngineDirectivesOrderAndFencing(t *testing.T) {
 	}
 	p := &testHostPlayer{}
 	h := &hostEngine{runtime: r, player: p, ctx: context.Background(), instance: "eng_order", clock: time.Now, finished: make(chan hostFinish, 4), prepared: map[string]hostPrepared{}, last: map[hostSequence]uint64{}}
-	h.directive(directives[1])
+	// The play directive follows its prepare and the session volume; send it first.
+	h.directive(directives[2])
 	p.mu.Lock()
 	plays := len(p.paths)
 	p.mu.Unlock()
 	if plays != 0 {
 		t.Fatal("out-of-order play executed")
 	}
-	h.directive(directives[0])
-	h.directive(directives[1])
-	h.directive(directives[2])
+	for _, d := range directives {
+		h.directive(d)
+	}
 	p.mu.Lock()
 	plays = len(p.paths)
 	p.mu.Unlock()
