@@ -189,8 +189,8 @@ final class PlayerStore {
     func setShuffle(_ enabled: Bool) { enqueue { try await $0.applyPolicy(shuffle: enabled, repeatMode: nil) } }
     /// The repeat mode the user chose.
     func setRepeat(_ mode: QueueLoopMode) { enqueue { try await $0.applyPolicy(shuffle: nil, repeatMode: mode) } }
-    /// Red-phase stub: the click cycle is not implemented yet.
-    func cycleLoopMode() {}
+    /// The loop button's click: the next mode in off → all → one → off.
+    func cycleLoopMode() { setRepeat(loopMode.next) }
 
     func seek(to seconds: Double) {
         let before = clock()?.generation ?? generation

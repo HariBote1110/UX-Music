@@ -39,8 +39,14 @@ enum SeekBarMath {
 
 
 extension QueueLoopMode {
-    /// Red-phase stub: the cycle is not implemented yet.
-    var next: QueueLoopMode { self }
+    /// The loop button cycles off → all → one → off, as in the web UI.
+    var next: QueueLoopMode {
+        switch self {
+        case .off: .all
+        case .all: .one
+        case .one: .off
+        }
+    }
 }
 
 enum VolumeLevel {

@@ -129,11 +129,7 @@ private struct PlaybackCommands: Commands {
                 .keyboardShortcut(.leftArrow, modifiers: .command)
             Divider()
             Button(model.player.isShuffled ? "シャッフルをオフ" : "シャッフルをオン") { model.player.setShuffle(!model.player.isShuffled) }
-            Menu("リピート") {
-                Button("オフ") { model.player.setRepeat(.off) }
-                Button("すべて") { model.player.setRepeat(.all) }
-                Button("1曲") { model.player.setRepeat(.one) }
-            }
+            Button("リピートを切り替え") { model.player.cycleLoopMode() }
         }
     }
 }
