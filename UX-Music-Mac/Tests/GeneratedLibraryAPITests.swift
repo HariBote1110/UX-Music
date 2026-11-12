@@ -36,6 +36,17 @@ struct GeneratedLibraryAPITests {
         #expect(invoker.sent.allSatisfy { ($0.request["operationId"] as? String) == "listTracks" })
     }
 
+    @Test func theSongListIsReadInAlbumOrder() async throws {
+        let invoker = FakeInvoker()
+        let lib = api(invoker) { request in
+            (request["operationId"] as? String) == "listTracks" ? page([track("a")]) : page([])
+        }
+        _ = try await ContractLibraryReader(backend: GeneratedLibraryBackend(client: lib.client)).read()
+        let tracks = invoker.sent.map(\.request).filter { ($0["operationId"] as? String) == "listTracks" }
+        #expect(!tracks.isEmpty)
+        #expect(tracks.allSatisfy { query($0)["sort"] as? String == "album" })
+    }
+
     @Test func anAlbumsOrderComesFromListAlbumTracksOfTheAlbumTheTrackBelongsTo() async throws {
         let invoker = FakeInvoker()
         let order = try await api(invoker) { request in
