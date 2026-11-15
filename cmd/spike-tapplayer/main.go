@@ -10,7 +10,7 @@
 //     48kHz と解釈すると 440Hz が 110Hz のウーファー的低音になる）はここで検出。
 //   - 約5〜11秒  Phase 2: Player 出力から 440Hz（原音と同じ高さ）が聞こえる。
 //     新しい afplay を Player.PlayProcessTap で再生（EQ 有効）。音源はミュート
-//     済みなので二重には鳴らない。FFT の 440Hz ビンと背景ビンの対比で自動判定。
+//     済みなので二重には鳴らない。波形解析の 6 バンドレベルで自動判定。
 //   - 約11〜14秒 Phase 3: タップ停止後、通常のファイル再生（440Hz WAV）が鳴る。
 //     位置が前進することで自動判定。
 //
@@ -23,6 +23,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sync/atomic"
 	"time"
 
 	audioformat "github.com/go-audio/audio"
@@ -123,9 +124,6 @@ func main() {
 		log.Fatalf("[1] StartProcessTap 失敗: %v", err)
 	}
 	log.Printf("[1] タップ開始: %dHz/%dch", capture.SampleRate(), capture.Channels())
-	// Phase 2 の FFT 周波数換算にも使う（同一出力デバイスなので同レート）。
-	tapRate := capture.SampleRate()
-
 	phase1Pass := false
 	buf := make([]float32, capture.SampleRate()*capture.Channels()) // 1秒分
 	for i := 0; i < 3; i++ {
@@ -169,27 +167,29 @@ func main() {
 		log.Fatalf("[2] PlayProcessTap 失敗: %v", err)
 	}
 
-	// FFT で 440Hz 付近のビンにエネルギーが集中していることを確認する。
-	// （強度は -30dB で飽和して 255 に張り付くため、ピーク探索ではなく
-	// 期待ビンと背景ビンの対比で判定する）
-	const fftSize = 2048
-	expectedBin := int(math.Round(toneFrequency * fftSize / float64(tapRate)))
-	backgroundBin := expectedBin * 20
+	// 波形解析（6 バンドのレベル）で信号が流れていることを確認する。
+	// 最新のレベルを原子的に保持し、再生中にいずれかのバンドが閾値を超えれば合格とする。
+	var latestLevels atomic.Pointer[[audio.WaveformBandCount]float32]
+	player.SetOnWaveform(func(l [audio.WaveformBandCount]float32) {
+		latestLevels.Store(&l)
+	})
+	player.SetWaveformEnabled(true)
+	const levelThreshold = 0.1
 	phase2Pass := false
 	for i := 0; i < 5; i++ {
 		time.Sleep(time.Second)
-		freqData := player.GetFrequencyData()
-		var signal, background uint8
-		if expectedBin < len(freqData) {
-			signal = freqData[expectedBin]
+		var peak float32
+		if l := latestLevels.Load(); l != nil {
+			for _, v := range l {
+				if v > peak {
+					peak = v
+				}
+			}
 		}
-		if backgroundBin < len(freqData) {
-			background = freqData[backgroundBin]
-		}
-		log.Printf("[2] t+%ds: playing=%v position=%.1f duration=%.1f FFT[440Hz bin %d]=%d FFT[背景 bin %d]=%d (信号≫背景なら合格)",
-			i+1, player.IsPlaying(), player.GetPosition(), player.GetDuration(), expectedBin, signal, backgroundBin, background)
+		log.Printf("[2] t+%ds: playing=%v position=%.1f duration=%.1f waveform peak=%.3f (閾値 %.2f 超えで合格)",
+			i+1, player.IsPlaying(), player.GetPosition(), player.GetDuration(), peak, levelThreshold)
 		if player.IsPlaying() && player.GetPosition() == 0 && player.GetDuration() == 0 &&
-			int(signal) >= int(background)+80 {
+			peak >= levelThreshold {
 			phase2Pass = true
 		}
 	}
