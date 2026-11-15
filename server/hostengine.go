@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"math"
 	"strconv"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
@@ -47,6 +49,12 @@ type hostEngine struct {
 	nativeFFT      *nativebridge.FFT
 	spectrum       []float32
 	observer       playback.HostStateObserver
+	// Waveform levels replace the legacy bins in nativeFFT when waveSource is set.
+	// waveMu guards waveLevels; the timer goroutine and the executor both write them.
+	waveMu         sync.Mutex
+	waveLevels     [audio.WaveformBandCount]float32
+	waveSource     bool
+	waveGeneration atomic.Uint64 // last snapshot generation published by the executor
 }
 
 func (h *hostEngine) invoke(ctx context.Context, op string, input any) (any, *apicore.APIError) {
@@ -85,6 +93,7 @@ func newHostEngine(r *APIRuntime, p HostPlayer, ticks <-chan time.Time, clock fu
 		return nil, e
 	}
 	h.sub = sub
+	h.attachWaveform()
 	h.publishNative()
 	go h.run(ticks)
 	return h, nil
@@ -104,6 +113,7 @@ func (h *hostEngine) close() {
 }
 func (h *hostEngine) run(ticks <-chan time.Time) {
 	defer close(h.done)
+	defer h.releaseWaveform()
 	defer func() { _ = h.player.Stop(); h.publishNative(); _ = h.observeHostState() }()
 	defer h.player.SetOnFinished(nil)
 	defer h.sub.Close()
