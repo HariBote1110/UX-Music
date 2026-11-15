@@ -70,7 +70,7 @@ def render_frame(heights, lefts, anchor):
 
 
 def synthesise(out, offset_s=2.0, bars=6, anchor="centre", fps=60, truth_csv=None,
-               max_signal_s=None):
+               max_signal_s=None, silent_audio=False):
     """Render the video, mux the audio, and write the truth CSV. Returns the path info."""
     if anchor not in ("centre", "bottom"):
         raise ValueError("anchor must be centre or bottom")
@@ -79,6 +79,8 @@ def synthesise(out, offset_s=2.0, bars=6, anchor="centre", fps=60, truth_csv=Non
         samples = samples[: int(round(max_signal_s * gen.SR))]
     duration_s = samples.shape[0] / gen.SR
     audio = np.concatenate([np.zeros((int(round(offset_s * gen.SR)), 2)), samples])
+    if silent_audio:
+        audio = np.zeros_like(audio)  # same length, digital silence
 
     n_frames = int(math.ceil(round((offset_s + duration_s) * fps, 6)))
     lefts = bar_columns(bars)
@@ -136,9 +138,11 @@ def main():
     parser.add_argument("--truth-csv", type=Path, default=None)
     parser.add_argument("--max-signal-s", type=float, default=None,
                         help="truncate the test signal (the video then ends there)")
+    parser.add_argument("--silent-audio", action="store_true",
+                        help="mux digital silence of the same length instead of the test signal")
     args = parser.parse_args()
     info = synthesise(args.out, args.offset_s, args.bars, args.anchor, args.fps,
-                      args.truth_csv, args.max_signal_s)
+                      args.truth_csv, args.max_signal_s, silent_audio=args.silent_audio)
     print(f"wrote {args.out}: {info['frames']} frames, signal {info['duration_s']:.3f} s, "
           f"offset {info['offset_s']} s")
 
