@@ -170,13 +170,26 @@ func (a *WaveformAnalyser) Reset() {
 // samples since Reset) it calls emit once with the levels of the snapshot ending
 // at that boundary. A nil emit still advances the state.
 func (a *WaveformAnalyser) Push(samples []float64, emit func(levels [WaveformBandCount]float32)) {
+	if emit == nil {
+		a.PushWithOffsets(samples, nil)
+		return
+	}
+	a.PushWithOffsets(samples, func(_ int, levels [WaveformBandCount]float32) { emit(levels) })
+}
+
+// PushWithOffsets behaves like Push but also reports, for every tick, the index within
+// `samples` of the first sample AFTER the tick boundary (1..len(samples)), i.e. how many
+// samples of this call had been consumed when the snapshot was taken.
+func (a *WaveformAnalyser) PushWithOffsets(samples []float64, emit func(offset int, levels [WaveformBandCount]float32)) {
+	consumed := 0
 	for len(samples) > 0 {
 		toBoundary := a.tickSamples - a.total%a.tickSamples
 		n := min(len(samples), int(toBoundary))
 		a.appendSamples(samples[:n])
 		samples = samples[n:]
+		consumed += n
 		if a.total%a.tickSamples == 0 && emit != nil {
-			emit(a.analyse())
+			emit(consumed, a.analyse())
 		}
 	}
 }
