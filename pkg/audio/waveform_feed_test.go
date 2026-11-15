@@ -386,3 +386,18 @@ func TestPlayerWaveformScheduledCallbackDeliversComputedLevels(t *testing.T) {
 		}
 	}
 }
+
+func TestClampWaveformLatency(t *testing.T) {
+	cases := []struct{ in, want time.Duration }{
+		{-5 * time.Millisecond, 0},
+		{0, 0},
+		{30 * time.Millisecond, 30 * time.Millisecond},
+		{500 * time.Millisecond, 500 * time.Millisecond},
+		{900 * time.Millisecond, 500 * time.Millisecond},
+	}
+	for _, c := range cases {
+		if got := clampWaveformLatency(c.in); got != c.want {
+			t.Fatalf("clampWaveformLatency(%v) = %v, want %v", c.in, got, c.want)
+		}
+	}
+}
