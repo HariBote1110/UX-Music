@@ -344,3 +344,53 @@ func BenchmarkWaveformPush48k(b *testing.B) {
 	}
 	_ = sink
 }
+
+func TestWaveformPushWithOffsetsReportsTickPositions(t *testing.T) {
+	const rate = 48000
+	x := testSignal(rate, rate)
+	for _, chunk := range []int{4096, 512, 1000} {
+		a := NewWaveformAnalyser(rate, DefaultWaveformConfig())
+		var absolute []int
+		consumed := 0
+		for off := 0; off < len(x); off += chunk {
+			part := x[off:min(off+chunk, len(x))]
+			before := consumed
+			a.PushWithOffsets(part, func(offset int, _ [WaveformBandCount]float32) {
+				if offset < 1 || offset > len(part) {
+					t.Fatalf("chunk %d: offset %d outside 1..%d", chunk, offset, len(part))
+				}
+				absolute = append(absolute, before+offset)
+			})
+			consumed += len(part)
+		}
+		if len(absolute) != 10 {
+			t.Fatalf("chunk %d: got %d ticks, want 10", chunk, len(absolute))
+		}
+		for k, got := range absolute {
+			if want := (k + 1) * 4800; got != want {
+				t.Fatalf("chunk %d: tick %d at absolute sample %d, want %d", chunk, k+1, got, want)
+			}
+		}
+	}
+}
+
+func TestWaveformPushAndPushWithOffsetsMatch(t *testing.T) {
+	const rate = 48000
+	x := testSignal(rate, rate)
+	a := NewWaveformAnalyser(rate, DefaultWaveformConfig())
+	b := NewWaveformAnalyser(rate, DefaultWaveformConfig())
+	var viaPush, viaOffsets [][WaveformBandCount]float32
+	for off := 0; off < len(x); off += 4096 {
+		part := x[off:min(off+4096, len(x))]
+		a.Push(part, func(l [WaveformBandCount]float32) { viaPush = append(viaPush, l) })
+		b.PushWithOffsets(part, func(_ int, l [WaveformBandCount]float32) { viaOffsets = append(viaOffsets, l) })
+	}
+	if len(viaPush) == 0 || len(viaPush) != len(viaOffsets) {
+		t.Fatalf("Push emitted %d, PushWithOffsets emitted %d", len(viaPush), len(viaOffsets))
+	}
+	for i := range viaPush {
+		if viaPush[i] != viaOffsets[i] {
+			t.Fatalf("tick %d: Push %v, PushWithOffsets %v", i, viaPush[i], viaOffsets[i])
+		}
+	}
+}
