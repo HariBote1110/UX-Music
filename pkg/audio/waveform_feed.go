@@ -1,6 +1,10 @@
 package audio
 
-import "time"
+import (
+	"time"
+
+	"github.com/gordonklaus/portaudio"
+)
 
 // waveformAfterFunc runs f after d. Tests replace it to record the schedule.
 var waveformAfterFunc = func(d time.Duration, f func()) { time.AfterFunc(d, f) }
@@ -38,6 +42,31 @@ func (f *waveformFeeder) feed(samples []float64, enabled bool, sampleRate int, g
 	f.lastGeneration = generation
 	f.wasEnabled = true
 	f.analyser.PushWithOffsets(samples, emit)
+}
+
+// maxWaveformOutputLatency bounds the latency used to shift waveform callbacks.
+const maxWaveformOutputLatency = 500 * time.Millisecond
+
+// clampWaveformLatency limits a reported output latency to [0, maxWaveformOutputLatency].
+func clampWaveformLatency(d time.Duration) time.Duration {
+	if d < 0 {
+		return 0
+	}
+	if d > maxWaveformOutputLatency {
+		return maxWaveformOutputLatency
+	}
+	return d
+}
+
+// storeWaveformOutputLatency records the output latency of a freshly opened
+// playback stream for waveform scheduling. Called once per stream open, never
+// from the audio or FFT paths.
+func (p *Player) storeWaveformOutputLatency(stream *portaudio.Stream) {
+	var latency time.Duration
+	if info := stream.Info(); info != nil {
+		latency = info.OutputLatency
+	}
+	p.waveformOutputLatencyNs.Store(int64(clampWaveformLatency(latency)))
 }
 
 // SetWaveformEnabled switches waveform analysis on or off. Safe from any goroutine.

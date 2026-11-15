@@ -785,6 +785,7 @@ func (p *Player) newPortAudioOutputStream() (*portaudio.Stream, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to open stream: %w", err)
 	}
+	p.storeWaveformOutputLatency(stream)
 	return stream, nil
 }
 
