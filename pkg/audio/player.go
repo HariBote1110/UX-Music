@@ -220,6 +220,13 @@ type Player struct {
 	fftMonoPool sync.Pool      // Reusable mono sample slices (avoids alloc in processAudio)
 	fftSmoothed []float64      // Linear-domain smoothed magnitudes (AnalyserNode-style temporal smoothing)
 
+	// Waveform analysis (driven from fftProcessor; see waveform_feed.go).
+	waveformEnabled    atomic.Bool
+	waveformGeneration atomic.Uint64 // bumped on Play/Seek/Stop to restart the analyser
+	waveformSampleRate atomic.Int64
+	waveformCallback   atomic.Pointer[func([WaveformBandCount]float32)]
+	waveform           waveformFeeder // fftProcessor goroutine only
+
 	// Equaliser
 	eqSettingsMu sync.RWMutex
 	eqSettings   equalizerSettings
@@ -379,6 +386,7 @@ func (p *Player) fftProcessor() {
 	var samples []float64
 	var fftWork []float64
 	for input := range p.fftChan {
+		p.feedWaveform(input)
 		full := input[:cap(input)]
 		samples = append(samples, input...)
 		p.fftMonoPool.Put(full)
@@ -612,6 +620,7 @@ func isRemoteSource(source string) bool {
 
 func (p *Player) Play(filePath string, gainLinear float64) error {
 	p.shutdownDecoderGoroutine()
+	p.waveformGeneration.Add(1)
 
 	gainLinear = sanitizePlaybackGainLinear(gainLinear)
 	p.baseGain.Store(math.Float64bits(gainLinear))
@@ -707,6 +716,7 @@ func (p *Player) Play(filePath string, gainLinear float64) error {
 // 再生を開始する。呼び出し元が p.mu を保持していることを前提とする。
 func (p *Player) startDecodedPlayback(filePath string) error {
 	p.sampleRate = p.decoder.SampleRate()
+	p.waveformSampleRate.Store(int64(p.sampleRate))
 	p.channels = p.decoder.Channels()
 	p.totalSamples = p.decoder.Length()
 	p.position.Store(0)
@@ -1323,6 +1333,7 @@ func (p *Player) shouldRefreshStreamAfterPause() bool {
 // Stop stops playback
 func (p *Player) Stop() error {
 	p.shutdownDecoderGoroutine()
+	p.waveformGeneration.Add(1)
 
 	p.mu.Lock()
 	if p.stream != nil {
@@ -1378,6 +1389,7 @@ func (p *Player) Seek(seconds float64) error {
 	p.ringReadPos.Store(0)
 	p.ringWritePos.Store(0)
 
+	p.waveformGeneration.Add(1)
 	p.position.Store(targetSample)
 	return nil
 }
