@@ -1,7 +1,6 @@
 package audio
 
 import (
-	"math"
 	"testing"
 	"time"
 )
