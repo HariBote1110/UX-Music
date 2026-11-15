@@ -24,8 +24,8 @@ enum VisualiserPolicy {
         return mode == .static ? .staticAnimation : .live
     }
 
-    /// The poll interval of the host spectrum (`uxm_read_fft`) (`GO_VISUALIZER_FETCH_INTERVAL_MS`).
-    static let pollIntervalMs = 40
+    /// The interval (about 60 Hz) at which the live indicator reads the core's levels (`uxm_read_fft`) and redraws its bars.
+    static let pollIntervalMs = 16
 }
 
 /// The bars of `static-visualizer.svg`: six 1.5 x 16 bars at a 2.7 pitch scaling between 0.25 and 1 in a

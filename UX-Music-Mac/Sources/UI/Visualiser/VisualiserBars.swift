@@ -2,9 +2,10 @@ import AppKit
 import SwiftUI
 
 /// The playing indicator of the current song row (`.playing-indicator`): six bars that follow the music
-/// (active mode: Go's FFT through `VisualiserMapping`) or the looping decorative bars (static mode).
+/// (active mode: the core's six band levels, moved linearly by `VisualiserAnimator`) or the looping
+/// decorative bars (static mode).
 ///
-/// It is a layer-backed `NSView`, not SwiftUI: a 25 Hz redraw of a SwiftUI view invalidated the window
+/// It is a layer-backed `NSView`, not SwiftUI: a 60 Hz redraw of a SwiftUI view invalidated the window
 /// (earlier work measured 15-30% of the main thread for per-frame redraws). Here a timer sets six layer
 /// frames; nothing else is touched. The timer only runs while the indicator is playing and on screen
 /// (`VisualiserPolicy`), and the static loop runs as Core Animation animations without any timer.
@@ -15,7 +16,7 @@ struct VisualiserBars: NSViewRepresentable {
     let eco: Bool
     var colours = VisualiserColours.resolve(artwork: nil)
 
-    static let size = CGSize(width: 25, height: 20)
+    static let size = VisualiserGeometry.size
 
     func makeNSView(context: Context) -> VisualiserBarsView { VisualiserBarsView() }
 
@@ -31,8 +32,11 @@ final class VisualiserBarsView: NSView {
     private var barLayers: [CAGradientLayer] = []
     private var staticLayers: [CALayer] = []
     private var timer: Timer?
-    private var state = VisualiserMapping.State()
-    private var lastTick: CFTimeInterval = 0
+    private var animator = VisualiserAnimator()
+    /// The raw buffer from the last tick that changed the targets; a new update is a change in these values.
+    private var lastCoreValues: [Float] = []
+    /// Whether the bars were last laid out at rest (every move finished), so a settled state is not re-laid out.
+    private var laidOutSettled = false
     private var isPlaying = false
     private var mode = VisualiserPolicy.Mode.active
     private var eco = true
@@ -47,11 +51,11 @@ final class VisualiserBarsView: NSView {
         super.init(frame: frame)
         wantsLayer = true
         layer?.masksToBounds = false
-        for bar in 0..<VisualiserMapping.barCount {
+        for _ in 0..<VisualiserAnimator.barCount {
             let layer = CAGradientLayer()
             layer.startPoint = CGPoint(x: 0, y: 0)
             layer.endPoint = CGPoint(x: 1, y: 1)
-            layer.cornerRadius = 1.25
+            layer.cornerRadius = CGFloat(VisualiserGeometry.barWidth / 2)
             self.layer?.addSublayer(layer)
             barLayers.append(layer)
 
@@ -63,7 +67,7 @@ final class VisualiserBarsView: NSView {
             staticLayers.append(rect)
         }
         apply(colours: .resolve(artwork: nil))
-        layoutBars(heights: [Double](repeating: VisualiserMapping.minHeight, count: 6))
+        layoutBars(heights: restingHeights)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -114,6 +118,10 @@ final class VisualiserBarsView: NSView {
         return !visibleRect.isEmpty
     }
 
+    private var restingHeights: [Double] {
+        [Double](repeating: VisualiserGeometry.minHeight, count: VisualiserAnimator.barCount)
+    }
+
     private func reevaluate() {
         let activity = window == nil ? VisualiserPolicy.Activity.idle : VisualiserPolicy.activity(mode: mode, isPlaying: isPlaying, isVisible: isOnScreen, eco: eco)
         guard activity != shown else { return }
@@ -122,13 +130,17 @@ final class VisualiserBarsView: NSView {
         removeStaticAnimations()
         switch activity {
         case .idle:
-            state = VisualiserMapping.State()
+            animator.reset()
+            lastCoreValues = []
+            laidOutSettled = false
             setStaticVisible(false)
-            layoutBars(heights: state.lastHeights)
+            layoutBars(heights: restingHeights)
         case .live:
-            state = VisualiserMapping.State()
+            animator.reset()
+            lastCoreValues = []
+            laidOutSettled = false
             setStaticVisible(false)
-            lastTick = 0
+            layoutBars(heights: restingHeights)
             let timer = Timer(timeInterval: Double(VisualiserPolicy.pollIntervalMs) / 1000, repeats: true) { [weak self] timer in
                 guard let view = self else { timer.invalidate(); return }
                 nonisolated(unsafe) let owner = view
@@ -149,21 +161,30 @@ final class VisualiserBarsView: NSView {
         // A scroll may have taken the indicator off screen between notifications.
         if eco, !isOnScreen { reevaluate(); return }
         let now = CACurrentMediaTime()
-        let dtMs = lastTick == 0 ? 16.7 : (now - lastTick) * 1000
-        lastTick = now
         pollCount += 1
         Self.totalPolls += 1
-        guard let data = NativeFFT.read()?.bins, !data.isEmpty else { return }
-        layoutBars(heights: VisualiserMapping.heights(data: data, state: &state, dtMs: dtMs))
+        let values = NativeFFT.read()?.values ?? []
+        if values != lastCoreValues {
+            let levels = VisualiserGeometry.levels(fromCore: values) ?? [Double](repeating: 0, count: VisualiserAnimator.barCount)
+            animator.setTargets(levels, at: now)
+            lastCoreValues = values
+        }
+        let settled = animator.isSettled(at: now)
+        if !(settled && laidOutSettled) {
+            layoutBars(heights: animator.levels(at: now).map(VisualiserGeometry.height))
+        }
+        laidOutSettled = settled
     }
 
-    /// Six 2.5px bars with a 2px gap, centred vertically in the 20px box.
+    /// Six thin bars centred on the middle line of the box, each growing symmetrically up and down.
     private func layoutBars(heights: [Double]) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        let pitch = CGFloat(VisualiserGeometry.pitch)
+        let width = CGFloat(VisualiserGeometry.barWidth)
         for (index, layer) in barLayers.enumerated() {
             let height = CGFloat(heights[index])
-            layer.frame = CGRect(x: CGFloat(index) * 4.5, y: (VisualiserBars.size.height - height) / 2, width: 2.5, height: height)
+            layer.frame = CGRect(x: CGFloat(index) * pitch, y: (VisualiserBars.size.height - height) / 2, width: width, height: height)
         }
         CATransaction.commit()
     }

@@ -3,6 +3,8 @@ import Foundation
 /// The host's spectrum (`uxm_read_fft`): unit floats the visualiser scales to the bytes it has always drawn.
 enum NativeFFT {
     struct Frame: Equatable, Sendable {
+        /// The buffer as the core wrote it (the six band levels from the Go core, `0...1`).
+        let values: [Float]
         let bins: [UInt8]
         let rms: Double
         let generation: UInt64
@@ -37,7 +39,8 @@ enum NativeFFT {
                 continue
             }
             guard status == NativeABI.ok else { return nil }
-            return Frame(bins: bytes(from: Array(values.prefix(Int(frame.length)))), rms: frame.rms, generation: frame.generation)
+            let used = Array(values.prefix(Int(frame.length)))
+            return Frame(values: used, bins: bytes(from: used), rms: frame.rms, generation: frame.generation)
         }
         return nil
     }
