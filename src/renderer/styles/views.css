@@ -327,9 +327,10 @@
 
 .playing-indicator {
     display: flex;
-    height: 20px;
-    gap: 2px;
+    height: 22px;
+    gap: 1.33px;
     align-items: center;
+    contain: layout style;
     opacity: 0;
 }
 
@@ -423,12 +424,12 @@
 }
 
 .playing-indicator-bar {
-    width: 2.5px;
-    height: 4px;
-    border-radius: 1.25px;
+    width: 2.33px;
+    height: 2.33px;
+    border-radius: 999px;
+    flex: 0 0 auto;
     background: linear-gradient(45deg, var(--eq-color-1), var(--eq-color-2));
     transition: background 0.3s ease-in-out;
-    transform-origin: center;
 }
 
 .song-item.playing .song-number {
