@@ -1,9 +1,30 @@
 package audio
 
 import (
+	"math"
 	"testing"
 	"time"
 )
+
+// newTestFFTPlayer creates a Player with the tap buffers initialised, without
+// touching PortAudio hardware (matches the pattern used by other *_test.go
+// files in this package that construct &Player{} directly).
+func newTestFFTPlayer(t *testing.T) *Player {
+	t.Helper()
+	p := &Player{}
+	p.initFFT(2048)
+	return p
+}
+
+// generateSine builds a sine wave of the given amplitude and frequency,
+// sampled at sampleRate, with the given number of samples.
+func generateSine(amplitude, freq, sampleRate float64, n int) []float64 {
+	out := make([]float64, n)
+	for i := 0; i < n; i++ {
+		out[i] = amplitude * math.Sin(2*math.Pi*freq*float64(i)/sampleRate)
+	}
+	return out
+}
 
 // feedInBatches pushes samples through the feeder in 512-sample batches, the
 // size the fftProcessor goroutine typically receives.
