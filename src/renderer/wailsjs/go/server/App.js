@@ -94,6 +94,10 @@ export function AudioSetVolume(arg1) {
   return window['go']['server']['App']['AudioSetVolume'](arg1);
 }
 
+export function AudioSetWaveformEnabled(arg1) {
+  return window['go']['server']['App']['AudioSetWaveformEnabled'](arg1);
+}
+
 export function AudioStartLiveLoudnessCorrection(arg1) {
   return window['go']['server']['App']['AudioStartLiveLoudnessCorrection'](arg1);
 }

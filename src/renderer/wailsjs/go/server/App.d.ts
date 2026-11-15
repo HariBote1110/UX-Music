@@ -54,6 +54,8 @@ export function AudioSetNowPlayingMetadata(arg1:Record<string, any>):Promise<voi
 
 export function AudioSetVolume(arg1:number):Promise<void>;
 
+export function AudioSetWaveformEnabled(arg1:boolean):Promise<void>;
+
 export function AudioStartLiveLoudnessCorrection(arg1:number):Promise<void>;
 
 export function AudioStartWebViewTap():Promise<void>;
