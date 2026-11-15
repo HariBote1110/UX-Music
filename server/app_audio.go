@@ -297,15 +297,6 @@ func (a *App) AudioIsPaused() bool {
 	return a.audioPlayer.IsPaused()
 }
 
-// AudioGetFrequencyData returns the current frequency data for visualization
-func (a *App) AudioGetFrequencyData() []uint8 {
-	if a.audioPlayer == nil {
-		return []uint8{}
-	}
-	data := a.audioPlayer.GetFrequencyData()
-	return data
-}
-
 // AudioGetStatus returns playback status in one call for Wails polling.
 func (a *App) AudioGetStatus() map[string]interface{} {
 	if a.audioPlayer == nil {

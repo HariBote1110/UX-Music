@@ -26,10 +26,6 @@ export function AudioGetDuration() {
   return window['go']['server']['App']['AudioGetDuration']();
 }
 
-export function AudioGetFrequencyData() {
-  return window['go']['server']['App']['AudioGetFrequencyData']();
-}
-
 export function AudioGetPosition() {
   return window['go']['server']['App']['AudioGetPosition']();
 }
