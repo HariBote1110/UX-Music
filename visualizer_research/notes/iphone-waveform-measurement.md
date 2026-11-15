@@ -1,6 +1,6 @@
 # iPhone 再生中ウェーブフォームの実測
 
-状態: **計測準備完了・実機収録待ち**（2026-11-15 時点、結果は未取得）
+状態: 1 本目（Dynamic Island）を解析済み。結果は [dynamic-island-measurement-results.md](dynamic-island-measurement-results.md)
 
 ## 目的 / 仮説
 
@@ -97,9 +97,9 @@ python3 analyse_recording.py <動画> --roi x,y,w,h --manifest ../out/test_signa
 
 実機の結果は未取得。
 
-### 実機収録 1 本目 `recordings/DynamicIsland.mov`（2026-11-15）— 解析未着手
+### 実機収録 1 本目 `recordings/DynamicIsland.mov`（2026-11-15）— 解析済み（結果は別ノート）
 
-QuickTime 有線収録（Mac16,10、macOS 26.6.2）。対象は Dynamic Island。機種名・iOS 版・再生アプリは未記録。
+QuickTime 有線収録（Mac16,10、macOS 26.6.2）。対象は Dynamic Island。iPhone Air、iOS 27.2.1、再生は「ファイル」アプリ。
 
 - 動画: H.264、1260×2736、197.55 秒、デコード 9182 フレーム（平均約 46.5 fps の可変フレームレート。等間隔 60 fps ではない）
 - 音声トラック: あるが完全な無音（ピーク 0.0）。音声による時刻合わせは不可
