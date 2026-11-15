@@ -5,6 +5,8 @@ Steps:
   1. Extract the audio (mono, 48 kHz) with ffmpeg and locate the sync_start and sync_end
      chirps by normalised cross-correlation. This gives offset_s (t_signal = t_video - offset_s)
      and, when both chirps are found, a linear map that also absorbs clock drift.
+     With --offset-s the audio is not read at all. If the audio is missing or silent and no
+     offset is given, offset_s is 0.0 and alignment is "none" (with a warning).
   2. Scan the ROI once for frame timestamps and temporal max/min projections, pick a threshold
      (Otsu or fixed), and find the bar columns from the column profile.
   3. Scan again and record top/bottom/height of every bar on every frame.
@@ -13,7 +15,7 @@ Outputs (in --out-dir): bars.csv, summary.json and, when a manifest is given, pl
 
 Usage:
   python3 analyse_recording.py <video> --roi x,y,w,h [--bars N] [--out-dir DIR]
-      [--manifest JSON] [--threshold auto|0-255] [--invert]
+      [--manifest JSON] [--threshold auto|0-255] [--invert] [--offset-s S]
   python3 analyse_recording.py <video> --dump-frame <t_s> --out <png>
   python3 analyse_recording.py <video> --dump-activity <png>
 """
@@ -40,6 +42,7 @@ ALIGN_HEAD_S = 30.0       # search the first 30 s of audio for sync_start
 END_SEARCH_PAD_S = 3.0    # search +-3 s around the expected sync_end position
 WARN_PEAK = 0.3
 ENVELOPE_HOP = 480        # 10 ms at 48 kHz
+SILENCE_PEAK = 1e-6       # an audio track whose peak sample is below this is treated as silent
 
 
 def _warn(msg, sink):
@@ -109,6 +112,23 @@ def align(audio, samples, manifest, warnings):
         if peak2 < WARN_PEAK:
             _warn(f"sync_end correlation peak {peak2:.3f} < {WARN_PEAK}", warnings)
     return result
+
+
+def _usable_audio(video):
+    """Return (audio, None) when the track has signal, else (None, reason)."""
+    try:
+        audio = extract_audio(video)
+    except RuntimeError:
+        return None, "the video has no readable audio track"
+    if np.max(np.abs(audio)) < SILENCE_PEAK:
+        return None, "the audio track is digitally silent"
+    return audio, None
+
+
+def fixed_offset(offset):
+    """Alignment dict for a known offset: no correlation peaks, no drift."""
+    return {"offset_start_s": offset, "start_peak": None, "offset_end_s": None,
+            "end_peak": None, "drift_s": None, "p1": None, "s1": None, "p2": None, "s2": None}
 
 
 def make_mapper(al):
@@ -283,6 +303,15 @@ def write_plots(plot_dir, samples, manifest, t_signal, heights):
         plt.close(fig)
 
 
+def _frame_interval_ms(t_video):
+    """Spread of the gaps between consecutive frame timestamps (ms); exposes variable frame rate."""
+    if len(t_video) < 2:
+        return {"median": None, "p05": None, "p95": None, "max": None}
+    gaps = np.diff(t_video) * 1000.0
+    return {"median": float(np.median(gaps)), "p05": float(np.percentile(gaps, 5)),
+            "p95": float(np.percentile(gaps, 95)), "max": float(gaps.max())}
+
+
 def _load_manifest(manifest):
     if manifest is None or isinstance(manifest, dict):
         return manifest
@@ -291,10 +320,13 @@ def _load_manifest(manifest):
 
 
 def analyse(video_path, roi, bars=None, out_dir=None, manifest=None, threshold="auto",
-            invert=False):
+            invert=False, offset_s=None):
     """Analyse one recording. Returns the summary dict (also written to summary.json).
 
     manifest: dict or path to the test-signal manifest. Plots are produced only when given.
+    offset_s: manual offset (t_signal = t_video - offset_s). When given, the audio is not read.
+    Without offset_s, the audio is correlated with the sync chirps; if it is missing or silent,
+    the offset is 0.0 and alignment is "none".
     Raises ValueError when bars is given and a different number of bar runs is detected.
     """
     video_path = Path(video_path)
@@ -307,8 +339,19 @@ def analyse(video_path, roi, bars=None, out_dir=None, manifest=None, threshold="
     manifest = manifest or built_manifest
     warnings = []
 
-    audio = extract_audio(video_path)
-    al = align(audio, samples, manifest, warnings)
+    if offset_s is not None:
+        alignment = "manual"
+        al = fixed_offset(float(offset_s))
+    else:
+        audio, reason = _usable_audio(video_path)
+        if audio is None:
+            _warn(f"{reason}; alignment skipped and offset set to 0.0. "
+                  "Supply --offset-s to align the bars with the test signal.", warnings)
+            alignment = "none"
+            al = fixed_offset(0.0)
+        else:
+            alignment = "audio"
+            al = align(audio, samples, manifest, warnings)
     to_signal, mapping = make_mapper(al)
 
     sc = scan(video_path, roi)
@@ -325,6 +368,7 @@ def analyse(video_path, roi, bars=None, out_dir=None, manifest=None, threshold="
     t_signal = np.array([to_signal(t) for t in t_video])
     tops, bottoms, heights = measure(video_path, roi, runs, thr, invert, n)
     n = heights.shape[0]
+    frame_interval = _frame_interval_ms(t_video[:n])
 
     out_dir.mkdir(parents=True, exist_ok=True)
     write_csv(out_dir / "bars.csv", t_video[:n], t_signal[:n], tops, bottoms, heights)
@@ -344,7 +388,9 @@ def analyse(video_path, roi, bars=None, out_dir=None, manifest=None, threshold="
                       "projection": "temporal min" if invert else "temporal max"},
         "bars_detected": len(runs),
         "bar_x_ranges": [[x0 + a, x0 + b] for a, b in runs],
+        "alignment": alignment,
         "offset_s": al["offset_start_s"],
+        "frame_interval_ms": frame_interval,
         "offsets": {
             "start_s": al["offset_start_s"], "start_peak": al["start_peak"],
             "end_s": al["offset_end_s"], "end_peak": al["end_peak"],
@@ -412,6 +458,8 @@ def main():
     parser.add_argument("--manifest", type=Path, default=None)
     parser.add_argument("--threshold", default="auto")
     parser.add_argument("--invert", action="store_true")
+    parser.add_argument("--offset-s", type=float, default=None, metavar="S",
+                        help="manual offset in seconds (t_signal = t_video - S); skips audio alignment")
     parser.add_argument("--dump-frame", type=float, default=None, metavar="T")
     parser.add_argument("--dump-activity", type=Path, default=None, metavar="PNG")
     parser.add_argument("--out", type=Path, default=None, help="PNG path for --dump-frame")
@@ -434,12 +482,14 @@ def main():
         parser.error("--roi must be x,y,w,h")
     try:
         summary = analyse(args.video, roi, bars=args.bars, out_dir=args.out_dir,
-                          manifest=args.manifest, threshold=args.threshold, invert=args.invert)
+                          manifest=args.manifest, threshold=args.threshold, invert=args.invert,
+                          offset_s=args.offset_s)
     except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)
         sys.exit(2)
-    print(json.dumps({k: summary[k] for k in ("frame_count", "bars_detected", "offset_s",
-                                              "offsets", "timestamp_source", "out_dir")},
+    print(json.dumps({k: summary[k] for k in ("frame_count", "bars_detected", "alignment",
+                                              "offset_s", "offsets", "frame_interval_ms",
+                                              "timestamp_source", "out_dir")},
                      indent=2, ensure_ascii=False))
 
 
