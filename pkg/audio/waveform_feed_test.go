@@ -270,7 +270,7 @@ func TestPlayerWaveformSchedulesEachTickAtItsOffset(t *testing.T) {
 	if len(want) != 10 || len(*calls) != 10 {
 		t.Fatalf("scheduled %d callbacks, want 10 (expected %d)", len(*calls), len(want))
 	}
-	maxDelay := time.Duration(float64(batch) / float64(rate) * float64(time.Second))
+	maxDelay := time.Second * batch / rate
 	for i, c := range *calls {
 		if d := absDuration(c.delay - want[i]); d > time.Microsecond {
 			t.Fatalf("tick %d: delay %v, want %v (diff %v)", i+1, c.delay, want[i], d)

@@ -217,6 +217,9 @@ type Player struct {
 	waveformSampleRate atomic.Int64
 	waveformCallback   atomic.Pointer[func([WaveformBandCount]float32)]
 	waveform           waveformFeeder // fftProcessor goroutine only
+	// waveformOutputLatencyNs is the playback stream's output latency in ns,
+	// stored once the stream is opened. feedWaveform only reads it.
+	waveformOutputLatencyNs atomic.Int64
 
 	// Equaliser
 	eqSettingsMu sync.RWMutex
