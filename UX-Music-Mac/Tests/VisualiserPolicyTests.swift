@@ -33,8 +33,8 @@ struct VisualiserPolicyTests {
         #expect(VisualiserPolicy.activity(mode: .static, isPlaying: true, isVisible: true, eco: true) == .staticAnimation)
     }
 
-    @Test func goIsPolledEveryFortyMilliseconds() {
-        #expect(VisualiserPolicy.pollIntervalMs == 40)
+    @Test func theCoreBufferIsReadAboutSixtyTimesASecond() {
+        #expect(VisualiserPolicy.pollIntervalMs == 16)
     }
 }
 
