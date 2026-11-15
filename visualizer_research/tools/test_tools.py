@@ -3,7 +3,9 @@
 
     cd visualizer_research/tools && python3 -m unittest -v test_tools
 """
+import contextlib
 import csv
+import io
 import subprocess
 import sys
 import tempfile
@@ -153,26 +155,31 @@ class EndToEndTests(unittest.TestCase):
     def tearDownClass(cls):
         cls._tmp.cleanup()
 
-    def _make_case(self, anchor, offset):
-        case = self.root / f"{anchor}_{offset}"
+    def _make_case(self, anchor, offset, silent=False):
+        case = self.root / f"{anchor}_{offset}{'_silent' if silent else ''}"
         case.mkdir(parents=True, exist_ok=True)
         video = case / "synth.mp4"
         truth = case / "truth.csv"
-        subprocess.run(
-            [sys.executable, str(HERE / "make_synthetic_video.py"),
-             "--out", str(video), "--truth-csv", str(truth),
-             "--offset-s", str(offset), "--bars", "6", "--anchor", anchor,
-             "--fps", "60", "--max-signal-s", "12"],
-            check=True, capture_output=True,
-        )
+        if video.exists() and truth.exists():
+            return case, video, truth
+        cmd = [sys.executable, str(HERE / "make_synthetic_video.py"),
+               "--out", str(video), "--truth-csv", str(truth),
+               "--offset-s", str(offset), "--bars", "6", "--anchor", anchor,
+               "--fps", "60", "--max-signal-s", "12"]
+        if silent:
+            cmd.append("--silent-audio")
+        subprocess.run(cmd, check=True, capture_output=True)
         return case, video, truth
 
-    def _check_case(self, anchor, offset):
-        case, video, truth_csv = self._make_case(anchor, offset)
-        out_dir = case / "analysis"
-        result = ar.analyse(video, roi=ROI, bars=6, out_dir=out_dir)
+    def _check_case(self, anchor, offset, silent=False, manual=False):
+        case, video, truth_csv = self._make_case(anchor, offset, silent=silent)
+        out_dir = case / "analysis_manual" if manual else case / "analysis"
+        extra = {"offset_s": offset} if manual else {}
+        result = ar.analyse(video, roi=ROI, bars=6, out_dir=out_dir, **extra)
 
         self.assertEqual(len(result["bar_x_ranges"]), 6)
+        if manual:
+            self.assertEqual(result["alignment"], "manual")
         self.assertLessEqual(abs(result["offset_s"] - offset), 0.010,
                              f"recovered offset {result['offset_s']} vs {offset}")
 
@@ -211,6 +218,37 @@ class EndToEndTests(unittest.TestCase):
 
     def test_bottom_anchor_offset_0_73s(self):
         self._check_case("bottom", 0.73)
+
+    def test_silent_audio_with_manual_offset(self):
+        self._check_case("centre", 2.0, silent=True, manual=True)
+
+    def test_silent_audio_without_offset_reports_none_alignment(self):
+        case, video, _ = self._make_case("centre", 2.0, silent=True)
+        out_dir = case / "analysis_none"
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            result = ar.analyse(video, roi=ROI, bars=6, out_dir=out_dir)
+
+        self.assertEqual(result["alignment"], "none")
+        self.assertEqual(result["offset_s"], 0.0)
+        self.assertIn("--offset-s", stderr.getvalue())
+        rows = _read_csv(out_dir / "bars.csv")
+        self.assertGreater(len(rows), 0)
+        for row in rows:
+            self.assertAlmostEqual(float(row["t_signal_s"]), float(row["t_video_s"]), places=6)
+
+    def test_audio_video_without_offset_reports_audio_alignment(self):
+        case, video, _ = self._make_case("centre", 2.0)
+        result = ar.analyse(video, roi=ROI, bars=6, out_dir=case / "analysis")
+        self.assertEqual(result["alignment"], "audio")
+        self.assertLessEqual(abs(result["offset_s"] - 2.0), 0.010)
+
+    def test_frame_interval_median_matches_60fps(self):
+        case, video, _ = self._make_case("centre", 2.0)
+        result = ar.analyse(video, roi=ROI, bars=6, out_dir=case / "analysis")
+        fi = result["frame_interval_ms"]
+        self.assertEqual(set(fi), {"median", "p05", "p95", "max"})
+        self.assertLessEqual(abs(fi["median"] - 1000 / 60), 1.0, fi)
 
     def test_wrong_bar_count_is_an_error(self):
         _, video, _ = self._make_case("centre", 2.0)
