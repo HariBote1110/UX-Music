@@ -31,8 +31,9 @@ struct VisualiserGeometryTests {
     }
 
     @Test func theSizeIsSixBarsWithGapsAndTheMaximumHeight() {
-        #expect(VisualiserGeometry.size.width == 6 * VisualiserGeometry.barWidth + 5 * VisualiserGeometry.gap)
-        #expect(VisualiserGeometry.size.height == maximum)
+        // Floating-point sums can differ in the last bit depending on how the compiler folds them.
+        #expect(abs(VisualiserGeometry.size.width - (6 * VisualiserGeometry.barWidth + 5 * VisualiserGeometry.gap)) < 1e-9)
+        #expect(abs(VisualiserGeometry.size.height - maximum) < 1e-9)
     }
 
     @Test func theCoreBufferIsReadOnlyWhenItHoldsExactlySixLevels() {
