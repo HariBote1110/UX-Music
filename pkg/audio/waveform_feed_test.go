@@ -12,7 +12,7 @@ import (
 func newTestFFTPlayer(t *testing.T) *Player {
 	t.Helper()
 	p := &Player{}
-	p.initFFT(2048)
+	p.initWaveformTap()
 	return p
 }
 

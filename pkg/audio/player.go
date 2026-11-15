@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"math"
-	"math/cmplx"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -21,7 +20,6 @@ import (
 	"github.com/go-audio/wav"
 	"github.com/gordonklaus/portaudio"
 	"github.com/hajimehoshi/go-mp3"
-	"github.com/mjibson/go-dsp/fft"
 )
 
 // Device represents an audio output device
@@ -209,16 +207,9 @@ type Player struct {
 	audioBuf     []byte
 	audioBufSize int
 
-	// FFT Analysis
-	fftMu       sync.RWMutex
-	fftSamples  []float64
-	fftResult   []uint8 // 0-255 frequency data
-	fftSize     int
-	fftWindow   []float64      // Hanning window
-	fftLocalBuf []float64      // Local buffer for collecting samples
-	fftChan     chan []float64 // Channel for async FFT processing
+	// Waveform tap (processAudio -> fftChan -> fftProcessor)
+	fftChan     chan []float64 // Channel for async waveform feed
 	fftMonoPool sync.Pool      // Reusable mono sample slices (avoids alloc in processAudio)
-	fftSmoothed []float64      // Linear-domain smoothed magnitudes (AnalyserNode-style temporal smoothing)
 
 	// Waveform analysis (driven from fftProcessor; see waveform_feed.go).
 	waveformEnabled    atomic.Bool
@@ -258,8 +249,8 @@ func NewPlayer() (*Player, error) {
 	p.setVolume(1.0)
 	p.baseGain.Store(math.Float64bits(1.0))
 
-	// Initialize FFT
-	p.initFFT(2048)
+	// Initialize waveform tap
+	p.initWaveformTap()
 	p.eqConfig.Store(defaultEqualizerConfig())
 
 	// Get available devices
@@ -352,15 +343,10 @@ func (p *Player) warmUpOutputDevice() {
 	_ = stream.Stop()
 }
 
-// initFFT initializes FFT buffers
-func (p *Player) initFFT(size int) {
-	p.fftSize = size
-	p.fftSamples = make([]float64, 0, size)
-	p.fftResult = make([]uint8, size/2)
-	p.fftSmoothed = make([]float64, size/2)
-	p.fftWindow = make([]float64, size)
-	p.fftLocalBuf = make([]float64, 0, size) // Local buffer for batch collection
-	p.fftChan = make(chan []float64, 4)      // Buffered channel for async FFT
+// initWaveformTap initializes the channel and pool that carry left-channel
+// batches from processAudio to the waveform analyser, and the audio buffer.
+func (p *Player) initWaveformTap() {
+	p.fftChan = make(chan []float64, 4) // Buffered channel for async waveform feed
 	p.fftMonoPool = sync.Pool{
 		New: func() interface{} {
 			// Max mono samples per callback: FramesPerBuffer (4096) at mono
@@ -368,40 +354,21 @@ func (p *Player) initFFT(size int) {
 		},
 	}
 
-	// Start FFT processor goroutine
+	// Start waveform processor goroutine
 	go p.fftProcessor()
-
-	// Hanning Window
-	for i := 0; i < size; i++ {
-		p.fftWindow[i] = 0.5 * (1 - math.Cos(2*math.Pi*float64(i)/float64(size-1)))
-	}
 
 	// Pre-allocate audio buffer (enough for typical frame size)
 	p.audioBufSize = 4096 * 4 * 2 // 4096 frames * 4 bytes per sample (stereo int16)
 	p.audioBuf = make([]byte, p.audioBufSize)
 }
 
-// fftProcessor processes FFT data asynchronously
+// fftProcessor feeds each left-channel batch to the waveform analyser and
+// returns the slice to the pool.
 func (p *Player) fftProcessor() {
-	var samples []float64
-	var fftWork []float64
 	for input := range p.fftChan {
 		p.feedWaveform(input)
 		full := input[:cap(input)]
-		samples = append(samples, input...)
 		p.fftMonoPool.Put(full)
-
-		// Process when we have enough samples
-		for len(samples) >= p.fftSize {
-			if cap(fftWork) < p.fftSize {
-				fftWork = make([]float64, p.fftSize)
-			}
-			fftWork = fftWork[:p.fftSize]
-			copy(fftWork, samples[:p.fftSize])
-			samples = samples[p.fftSize:]
-
-			p.calculateFFT(fftWork)
-		}
 	}
 }
 
@@ -1003,80 +970,6 @@ func (p *Player) decoderLoop(stopCh, doneCh chan struct{}) {
 
 		_ = channels // Used for position tracking if needed
 	}
-}
-
-// calculateFFT computes FFT and updates frequency data
-func (p *Player) calculateFFT(input []float64) {
-	if len(input) != p.fftSize {
-		return
-	}
-
-	// Apply window
-	for i := 0; i < p.fftSize; i++ {
-		input[i] *= p.fftWindow[i]
-	}
-
-	// Calculate FFT
-	fftRes := fft.FFTReal(input)
-
-	p.fftMu.Lock()
-	defer p.fftMu.Unlock()
-
-	// Convert to magnitude and scale to 0-255
-	// We only need first half (Nyquist)
-	//
-	// fft.FFTReal returns UNNORMALISED magnitudes (they scale with fftSize),
-	// so we divide by fftSize to mimic WebAudio's AnalyserNode, which
-	// normalises internally before the dB conversion. Without this, typical
-	// music produces magnitudes in the hundreds, 20*log10(mag) is positive,
-	// and every bin clamps to maxDecibels -> the visualiser bars peg at 255
-	// and appear frozen.
-	//
-	// We then apply AnalyserNode-style temporal smoothing in the LINEAR
-	// magnitude domain (smoothingTimeConstant-equivalent, k=0.8) before
-	// converting to dB, so bars decay smoothly instead of jumping frame to
-	// frame.
-	const smoothingFactor = 0.8
-	for i := 0; i < len(p.fftResult) && i < len(fftRes); i++ {
-		mag := cmplx.Abs(fftRes[i]) / float64(p.fftSize)
-
-		smoothed := smoothingFactor*p.fftSmoothed[i] + (1-smoothingFactor)*mag
-		p.fftSmoothed[i] = smoothed
-		mag = smoothed
-
-		var db float64
-		if mag > 0 {
-			db = 20 * math.Log10(mag)
-		} else {
-			db = -100
-		}
-
-		// Map -100dB..-30dB to 0..255
-		// This is generic, might need tuning
-		minDecibels := -100.0
-		maxDecibels := -30.0
-
-		if db < minDecibels {
-			db = minDecibels
-		}
-		if db > maxDecibels {
-			db = maxDecibels
-		}
-
-		scaled := uint8((db - minDecibels) * 255 / (maxDecibels - minDecibels))
-		p.fftResult[i] = scaled
-	}
-}
-
-// GetFrequencyData returns the current frequency data for visualization
-func (p *Player) GetFrequencyData() []uint8 {
-	p.fftMu.RLock()
-	defer p.fftMu.RUnlock()
-
-	// Copy data to avoid race conditions
-	result := make([]uint8, len(p.fftResult))
-	copy(result, p.fftResult)
-	return result
 }
 
 // processAudio is called by PortAudio to fill the output buffer
