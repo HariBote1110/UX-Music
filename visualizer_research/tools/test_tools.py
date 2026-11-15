@@ -3,7 +3,10 @@
 
     cd visualizer_research/tools && python3 -m unittest -v test_tools
 """
+import csv
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -12,6 +15,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import analyse_recording as ar  # noqa: E402
 import gen_test_signal as gen  # noqa: E402
 
 SR = 48000
@@ -125,6 +129,93 @@ class SignalTests(unittest.TestCase):
     def test_peak_below_limit(self):
         samples, _ = _signal()
         self.assertLessEqual(np.max(np.abs(samples)), 0.98)
+
+
+ROI = (150, 100, 100, 100)
+TOLERANCE_PX = 2
+MIN_FRACTION = 0.99
+
+
+def _read_csv(path):
+    with open(path, newline="", encoding="utf-8") as fh:
+        return list(csv.DictReader(fh))
+
+
+class EndToEndTests(unittest.TestCase):
+    """Synthetic video -> analyse() -> compare against the ground-truth CSV."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.TemporaryDirectory()
+        cls.root = Path(cls._tmp.name)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._tmp.cleanup()
+
+    def _make_case(self, anchor, offset):
+        case = self.root / f"{anchor}_{offset}"
+        case.mkdir(parents=True, exist_ok=True)
+        video = case / "synth.mp4"
+        truth = case / "truth.csv"
+        subprocess.run(
+            [sys.executable, str(HERE / "make_synthetic_video.py"),
+             "--out", str(video), "--truth-csv", str(truth),
+             "--offset-s", str(offset), "--bars", "6", "--anchor", anchor,
+             "--fps", "60", "--max-signal-s", "12"],
+            check=True, capture_output=True,
+        )
+        return case, video, truth
+
+    def _check_case(self, anchor, offset):
+        case, video, truth_csv = self._make_case(anchor, offset)
+        out_dir = case / "analysis"
+        result = ar.analyse(video, roi=ROI, bars=6, out_dir=out_dir)
+
+        self.assertEqual(len(result["bar_x_ranges"]), 6)
+        self.assertLessEqual(abs(result["offset_s"] - offset), 0.010,
+                             f"recovered offset {result['offset_s']} vs {offset}")
+
+        truth = {int(r["frame"]): r for r in _read_csv(truth_csv)}
+        rows = _read_csv(out_dir / "bars.csv")
+        self.assertEqual(list(rows[0].keys())[:3], ["frame", "t_video_s", "t_signal_s"])
+        self.assertEqual(len(rows), len(truth))
+
+        compared = []  # (bar, kind, error_px)
+        for row in rows:
+            k = int(row["frame"])
+            t = truth[k]
+            if not (0.5 <= float(t["t_signal_s"]) <= 11.5):
+                continue
+            for i in range(6):
+                h_err = abs(int(row[f"bar{i}_height"]) - int(t[f"bar{i}_height"]))
+                compared.append((i, "height", h_err))
+                for edge in ("top", "bottom"):
+                    a, b = row[f"bar{i}_{edge}"], t[f"bar{i}_{edge}"]
+                    self.assertNotEqual(a, "", f"frame {k} bar {i} {edge} missing")
+                    compared.append((i, edge, abs(int(a) - int(b))))
+        self.assertGreater(len(compared), 0)
+
+        for kind in ("height", "top", "bottom"):
+            errs = np.array([e for _, kd, e in compared if kd == kind])
+            frac = np.mean(errs <= TOLERANCE_PX)
+            median = float(np.median(errs))
+            self.assertGreaterEqual(
+                frac, MIN_FRACTION,
+                f"{anchor}/{offset} {kind}: {frac:.4f} within {TOLERANCE_PX}px; "
+                f"median {median}, p99 {np.percentile(errs, 99)}, max {errs.max()}")
+            self.assertLessEqual(median, 1.0, f"{anchor}/{offset} {kind} median {median}")
+
+    def test_centre_anchor_offset_2s(self):
+        self._check_case("centre", 2.0)
+
+    def test_bottom_anchor_offset_0_73s(self):
+        self._check_case("bottom", 0.73)
+
+    def test_wrong_bar_count_is_an_error(self):
+        _, video, _ = self._make_case("centre", 2.0)
+        with self.assertRaises(ValueError):
+            ar.analyse(video, roi=ROI, bars=5, out_dir=self.root / "wrong_count")
 
 
 if __name__ == "__main__":
