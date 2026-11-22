@@ -42,7 +42,7 @@ struct AlbumDetailView: View {
                 CollectionDetailHeader(title: album.title, lines: [album.artist, CollectionSummary.text(for: songs)],
                                        onPlay: { model.player.play(songIDs: ids, startIndex: 0, collection: CollectionRef(kind: .album, key: album.key)) },
                                        shuffleRef: CollectionRef(kind: .album, key: album.key)) {
-                    ArtworkView(artworkId: album.artworkId, pointSize: 200, shape: .rounded(8))
+                    ArtworkView(artworkId: model.library.index.artworkID(forAlbum: album), pointSize: 200, shape: .rounded(8))
                 }
             } content: {
                 SongList(songs: songs, kind: "album", key: album.key).padding(.horizontal, Theme.Metrics.contentPadding)
@@ -67,7 +67,7 @@ struct ArtistDetailView: View {
             let albums = index.albums(for: artist)
             DetailPage {
                 CollectionDetailHeader(title: artist.name, lines: ["\(albums.count)枚のアルバム, \(songs.count)曲"]) {
-                    ArtworkView(artworkId: artist.artworkId, pointSize: 200, shape: .circle)
+                    ArtworkView(artworkId: index.artworkID(forArtist: artist), pointSize: 200, shape: .circle)
                 }
             } content: {
                 if albums.isEmpty {
@@ -85,7 +85,7 @@ struct ArtistDetailView: View {
                 } else {
                     CollectionGrid(items: albums, scrollKey: ScrollAnchorStore.page(kind: "artist", key: artistName),
                                    heading: "アルバム") { album, _ in
-                        CollectionCard(title: album.title, subtitle: album.artist, artworkId: album.artworkId) {
+                        CollectionCard(title: album.title, subtitle: album.artist, artworkId: index.artworkID(forAlbum: album)) {
                             model.open(.album(key: album.key))
                         }
                     }

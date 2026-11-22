@@ -173,7 +173,7 @@ struct AlbumsView: View {
                 EmptyStateView(title: model.searchText.isEmpty ? "アルバムがありません" : "一致するアルバムはありません")
             } else {
                 CollectionGrid(items: albums, scrollKey: "albums") { album, _ in
-                    CollectionCard(title: album.title, subtitle: album.artist, artworkId: album.artworkId) {
+                    CollectionCard(title: album.title, subtitle: album.artist, artworkId: model.library.index.artworkID(forAlbum: album)) {
                         model.open(.album(key: album.key))
                     }
                     .contextMenu { AlbumContextMenu(album: album) }
@@ -222,7 +222,7 @@ struct ArtistsView: View {
                 EmptyStateView(title: model.searchText.isEmpty ? "アーティストがいません" : "一致するアーティストはいません")
             } else {
                 CollectionGrid(items: artists, scrollKey: "artists") { artist, _ in
-                    CollectionCard(title: artist.name, artworkId: artist.artworkId, circular: true) {
+                    CollectionCard(title: artist.name, artworkId: model.library.index.artworkID(forArtist: artist), circular: true) {
                         model.open(.artist(name: artist.name))
                     }
                 }

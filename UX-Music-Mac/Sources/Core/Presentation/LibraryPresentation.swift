@@ -57,7 +57,22 @@ struct LibraryIndex {
     func artworkID(forSongID id: String) -> String {
         if let own = song(forID: id)?.artworkId, !own.isEmpty { return own }
         guard let album = album(forKey: albumKey(forSongID: id)) else { return "" }
-        for trackID in album.songIds {
+        return firstTrackArtwork(in: album.songIds)
+    }
+    /// The artwork an album shows: its own when one was set for the album itself, else the first artwork in its
+    /// track order. Albums rarely carry their own artworkId (the cover lives on the tracks), so reading the
+    /// album's field alone leaves the grids showing placeholders. Empty when no track has one either.
+    func artworkID(forAlbum album: LibraryAlbum) -> String {
+        if !album.artworkId.isEmpty { return album.artworkId }
+        return firstTrackArtwork(in: album.songIds)
+    }
+    /// The artwork an artist shows: the first artwork among their tracks. Artists carry no artwork of their own.
+    func artworkID(forArtist artist: LibraryArtist) -> String {
+        if !artist.artworkId.isEmpty { return artist.artworkId }
+        return firstTrackArtwork(in: artist.songIds)
+    }
+    private func firstTrackArtwork(in songIDs: [String]) -> String {
+        for trackID in songIDs {
             if let artwork = song(forID: trackID)?.artworkId, !artwork.isEmpty { return artwork }
         }
         return ""
