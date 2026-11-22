@@ -71,12 +71,16 @@ struct LyricsStyle: Sendable {
     var fontSize: CGFloat
     var translationFontSize: CGFloat
     var weight: Font.Weight
+    var translationWeight: Font.Weight
     var alignment: HorizontalAlignment
     var inactiveScale: CGFloat
     var activeScale: CGFloat
     var scaleAnchor: UnitPoint
     var inactiveOpacity: Double
     var inactiveTextColour: Color
+    var activeShadowColour: Color
+    var activeShadowRadius: CGFloat
+    var activeShadowY: CGFloat
     var hoverTextColour: Color
     var activeTranslationColour: Color
     var inactiveTranslationColour: Color
@@ -91,9 +95,10 @@ struct LyricsStyle: Sendable {
 
     /// `#lyrics-view.lyrics-mode-lrc` in the right sidebar.
     static let sidebar = LyricsStyle(
-        fontSize: 18, translationFontSize: 15, weight: .semibold, alignment: .center,
+        fontSize: 18, translationFontSize: 15, weight: .semibold, translationWeight: .regular, alignment: .center,
         inactiveScale: 0.9, activeScale: 1, scaleAnchor: .top,
-        inactiveOpacity: 0.42, inactiveTextColour: .white.opacity(0.62), hoverTextColour: .white,
+        inactiveOpacity: 0.42, inactiveTextColour: .white.opacity(0.62),
+        activeShadowColour: .black.opacity(0.42), activeShadowRadius: 4, activeShadowY: 2, hoverTextColour: .white,
         activeTranslationColour: .white.opacity(0.78), inactiveTranslationColour: .white.opacity(0.58),
         horizontalInset: 4, linePadding: EdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 14), lineSpacing: 3,
         gap: LyricsLayout.interBlockGap,
@@ -102,11 +107,15 @@ struct LyricsStyle: Sendable {
         curve: { .timingCurve(0.34, 1.56, 0.64, 1, duration: $0) })
 
     /// `.fs-lyrics-inner.fs-lrc p`: 2.2rem bold, left-aligned, the active line scaled 1.091 about its left edge.
+    /// The active/inactive contrast follows the iPhone Sidecar screen (`SidecarSyncedLyricsList`): inactive
+    /// lines are white at 0.45 and the active line is full white with a soft white glow — the near-white
+    /// `textSecondaryRaised` this used before sat too close to the active white to tell apart.
     static let fullscreen = LyricsStyle(
-        fontSize: 35.2, translationFontSize: 24.64, weight: .bold, alignment: .leading,
+        fontSize: 35.2, translationFontSize: 24.64, weight: .bold, translationWeight: .bold, alignment: .leading,
         inactiveScale: 1, activeScale: 1.091, scaleAnchor: .leading,
-        inactiveOpacity: 1, inactiveTextColour: Theme.textSecondaryRaised, hoverTextColour: Theme.textPrimary,
-        activeTranslationColour: Theme.textSecondaryRaised, inactiveTranslationColour: Theme.textSecondaryRaised,
+        inactiveOpacity: 1, inactiveTextColour: .white.opacity(0.45),
+        activeShadowColour: .white.opacity(0.15), activeShadowRadius: 24, activeShadowY: 0, hoverTextColour: Theme.textPrimary,
+        activeTranslationColour: .white.opacity(0.5), inactiveTranslationColour: .white.opacity(0.5),
         horizontalInset: 0, linePadding: EdgeInsets(), lineSpacing: 9,
         gap: LyricsLayout.interBlockGap,
         // `.fs-lyrics-container` mask: transparent 0, black 8%, black 70%, transparent 100%.
@@ -160,7 +169,7 @@ struct SyncedLyricsView: View {
                 .font(.system(size: style.fontSize, weight: style.weight))
             if let translation = line.translation {
                 Text(translation)
-                    .font(.system(size: style.translationFontSize, weight: .regular))
+                    .font(.system(size: style.translationFontSize, weight: style.translationWeight))
                     .foregroundStyle(isActive ? style.activeTranslationColour : style.inactiveTranslationColour)
             }
         }
@@ -173,7 +182,7 @@ struct SyncedLyricsView: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
             if heights[index] != height { heights[index] = height }
         }
-        .shadow(color: isActive ? .black.opacity(0.42) : .clear, radius: 4, y: 2)
+        .shadow(color: isActive ? style.activeShadowColour : .clear, radius: style.activeShadowRadius, y: style.activeShadowY)
         .scaleEffect(isActive ? style.activeScale : style.inactiveScale, anchor: style.scaleAnchor)
         .opacity(isActive ? 1 : style.inactiveOpacity)
         .contentShape(Rectangle())
