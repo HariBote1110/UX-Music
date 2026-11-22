@@ -204,6 +204,10 @@ struct ArtworkView: View {
     @Environment(\.displayScale) private var displayScale
     @Environment(\.artworkIsVisible) private var artworkIsVisible
     @State private var image: NSImage?
+    /// The artwork the shown image belongs to. A resize crosses size buckets and restarts the load;
+    /// while the new bucket decodes, the image of the same artwork stays up (rescaled) instead of
+    /// blanking to the placeholder. A different artwork still clears at once.
+    @State private var imageArtworkId: String?
     @State private var isVisible = false
 
     var body: some View {
@@ -222,24 +226,27 @@ struct ArtworkView: View {
                     }
                     .task(id: "\(artworkId ?? "")#\(bucket.rawValue)#\(drawnSize > 0)#\(isVisible)#\(artworkIsVisible)") {
                         guard !Task.isCancelled else { return }
-                        guard isVisible, drawnSize > 0, let artworkId, !artworkId.isEmpty else { image = nil; return }
+                        guard isVisible, drawnSize > 0, let artworkId, !artworkId.isEmpty else { image = nil; imageArtworkId = nil; return }
                         if let cached = ArtworkStore.shared.cachedImage(for: artworkId, bucket: bucket) {
                             image = artworkIsVisible ? cached : nil
+                            imageArtworkId = artworkIsVisible ? artworkId : nil
                             return
                         }
-                        image = nil
+                        // Keep the same artwork's image up while this bucket loads; only a different
+                        // artwork (or none shown yet) starts from the placeholder.
+                        if imageArtworkId != artworkId { image = nil; imageArtworkId = nil }
                         // Overscan still prefetches into the bounded cache, without retaining a card bitmap.
                         let loaded = await ArtworkStore.shared.image(for: artworkId, bucket: bucket)
                         guard isVisible, artworkIsVisible, !Task.isCancelled else { return }
-                        image = loaded
+                        if let loaded { image = loaded; imageArtworkId = artworkId }
                     }
                 }
             }
             .clipShape(clipShape)
             .accessibilityHidden(true)
             .onAppear { isVisible = true }
-            .onDisappear { isVisible = false; image = nil }
-            .onChange(of: artworkIsVisible) { if !artworkIsVisible { image = nil } }
+            .onDisappear { isVisible = false; image = nil; imageArtworkId = nil }
+            .onChange(of: artworkIsVisible) { if !artworkIsVisible { image = nil; imageArtworkId = nil } }
     }
 
     private var clipShape: AnyShape {
