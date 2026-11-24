@@ -155,7 +155,7 @@ func tombstoneKind(snap repository.Snapshot, q *repository.CommitRequest, ch api
 		return kind, e
 	}
 	found := ""
-	for _, kind := range []string{"track", "album", "playlist"} {
+	for _, kind := range []string{"track", "album", "playlist", "observation"} {
 		_, ok := pendingGet(snap, q, entityCollections[kind], ch.EntityId)
 		_, tomb := pendingGet(snap, q, storage.Tombstones, entityCollections[kind]+"/"+ch.EntityId)
 		_, prov, e := replica(snap, q, kind, ch.EntityId)
@@ -260,6 +260,9 @@ func listEntities(snap repository.Snapshot, collection string) ([]repository.Ent
 	for {
 		page, next := snap.List(collection, repository.ListOptions{After: after, Limit: 200})
 		out = append(out, page...)
+		if e := snap.Err(); e != nil {
+			return nil, failure(e)
+		}
 		if next == "" {
 			return out, nil
 		}
@@ -269,8 +272,9 @@ func listEntities(snap repository.Snapshot, collection string) ([]repository.Ent
 
 // playlistRows returns a playlist's stored entries in position order. An entry belongs to a playlist
 // when its storage key is under the playlist's ID, or when a migration mapping names that playlist,
-// which is the rule the playlist service applies when it reads entries.
-func playlistRows(snap repository.Snapshot, id string) ([]playlistRow, error) {
+// which is the rule the playlist service applies when it reads entries. Pending entry changes in q
+// are overlaid on the snapshot, so a second replacement in the same commit sees the first one's rows.
+func playlistRows(snap repository.Snapshot, q *repository.CommitRequest, id string) ([]playlistRow, error) {
 	mappings, err := listEntities(snap, storage.MigrationIDMappings)
 	if err != nil {
 		return nil, err
@@ -289,8 +293,38 @@ func playlistRows(snap repository.Snapshot, id string) ([]playlistRow, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := []playlistRow{}
+	byKey := map[string]repository.Entity{}
+	order := []string{}
 	for _, r := range rows {
+		byKey[r.ID] = r
+		order = append(order, r.ID)
+	}
+	if q != nil {
+		for _, change := range q.Entities {
+			if change.Collection != storage.PlaylistEntries {
+				continue
+			}
+			if change.Delete {
+				if _, ok := byKey[change.ID]; ok {
+					delete(byKey, change.ID)
+					for i, key := range order {
+						if key == change.ID {
+							order = append(order[:i], order[i+1:]...)
+							break
+						}
+					}
+				}
+				continue
+			}
+			if _, ok := byKey[change.ID]; !ok {
+				order = append(order, change.ID)
+			}
+			byKey[change.ID] = repository.Entity{ID: change.ID, Value: change.Value}
+		}
+	}
+	out := []playlistRow{}
+	for _, key := range order {
+		r := byKey[key]
 		var e api.PlaylistEntry
 		if json.Unmarshal(r.Value, &e) != nil {
 			return nil, apicore.InternalError()
@@ -314,7 +348,7 @@ func payloadFor(snap repository.Snapshot, kind, id string, b []byte) (*api.SyncE
 	if kind != "playlist" {
 		return payload(kind, b)
 	}
-	rows, err := playlistRows(snap, id)
+	rows, err := playlistRows(snap, nil, id)
 	if err != nil {
 		return nil, err
 	}
@@ -364,7 +398,7 @@ func replacePlaylist(snap repository.Snapshot, q *repository.CommitRequest, valu
 		keep[key] = true
 		put(q, storage.PlaylistEntries, key, en)
 	}
-	old, err := playlistRows(snap, value.Id)
+	old, err := playlistRows(snap, q, value.Id)
 	if err != nil {
 		return err
 	}
