@@ -2,15 +2,21 @@ package server
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 )
 
 func metadataCanonicalPath(p string) string {
-	absolute, err := filepath.Abs(p)
-	if err == nil {
-		p = absolute
+	if !filepath.IsAbs(p) {
+		// Make the path absolute WITHOUT filepath.Abs: Abs lexically
+		// cleans ".." components, which resolves a symlink followed by
+		// ".." differently from the OS and can canonicalize to the wrong
+		// file. EvalSymlinks below walks the components itself.
+		if wd, err := os.Getwd(); err == nil {
+			p = wd + string(filepath.Separator) + p
+		}
 	}
 	if resolved, err := filepath.EvalSymlinks(p); err == nil {
 		return resolved

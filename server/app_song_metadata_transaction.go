@@ -13,8 +13,10 @@ type metadataFileChange struct {
 	backup string
 }
 
-// Retain the old inode until the batch's library save succeeds. Filesystems
-// without hard links use a synced copy instead.
+// Keep an independent copy of the original bytes until the batch's library
+// save succeeds. A hard link is NOT a backup here: the tag writer edits the
+// file in place, so a linked backup would change along with the original
+// and the rollback rename would restore nothing.
 func metadataBackupFile(path string) (string, error) {
 	f, err := os.CreateTemp(filepath.Dir(path), ".ux-metadata-backup-*")
 	if err != nil {
@@ -27,9 +29,6 @@ func metadataBackupFile(path string) (string, error) {
 	}
 	if err = os.Remove(backup); err != nil {
 		return "", err
-	}
-	if err = os.Link(path, backup); err == nil {
-		return backup, nil
 	}
 	if err = copyFile(path, backup); err != nil {
 		os.Remove(backup)
