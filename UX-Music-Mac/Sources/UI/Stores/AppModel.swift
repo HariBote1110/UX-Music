@@ -116,6 +116,12 @@ final class AppModel {
     var settingsQuery = ""
     /// The output-device popup next to the volume slider.
     var isDevicePopupOpen = false
+    /// The output switch in flight; a new choice queues behind it, so the last choice is the one Go ends with.
+    @ObservationIgnored var deviceSelectTask: Task<Void, Never>?
+    /// The song and lyrics revision the translation-paste modal was opened for; a save is refused once either moved on.
+    @ObservationIgnored var translationPasteTarget: (songID: String, revision: String)?
+    /// A translation save is running; the modal's save is not offered twice at once.
+    @ObservationIgnored var isSavingTranslation = false
     /// The right pane folded away (`collapseSidebar` in `init-listeners.ts`): dragging its edge under 150pt folds it,
     /// clicking the edge opens it again. Not persisted, like the web UI; the width is kept for the reopening.
     var isRightPaneCollapsed = false
@@ -389,6 +395,8 @@ extension AppModel {
             }
             modals.present(InputModalRequest(title: NormalizeWording.lossyTitle, message: NormalizeWording.lossyMessage, requiresInput: false,
                                              okText: "続行") { _ in
+                // The preview may have been replaced while the warning was up; apply only what is current.
+                guard self.normalize.canApply else { return }
                 Task { await self.normalize.apply() }
             })
         }
@@ -396,7 +404,12 @@ extension AppModel {
         if clipping > 0 {
             modals.present(InputModalRequest(title: NormalizeWording.clippingTitle, message: NormalizeWording.clippingMessage(count: clipping),
                                              requiresInput: false, okText: "OK") { _ in
-                Task { await self.normalize.setPreventClipping(true); confirmLossy() }
+                Task {
+                    await self.normalize.setPreventClipping(true)
+                    // The re-measure was awaited; the list may have changed or lost its preview meanwhile.
+                    guard self.normalize.canApply else { return }
+                    confirmLossy()
+                }
             })
         } else {
             confirmLossy()

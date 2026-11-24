@@ -45,7 +45,9 @@ final class MetadataEditStore {
     /// Re-reading the file's tags replaces the library values, so it waits until the draft is saved or reverted.
     var canReloadFromFile: Bool { phase == .ready && !draft.hasChanges && hasMismatch }
     var canSave: Bool { phase == .ready && draft.canSave }
-    var retryCount: Int { failures.isEmpty ? 0 : pendingIDs.count }
+    /// The songs the sheet says failed; after a save that is the pending subset, after a tag reload it is
+    /// the reload's own failures (the two lists are the same only for a save).
+    var retryCount: Int { failures.count }
 
     func load() async {
         phase = .loading
@@ -144,6 +146,9 @@ final class MetadataEditStore {
             let result = try await backend.reloadTags(songIDs: songIDs)
             apply(try await backend.snapshot(songIDs: songIDs))
             failures = result.failed
+            // The sheet was rebuilt from a snapshot of every selected song, so a later save covers them
+            // all again; the failed subset of an earlier save no longer applies.
+            pendingIDs = songIDs
             notify?(result.failed.isEmpty ? MetadataEditWording.tagsReloaded : MetadataEditWording.summary(result))
         } catch {
             notify?("ファイルのタグを読み込めませんでした: \(error.localizedDescription)")

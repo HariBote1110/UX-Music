@@ -237,6 +237,33 @@ struct MetadataEditStoreTests {
         await store.reloadFromFile()
         #expect(backend.reloads.isEmpty)
     }
+
+    /// F115: reloading the tags rebuilds the sheet from a snapshot of every selected song, so a save
+    /// afterwards covers them all again — not the failed subset an earlier save left behind — and the
+    /// retry count follows the failures the sheet actually shows.
+    @Test func reloadingTagsAfterAPartialFailureRestoresTheFullSaveTarget() async {
+        let entries = ["a", "b", "c"].map { metadataEntry($0, title: "T\($0)", values: [.artist: "Band"], mismatch: [.title]) }
+        let (store, backend, _) = makeStore(["a", "b", "c"], entries: entries)
+        await store.load()
+        store.draft.setText("Group", for: .artist)
+        backend.updateResults = [.success(SongMetadataResult(updated: ["a", "c"], libraryOnly: [],
+                                                             failed: [SongMetadataFailure(songID: "b", title: "Tb", error: "busy")]))]
+        await store.save()
+        #expect(store.retryCount == 1)
+        // Undo the edit so the reload is allowed, then reload: two other songs fail the reload.
+        store.draft.setText("Band", for: .artist)
+        #expect(store.canReloadFromFile)
+        backend.snapshotResult = .success(MetadataSnapshot(revision: "9", entries: entries))
+        backend.reloadResult = .success(SongMetadataResult(updated: ["b"], libraryOnly: [],
+                                                           failed: [SongMetadataFailure(songID: "a", title: "Ta", error: "busy"),
+                                                                    SongMetadataFailure(songID: "c", title: "Tc", error: "busy")]))
+        await store.reloadFromFile()
+        #expect(store.failures.map(\.songID) == ["a", "c"])
+        #expect(store.retryCount == 2)
+        store.draft.setText("Group", for: .artist)
+        await store.save()
+        #expect(backend.updates.last?.songIDs == ["a", "b", "c"])
+    }
 }
 
 struct MetadataWordingTests {

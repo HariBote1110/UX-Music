@@ -96,16 +96,23 @@ final class LibraryStore {
         contractWatch?.cancel()
         contractWatch = Task { [weak self] in
             while !Task.isCancelled {
+                // The store going away ends the watch: without this the loop would keep subscribing and
+                // sleeping for the rest of the process with nobody to read for. `self` is only bound
+                // per step below, so a deallocation mid-stream is still noticed.
+                guard self != nil else { return }
                 guard let subscription = try? await transport.subscribe(topics: ["library"]) else {
                     try? await Task.sleep(for: .seconds(1))
                     continue
                 }
                 for await frame in subscription.frames {
+                    guard let self else { return }
                     guard case .data(let data) = frame, let change = ContractLibraryChange.parse(data) else { continue }
-                    await self?.react(to: change)
+                    await self.react(to: change)
                 }
+                // A cancelled watch stops here; it does not sleep and reload once more on its way out.
+                guard !Task.isCancelled, let self else { return }
                 try? await Task.sleep(for: .seconds(1))
-                await self?.reload()
+                await self.reload()
             }
         }
     }

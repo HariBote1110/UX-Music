@@ -22,6 +22,8 @@ private final class FakeCDBackend: CDRipBackend {
     var saved: CDRipFormat?
     /// Runs inside `startRip`, before it returns: the place to deliver Go's events.
     var duringRip: (@MainActor () -> Void)?
+    /// Runs inside `applyMetadata`, awaited before it returns: the place to change the disc mid-apply.
+    var duringApply: (@MainActor () async -> Void)?
 
     private(set) var scanCount = 0
     private(set) var appliedTracks: [[CDTrack]] = []
@@ -42,7 +44,9 @@ private final class FakeCDBackend: CDRipBackend {
     func searchText(_ query: String) async throws -> [CDCandidate] { queries.append(query); return try textResult.get() }
     func searchVocaDB(_ query: String) async throws -> [CDCandidate] { queries.append("voca:" + query); return try vocaResult.get() }
     func applyMetadata(tracks: [CDTrack], releaseID: String) async throws -> CDMetadataResult {
-        appliedTracks.append(tracks); appliedIDs.append(releaseID); return try applyResult.get()
+        appliedTracks.append(tracks); appliedIDs.append(releaseID)
+        await duringApply?()
+        return try applyResult.get()
     }
     func applyVocaDBMetadata(tracks: [CDTrack], releaseID: String) async throws -> CDMetadataResult {
         appliedTracks.append(tracks); vocaAppliedIDs.append(releaseID); return try applyResult.get()
@@ -219,6 +223,40 @@ struct CDRipStoreMetadataTests {
         #expect(store.vocaSearch == .results([candidate("v1")]))
         #expect(store.textSearch == .idle)
         #expect(backend.queries == ["voca:初音ミク"])
+    }
+
+    /// F098: a rescan starts the searches and the sheet over, so the previous disc's candidates can
+    /// never be applied to the disc just read.
+    @Test func rescanningDropsThePreviousDiscsSearches() async {
+        let (store, backend, _) = await readyStore()
+        backend.textResult = .success([candidate("x")])
+        backend.vocaResult = .success([candidate("v1")])
+        await store.searchText("宇多田")
+        await store.searchVocaDB("ミク")
+        #expect(store.textSearch == .results([candidate("x")]))
+        #expect(store.vocaSearch == .results([candidate("v1")]))
+        await store.scanDisc()
+        #expect(store.textSearch == .idle)
+        #expect(store.vocaSearch == .idle)
+        #expect(store.tocSearch == .idle)
+        #expect(store.sheet == nil)
+        #expect(store.metadataError == nil)
+    }
+
+    /// F097: a candidate applied for a disc that was replaced while Go answered is dropped, not merged
+    /// into the new disc's rows.
+    @Test func anApplyThatFinishesAfterARescanIsDropped() async {
+        let (store, backend, _) = await readyStore()
+        let otherDisc = (1...4).map { CDTrack(number: $0, title: "Other \($0)", artist: "", album: "", sectors: 75 * 200) }
+        backend.applyResult = .success(metadata(album: "Picked"))
+        backend.duringApply = {
+            backend.scanResult = .success(otherDisc)
+            await store.scanDisc()
+        }
+        await store.apply(candidate("mb-9"), from: .musicBrainz)
+        #expect(store.rows.map(\.track.title) == otherDisc.map(\.title))
+        #expect(store.album.title == "")
+        #expect(store.scan == .ready)
     }
 
     @Test func pickingACandidateSendsTheCurrentEditedTracksAndClosesTheSheet() async {
@@ -657,5 +695,21 @@ struct CDRipStoreAutoScanTests {
         store.discDidAppear(announce: true)
         await store.settleAutoScan()
         #expect(backend.scanCount == 1)
+    }
+
+    /// F099: a disc swapped in during a rip cannot be read then, but the store is stale afterwards:
+    /// the next インポート re-reads the drive instead of ripping the new disc under the old disc's titles.
+    @Test func aDiscSwappedDuringARipIsReadBeforeTheNextRip() async {
+        let (store, backend, _, _) = makeAutoStore()
+        backend.scanResult = .success(discTracks)
+        await store.scanDisc()
+        backend.duringRip = { store.discDidAppear(announce: true) }
+        await store.startRip()
+        #expect(backend.requests.count == 1)
+        #expect(backend.scanCount == 1)
+        await store.startRip()
+        #expect(backend.scanCount == 2)
+        #expect(backend.requests.count == 1)
+        #expect(store.scan == .ready)
     }
 }

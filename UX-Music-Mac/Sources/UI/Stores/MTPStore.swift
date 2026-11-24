@@ -96,7 +96,16 @@ final class MTPStore {
         if let restored = try? await backend.connection() { handle(connected: restored) }
     }
 
-    func handle(connected: MTPConnection) { connection = connected }
+    func handle(connected: MTPConnection) {
+        // A different device (another name, or other storages) starts over: the old device's lists, browser
+        // and in-flight results must not be read as the new one's. The same device connecting again keeps
+        // its state and only refreshes the connection (free space moves without a reconnect too).
+        if let current = connection,
+           current.name != connected.name || current.storages.map(\.id) != connected.storages.map(\.id) {
+            handleDisconnected()
+        }
+        connection = connected
+    }
 
     /// Forgets everything about the device. Returns whether one had been connected.
     @discardableResult
@@ -128,13 +137,17 @@ final class MTPStore {
     }
 
     func eject() async {
-        if activity != nil {
+        // `isBusy`, not just a transfer: a scan or a deletion in flight is interrupted by an eject too.
+        if isBusy {
             say("転送中は取り外せません。")
             return
         }
         isPopupOpen = false
         do {
             try await backend.eject()
+            // The device is gone even if Go never sends the disconnect event (it stays physically
+            // attached): forget its state here, which also drops the results of anything still in flight.
+            handleDisconnected()
             say("デバイスを取り外しました。")
         } catch {
             say("デバイスを取り外せませんでした: \(error.localizedDescription)", 4)

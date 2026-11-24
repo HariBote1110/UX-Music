@@ -14,6 +14,8 @@ private final class FakeNormalizeBackend: NormalizeBackend {
     var previewItems: (NormalizeRequest) -> [NormalizeItem] = { _ in [] }
     var applyItems: [NormalizeItem] = []
     var holdJobs = false
+    /// When set, `watchJob` throws it (the transport dying while a job runs).
+    var watchError: Error?
     private(set) var dropped: [[String]] = []
     private(set) var previews: [NormalizeRequest] = []
     private(set) var applies: [NormalizeRequest] = []
@@ -44,6 +46,7 @@ private final class FakeNormalizeBackend: NormalizeBackend {
         return id
     }
     func watchJob(_ id: String, onItemChange: @escaping @MainActor () -> Void) async throws -> NormalizeJobEnd {
+        if let watchError { throw watchError }
         while holdJobs, !cancelled.contains(id) { try await Task.sleep(for: .milliseconds(2)) }
         return NormalizeJobEnd(status: cancelled.contains(id) ? "cancelled" : "succeeded")
     }
@@ -242,5 +245,20 @@ struct NormalizeStoreTests {
         await store.waitForPreview()
         #expect(store.ffmpeg == .missing)
         #expect(!store.canApply)
+    }
+
+    /// F116: when watching the apply job fails after Go accepted it, the job is cancelled before the
+    /// store lets go of it; otherwise it would keep overwriting files untracked.
+    @Test func aWatchFailureCancelsTheAcceptedApplyJob() async throws {
+        let (store, backend, _) = makeStore()
+        backend.files = [file("g-a")]
+        backend.previewItems = { _ in [preview("g-a", "/m/a.flac")] }
+        await store.addFiles()
+        await store.waitForPreview()
+        #expect(store.canApply)
+        backend.watchError = ContractError.malformed("watch failed")
+        await store.apply()
+        #expect(backend.cancelled == ["apply-2"])
+        #expect(!store.isRunning)
     }
 }

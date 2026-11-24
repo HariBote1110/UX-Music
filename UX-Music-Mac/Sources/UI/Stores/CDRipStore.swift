@@ -169,6 +169,13 @@ final class CDRipStore {
         artwork = .none
         lastResult = nil
         progress = nil
+        // The searches and the sheet belong to the disc just read; a new disc starts without them, so a
+        // candidate found for the old disc can never be applied to this one.
+        sheet = nil
+        tocSearch = .idle
+        textSearch = .idle
+        vocaSearch = .idle
+        metadataError = nil
         statusMessage = CDRipWording.scanning
         let tracks: [CDTrack]
         do {
@@ -218,7 +225,9 @@ final class CDRipStore {
     /// A disc appeared in the drive. With the page open it is read on its own (after the drive settles, retrying while it
     /// answers "no disc" or "busy"); otherwise the page is marked stale and, if `announce`, a toast offers to open it.
     func discDidAppear(announce: Bool) {
-        guard !isRipping else { return }
+        // A disc swapped in mid-rip cannot be read now, but it must not be forgotten either: the rows the
+        // rip leaves behind belong to the old disc, so the store is stale and `enter()`/`startRip()` re-read.
+        if isRipping { isStale = true; return }
         autoScanTask?.cancel()
         guard isPageVisible() else {
             autoScanTask = nil
@@ -389,16 +398,21 @@ final class CDRipStore {
         isApplyingMetadata = true
         metadataError = nil
         defer { isApplyingMetadata = false }
+        // The disc this candidate was picked for; a rescan or eject while Go answers makes the result
+        // belong to a disc that is no longer in the drive, and it is dropped rather than merged.
+        let mine = generation
         do {
             let result: CDMetadataResult
             switch source {
             case .musicBrainz: result = try await backend.applyMetadata(tracks: currentTracks, releaseID: candidate.id)
             case .vocaDB: result = try await backend.applyVocaDBMetadata(tracks: currentTracks, releaseID: candidate.id)
             }
+            guard mine == generation else { return }
             merge(result)
             sheet = nil
             statusMessage = source == .vocaDB ? CDRipWording.appliedVocaDB : CDRipWording.applied
         } catch {
+            guard mine == generation else { return }
             let message = CDRipWording.applyFailed(error.localizedDescription)
             metadataError = message
             statusMessage = message
@@ -467,6 +481,9 @@ final class CDRipStore {
 
     func startRip() async {
         guard canRip else { return }
+        // The rows belong to a disc that was swapped during the last rip: read the drive again instead of
+        // ripping the disc now in it under the old disc's titles.
+        if isStale { await scanDisc(); return }
         isRipping = true
         isCancelling = false
         lastResult = nil

@@ -7,7 +7,7 @@ import Observation
 @MainActor
 @Observable
 final class LyricsStore {
-    enum Phase: Equatable { case idle, loading, loaded }
+    enum Phase: Equatable { case idle, loading, loaded, failed }
 
     private(set) var phase = Phase.idle
     /// The song the data belongs to (the queue item's id, which is the track's id).
@@ -41,15 +41,21 @@ final class LyricsStore {
     }
 
     /// The translation of the loaded lyrics. The main text is left as it is: the save sends the translation only,
-    /// against the revision the lyrics were read at.
+    /// against the revision the lyrics were read at. While a load is in flight `current` still holds the previous
+    /// song's lyrics under the new `songID`, so a save is only accepted once the load has finished and the two
+    /// belong together again.
     func saveTranslation(text: String, format: String) async throws {
-        guard let songID, let current else { throw ContractError.malformed("no lyrics are loaded") }
-        _ = try await backend.save(LyricsSave(trackID: songID,
-                                              expectedRevision: current.revision,
-                                              format: current.format ?? "plain",
-                                              text: nil,
-                                              translation: text,
-                                              translationFormat: format))
+        guard phase == .loaded, let songID, let current else { throw ContractError.malformed("no lyrics are loaded") }
+        let saved = try await backend.save(LyricsSave(trackID: songID,
+                                                      expectedRevision: current.revision,
+                                                      format: current.format ?? "plain",
+                                                      text: nil,
+                                                      translation: text,
+                                                      translationFormat: format))
+        // The save moved the revision on; quoting the read one again would be refused as stale.
+        self.current = saved
+        document = LyricsDocument(saved)
+        context = LyricsContext(lyrics: saved)
     }
 
     @discardableResult
@@ -72,7 +78,19 @@ final class LyricsStore {
     }
 
     private func fetch(_ item: QueueItem) async {
-        let lyrics = try? await backend.lyrics(trackID: item.id)
+        let lyrics: SongLyrics
+        do {
+            lyrics = try await backend.lyrics(trackID: item.id)
+        } catch {
+            guard !Task.isCancelled else { return }
+            // A failed read is not a song without lyrics: the phase says so, and no stale text stays behind.
+            current = nil
+            document = .none
+            context = .none
+            phase = .failed
+            revision += 1
+            return
+        }
         guard !Task.isCancelled else { return }
         current = lyrics
         document = LyricsDocument(lyrics)

@@ -20,6 +20,8 @@ private final class StubMTPBackend: MTPBackend {
     var onUpload: (() async -> Void)?
     var onDownload: (() -> Void)?
     var onUntransferred: (() -> Void)?
+    /// Runs inside `untransferredSongs`, awaited before it returns: the place to act while a scan runs.
+    var duringUntransferred: (() async -> Void)?
     private(set) var calls: [String] = []
     private(set) var uploaded: [MTPTransferItem] = []
     private(set) var untransferredInputs: [[MTPLibrarySong]] = []
@@ -36,6 +38,7 @@ private final class StubMTPBackend: MTPBackend {
         calls.append("untransferred \(songs.count)")
         untransferredInputs.append(songs)
         onUntransferred?()
+        await duringUntransferred?()
         let result = untransferredResults[min(untransferredCount, untransferredResults.count - 1)]
         untransferredCount += 1
         return try result.get()
@@ -136,6 +139,32 @@ struct MTPStoreConnectionTests {
         let (store, _) = makeStore(StubMTPBackend())
         store.handle(connected: MTPConnection(name: "Other", storages: []))
         #expect(store.connection?.name == "Other")
+    }
+
+    /// F112: a different device connecting starts over; the previous device's scan results must not be
+    /// read as the new device's.
+    @Test func connectingADifferentDeviceClearsThePreviousDevicesState() async {
+        let backend = StubMTPBackend()
+        backend.untransferredResults = [.success(MTPUntransferredResult(songs: [song("/a.flac")], deviceFiles: []))]
+        let (store, _) = makeStore(backend)
+        await store.scan(songs: [MTPLibrarySong(id: "a", path: "/a.flac", title: nil, artist: nil, album: nil)], scope: .library)
+        #expect(!store.untransferred.isEmpty)
+        store.handle(connected: MTPConnection(name: "Other", storages: [MTPStorage(id: 42, free: 1, total: 2, description: "")]))
+        #expect(store.connection?.name == "Other")
+        #expect(store.untransferred.isEmpty)
+        #expect(store.scanPhase == .idle)
+    }
+
+    /// F112: the same device connecting again (its free space moved) keeps the state it already has.
+    @Test func reconnectingTheSameDeviceKeepsItsState() async {
+        let backend = StubMTPBackend()
+        backend.untransferredResults = [.success(MTPUntransferredResult(songs: [song("/a.flac")], deviceFiles: []))]
+        let (store, _) = makeStore(backend)
+        await store.scan(songs: [MTPLibrarySong(id: "a", path: "/a.flac", title: nil, artist: nil, album: nil)], scope: .library)
+        #expect(!store.untransferred.isEmpty)
+        store.handle(connected: MTPConnection(name: device.name, storages: [MTPStorage(id: storage.id, free: 55, total: storage.total, description: storage.description)]))
+        #expect(!store.untransferred.isEmpty)
+        #expect(store.connection?.storages.first?.free == 55)
     }
 
     @Test func theSidebarAndFooterNamesComeFromTheConnection() {
@@ -515,6 +544,32 @@ struct MTPStoreEjectTests {
         await store.transfer(.all)
         #expect(!backend.calls.contains("eject"))
         #expect(toasts.messages.contains("転送中は取り外せません。"))
+    }
+
+    /// F111: a scan in flight blocks an eject just as a transfer does.
+    @Test func ejectingDuringAScanIsRefusedBeforeAskingGo() async {
+        let backend = StubMTPBackend()
+        backend.untransferredResults = [.success(MTPUntransferredResult(songs: [song("/1.flac")], deviceFiles: []))]
+        let (store, toasts) = makeStore(backend)
+        backend.duringUntransferred = { await store.eject() }
+        await store.scan(songs: [], scope: .library)
+        #expect(!backend.calls.contains("eject"))
+        #expect(toasts.messages.contains("転送中は取り外せません。"))
+        #expect(store.isConnected)
+    }
+
+    /// F111: a successful eject forgets the device at once; it does not wait for a disconnect event
+    /// that may never come (the device stays physically attached).
+    @Test func ejectingForgetsTheDeviceState() async {
+        let backend = StubMTPBackend()
+        backend.untransferredResults = [.success(MTPUntransferredResult(songs: [song("/a.flac")], deviceFiles: []))]
+        let (store, _) = makeStore(backend)
+        await store.scan(songs: [MTPLibrarySong(id: "a", path: "/a.flac", title: nil, artist: nil, album: nil)], scope: .library)
+        #expect(!store.untransferred.isEmpty)
+        await store.eject()
+        #expect(!store.isConnected)
+        #expect(store.untransferred.isEmpty)
+        #expect(store.scanPhase == .idle)
     }
 }
 

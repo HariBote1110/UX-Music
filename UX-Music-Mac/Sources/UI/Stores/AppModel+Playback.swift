@@ -14,10 +14,16 @@ extension AppModel {
     }
 
     /// Asks Go to switch the session's output. What the popup marks as current is the session's `outputId`, read back
-    /// after the switch, so nothing about the choice is stored here.
+    /// after the switch, so nothing about the choice is stored here. Switches run one after another: a slower
+    /// earlier switch must not land after a later choice and leave the output on the wrong device. A refused
+    /// switch is reported by the device store itself.
     func selectOutputDevice(_ id: String) {
         isDevicePopupOpen = false
-        Task { _ = await devices.select(id) }
+        let previous = deviceSelectTask
+        deviceSelectTask = Task {
+            await previous?.value
+            _ = await devices.select(id)
+        }
     }
 
     /// 「このデバイスを非表示にする」.

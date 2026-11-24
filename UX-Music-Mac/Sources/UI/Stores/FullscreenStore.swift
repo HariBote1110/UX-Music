@@ -18,6 +18,9 @@ final class FullscreenStore {
     @ObservationIgnored private var policy = FullscreenWindowPolicy()
     @ObservationIgnored private var exitObserver: NSObjectProtocol?
     @ObservationIgnored private var paletteTask: Task<Void, Never>?
+    /// The window `open()` put into full screen; `close()` leaves full screen on this one, not on whichever
+    /// window a fresh search happens to find.
+    @ObservationIgnored private weak var fullscreenWindow: NSWindow?
     @ObservationIgnored private weak var app: AppModel?
 
     /// DEBUG: keeps the view in the normal window (a background app cannot always be captured in real full screen).
@@ -42,6 +45,7 @@ final class FullscreenStore {
         if staysInWindow { return }
         #endif
         guard let window else { return }
+        fullscreenWindow = window
         if policy.open(windowIsFullScreen: window.styleMask.contains(.fullScreen)) { window.toggleFullScreen(nil) }
         exitObserver = NotificationCenter.default.addObserver(forName: NSWindow.didExitFullScreenNotification, object: window, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.windowDidExitFullScreen() }
@@ -53,12 +57,15 @@ final class FullscreenStore {
         isOpen = false
         paletteTask?.cancel()
         removeObserver()
-        if let window, policy.close(windowIsFullScreen: window.styleMask.contains(.fullScreen)) { window.toggleFullScreen(nil) }
+        let target = fullscreenWindow ?? window
+        fullscreenWindow = nil
+        if let target, policy.close(windowIsFullScreen: target.styleMask.contains(.fullScreen)) { target.toggleFullScreen(nil) }
     }
 
     private func windowDidExitFullScreen() {
         if policy.windowDidExitFullScreen() {
             isOpen = false
+            fullscreenWindow = nil
             removeObserver()
         }
     }

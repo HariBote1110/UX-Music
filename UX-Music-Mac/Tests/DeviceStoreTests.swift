@@ -211,3 +211,98 @@ struct AudioOutputEventTests {
         #expect(listed == 0)
     }
 }
+
+/// A one-way gate for tests: `wait` suspends until `open` is called.
+private final class SelectionGate: @unchecked Sendable {
+    private let lock = NSLock()
+    private var isOpen = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    func wait() async {
+        await withCheckedContinuation { continuation in
+            lock.withLock {
+                if isOpen { continuation.resume() } else { waiters.append(continuation) }
+            }
+        }
+    }
+
+    func open() {
+        let pending = lock.withLock { () -> [CheckedContinuation<Void, Never>] in
+            isOpen = true
+            let waiting = waiters
+            waiters = []
+            return waiting
+        }
+        for waiter in pending { waiter.resume() }
+    }
+}
+
+@MainActor
+struct OutputSelectionOrderTests {
+    /// F094: choices run one after another, so a slower earlier switch cannot land after a later
+    /// choice and leave the output on the device the user picked first.
+    @Test func aSlowerEarlierSwitchDoesNotLandAfterALaterChoice() async {
+        let model = AppModel()
+        let dac = OutputDevice(id: "hostDevice/DAC", name: "DAC", isDefault: false, maxChannels: 0, kind: .hostDevice)
+        let speakers = OutputDevice(id: "hostDevice/Speakers", name: "Speakers", isDefault: false, maxChannels: 0, kind: .hostDevice)
+        model.devices.listOutputs = { [dac, speakers] }
+        let gate = SelectionGate()
+        let box = DeviceStoreTestsBox()
+        model.devices.setOutput = { id in
+            box.entered += 1
+            if box.entered == 1 { await gate.wait() }
+            box.chosen.append(id)
+        }
+        model.selectOutputDevice(dac.id)
+        for _ in 0..<400 where box.entered == 0 { try? await Task.sleep(for: .milliseconds(2)) }
+        #expect(box.entered == 1)
+        model.selectOutputDevice(speakers.id)
+        try? await Task.sleep(for: .milliseconds(50))
+        gate.open()
+        await model.deviceSelectTask?.value
+        #expect(box.chosen == [dac.id, speakers.id])
+    }
+}
+
+private final class DeviceStoreTestsBox: @unchecked Sendable {
+    var chosen: [String] = []
+    var saved: [EqualiserBackendPayload] = []
+    var entered = 0
+}
+
+@MainActor
+struct EqualiserDragTests {
+    /// F103: a dragged gain is held to the band range, like the preamp is clamped; a non-finite one
+    /// becomes 0, as in the payloads.
+    @Test func draggingClampsTheGainToTheBandRange() {
+        let store = EqualiserStore()
+        store.drag(band: 0, db: 99)
+        #expect(store.settings.bands[0] == EqualiserMaths.maxDB)
+        store.drag(band: 0, db: -99)
+        #expect(store.settings.bands[0] == EqualiserMaths.minDB)
+        store.drag(band: 0, db: .nan)
+        #expect(store.settings.bands[0] == 0)
+        store.drag(band: 0, db: 5)
+        #expect(store.settings.bands[0] == 5)
+    }
+
+    /// F102: a save already inside the persister is not overtaken by the next one; the payloads land
+    /// in the order they were scheduled, so the latest settings are what survives.
+    @Test func anInFlightSaveCannotLandAfterANewerOne() async {
+        let store = EqualiserStore()
+        let box = DeviceStoreTestsBox()
+        store.persister = { payload in
+            if box.entered == 0 {
+                box.entered += 1
+                try? await Task.sleep(for: .milliseconds(600))
+            }
+            box.saved.append(payload)
+        }
+        store.setPreamp(1)
+        for _ in 0..<400 where box.entered == 0 { try? await Task.sleep(for: .milliseconds(2)) }
+        #expect(box.entered == 1)
+        store.setPreamp(2)
+        await store.settleSaves()
+        #expect(box.saved.map(\.preamp) == [1, 2])
+    }
+}

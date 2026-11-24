@@ -59,6 +59,8 @@ final class PlayerStore {
     @ObservationIgnored private let enginePoll: Duration
     @ObservationIgnored private var session: PlaybackSessionState?
     @ObservationIgnored private var entries: [QueueEntryRef] = []
+    /// Bumped by every entries reload, so only the latest one's answer is kept.
+    @ObservationIgnored private var entriesReload = 0
     @ObservationIgnored private var currentEntryID: String?
     @ObservationIgnored private var tail: Task<Void, Never>?
     @ObservationIgnored private var eventTask: Task<Void, Never>?
@@ -113,11 +115,15 @@ final class PlayerStore {
     }
 
     /// Adopts the host session that already exists, so the current track, queue, policy and volume show after a
-    /// reconnect without waiting for the next `playback.transitioned`.
+    /// reconnect without waiting for the next `playback.transitioned`. It runs on the serial tail like a
+    /// control, so it cannot adopt over a session a queued control has just moved to (or be overwritten by one
+    /// that was queued before it).
     func restoreSession() async {
-        guard let api, let existing = try? await api.hostSession() else { return }
-        adopt(existing)
-        try? await reloadEntries()
+        try? await perform { store in
+            guard let api = store.api, let existing = try? await api.hostSession() else { return }
+            store.adopt(existing)
+            try? await store.reloadEntries()
+        }
     }
 
     /// The library may finish loading after the queue was built; resolve the items again.
@@ -384,13 +390,21 @@ final class PlayerStore {
 
     private func refreshSession() async {
         guard let api, let id = session?.sessionID, let fresh = try? await api.session(id: id) else { return }
+        // The read was of the session that was current when it started; if another one has been adopted
+        // since, this answer is stale and must not replace it.
+        guard session?.sessionID == id else { return }
         adopt(fresh)
         refreshClock()
     }
 
     private func reloadEntries() async throws {
         guard let api, let id = session?.sessionID else { return }
-        entries = try await api.queueEntries(sessionID: id)
+        entriesReload += 1
+        let mine = entriesReload
+        let read = try await api.queueEntries(sessionID: id)
+        // Another session, or a newer reload of this one, owns the entries now.
+        guard session?.sessionID == id, mine == entriesReload else { return }
+        entries = read
         rebuildQueue()
     }
 

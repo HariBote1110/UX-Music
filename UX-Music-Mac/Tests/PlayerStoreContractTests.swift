@@ -26,6 +26,28 @@ actor FakePlaybackAPI: PlaybackAPI {
     private(set) var heldVolumeSends = 0
     private var holdsVolume = false
     private var volumeWaiters: [CheckedContinuation<Void, Never>] = []
+    /// A one-shot hold on the next `session` read: it answers the state captured when it started, after
+    /// `releaseSessionReads()` — a slow answer about a session the store may have moved on from.
+    private var sessionHoldArmed = false
+    private var sessionWaiters: [CheckedContinuation<Void, Never>] = []
+    private(set) var heldSessionReads = 0
+    /// The same one-shot hold for `queueEntries`.
+    private var entriesHoldArmed = false
+    private var entriesWaiters: [CheckedContinuation<Void, Never>] = []
+    private(set) var heldEntriesReads = 0
+
+    func holdNextSessionRead() { sessionHoldArmed = true }
+    func releaseSessionReads() {
+        let waiters = sessionWaiters
+        sessionWaiters = []
+        for waiter in waiters { waiter.resume() }
+    }
+    func holdNextEntriesRead() { entriesHoldArmed = true }
+    func releaseEntriesReads() {
+        let waiters = entriesWaiters
+        entriesWaiters = []
+        for waiter in waiters { waiter.resume() }
+    }
 
     func script(failures: [ContractFailure]) { self.failures = failures }
     /// Makes every `setVolume` send wait until `releaseVolumeSends()`, as a slow Go core would.
@@ -84,6 +106,13 @@ actor FakePlaybackAPI: PlaybackAPI {
             pollsUntilEngine -= 1
             if pollsUntilEngine == 0 { state.engineAttached = true }
         }
+        if sessionHoldArmed {
+            sessionHoldArmed = false
+            heldSessionReads += 1
+            let captured = state
+            await withCheckedContinuation { sessionWaiters.append($0) }
+            return captured
+        }
         return state
     }
 
@@ -131,6 +160,13 @@ actor FakePlaybackAPI: PlaybackAPI {
 
     func queueEntries(sessionID: String) async throws -> [QueueEntryRef] {
         calls.append("queueEntries")
+        if entriesHoldArmed {
+            entriesHoldArmed = false
+            heldEntriesReads += 1
+            let captured = entries
+            await withCheckedContinuation { entriesWaiters.append($0) }
+            return captured
+        }
         return entries
     }
 }
@@ -689,6 +725,67 @@ struct PlayerStoreRestoreTests {
         h.store.next()
         await h.store.settle()
         #expect(h.store.volume == 0.65)
+    }
+
+    /// F121: a restore runs behind the controls already queued, so it cannot adopt over a session they
+    /// are moving to (nor publish the old session's entries over theirs).
+    @Test func restoreSessionWaitsForQueuedControls() async {
+        let h = Harness()
+        h.store.play(songIDs: ["a"], startIndex: 0)
+        await h.store.settle()
+        await h.api.holdVolumeSends()
+        h.store.setVolume(0.5, commit: false)
+        await waitForHeldVolumeSend(h.api)
+        let restore = Task { await h.store.restoreSession() }
+        try? await Task.sleep(for: .milliseconds(100))
+        #expect(!(await h.api.calls.contains("hostSession")))
+        await h.api.releaseVolumeSends()
+        await restore.value
+        #expect(await h.api.calls.contains("hostSession"))
+    }
+
+    /// F117: a session read that returns after another session was adopted describes the old one; the
+    /// refresh must drop it instead of replacing the newer session.
+    @Test func aRefreshThatReturnsAfterANewerSessionWasAdoptedIsDropped() async {
+        let h = Harness()
+        h.store.play(songIDs: ["a", "b", "c"], startIndex: 0)
+        await h.store.settle()
+        await h.api.script(phase: .paused)
+        await h.api.holdNextSessionRead()
+        h.events.yield(.resync)
+        for _ in 0..<400 where await h.api.heldSessionReads == 0 { try? await Task.sleep(for: .milliseconds(5)) }
+        #expect(await h.api.heldSessionReads == 1)
+        var other = PlaybackSessionState(sessionID: "s2", revision: "5", phase: .playing, queueRevision: "2",
+                                         shuffle: false, repeatMode: .off, engineAttached: true)
+        other.currentEntryID = "e0"
+        other.volume = 0.3
+        await h.api.script(existing: other, entries: [QueueEntryRef(entryID: "e0", trackID: "a")])
+        await h.store.restoreSession()
+        #expect(h.store.currentPlay?.sessionID == "s2")
+        await h.api.releaseSessionReads()
+        try? await Task.sleep(for: .milliseconds(100))
+        #expect(h.store.currentPlay?.sessionID == "s2")
+        #expect(h.store.isPlaying)
+        #expect(!h.store.isPaused)
+    }
+
+    /// F118: two entries reloads of one session finishing out of order keep the newer answer.
+    @Test func anEntriesReloadThatFinishesAfterANewerOneIsDropped() async {
+        let h = Harness()
+        h.store.play(songIDs: ["a", "b", "c"], startIndex: 0)
+        await h.store.settle()
+        #expect(h.store.rows.map(\.item.id) == ["a", "b", "c"])
+        await h.api.holdNextEntriesRead()
+        h.events.yield(.queueChanged(sessionID: "s1", queueRevision: "9", totalEntries: 3))
+        for _ in 0..<400 where await h.api.heldEntriesReads == 0 { try? await Task.sleep(for: .milliseconds(5)) }
+        #expect(await h.api.heldEntriesReads == 1)
+        let (state, _) = existing(current: "e1")
+        await h.api.script(existing: state, entries: [QueueEntryRef(entryID: "e1", trackID: "b"), QueueEntryRef(entryID: "e0", trackID: "a")])
+        await h.store.restoreSession()
+        #expect(h.store.rows.map(\.item.id) == ["b", "a"])
+        await h.api.releaseEntriesReads()
+        try? await Task.sleep(for: .milliseconds(100))
+        #expect(h.store.rows.map(\.item.id) == ["b", "a"])
     }
 }
 

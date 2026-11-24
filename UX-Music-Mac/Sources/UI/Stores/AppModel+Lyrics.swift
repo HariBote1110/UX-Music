@@ -22,13 +22,24 @@ extension AppModel {
     /// 「和訳の貼り付けで保存...」: opens the paste modal.
     func presentTranslationPaste() {
         let count = lyrics.context.expectedTranslationCount
-        guard count > 0, lyrics.context.kind != nil else { return }
+        guard count > 0, lyrics.context.kind != nil, let songID = lyrics.songID, let current = lyrics.current else { return }
+        // The modal is saved against the lyrics it was opened for; the song and its revision are remembered
+        // here and checked again at save time, so a paste cannot land on a song that started playing meanwhile.
+        translationPasteTarget = (songID: songID, revision: current.revision)
         modals.present(TranslationPasteRequest(expectedCount: count))
     }
 
     /// 「保存して再読み込み」. Returns the text for the modal's hint line when the paste cannot be used; nil
     /// means the modal is done (saved) or a toast already said why it stays.
     func saveTranslation(pasted: String) async -> String? {
+        guard !isSavingTranslation else { return nil }
+        guard let target = translationPasteTarget, lyrics.songID == target.songID,
+              lyrics.current?.revision == target.revision else {
+            toasts.show("曲または歌詞が変わったため、貼り付けた和訳を保存できませんでした")
+            return nil
+        }
+        isSavingTranslation = true
+        defer { isSavingTranslation = false }
         let context = lyrics.context
         switch LyricsTranslation.parseNumberedLines(pasted, expectedCount: context.expectedTranslationCount) {
         case .failure(let reason):

@@ -443,6 +443,9 @@ final class NormalizeStore {
             finishApply(end)
         } catch {
             itemRefresh?.cancel()
+            // Go accepted the job before the watch failed: left alone it would keep overwriting files
+            // untracked, and a new preview or apply could run against it. Cancel it before ending locally.
+            if let jobID = applyJobID { try? await backend.cancelJob(jobID) }
             finishApply(failure: error)
         }
     }

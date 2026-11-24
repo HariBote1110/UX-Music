@@ -40,6 +40,8 @@ final class LrcEditorStore {
     @ObservationIgnored private weak var app: AppModel?
     @ObservationIgnored private let backend: any LyricsBackend
     @ObservationIgnored private var scrollCounter = 0
+    /// Bumped by every load; a load that finishes after a newer one started leaves the state alone.
+    @ObservationIgnored private var loadGeneration = 0
     /// The revision the lyrics were read at. A save quotes it; without one there is nothing to save against.
     @ObservationIgnored private var revision: String?
 
@@ -63,21 +65,30 @@ final class LrcEditorStore {
 
     /// `renderLrcEditor`: the lyrics Go has for the song, or an empty editor with the paste area.
     func load() async {
+        loadGeneration += 1
+        let mine = loadGeneration
+        reloadOffered = false
         do {
             let lyrics = try await backend.lyrics(trackID: song.id)
+            guard mine == loadGeneration else { return }
             revision = lyrics.revision
-            reloadOffered = false
             if lyrics.found, lyrics.type == "lrc" || lyrics.type == "txt", let content = lyrics.content {
                 model.load(content: content, source: lyrics.type == "lrc" ? .lrc : .txt)
-                if model.lines.isEmpty { placeholder = .empty }
+                placeholder = model.lines.isEmpty ? .empty : .none
+                showsTextInput = false
             } else {
+                // Nothing was found: the previous document's lines must not stay editable (or saveable)
+                // under this outcome, so the model starts over.
+                model = LrcEditorModel()
                 placeholder = .notFound
                 pastedText = ""
                 showsTextInput = true
                 model.recordInitialHistory()
             }
         } catch {
+            guard mine == loadGeneration else { return }
             app?.toasts.show("歌詞の読み込み中にエラーが発生しました。")
+            model = LrcEditorModel()
             placeholder = .loadError
             model.recordInitialHistory()
         }
@@ -87,6 +98,7 @@ final class LrcEditorStore {
 
     /// 「テキストを読み込む」.
     func loadPastedText() {
+        guard !isSaving else { return }
         switch model.loadFromText(pastedText) {
         case .empty:
             app?.toasts.show("テキストエリアに歌詞を入力または貼り付けてください。")
@@ -112,6 +124,7 @@ final class LrcEditorStore {
 
     /// 「選択行を現在位置へ ( T )」.
     func addTimestamp() {
+        guard !isSaving else { return }
         let time = timing()
         let result = model.addTimestamp(at: time.position, playerDuration: time.duration)
         if result.noNextLine { app?.toasts.show("次にタイムスタンプを付ける行がありません。", duration: 2) }
@@ -119,16 +132,19 @@ final class LrcEditorStore {
     }
 
     func insertInterlude() {
+        guard !isSaving else { return }
         model.insertInterlude()
         requestScroll(model.activeIndex, timeline: true)
     }
 
     func undo() {
+        guard !isSaving else { return }
         model.undo()
         requestScroll(model.activeIndex, timeline: true)
     }
 
     func moveActive(by step: Int) {
+        guard !isSaving else { return }
         model.moveActive(by: step)
         requestScroll(model.activeIndex, timeline: true)
     }
@@ -149,7 +165,7 @@ final class LrcEditorStore {
 
     /// The mouse went down on a clip or one of its handles (the line is selected without scrolling).
     func beginDrag(index: Int, mode: LrcTimeline.DragMode) {
-        guard activeDrag == nil else { return }
+        guard activeDrag == nil, !isSaving else { return }
         model.setActive(index, manual: true)
         if let drag = LrcTimeline.beginDrag(model: model, index: index, mode: mode, duration: timelineDuration) {
             activeDrag = ActiveDrag(drag: drag)
@@ -158,7 +174,7 @@ final class LrcEditorStore {
 
     /// The pointer moved by `deltaSeconds` since the mouse went down.
     func updateDrag(deltaSeconds: Double) {
-        guard var current = activeDrag else { return }
+        guard var current = activeDrag, !isSaving else { return }
         let updates = LrcTimeline.updates(for: current.drag, deltaSeconds: deltaSeconds, model: model)
         guard !updates.isEmpty else { return }
         model.applyTimelineUpdates(updates, recordsHistory: !current.moved)
@@ -197,9 +213,15 @@ final class LrcEditorStore {
     }
 
     /// Sends the editor's text against the revision the editor opened. A revision conflict is not retried: the
-    /// text could overwrite another edit, so the user is asked whether to reload instead.
+    /// text could overwrite another edit, so the user is asked whether to reload instead. While the save is in
+    /// flight the editing entry points refuse, so nothing edited after the text was taken is lost when the
+    /// editor closes on success.
     func performSave() async {
-        guard let revision, !isSaving else { return }
+        guard !isSaving else { return }
+        guard let revision else {
+            app?.toasts.show("歌詞が読み込まれていないため、保存できません。", duration: 4)
+            return
+        }
         isSaving = true
         defer { isSaving = false }
         do {
