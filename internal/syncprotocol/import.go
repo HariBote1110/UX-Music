@@ -235,7 +235,13 @@ func (s *Service) apply(ctx context.Context, snap repository.Snapshot, q *reposi
 		if owner != ch.OwnerDeviceId {
 			return "", apicore.PermissionDenied()
 		}
-		if ch.Kind != "tombstone" && numeric(ch.OwnerRevision) <= numeric(t.Revision) {
+		if numeric(ch.OwnerRevision) <= numeric(t.Revision) {
+			// A tombstone must also clear the stored tombstone's revision: accepting a
+			// stale one would lower the barrier and let an older upsert resurrect the
+			// entity. An equal-revision tombstone is the same deletion replayed.
+			if ch.Kind == "tombstone" && numeric(ch.OwnerRevision) == numeric(t.Revision) {
+				return "duplicate", nil
+			}
 			return "", apicore.PreconditionFailed()
 		}
 	}
@@ -369,6 +375,37 @@ func (s *Service) applyObservation(snap repository.Snapshot, q *repository.Commi
 	}
 	if collision {
 		return "", apicore.PreconditionFailed()
+	}
+	// The same logical occurrence can return under a fresh ObservationId and device
+	// sequence (for example when an origin re-exports its history). The durable
+	// receipts carry the occurrence identity for exactly this case; without this
+	// check the play would be counted and appended a second time.
+	identity := observationIdentity(o)
+	seenIdentity := false
+	e = walk(snap, storage.ObservationReceipts, func(v repository.Entity) error {
+		var receipt api.ObservationReceiptRecord
+		if json.Unmarshal(v.Value, &receipt) != nil {
+			return apicore.InternalError()
+		}
+		if receipt.DedupKey == identity {
+			seenIdentity = true
+		}
+		return nil
+	})
+	if e != nil {
+		return "", e
+	}
+	for _, v := range q.Entities {
+		if v.Collection == storage.ObservationReceipts && !v.Delete {
+			var receipt api.ObservationReceiptRecord
+			_ = json.Unmarshal(v.Value, &receipt)
+			if receipt.DedupKey == identity {
+				seenIdentity = true
+			}
+		}
+	}
+	if seenIdentity {
+		return "duplicate", nil
 	}
 	trackBytes, ok := pendingGet(snap, q, storage.Tracks, o.TrackId)
 	if !ok {
