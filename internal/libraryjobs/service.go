@@ -195,7 +195,7 @@ func (s *Service) ScanLibrary(ctx context.Context, c application.Caller, q api.S
 	if c.Principal.Kind != apicore.Local {
 		return api.Job{}, apicore.PermissionDenied()
 	}
-	return s.accept(ctx, c, "scanLibrary", "scanResult", q, func(snap repository.Snapshot) (*runner, error) {
+	return s.accept(ctx, c, "scanLibrary", "scanResult", q, func(snap repository.Snapshot, _ bool) (*runner, error) {
 		roots, e := list[api.FileLocator](snap, storage.LibraryRootLocators)
 		if e != nil {
 			return nil, e
@@ -246,7 +246,7 @@ func (s *Service) ImportLocalFiles(ctx context.Context, c application.Caller, q 
 	if c.Principal.Kind != apicore.Local {
 		return api.Job{}, apicore.PermissionDenied()
 	}
-	return s.accept(ctx, c, "importLocalFiles", "localFileImportResult", q, func(_ repository.Snapshot) (*runner, error) {
+	return s.accept(ctx, c, "importLocalFiles", "localFileImportResult", q, func(_ repository.Snapshot, _ bool) (*runner, error) {
 		paths, e := s.resolve(ctx, c, q.Body.GrantIds, "file")
 		return &runner{paths: unique(paths)}, e
 	})
@@ -258,8 +258,10 @@ func (s *Service) DeleteTracks(ctx context.Context, c application.Caller, q api.
 	if q.Body.Mode == "trashLocalFile" && c.Principal.Kind != apicore.Local {
 		return api.Job{}, apicore.PermissionDenied()
 	}
-	return s.accept(ctx, c, "deleteTracks", "deletionResult", q, func(snap repository.Snapshot) (*runner, error) {
-		if snap.Revision() != q.Body.ExpectedRevision {
+	return s.accept(ctx, c, "deleteTracks", "deletionResult", q, func(snap repository.Snapshot, replay bool) (*runner, error) {
+		// The expected revision guards acceptance only; a replay of an already
+		// accepted delete rebuilds the runner after that revision has moved on.
+		if !replay && snap.Revision() != q.Body.ExpectedRevision {
 			e := apicore.RevisionConflict()
 			e.CurrentRevision = snap.Revision()
 			return nil, e
@@ -300,7 +302,7 @@ func unique(in []string) []string {
 	}
 	return out
 }
-func (s *Service) accept(ctx context.Context, c application.Caller, op, kind string, q any, prepare func(repository.Snapshot) (*runner, error)) (api.Job, error) {
+func (s *Service) accept(ctx context.Context, c application.Caller, op, kind string, q any, prepare func(repository.Snapshot, bool) (*runner, error)) (api.Job, error) {
 	if c.RequestID == "" {
 		return api.Job{}, apicore.InvalidRequest()
 	}
@@ -351,14 +353,28 @@ func (s *Service) accept(ctx context.Context, c application.Caller, op, kind str
 			}
 			record, ok := snap.Job(id)
 			readErr := snap.Err()
-			snap.Close()
 			if readErr != nil {
+				snap.Close()
 				return api.Job{}, failure(readErr)
 			}
 			var j api.Job
 			if !ok || json.Unmarshal(record.Value, &j) != nil {
+				snap.Close()
 				return j, apicore.InternalError()
 			}
+			if j.Status == "queued" {
+				// The accept commit is durable before Start runs, so a Start failure
+				// or a crash in between strands the job in queued and this replay is
+				// the only path that ever sees it again. Start refuses jobs that are
+				// not queued, so retrying it here cannot double-run a live job.
+				if r, e := prepare(snap, true); e == nil {
+					r.service = s
+					r.id = j.JobId
+					r.kind = kind
+					_ = s.options.Jobs.Start(j.JobId, r)
+				}
+			}
+			snap.Close()
 			return initialJob(j), nil
 		}
 		var identity api.LocalIdentity
@@ -375,7 +391,7 @@ func (s *Service) accept(ctx context.Context, c application.Caller, op, kind str
 			ownerCaller.Principal.DeviceID = identity.DeviceId
 		}
 		revision := snap.Revision()
-		r, e := prepare(snap)
+		r, e := prepare(snap, false)
 		readErr := snap.Err()
 		snap.Close()
 		if e != nil {

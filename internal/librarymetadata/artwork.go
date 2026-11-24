@@ -24,12 +24,14 @@ import (
 func (r *runner) runImport(ctx context.Context, h jobs.JobHandle) error {
 	paths := r.work.Paths
 	bad := 0
+	var lastFailure *api.ApiError
 	for i, path := range paths {
 		item := api.JobItem{ItemId: fmt.Sprintf("artwork_%020d", i), Status: "succeeded"}
 		entities, e := r.prepareArtwork(ctx, path, &item)
 		if e != nil {
 			failItem(&item, e)
 			bad++
+			lastFailure = item.Error
 		}
 		if e = r.commitArtwork(ctx, i, entities, item); e != nil {
 			return e
@@ -48,7 +50,10 @@ func (r *runner) runImport(ctx context.Context, h jobs.JobHandle) error {
 	if bad > 0 {
 		status = "partiallySucceeded"
 	}
-	return failure(h.Finish(ctx, status, nil))
+	if bad > 0 && bad == len(paths) {
+		status = "failed"
+	}
+	return failure(h.Finish(ctx, status, lastFailureForStatus(status, lastFailure)))
 }
 func (r *runner) prepareArtwork(ctx context.Context, path string, item *api.JobItem) ([]repository.EntityChange, error) {
 	if !filepath.IsAbs(path) {

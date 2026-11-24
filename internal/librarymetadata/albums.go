@@ -21,8 +21,9 @@ func updateAlbumMembership(snap repository.Snapshot, q *repository.CommitRequest
 		if e != nil {
 			return e
 		}
+		before := len(a.TrackOrder)
 		a.TrackOrder = slices.DeleteFunc(a.TrackOrder, func(v string) bool { return v == id })
-		if a.TrackCount > 0 {
+		if len(a.TrackOrder) < before && a.TrackCount > 0 {
 			a.TrackCount--
 		}
 		a.Revision = revision
@@ -36,8 +37,8 @@ func updateAlbumMembership(snap repository.Snapshot, q *repository.CommitRequest
 		}
 		if !slices.Contains(a.TrackOrder, id) {
 			a.TrackOrder = append(a.TrackOrder, id)
+			a.TrackCount++
 		}
-		a.TrackCount++
 		a.Revision = revision
 		a.TracksPageRef.SnapshotRevision = revision
 		put(q, storage.Albums, a.Id, a)

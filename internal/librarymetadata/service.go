@@ -310,6 +310,9 @@ func (s *Service) GetTrackMetadata(ctx context.Context, c application.Caller, q 
 				}
 				it.MismatchedFields = &diff
 			} else {
+				if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+					return out, failure(err)
+				}
 				reason = "file tags could not be read"
 			}
 		} else {

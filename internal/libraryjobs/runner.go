@@ -299,12 +299,17 @@ func (r *runner) build(snap repository.Snapshot, start int, batch []work) (repos
 		return q, 0, e
 	}
 	pathIDs := map[string]string{}
-	for id, loc := range inv.locators {
-		path := filepath.Clean(loc.Path)
-		if previous, ok := pathIDs[path]; ok && previous != id {
-			return q, 0, apicore.PreconditionFailed()
+	if !r.deleting {
+		// The duplicate-locator guard protects import/scan identity resolution.
+		// Deletion addresses tracks by id and never consults pathIDs, so a
+		// duplicate locator elsewhere in the library must not abort it.
+		for id, loc := range inv.locators {
+			path := filepath.Clean(loc.Path)
+			if previous, ok := pathIDs[path]; ok && previous != id {
+				return q, 0, apicore.PreconditionFailed()
+			}
+			pathIDs[path] = id
 		}
-		pathIDs[path] = id
 	}
 	items := make([]api.JobItem, 0, len(batch))
 	wrote := map[string]bool{}

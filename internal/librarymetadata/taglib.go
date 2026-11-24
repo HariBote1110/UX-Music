@@ -211,6 +211,14 @@ func (TaglibIO) Write(ctx context.Context, path string, w TagWrite) (err error) 
 			if !n && !total {
 				continue
 			}
+			if pv, ok := fields(w.Patch)[pair.num].(map[string]any); ok && pv["kind"] == "clear" {
+				// The combined frame holds both values, so clearing the number
+				// removes the frame; combining would otherwise write "0" (or
+				// "0/total") and leave a bogus number behind instead.
+				changes[pair.key] = []string{}
+				delete(changes, pair.totalKey)
+				continue
+			}
 			number := 0
 			count := 0
 			if v, ok := m[pair.num].(float64); ok {

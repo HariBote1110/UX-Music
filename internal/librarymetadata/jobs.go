@@ -107,8 +107,15 @@ func (s *Service) accept(ctx context.Context, c application.Caller, op string, i
 				return a.Job, nil
 			}
 		}
-		if previous, found, err := findAcceptance(snap, key, hash); err != nil || found {
+		if previous, restart, found, err := findAcceptance(snap, key, hash); err != nil || found {
 			snap.Close()
+			if restart != nil {
+				// The accept commit is durable before Start runs, so a Start failure
+				// or a crash in between strands the job in queued and this replay is
+				// the only path that ever sees it again. Start refuses jobs that are
+				// not queued, so retrying it here cannot double-run a live job.
+				_ = s.options.Jobs.Start(previous.JobId, &runner{service: s, work: *restart, id: previous.JobId})
+			}
 			return previous, err
 		}
 		commitRevision := snap.Revision()
@@ -206,14 +213,16 @@ func (s *Service) accept(ctx context.Context, c application.Caller, op string, i
 }
 
 // The receipt and durable input bind the initial response to one accepted Job.
-func findAcceptance(snap repository.Snapshot, key, hash string) (api.Job, bool, error) {
+// A job still queued when its acceptance is replayed was stranded by a failed or
+// interrupted Start; its stored work is returned so the caller can start it.
+func findAcceptance(snap repository.Snapshot, key, hash string) (api.Job, *work, bool, error) {
 	after := ""
 	for {
 		entities, cursor := snap.List(storage.JobDefinitions, repository.ListOptions{After: after, Limit: 200})
 		for _, entity := range entities {
 			var definition api.JobDefinition
 			if json.Unmarshal(entity.Value, &definition) != nil {
-				return api.Job{}, false, apicore.InternalError()
+				return api.Job{}, nil, false, apicore.InternalError()
 			}
 			var saved struct {
 				RequestKey string
@@ -223,26 +232,34 @@ func findAcceptance(snap repository.Snapshot, key, hash string) (api.Job, bool, 
 				continue
 			}
 			if saved.InputHash != hash {
-				return api.Job{}, false, apicore.PreconditionFailed()
+				return api.Job{}, nil, false, apicore.PreconditionFailed()
 			}
 			record, exists := snap.Job(definition.JobId)
 			if !exists {
-				return api.Job{}, false, apicore.InternalError()
+				return api.Job{}, nil, false, apicore.InternalError()
 			}
 			var current api.Job
 			if json.Unmarshal(record.Value, &current) != nil {
-				return api.Job{}, false, apicore.InternalError()
+				return api.Job{}, nil, false, apicore.InternalError()
 			}
 			initial := api.Job{JobId: current.JobId, OperationId: current.OperationId, OwnerDeviceId: current.OwnerDeviceId, Status: "queued", Revision: "1", Progress: api.JobProgress{Stage: "queued"}, ResumeCapability: "none", ResultKind: current.ResultKind}
-			return initial, true, failure(snap.Err())
+			var restart *work
+			if current.Status == "queued" {
+				var stored work
+				if json.Unmarshal(raw(definition.Input), &stored) != nil {
+					return api.Job{}, nil, false, apicore.InternalError()
+				}
+				restart = &stored
+			}
+			return initial, restart, true, failure(snap.Err())
 		}
 		if snap.Err() != nil {
-			return api.Job{}, false, failure(snap.Err())
+			return api.Job{}, nil, false, failure(snap.Err())
 		}
 		if cursor == "" {
 			break
 		}
 		after = cursor
 	}
-	return api.Job{}, false, nil
+	return api.Job{}, nil, false, nil
 }

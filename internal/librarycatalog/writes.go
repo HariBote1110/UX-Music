@@ -183,6 +183,9 @@ func (c *Catalog) SetLibraryRoots(ctx context.Context, caller application.Caller
 		kept := map[string]bool{}
 		paths := map[string]bool{}
 		for _, g := range r.Body.GrantIds {
+			if g == "" {
+				return out, apicore.InvalidRequest()
+			}
 			existing, known := byGrant[g]
 			path := existing.path
 			if !known {

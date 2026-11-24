@@ -140,6 +140,14 @@ func TestOmittingRootGrantRemovesRoot(t *testing.T) {
 	}
 }
 
+func TestEmptyRootGrantRejected(t *testing.T) {
+	o := openRootsRepo(t, t.TempDir())
+	defer o.Close()
+	c := rootsCatalog(o, platformGrants(map[api.GrantId]string{"": "/music/a"}))
+	_, e := c.SetLibraryRoots(ctx, localCaller("set-8"), rootSetRequest("0", ""))
+	code(t, e, "invalid_request")
+}
+
 func TestUnknownGrantStillRejectedWithRoots(t *testing.T) {
 	o := openRootsRepo(t, t.TempDir())
 	defer o.Close()

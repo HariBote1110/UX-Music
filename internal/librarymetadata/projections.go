@@ -104,7 +104,9 @@ func reloadAlbum(snap repository.Snapshot, q *repository.CommitRequest, tr *api.
 		return nil
 	}
 	name := tr.Metadata.AlbumArtistText
-	if name == "" {
+	if strings.TrimSpace(name) == "" {
+		// A whitespace-only album artist is no credit at all; refreshCredits
+		// already treats whitespace-only artist text the same way.
 		name = tr.Metadata.ArtistText
 	}
 	credits := []api.ArtistCredit{}
