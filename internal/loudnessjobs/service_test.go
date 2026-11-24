@@ -727,3 +727,26 @@ func TestResultRefsFollowable(t *testing.T) {
 		t.Fatal(page)
 	}
 }
+
+// A replay of a request whose job already finished returns the persisted
+// job state, not a synthetic queued/revision-1 job.
+func TestAnalyseReplayReturnsPersistedState(t *testing.T) {
+	f := setup(t)
+	f.c.RequestID = "replay-state"
+	q := api.AnalyseLoudnessRequest{Body: api.LoudnessAnalysisCreate{Metric: "integratedLufs", TrackIds: []string{"good"}}}
+	j, e := f.s.AnalyseLoudness(ctx, f.c, q)
+	if e != nil {
+		t.Fatal(e)
+	}
+	done := f.wait(t, j.JobId)
+	if done.Status == "queued" {
+		t.Fatalf("job did not run: %+v", done)
+	}
+	again, e := f.s.AnalyseLoudness(ctx, f.c, q)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if again.Status != done.Status || again.Revision != done.Revision {
+		t.Fatalf("replay %+v, durable %+v", again, done)
+	}
+}

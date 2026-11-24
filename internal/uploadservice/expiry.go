@@ -26,13 +26,21 @@ func (s *Service) ExpireUploads(ctx context.Context) (int, error) {
 		}
 		keep := map[string]bool{}
 		count := 0
+		// A record whose staging metadata is unreadable must not abort the
+		// whole run (every later run would fail the same way and nothing
+		// would ever expire). Its reference is unknown, so the keep set is
+		// incomplete: records still expire, but staging cleanup is skipped
+		// for this run rather than risking a live upload's file.
+		keepComplete := true
 		for _, u := range rows {
 			m, e := metadata(u)
 			if e != nil {
-				return 0, e
+				keepComplete = false
 			}
 			if u.State == "open" && s.o.Clock().Before(u.ExpiresAt) {
-				keep[m.Ref] = true
+				if e == nil {
+					keep[m.Ref] = true
+				}
 				continue
 			}
 
@@ -51,6 +59,9 @@ func (s *Service) ExpireUploads(ctx context.Context) (int, error) {
 			if e != nil {
 				return 0, failure(e)
 			}
+		}
+		if !keepComplete {
+			return count, nil
 		}
 		refs, e := s.o.Store.ListStaging(ctx)
 		if e != nil {

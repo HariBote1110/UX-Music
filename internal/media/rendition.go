@@ -135,6 +135,12 @@ func (s *Service) assetPath(ctx context.Context, id string) (string, error) {
 		a, _, e := s.identify(ctx, l.Path, f)
 		f.Close()
 		if e != nil {
+			// A locator that cannot identify (a non-regular file, or one that
+			// changed while being hashed) says nothing about the others.
+			var apiErr *apicore.APIError
+			if errors.As(e, &apiErr) && apiErr.Code == "not_found" {
+				continue
+			}
 			return "", e
 		}
 		if a.AssetId == id {

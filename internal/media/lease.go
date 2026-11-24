@@ -3,6 +3,7 @@ package media
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"io"
 	"net/url"
 	"time"
@@ -178,25 +179,55 @@ func (s *Service) revoke(deviceID, generation string) {
 }
 
 // ActiveLease reports live leases for cache eviction under the shared guard.
+// The rendition lookup runs outside leasesMu: it performs storage and
+// transcoder I/O that must not block verify, issue, renew or revoke. A lookup
+// that fails cannot rule the lease out, so it counts as active — eviction is
+// retried later, while evicting a live derivative is not recoverable.
 func (s *Service) ActiveLease(assetID string) bool {
 	s.leasesMu.Lock()
-	defer s.leasesMu.Unlock()
 	s.sweepLocked()
 	now := s.options.Clock()
+	type candidate struct{ assetID, renditionID string }
+	var candidates []candidate
 	for _, l := range s.leases {
-		if !l.revoked && now.Before(l.value.ExpiresAt) {
-			if l.value.AssetId == assetID {
-				return true
+		if l.revoked || !now.Before(l.value.ExpiresAt) {
+			continue
+		}
+		if l.value.AssetId == assetID {
+			s.leasesMu.Unlock()
+			return true
+		}
+		if l.value.RenditionId != "original" && s.options.Transcoder != nil {
+			candidates = append(candidates, candidate{l.value.AssetId, l.value.RenditionId})
+		}
+	}
+	transcoder := s.options.Transcoder
+	s.leasesMu.Unlock()
+	for _, c := range candidates {
+		var source api.Asset
+		if e := s.get(context.Background(), storage.Assets, c.assetID, &source); e != nil {
+			if isNotFound(e) {
+				continue
 			}
-			if l.value.RenditionId != "original" && s.options.Transcoder != nil {
-				var source api.Asset
-				if s.get(context.Background(), storage.Assets, l.value.AssetId, &source) == nil {
-					if a, e := s.options.Transcoder.Cached(context.Background(), source, l.value.RenditionId); e == nil && a.AssetId == assetID {
-						return true
-					}
-				}
+			return true
+		}
+		a, e := transcoder.Cached(context.Background(), source, c.renditionID)
+		if e != nil {
+			if isNotFound(e) {
+				continue
 			}
+			return true
+		}
+		if a.AssetId == assetID {
+			return true
 		}
 	}
 	return false
+}
+
+// isNotFound reports whether e is the contract's not_found error, as opposed
+// to a storage failure that leaves the question open.
+func isNotFound(e error) bool {
+	var apiErr *apicore.APIError
+	return errors.As(e, &apiErr) && apiErr.Code == "not_found"
 }

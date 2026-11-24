@@ -160,3 +160,32 @@ func TestReconcileStopsOnCancellation(t *testing.T) {
 		t.Fatal("reconcile deleted after cancellation, remaining:", remaining)
 	}
 }
+
+// TestBlobReferencedByAliasedAsset: with includeAssets false (the eviction
+// check) the victim's own asset record is not a reference, but a second
+// asset record over the same content is — deleting the shared blob would
+// break that asset.
+func TestBlobReferencedByAliasedAsset(t *testing.T) {
+	f := setup(t)
+	a := putBlob(t, f, []byte("0123456789abcdef"))
+	f.put(storage.Assets, a.AssetId, a)
+	snap, e := f.repo.Snapshot(f.ctx)
+	f.check(e)
+	ref, e := blobReferenced(f.ctx, snap, a, -1, false, false)
+	f.check(e)
+	snap.Close()
+	if ref {
+		t.Fatal("own asset counted as a reference")
+	}
+	alias := a
+	alias.AssetId = "ast_alias"
+	f.put(storage.Assets, alias.AssetId, alias)
+	snap, e = f.repo.Snapshot(f.ctx)
+	f.check(e)
+	defer snap.Close()
+	ref, e = blobReferenced(f.ctx, snap, a, -1, false, false)
+	f.check(e)
+	if !ref {
+		t.Fatal("aliased asset not counted as a reference")
+	}
+}

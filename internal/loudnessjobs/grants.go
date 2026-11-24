@@ -65,7 +65,10 @@ func (s *Service) checkGrants(ctx context.Context, c application.Caller, ids []a
 // invalid_request.
 func (r *runner) expandGrants(ctx context.Context) ([]target, error) {
 	var out []target
-	seen := r.trackFiles(ctx)
+	seen, e := r.trackFiles(ctx)
+	if e != nil {
+		return nil, e
+	}
 	add := func(id api.GrantId, path string) {
 		key := filepath.Clean(path)
 		if real, e := resolvedPath(path); e == nil {
@@ -110,12 +113,15 @@ func (r *runner) expandGrants(ctx context.Context) ([]target, error) {
 }
 
 // trackFiles returns the resolved paths of the library tracks in the job, so
-// that a grant naming one of those files is caught.
-func (r *runner) trackFiles(ctx context.Context) map[string]bool {
+// that a grant naming one of those files is caught. A snapshot failure is
+// reported rather than treated as "no track files": without the set, a grant
+// naming a track's file would not be caught and the file would be written
+// twice.
+func (r *runner) trackFiles(ctx context.Context) (map[string]bool, error) {
 	out := map[string]bool{}
 	snap, e := r.s.options.Repository.Snapshot(ctx)
 	if e != nil {
-		return out
+		return nil, publicError(e)
 	}
 	defer snap.Close()
 	for _, t := range r.targets {
@@ -130,7 +136,10 @@ func (r *runner) trackFiles(ctx context.Context) map[string]bool {
 			out[real] = true
 		}
 	}
-	return out
+	if snap.Err() != nil {
+		return nil, apicore.InternalError()
+	}
+	return out, nil
 }
 
 // normalisableExtensions is the set the legacy folder selection accepted.
@@ -152,13 +161,15 @@ func expandFolder(ctx context.Context, root string) ([]string, error) {
 			return nil
 		}
 		name := d.Name()
-		if strings.HasPrefix(name, ".") {
+		if path != root && strings.HasPrefix(name, ".") {
 			if d.IsDir() {
 				return filepath.SkipDir
 			}
 			return nil
 		}
-		if !d.IsDir() && normalisableExtensions[strings.ToLower(filepath.Ext(name))] {
+		// Only regular files: a symlink or special file with an audio extension
+		// would take processing outside the granted tree or block on a device.
+		if d.Type().IsRegular() && normalisableExtensions[strings.ToLower(filepath.Ext(name))] {
 			files = append(files, path)
 		}
 		return nil

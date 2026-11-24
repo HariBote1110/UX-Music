@@ -443,3 +443,38 @@ func TestNormaliseTrackFileAlsoInGrantFailsItem(t *testing.T) {
 		t.Fatalf("%+v", items)
 	}
 }
+
+// expandFolder takes regular files only: a symlink with an audio extension
+// must not pull content from outside the granted folder into the job, and a
+// granted folder whose own name starts with a dot still expands.
+func TestExpandFolderSkipsNonRegularFiles(t *testing.T) {
+	root := t.TempDir()
+	outside := filepath.Join(t.TempDir(), "outside.mp3")
+	if e := os.WriteFile(outside, []byte("x"), 0600); e != nil {
+		t.Fatal(e)
+	}
+	if e := os.WriteFile(filepath.Join(root, "song.mp3"), []byte("x"), 0600); e != nil {
+		t.Fatal(e)
+	}
+	if e := os.Symlink(outside, filepath.Join(root, "linked.mp3")); e != nil {
+		t.Fatal(e)
+	}
+	files, e := expandFolder(context.Background(), root)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if len(files) != 1 || filepath.Base(files[0]) != "song.mp3" {
+		t.Fatalf("%v", files)
+	}
+	dot := filepath.Join(t.TempDir(), ".music")
+	if e := os.MkdirAll(dot, 0700); e != nil {
+		t.Fatal(e)
+	}
+	if e := os.WriteFile(filepath.Join(dot, "a.flac"), []byte("x"), 0600); e != nil {
+		t.Fatal(e)
+	}
+	files, e = expandFolder(context.Background(), dot)
+	if e != nil || len(files) != 1 {
+		t.Fatalf("%v %v", files, e)
+	}
+}

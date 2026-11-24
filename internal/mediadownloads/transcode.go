@@ -17,6 +17,9 @@ type profileResolver interface {
 }
 
 func (s *Service) resolvePeer(ctx context.Context, device, track, profile string) (api.MediaReady, error) {
+	if s.o.Peers == nil {
+		return api.MediaReady{}, apicore.DependencyUnavailable()
+	}
 	if peer, ok := s.o.Peers.(profileResolver); ok {
 		return peer.ResolveProfile(ctx, device, track, profile)
 	}

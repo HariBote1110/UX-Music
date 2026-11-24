@@ -339,7 +339,10 @@ func blobReferenced(ctx context.Context, snap repository.Snapshot, a api.Asset, 
 	hashes := map[string]string{}
 	for _, asset := range assets {
 		hashes[asset.AssetId] = asset.Sha256
-		if includeAssets && asset.Sha256 == a.Sha256 {
+		// Another asset record over the same content is a reference even when
+		// the caller is evicting a's own record (includeAssets false): deleting
+		// the shared blob would break that asset.
+		if asset.Sha256 == a.Sha256 && (includeAssets || asset.AssetId != a.AssetId) {
 			return true, nil
 		}
 	}

@@ -332,7 +332,9 @@ func (s *Service) accept(ctx context.Context, c application.Caller, op string, q
 							plan.output = output
 							return initial, s.startJob(initial, c, plan)
 						}
-						return initial, nil
+						// A replay of a job that already left the queue reports the
+						// persisted job, not a synthetic queued/revision-1 one.
+						return j, nil
 					}
 				}
 				if snap.Err() != nil || more == "" {

@@ -2,6 +2,7 @@ package mediadownloads
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -120,5 +121,16 @@ func TestRenditionEvictionCountsTrackOnce(t *testing.T) {
 	f.check(e)
 	if len(victims) != 1 || victims[0].plays != 3 {
 		t.Fatalf("victims=%+v", victims)
+	}
+}
+
+// resolvePeer must refuse a nil Peers instead of panicking on the
+// "original" fallthrough.
+func TestResolvePeerWithoutPeers(t *testing.T) {
+	s := &Service{}
+	_, e := s.resolvePeer(context.Background(), "dev", "trk", "original")
+	var apiErr *apicore.APIError
+	if !errors.As(e, &apiErr) || apiErr.Code != "dependency_unavailable" {
+		t.Fatalf("nil peers: %v", e)
 	}
 }

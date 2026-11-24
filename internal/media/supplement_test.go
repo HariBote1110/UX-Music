@@ -279,3 +279,21 @@ func TestPublishBlobAsset(t *testing.T) {
 		t.Fatal("revoked export lease accepted")
 	}
 }
+
+// The locator scan behind assetPath must skip a locator that cannot be
+// identified (here a directory) and still resolve the asset from a later one.
+func TestAssetPathSkipsUnidentifiableLocators(t *testing.T) {
+	f := setup(t)
+	a := ready(t, f, resolveRequest())
+	put(t, f.repo, storage.FileLocators, "0bad", api.FileLocator{Path: t.TempDir()})
+	fresh := New(Options{Repository: f.repo, Clock: func() time.Time { return time.Unix(0, f.now.Load()) }})
+	opened, e := fresh.Open(context.Background(), apiRequest(a))
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer opened.Close()
+	b, e := io.ReadAll(opened.Content)
+	if e != nil || !bytes.Equal(b, f.data) {
+		t.Fatalf("%v %d", e, len(b))
+	}
+}

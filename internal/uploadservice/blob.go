@@ -31,9 +31,10 @@ type BlobStore interface {
 }
 
 type FileBlobStore struct {
-	root    string
-	locksMu sync.Mutex
-	locks   map[string]*blobLock
+	root     string
+	locksMu  sync.Mutex
+	locks    map[string]*blobLock
+	refLocks map[string]*blobLock
 }
 type blobLock struct {
 	guard     chan struct{}
@@ -77,6 +78,50 @@ func (s *FileBlobStore) withHashLock(ctx context.Context, hash string, guard boo
 		return ctx.Err()
 	}
 	defer func() { <-gate }()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return fn()
+}
+
+// withRefLock serialises operations on one staging reference. The per-hash
+// locks cannot do this: Append and Truncate do not know the content hash, so
+// without a per-reference lock a writer could modify the staging file between
+// Promote's hash verification and its rename, publishing bytes under a hash
+// they do not have (or corrupting an already promoted blob through an open
+// descriptor).
+func (s *FileBlobStore) withRefLock(ctx context.Context, ref string, fn func() error) error {
+	if !safeRef(ref) {
+		return errBlob
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	s.locksMu.Lock()
+	if s.refLocks == nil {
+		s.refLocks = make(map[string]*blobLock)
+	}
+	lock := s.refLocks[ref]
+	if lock == nil {
+		lock = &blobLock{guard: make(chan struct{}, 1), operation: make(chan struct{}, 1)}
+		s.refLocks[ref] = lock
+	}
+	lock.users++
+	s.locksMu.Unlock()
+	defer func() {
+		s.locksMu.Lock()
+		defer s.locksMu.Unlock()
+		lock.users--
+		if lock.users == 0 {
+			delete(s.refLocks, ref)
+		}
+	}()
+	select {
+	case lock.operation <- struct{}{}:
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	defer func() { <-lock.operation }()
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -239,6 +284,9 @@ func (r contextReader) Read(b []byte) (int, error) {
 	return r.r.Read(b)
 }
 func (s *FileBlobStore) Append(ctx context.Context, ref string, off int64, r io.Reader, n int64) error {
+	return s.withRefLock(ctx, ref, func() error { return s.append(ctx, ref, off, r, n) })
+}
+func (s *FileBlobStore) append(ctx context.Context, ref string, off int64, r io.Reader, n int64) error {
 	p, e := s.staging(ref)
 	if e != nil {
 		return blobError(e)
@@ -280,6 +328,9 @@ func (s *FileBlobStore) Append(ctx context.Context, ref string, off int64, r io.
 	return blobError(e)
 }
 func (s *FileBlobStore) Truncate(ctx context.Context, ref string, n int64) error {
+	return s.withRefLock(ctx, ref, func() error { return s.truncate(ctx, ref, n) })
+}
+func (s *FileBlobStore) truncate(ctx context.Context, ref string, n int64) error {
 	if e := ctx.Err(); e != nil {
 		return blobError(e)
 	}
@@ -319,6 +370,9 @@ func (s *FileBlobStore) OpenStaging(ctx context.Context, ref string) (io.ReadSee
 	return f, nil
 }
 func (s *FileBlobStore) RemoveStaging(ctx context.Context, ref string) error {
+	return s.withRefLock(ctx, ref, func() error { return s.removeStaging(ctx, ref) })
+}
+func (s *FileBlobStore) removeStaging(ctx context.Context, ref string) error {
 	if e := ctx.Err(); e != nil {
 		return blobError(e)
 	}
@@ -339,7 +393,11 @@ func (s *FileBlobStore) RemoveStaging(ctx context.Context, ref string) error {
 }
 func (s *FileBlobStore) Promote(ctx context.Context, ref, hash string) error {
 	return s.WithBlobLock(ctx, hash, func() error {
-		return s.withHashLock(ctx, hash, false, func() error { return s.promote(ctx, ref, hash) })
+		return s.withHashLock(ctx, hash, false, func() error {
+			// The reference lock is held across verification and the rename,
+			// so no Append or Truncate can change the bytes in between.
+			return s.withRefLock(ctx, ref, func() error { return s.promote(ctx, ref, hash) })
+		})
 	})
 }
 func (s *FileBlobStore) promote(ctx context.Context, ref, hash string) error {
@@ -370,7 +428,12 @@ func (s *FileBlobStore) promote(ctx context.Context, ref, hash string) error {
 		if e = syncDir(filepath.Dir(dest)); e != nil {
 			return errBlob
 		}
-		return s.RemoveStaging(ctx, ref)
+		return s.removeStaging(ctx, ref)
+	} else if !errors.Is(e, os.ErrNotExist) {
+		// A destination that exists but cannot be opened (permissions, a
+		// directory, a dangling link) must not be silently replaced by the
+		// rename below: only a missing destination takes that path.
+		return blobError(e)
 	}
 	f, e := os.Open(p)
 	if e != nil {

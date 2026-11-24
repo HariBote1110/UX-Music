@@ -176,3 +176,37 @@ func TestListBlobsOrder(t *testing.T) {
 		t.Fatal(got, err)
 	}
 }
+
+// Appends racing a Promote on the same reference must never produce a blob
+// whose bytes do not hash to its name: the append either lands before the
+// verification (and the promote fails) or after the rename (and the append
+// fails), but never in between.
+func TestPromoteAppendRaceKeepsContentAddress(t *testing.T) {
+	ctx := context.Background()
+	s := NewFileBlobStore(t.TempDir())
+	data := []byte("content addressed bytes")
+	extra := []byte("extra")
+	for i := 0; i < 20; i++ {
+		ref, hash := stageBlob(t, s, data)
+		var wg sync.WaitGroup
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_ = s.Append(ctx, ref, int64(len(data)), bytes.NewReader(extra), int64(len(extra)))
+		}()
+		_ = s.Promote(ctx, ref, hash)
+		wg.Wait()
+		f, err := s.OpenBlob(ctx, hash)
+		if err != nil {
+			continue // the append won: promote refused the changed bytes
+		}
+		got, err := io.ReadAll(f)
+		f.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if fmt.Sprintf("%x", sha256.Sum256(got)) != hash {
+			t.Fatal("promoted blob does not hash to its name")
+		}
+	}
+}

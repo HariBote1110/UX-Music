@@ -167,7 +167,10 @@ func (s *Service) Resolve(ctx context.Context, owner apicore.Principal, a api.As
 	return Result{JobID: j.JobId, Reason: reason}, nil
 }
 
-// Ensure waits on the same job used by resolveMedia; cancellation cancels its encoder.
+// Ensure waits on the same job used by resolveMedia. The job is shared by
+// every participant on the key, so one waiter leaving (its own context
+// cancelled) does not cancel it: the remaining waiters still need the
+// rendition, and a finished one is cached for the next caller.
 func (s *Service) Ensure(ctx context.Context, owner apicore.Principal, a api.Asset, p string, open OpenSource) (api.Asset, error) {
 	r, e := s.Resolve(ctx, owner, a, p, open)
 	if e != nil {
@@ -187,8 +190,6 @@ func (s *Service) Ensure(ctx context.Context, owner apicore.Principal, a api.Ass
 	}
 	select {
 	case <-ctx.Done():
-		_, _ = s.o.Jobs.Cancel(context.Background(), apicore.LocalPrincipal(), pending.job)
-		<-pending.done
 		return api.Asset{}, ctx.Err()
 	case <-pending.done:
 	}

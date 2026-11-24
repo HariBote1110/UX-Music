@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -190,5 +191,39 @@ func TestRenditionSourcesCountSharedBytesOnce(t *testing.T) {
 	child := assetFor(data, "audio/mp4")
 	if got := sources[child.AssetId]; len(got) != 1 || got[0] != a.AssetId {
 		t.Fatal("duplicate source would inflate eviction play counts", got)
+	}
+}
+
+// A waiter whose context is cancelled leaves the shared transcode job
+// running: other participants on the same key still get their rendition.
+func TestEnsureWaiterCancelLeavesSharedJobRunning(t *testing.T) {
+	release := make(chan struct{})
+	s, _, a, open := fixture(t, func(ctx context.Context, in, out, p string) error {
+		<-release
+		return os.WriteFile(out, []byte("rendition"), 0600)
+	})
+	ctx, cancel := context.WithCancel(context.Background())
+	errCh := make(chan error, 1)
+	go func() {
+		_, e := s.Ensure(ctx, apicore.LocalPrincipal(), a, "aac_128", open)
+		errCh <- e
+	}()
+	time.Sleep(100 * time.Millisecond)
+	cancel()
+	select {
+	case e := <-errCh:
+		if !errors.Is(e, context.Canceled) {
+			t.Fatalf("waiter: %v", e)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("cancelled waiter blocked on the shared job")
+	}
+	close(release)
+	got, e := s.Ensure(context.Background(), apicore.LocalPrincipal(), a, "aac_128", open)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if got.Sha256 == "" {
+		t.Fatal(got)
 	}
 }

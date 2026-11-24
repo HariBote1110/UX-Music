@@ -598,3 +598,33 @@ func TestOpenCommittedUpload(t *testing.T) {
 	_, _, e = f.s.OpenCommittedUpload(ctx, c, u.UploadId, "library")
 	code(t, e, "permission_denied")
 }
+
+// One record with unreadable staging metadata must not abort expiry for
+// every other record, run after run.
+func TestExpireUploadsSkipsCorruptRecord(t *testing.T) {
+	f := setup(t, nil)
+	bad := f.create(t, []byte("x"))
+	good := f.create(t, []byte("y"))
+	rec := record(t, f, bad.UploadId)
+	rec.StagingRef = "not-json"
+	snap, e := f.repo.Snapshot(ctx)
+	if e != nil {
+		t.Fatal(e)
+	}
+	rev := snap.Revision()
+	snap.Close()
+	if _, e = f.repo.Commit(ctx, repository.CommitRequest{ExpectedRevision: rev, Entities: []repository.EntityChange{{Collection: storage.Uploads, ID: rec.UploadId, Value: raw(rec)}}}); e != nil {
+		t.Fatal(e)
+	}
+	f.now = f.now.Add(25 * time.Hour)
+	n, e := f.s.ExpireUploads(ctx)
+	if e != nil || n != 2 {
+		t.Fatal(n, e)
+	}
+	if record(t, f, good.UploadId).State != "expired" {
+		t.Fatal("good record not expired")
+	}
+	if record(t, f, bad.UploadId).State != "expired" {
+		t.Fatal("corrupt record not expired")
+	}
+}
