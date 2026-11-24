@@ -99,7 +99,27 @@ func (s *Service) pushSource(ctx context.Context, id string, tracks []*api.Track
 		if e := ctx.Err(); e != nil {
 			return nil, e
 		}
-		return os.Open(loc.Path)
+		f, e := os.Open(loc.Path)
+		if e != nil {
+			return nil, e
+		}
+		// The asset identity was fixed by the hash taken in pushSource; a file
+		// that changed since then must not be streamed under the old identity.
+		recheck := sha256.New()
+		m, e := io.Copy(recheck, &pushReader{ctx: ctx, Reader: f})
+		if e != nil {
+			f.Close()
+			return nil, e
+		}
+		if m != n || hex.EncodeToString(recheck.Sum(nil)) != sum {
+			f.Close()
+			return nil, apicore.PreconditionFailed()
+		}
+		if _, e = f.Seek(0, io.SeekStart); e != nil {
+			f.Close()
+			return nil, e
+		}
+		return f, nil
 	}, nil
 }
 
