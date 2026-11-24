@@ -212,6 +212,7 @@ type transaction struct {
 	others                map[string]*transaction
 	previousRevision      string
 	noPlayable            bool
+	observationSeq        map[string]uint64
 	decisionError         *apicore.APIError
 	root                  *transaction
 	reason                string

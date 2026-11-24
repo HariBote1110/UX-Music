@@ -145,6 +145,43 @@ func (c *Core) AppendPlayObservations(ctx context.Context, caller application.Ca
 	}
 	return mutate(ctx, c, caller, "appendPlayObservations", "", "", "", true, func(t *transaction) (api.ObservationAck, error) { return t.acceptObservations(r.Body.Observations) })
 }
+// syntheticSequence returns a device sequence for a synthetic observation
+// that cannot collide with a real observation receipt from the same origin.
+// Report sequences and observation sequences are separate counters, so
+// reusing the report's sequence (the previous behaviour) could clash with a
+// stored receipt and fail the whole report batch as a conflict.
+func (t *transaction) syntheticSequence(origin string) string {
+	if t.observationSeq == nil {
+		t.observationSeq = map[string]uint64{}
+	}
+	next, ok := t.observationSeq[origin]
+	if !ok {
+		receipts, err := all[api.ObservationReceiptRecord](t.snap, storage.ObservationReceipts)
+		if err == nil {
+			for _, r := range receipts {
+				if r.OriginDeviceId == origin {
+					next = max(next, number(r.DeviceSequence))
+				}
+			}
+		}
+	}
+	next++
+	t.observationSeq[origin] = next
+	return fmt.Sprint(next)
+}
+
+// reserveObservationSequence raises the synthetic-sequence floor for an
+// origin so sequences minted later in the same transaction stay above the
+// real observations carried by the current batch.
+func (t *transaction) reserveObservationSequence(origin, sequence string) {
+	if t.observationSeq == nil {
+		t.observationSeq = map[string]uint64{}
+	}
+	if n := number(sequence); n > t.observationSeq[origin] {
+		t.observationSeq[origin] = n
+	}
+}
+
 func (t *transaction) synthetic(report api.EngineReport) *api.PlayObservation {
 	if t.runtime.CurrentEntryId == nil {
 		return nil
@@ -153,7 +190,7 @@ func (t *transaction) synthetic(report api.EngineReport) *api.PlayObservation {
 	if i < 0 {
 		return nil
 	}
-	o := api.PlayObservation{OriginDeviceId: t.session.TargetDeviceId, DeviceSequence: report.DeviceSequence, PlaybackSessionId: ptr(t.session.SessionId), ExecutionEpoch: ptr(t.session.AuthorityEpoch), EntryId: t.runtime.CurrentEntryId, EntryOccurrence: ptr(t.runtime.EntryOccurrence), TrackId: t.queue.Entries[i].TrackId, OccurredAt: t.c.options.Clock(), ElapsedMilliseconds: int(t.runtime.PositionSeconds * 1000), FinishReason: "ended"}
+	o := api.PlayObservation{OriginDeviceId: t.session.TargetDeviceId, DeviceSequence: t.syntheticSequence(t.session.TargetDeviceId), PlaybackSessionId: ptr(t.session.SessionId), ExecutionEpoch: ptr(t.session.AuthorityEpoch), EntryId: t.runtime.CurrentEntryId, EntryOccurrence: ptr(t.runtime.EntryOccurrence), TrackId: t.queue.Entries[i].TrackId, OccurredAt: t.c.options.Clock(), ElapsedMilliseconds: int(t.runtime.PositionSeconds * 1000), FinishReason: "ended"}
 	sum := sha256.Sum256([]byte(observationKey(o)))
 	o.ObservationId = "obs_" + hex.EncodeToString(sum[:])
 	return &o
@@ -239,6 +276,11 @@ func (c *Core) ReportPlaybackEngine(ctx context.Context, caller application.Call
 		}
 		observations := []api.PlayObservation{}
 		for _, report := range batch.Reports {
+			if report.Observation != nil {
+				t.reserveObservationSequence(report.Observation.OriginDeviceId, report.Observation.DeviceSequence)
+			}
+		}
+		for _, report := range batch.Reports {
 			var attachment *api.EngineAttachmentRecord
 			for i := range attachments {
 				if attachments[i].EngineInstanceId == report.EngineInstanceId {
@@ -253,6 +295,9 @@ func (c *Core) ReportPlaybackEngine(ctx context.Context, caller application.Call
 				if report.Observation.OriginDeviceId != attachment.TargetDeviceId {
 					return api.EngineReportResult{}, apicore.PermissionDenied()
 				}
+				// Observations are collected even for reports that turn out
+				// stale or duplicate: a play that really happened still
+				// belongs in history (see TestSessionTargetLifecycleLateObservation).
 				observations = append(observations, *report.Observation)
 			}
 			receipt := api.ReportReceipt{Sequence: report.DeviceSequence, Status: "applied"}
