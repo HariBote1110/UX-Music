@@ -30,6 +30,14 @@ func RunHeadlessServe() error {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
+	// Install signal handling before any blocking startup work (runtime
+	// construction, the initial scan): until signal.Notify runs, SIGINT /
+	// SIGTERM take the default action and the deferred cleanup below
+	// never runs.
+	sig := make(chan os.Signal, 1)
+	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(sig)
+
 	app := NewApp()
 	app.ctx = ctx
 	app.startAPIRuntime(ctx)
@@ -57,10 +65,6 @@ func RunHeadlessServe() error {
 		stopOnce.Do(func() { close(stop) })
 	})
 	defer restoreTrigger()
-
-	sig := make(chan os.Signal, 1)
-	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
-	defer signal.Stop(sig)
 
 	select {
 	case s := <-sig:

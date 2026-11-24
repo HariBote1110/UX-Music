@@ -12,16 +12,19 @@ import (
 // tray and restores a resident LaunchAgent temporarily handed off to the GUI.
 func (a *App) Shutdown(ctx context.Context) {
 	_ = ctx
+	// Stop the producers first: hotplug watcher and tray callbacks can
+	// still fire while the runtime and store close, and must not touch
+	// closed resources.
+	if a.mtpHotplugStop != nil {
+		a.mtpHotplugStop()
+	}
+	destroyTray()
 	if a.apiRuntime != nil {
 		a.apiRuntime.Close()
 	}
 	if err := store.Instance.Close(); err != nil {
 		fmt.Printf("[API] store close failed: %v\n", err)
 	}
-	if a.mtpHotplugStop != nil {
-		a.mtpHotplugStop()
-	}
-	destroyTray()
 
 	// If Startup booted out a resident `--serve` LaunchAgent to take over
 	// port 8765, restore it now so KeepAlive resumes managing it. A crash

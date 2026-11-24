@@ -23,7 +23,6 @@ import (
 	"ux-music-sidecar/internal/config"
 	"ux-music-sidecar/internal/store"
 	"ux-music-sidecar/internal/uxsync"
-
 )
 
 const (
@@ -182,6 +181,14 @@ func StartLANServer(ctx context.Context, app *App) *LANServer {
 		}()
 	}
 
+	// Start the advertisement before arming the shutdown goroutine: with
+	// an already-cancelled ctx the goroutine could run first, observe a
+	// nil syncMDNS, and the advertisement started afterwards would leak
+	// (and the field access itself would race).
+	if bindErr == nil {
+		ls.startSyncMDNS()
+	}
+
 	go func() {
 		<-ctx.Done()
 		if ls.syncMDNS != nil {
@@ -192,10 +199,6 @@ func StartLANServer(ctx context.Context, app *App) *LANServer {
 			markLANServerStopped(port)
 		}
 	}()
-
-	if bindErr == nil {
-		ls.startSyncMDNS()
-	}
 	return ls
 }
 

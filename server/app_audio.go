@@ -520,6 +520,10 @@ func (a *App) StartDeviceWatcher() {
 		return
 	}
 	a.deviceWatcherStop = make(chan struct{})
+	// The goroutine selects on this captured channel only. Stop closes and
+	// nils the field; re-reading the field in the loop could observe the nil
+	// and never exit.
+	watcherStop := a.deviceWatcherStop
 
 	// liveDefaultName returns the live OS default output name. On
 	// darwin we go through CoreAudio because PortAudio caches its
@@ -554,7 +558,7 @@ func (a *App) StartDeviceWatcher() {
 
 		for {
 			select {
-			case <-a.deviceWatcherStop:
+			case <-watcherStop:
 				return
 			case <-ticker.C:
 				// Refresh PortAudio first, so the list read below sees new devices.
@@ -731,8 +735,9 @@ func (a *App) observeHostOutputs(defaultName string) {
 
 // StopDeviceWatcher stops the device polling goroutine.
 func (a *App) StopDeviceWatcher() {
-	if a.deviceWatcherStop != nil {
-		close(a.deviceWatcherStop)
-		a.deviceWatcherStop = nil
+	stop := a.deviceWatcherStop
+	a.deviceWatcherStop = nil
+	if stop != nil {
+		close(stop)
 	}
 }
