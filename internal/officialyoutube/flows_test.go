@@ -2,6 +2,7 @@ package officialyoutube
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -290,6 +291,115 @@ func TestEmbedSession(t *testing.T) {
 	c.Principal = apicore.DevicePrincipal("dev_other", nil)
 	if _, e = s.BeginEmbedSession(ctx, c, q); e == nil {
 		t.Fatal("remote accepted")
+	}
+}
+
+// rejectingPlayback returns descriptors that BeginEmbedSession must reject.
+type rejectingPlayback struct {
+	fakePlayback
+	mutate func(*api.EmbedSessionDescriptor)
+}
+
+func (f *rejectingPlayback) Begin(ctx context.Context, c application.Caller, q api.EmbedSessionCreate) (api.EmbedSessionDescriptor, string, error) {
+	d, epoch, e := f.fakePlayback.Begin(ctx, c, q)
+	if e == nil && f.mutate != nil {
+		f.mutate(&d)
+	}
+	return d, epoch, e
+}
+
+func TestEmbedBeginRejectionEndsBackendSession(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		mutate func(*api.EmbedSessionDescriptor)
+	}{
+		{"epoch mismatch", func(d *api.EmbedSessionDescriptor) { d.AuthorityEpoch = "9" }},
+		{"wrong video", func(d *api.EmbedSessionDescriptor) { d.OfficialVideoId = "oHg5SJYRHA0" }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := setup(t)
+			f := &rejectingPlayback{fakePlayback: fakePlayback{clock: s.options.Clock}, mutate: tc.mutate}
+			s.options.Playback = f
+			q := decode[api.BeginEmbedSessionRequest](`{"body":{"videoId":"dQw4w9WgXcQ","playbackSessionId":"playback"}}`)
+			if _, e := s.BeginEmbedSession(context.Background(), caller("begin"), q); e == nil {
+				t.Fatal("invalid descriptor accepted")
+			}
+			if f.ends != 1 {
+				t.Fatalf("ends=%d, want 1 (orphaned backend session)", f.ends)
+			}
+			if len(s.sessions) != 0 {
+				t.Fatal("rejected session stored")
+			}
+		})
+	}
+}
+
+// failFirstStartJobs simulates a Jobs.Start failure after the acceptance
+// commit has already persisted the job and its receipt.
+type failFirstStartJobs struct {
+	*jobs.Service
+	failed bool
+}
+
+func (j *failFirstStartJobs) Start(id string, r jobs.Runner) error {
+	if !j.failed {
+		j.failed = true
+		return errors.New("injected start failure")
+	}
+	return j.Service.Start(id, r)
+}
+
+func TestResolveReplayStartsStrandedJob(t *testing.T) {
+	s := setup(t)
+	j := withJobs(t, s)
+	s.options.Jobs = &failFirstStartJobs{Service: j}
+	s.options.Provider = &HTTPProvider{Client: officialClient(t), APIKey: func() string { return "" }}
+	q := api.ResolveYouTubeRequest{Body: api.YouTubeResolve{Url: "https://youtu.be/dQw4w9WgXcQ"}}
+	accepted, e := s.ResolveYouTube(context.Background(), caller("resolve"), q)
+	if e == nil {
+		t.Fatal("first attempt should report the start failure")
+	}
+	// The retry takes the receipt branch; it must start the stranded job
+	// instead of returning it queued forever.
+	replay, e := s.ResolveYouTube(context.Background(), caller("resolve"), q)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if replay.JobId != accepted.JobId {
+		t.Fatalf("replay job %s, want %s", replay.JobId, accepted.JobId)
+	}
+	if done := await(t, j, accepted.JobId); done.Status != "succeeded" {
+		t.Fatalf("status %s, error %+v", done.Status, done.Error)
+	}
+}
+
+func TestProviderFallsBackToDataAPIWhenOEmbedRefuses(t *testing.T) {
+	client := &http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
+		body := ""
+		status := 200
+		switch r.URL.Host + r.URL.Path {
+		case "www.youtube.com/oembed":
+			// Embedding disabled: oEmbed refuses, the Data API still resolves.
+			status = 403
+		case "www.googleapis.com/youtube/v3/videos":
+			body = `{"items":[{"snippet":{"title":"API title","description":"Official description","channelTitle":"API author"},"contentDetails":{"duration":"PT1M2S"}}]}`
+		case "www.googleapis.com/youtube/v3/captions":
+			body = `{"items":[{"id":"cap_asr","snippet":{"language":"en","name":"English","trackKind":"asr"}}]}`
+		default:
+			return nil, apicore.InvalidRequest()
+		}
+		return &http.Response{StatusCode: status, Body: io.NopCloser(strings.NewReader(body)), Header: http.Header{}}, nil
+	})}
+	p := &HTTPProvider{Client: client, APIKey: func() string { return "configured" }}
+	r, e := p.Video(context.Background(), "dQw4w9WgXcQ")
+	if e != nil {
+		t.Fatal(e)
+	}
+	if r.Title != "API title" {
+		t.Fatalf("title %q", r.Title)
+	}
+	if r.CaptionTracks == nil || len(*r.CaptionTracks) != 1 || (*r.CaptionTracks)[0].Kind != api.YouTubeCaptionTrackKind("automatic") {
+		t.Fatalf("caption tracks %+v", r.CaptionTracks)
 	}
 }
 

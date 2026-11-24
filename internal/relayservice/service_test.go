@@ -687,6 +687,82 @@ func TestRelayDescriptorLease(t *testing.T) {
 }
 func secretFrom(raw string) string { u, _ := url.Parse(raw); return u.Query().Get("lease") }
 
+func TestRelayCreateAfterFailureRestarts(t *testing.T) {
+	f := setup(t)
+	v := f.create(t)
+	r := f.open(t, v)
+	emit(t, f, []byte{0xff})
+	eventually(t, func() bool {
+		f.s.mu.Lock()
+		defer f.s.mu.Unlock()
+		return f.s.relays[v.RelayId].value.State == "failed"
+	})
+	r.Close()
+	f.enc.mu.Lock()
+	runs := len(f.enc.runs)
+	f.enc.mu.Unlock()
+	f.caller.RequestID = "create-again"
+	again := f.create(t)
+	if again.RelayId != v.RelayId {
+		t.Fatalf("relay replaced: %s, want %s", again.RelayId, v.RelayId)
+	}
+	eventually(t, func() bool {
+		f.enc.mu.Lock()
+		defer f.enc.mu.Unlock()
+		return len(f.enc.runs) > runs
+	})
+	stream := f.open(t, again)
+	b := frame(7)
+	emit(t, f, b)
+	if got := next(t, stream); !bytes.Equal(got, b) {
+		t.Fatal("restarted relay did not deliver frames")
+	}
+}
+
+func TestRelayListLimitRepresentationIsCanonical(t *testing.T) {
+	f := setup(t)
+	for i := 0; i < 101; i++ {
+		id := "ses_" + strconv.Itoa(i)
+		f.q.Body.SessionId = id
+		f.caller.RequestID = id
+		f.create(t)
+	}
+	// First page with the limit omitted (effective limit 100).
+	p, e := f.s.ListRelays(ctx, f.caller, api.ListRelaysRequest{})
+	if e != nil || len(p.Items) != 100 || p.NextCursor == nil {
+		t.Fatalf("first page: %d items, err %v", len(p.Items), e)
+	}
+	valid(t, "RelayPage", p)
+	// Resume with the same limit spelled out explicitly.
+	n := 100
+	q := api.ListRelaysRequest{Query: &api.ListRelaysQuery{Limit: &n, Cursor: p.NextCursor}}
+	p, e = f.s.ListRelays(ctx, f.caller, q)
+	if e != nil {
+		t.Fatalf("resumed page rejected: %v", e)
+	}
+	if len(p.Items) != 1 || p.NextCursor != nil {
+		t.Fatalf("resumed page: %d items", len(p.Items))
+	}
+	valid(t, "RelayPage", p)
+}
+
+type failingReader struct{}
+
+func (failingReader) Read([]byte) (int, error) { return 0, errors.New("no entropy") }
+
+func TestSealingFailureDoesNotPanic(t *testing.T) {
+	s := New(Options{Random: failingReader{}})
+	if s.initialError == nil {
+		t.Fatal("expected an initialisation error")
+	}
+	if got := s.seal([]byte("secret")); got != nil {
+		t.Fatalf("seal = %v, want nil", got)
+	}
+	if got := s.unseal([]byte("sealed data")); got != nil {
+		t.Fatalf("unseal = %v, want nil", got)
+	}
+}
+
 func descriptorPrincipal(p apicore.Principal) apicore.Principal {
 	p.Scopes = apicore.ScopeSet{"media.read": {}}
 	return p

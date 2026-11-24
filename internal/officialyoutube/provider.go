@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
 
 	api "ux-music-sidecar/api/generated/go"
@@ -112,14 +113,19 @@ func (p *HTTPProvider) Video(ctx context.Context, id string) (api.YouTubeResolut
 		Height    int    `json:"thumbnail_height"`
 	}
 	e := p.get(ctx, "https://www.youtube.com/oembed", url.Values{"url": {canonical(id)}, "format": {"json"}}, &v)
-	if e != nil {
+	key := p.key()
+	if e != nil && key == "" {
 		return r, e
 	}
-	r.Thumbnails = &[]api.YouTubeThumbnail{}
-	addThumbnail(&r, api.YouTubeThumbnail{Url: v.Thumbnail, Width: v.Width, Height: v.Height})
-	r.Title = v.Title
-	r.Author = &v.Author
-	key := p.key()
+	// An oEmbed refusal (notably 403 for embed-disabled videos) does not make
+	// the video unresolvable: with an API key the Data API is authoritative
+	// and is tried anyway.
+	if e == nil {
+		r.Thumbnails = &[]api.YouTubeThumbnail{}
+		addThumbnail(&r, api.YouTubeThumbnail{Url: v.Thumbnail, Width: v.Width, Height: v.Height})
+		r.Title = v.Title
+		r.Author = &v.Author
+	}
 	if key != "" {
 		var data struct {
 			Items []struct {
@@ -168,7 +174,8 @@ func (p *HTTPProvider) Video(ctx context.Context, id string) (api.YouTubeResolut
 			tracks := []api.YouTubeCaptionTrack{}
 			for _, c := range captions.Items {
 				kind := api.YouTubeCaptionTrackKind("manual")
-				if c.Snippet.TrackKind == "ASR" {
+				// The Data API reports trackKind in lowercase ("asr").
+				if strings.EqualFold(c.Snippet.TrackKind, "asr") {
 					kind = "automatic"
 				}
 				tracks = append(tracks, api.YouTubeCaptionTrack{CaptionId: c.ID, LanguageCode: c.Snippet.Language, Label: c.Snippet.Name, Kind: kind})

@@ -95,6 +95,18 @@ func (s *Service) accept(ctx context.Context, c application.Caller, op, kind str
 							return j, apicore.InternalError()
 						}
 						snap.Close()
+						// The accept commit is durable before Start runs, so a Start
+						// failure or a crash in between strands the job in queued and
+						// this replay is the only path that ever sees it again. Start
+						// refuses jobs that are not queued, so retrying it here cannot
+						// double-run a live job. The stored input hash already proved
+						// this caller's request is the accepted one.
+						r.id = j.JobId
+						r.c.Principal.Scopes = apicore.ScopeSet{}
+						for scope := range c.Principal.Scopes {
+							r.c.Principal.Scopes[scope] = struct{}{}
+						}
+						_ = s.options.Jobs.Start(j.JobId, r)
 						return j, nil
 					}
 				}

@@ -27,23 +27,26 @@ func GetLyricsDir() string {
 
 func FindLyrics(targetName string) (map[string]string, error) {
 	lyricsDir := GetLyricsDir()
-	sanitizedBase := SanitizeFileName(strings.ReplaceAll(targetName, "_", " "))
-
-	// Check .lrc
-	lrcPath := filepath.Join(lyricsDir, sanitizedBase+".lrc")
-	if _, err := os.Stat(lrcPath); err == nil {
-		content, err := os.ReadFile(lrcPath)
-		if err == nil {
-			return attachJaTranslation(lyricsDir, sanitizedBase, "lrc", string(content))
-		}
+	// The primary convention treats "_" in a target name as a space, matching
+	// the legacy resolver. A file saved under a name that keeps its underscores
+	// (SaveLrcFile preserves them) is tried as a fallback so it stays findable.
+	bases := []string{SanitizeFileName(strings.ReplaceAll(targetName, "_", " "))}
+	if alt := SanitizeFileName(targetName); alt != bases[0] {
+		bases = append(bases, alt)
 	}
 
-	// Check .txt
-	txtPath := filepath.Join(lyricsDir, sanitizedBase+".txt")
-	if _, err := os.Stat(txtPath); err == nil {
-		content, err := os.ReadFile(txtPath)
-		if err == nil {
-			return attachJaTranslation(lyricsDir, sanitizedBase, "txt", string(content))
+	for _, ext := range []string{"lrc", "txt"} {
+		for _, base := range bases {
+			path := filepath.Join(lyricsDir, base+"."+ext)
+			st, err := os.Stat(path)
+			if err != nil || st.IsDir() {
+				continue
+			}
+			content, err := os.ReadFile(path)
+			if err != nil {
+				continue
+			}
+			return attachJaTranslation(lyricsDir, base, ext, string(content))
 		}
 	}
 
@@ -53,8 +56,8 @@ func FindLyrics(targetName string) (map[string]string, error) {
 // attachJaTranslation adds optional {base}.ja.lrc (preferred) or {base}.ja.txt when present.
 func attachJaTranslation(lyricsDir, sanitizedBase, mainType, mainContent string) (map[string]string, error) {
 	res := map[string]string{
-		"type":            mainType,
-		"content":         mainContent,
+		"type":           mainType,
+		"content":        mainContent,
 		"lyricsFileBase": sanitizedBase,
 	}
 	jaLrc := filepath.Join(lyricsDir, sanitizedBase+".ja.lrc")
@@ -105,33 +108,59 @@ func SaveLrcFile(fileName string, content string) error {
 	return os.WriteFile(path, []byte(content), 0644)
 }
 
+// sameFile reports whether two paths name the same file, by absolute path or
+// by identity (symlinks, hardlinks) when both exist.
+func sameFile(a, b string) bool {
+	absA, errA := filepath.Abs(a)
+	absB, errB := filepath.Abs(b)
+	if errA == nil && errB == nil && absA == absB {
+		return true
+	}
+	infoA, errA := os.Stat(a)
+	infoB, errB := os.Stat(b)
+	return errA == nil && errB == nil && os.SameFile(infoA, infoB)
+}
+
 func CopyLyricsFiles(srcPaths []string) (int, error) {
 	lyricsDir := GetLyricsDir()
 	count := 0
 
 	for _, srcPath := range srcPaths {
-		fileName := filepath.Base(srcPath)
+		// Store under the same sanitised name SaveLrcFile uses, so a copied
+		// file can be found again by FindLyrics.
+		fileName := SanitizeFileName(filepath.Base(srcPath))
 		destPath := filepath.Join(lyricsDir, fileName)
+
+		if sameFile(srcPath, destPath) {
+			// Copying a file onto itself would truncate it before it is read.
+			count++
+			continue
+		}
 
 		srcFile, err := os.Open(srcPath)
 		if err != nil {
 			continue
 		}
 
-		destFile, err := os.Create(destPath)
+		// Copy via a temporary file and rename, so a failed copy never
+		// truncates an existing destination file.
+		tmpFile, err := os.CreateTemp(lyricsDir, ".copy-*")
 		if err != nil {
 			srcFile.Close()
 			continue
 		}
-
-		_, err = io.Copy(destFile, srcFile)
-
+		_, copyErr := io.Copy(tmpFile, srcFile)
 		srcFile.Close()
-		destFile.Close()
-
-		if err == nil {
-			count++
+		closeErr := tmpFile.Close()
+		if copyErr != nil || closeErr != nil {
+			os.Remove(tmpFile.Name())
+			continue
 		}
+		if err := os.Rename(tmpFile.Name(), destPath); err != nil {
+			os.Remove(tmpFile.Name())
+			continue
+		}
+		count++
 	}
 
 	return count, nil

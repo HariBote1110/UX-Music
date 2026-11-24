@@ -231,6 +231,14 @@ func (s *Service) CreateRelay(ctx context.Context, c application.Caller, q api.C
 		if r.source != q.Body.Source || r.value.PrimaryReceiverDeviceId != q.Body.PrimaryReceiverDeviceId {
 			return out, apicore.PreconditionFailed()
 		}
+		// A relay whose pump failed (or whose run was halted after an idle
+		// grace period) has no producer. Start a fresh run, as the read paths
+		// do, instead of issuing a lease for a relay that can never stream.
+		if r.run == nil {
+			if e = s.startLocked(r); e != nil {
+				return out, e
+			}
+		}
 	}
 	if r == nil || r.value.State == "stopped" {
 		id, e := s.token()

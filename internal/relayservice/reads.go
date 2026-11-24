@@ -58,6 +58,10 @@ func (s *Service) ListRelays(ctx context.Context, c application.Caller, q api.Li
 	}
 	registry := stringHash([]any{values, generations})
 	query.Cursor = nil
+	// Bind the effective limit, not its representation: an omitted limit and
+	// the explicit default are the same query and must hash alike, or a
+	// resumed page is rejected as a different query.
+	query.Limit = &limit
 	queryHash := stringHash(query)
 	principal := stringHash([]any{subject(c), c.Principal.Scopes})
 	start := 0

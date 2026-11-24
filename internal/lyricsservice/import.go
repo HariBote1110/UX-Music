@@ -70,7 +70,31 @@ func (s *Service) ImportLyrics(ctx context.Context, c application.Caller, q api.
 							snap.Close()
 							return api.Job{}, apicore.InternalError()
 						}
+						// The accept commit is durable before Start runs, so a Start
+						// failure or a crash in between strands the job in queued and
+						// this replay is the only path that ever sees it again. Start
+						// refuses jobs that are not queued, so retrying it here cannot
+						// double-run a live job. The runner caller is rebuilt the same
+						// way the acceptance path builds it.
+						restart := j.Status == "queued"
+						runnerCaller := c
+						if restart {
+							if runnerCaller.Principal.Kind == apicore.Local {
+								var identity api.LocalIdentity
+								if b, ok := snap.Get(storage.LocalIdentity, storage.SingletonID); ok && json.Unmarshal(b, &identity) == nil {
+									runnerCaller.Principal.DeviceID = identity.DeviceId
+								}
+							}
+							scopes := apicore.ScopeSet{}
+							for scope := range runnerCaller.Principal.Scopes {
+								scopes[scope] = struct{}{}
+							}
+							runnerCaller.Principal.Scopes = scopes
+						}
 						snap.Close()
+						if restart {
+							_ = s.options.Jobs.Start(j.JobId, &importRunner{service: s, caller: runnerCaller, request: input.Request, id: j.JobId})
+						}
 						return api.Job{JobId: j.JobId, OperationId: j.OperationId, OwnerDeviceId: j.OwnerDeviceId, Status: "queued", Revision: "1", Progress: api.JobProgress{Stage: "queued"}, ResumeCapability: j.ResumeCapability, ResultKind: j.ResultKind}, nil
 					}
 				}

@@ -125,7 +125,7 @@ func parseSubtitles(format, text string) ([]api.LyricsCue, error) {
 	}
 	if format == "vtt" {
 		lines := strings.SplitN(text, "\n", 2)
-		if lines[0] != "WEBVTT" && !strings.HasPrefix(lines[0], "WEBVTT ") {
+		if lines[0] != "WEBVTT" && !strings.HasPrefix(lines[0], "WEBVTT ") && !strings.HasPrefix(lines[0], "WEBVTT\t") {
 			return nil, apicore.InvalidRequest()
 		}
 		if len(lines) == 1 {
@@ -143,26 +143,38 @@ func parseSubtitles(format, text string) ([]api.LyricsCue, error) {
 		if format == "vtt" && (lines[0] == "NOTE" || strings.HasPrefix(lines[0], "NOTE ") || lines[0] == "STYLE" || lines[0] == "REGION") {
 			continue
 		}
-		if !strings.Contains(lines[0], " --> ") {
-			if format == "srt" {
-				if _, e := strconv.ParseUint(lines[0], 10, 32); e != nil {
-					return nil, apicore.InvalidRequest()
-				}
+		// The timing line is the first line carrying an arrow; cue identifiers
+		// precede it. A WebVTT block without one is not a cue at all — most
+		// commonly the header metadata (Kind:, Language:, …) that follows the
+		// signature — so it is skipped rather than rejecting the whole file.
+		timing := -1
+		for i, line := range lines {
+			if strings.Contains(line, "-->") {
+				timing = i
+				break
 			}
-			lines = lines[1:]
 		}
-		if len(lines) < 2 {
+		if timing < 0 {
+			if format == "vtt" {
+				continue
+			}
 			return nil, apicore.InvalidRequest()
 		}
-		parts := strings.Split(lines[0], " --> ")
-		if len(parts) != 2 {
-			return nil, apicore.InvalidRequest()
+		if format == "srt" && timing > 0 {
+			// SRT permits a single numeric cue identifier before the timing line.
+			if timing != 1 {
+				return nil, apicore.InvalidRequest()
+			}
+			if _, e := strconv.ParseUint(strings.TrimSpace(lines[0]), 10, 32); e != nil {
+				return nil, apicore.InvalidRequest()
+			}
 		}
+		parts := strings.SplitN(lines[timing], "-->", 2)
 		endFields := strings.Fields(parts[1])
 		if len(endFields) == 0 {
 			return nil, apicore.InvalidRequest()
 		}
-		start, e := subtitleTime(parts[0])
+		start, e := subtitleTime(strings.TrimSpace(parts[0]))
 		if e != nil {
 			return nil, e
 		}
@@ -170,7 +182,7 @@ func parseSubtitles(format, text string) ([]api.LyricsCue, error) {
 		if e != nil || end < start {
 			return nil, apicore.InvalidRequest()
 		}
-		cues = append(cues, api.LyricsCue{StartSeconds: start, EndSeconds: &end, Text: strings.Join(lines[1:], "\n")})
+		cues = append(cues, api.LyricsCue{StartSeconds: start, EndSeconds: &end, Text: strings.Join(lines[timing+1:], "\n")})
 	}
 	return cues, nil
 }

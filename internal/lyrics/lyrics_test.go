@@ -158,3 +158,99 @@ func TestSaveLrcFile_rejectsArbitraryTxt(t *testing.T) {
 		t.Fatal("expected error for .txt")
 	}
 }
+
+func TestFindLyrics_findsUnderscoreNamedFile(t *testing.T) {
+	tmp := t.TempDir()
+	prev := config.GetUserDataPath()
+	config.SetUserDataPath(tmp)
+	t.Cleanup(func() { config.SetUserDataPath(prev) })
+	if err := os.MkdirAll(filepath.Join(tmp, "Lyrics"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := SaveLrcFile("My_Song.lrc", "[00:01.00]alpha\n"); err != nil {
+		t.Fatal(err)
+	}
+	got, err := FindLyrics("My_Song")
+	if err != nil {
+		t.Fatalf("find: %v", err)
+	}
+	if got == nil || got["type"] != "lrc" || got["content"] != "[00:01.00]alpha\n" {
+		t.Fatalf("got %v", got)
+	}
+}
+
+func TestCopyLyricsFiles_sameFilePreservesContent(t *testing.T) {
+	tmp := t.TempDir()
+	prev := config.GetUserDataPath()
+	config.SetUserDataPath(tmp)
+	t.Cleanup(func() { config.SetUserDataPath(prev) })
+	lyricsDir := filepath.Join(tmp, "Lyrics")
+	if err := os.MkdirAll(lyricsDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(lyricsDir, "Song.lrc")
+	if err := os.WriteFile(path, []byte("[00:01.00]alpha\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	count, err := CopyLyricsFiles([]string{path})
+	if err != nil || count != 1 {
+		t.Fatalf("count=%d err=%v", count, err)
+	}
+	b, err := os.ReadFile(path)
+	if err != nil || string(b) != "[00:01.00]alpha\n" {
+		t.Fatalf("content=%q err=%v", b, err)
+	}
+}
+
+func TestCopyLyricsFiles_sanitizesDestinationName(t *testing.T) {
+	tmp := t.TempDir()
+	prev := config.GetUserDataPath()
+	config.SetUserDataPath(tmp)
+	t.Cleanup(func() { config.SetUserDataPath(prev) })
+	if err := os.MkdirAll(filepath.Join(tmp, "Lyrics"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	src := filepath.Join(tmp, "A:B.lrc")
+	if err := os.WriteFile(src, []byte("[00:01.00]alpha\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	count, err := CopyLyricsFiles([]string{src})
+	if err != nil || count != 1 {
+		t.Fatalf("count=%d err=%v", count, err)
+	}
+	if _, err := os.Stat(filepath.Join(tmp, "Lyrics", "A_B.lrc")); err != nil {
+		t.Fatalf("sanitised destination missing: %v", err)
+	}
+	got, err := FindLyrics("A:B")
+	if err != nil || got == nil || got["content"] != "[00:01.00]alpha\n" {
+		t.Fatalf("got %v err=%v", got, err)
+	}
+}
+
+func TestCopyLyricsFiles_failedCopyKeepsExistingDestination(t *testing.T) {
+	tmp := t.TempDir()
+	prev := config.GetUserDataPath()
+	config.SetUserDataPath(tmp)
+	t.Cleanup(func() { config.SetUserDataPath(prev) })
+	lyricsDir := filepath.Join(tmp, "Lyrics")
+	if err := os.MkdirAll(lyricsDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	dest := filepath.Join(lyricsDir, "Song.lrc")
+	if err := os.WriteFile(dest, []byte("[00:01.00]keep\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// A directory as the source opens fine but fails mid-copy.
+	srcDir := filepath.Join(tmp, "elsewhere", "Song.lrc")
+	if err := os.MkdirAll(srcDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	count, err := CopyLyricsFiles([]string{srcDir})
+	if err != nil || count != 0 {
+		t.Fatalf("count=%d err=%v", count, err)
+	}
+	b, err := os.ReadFile(dest)
+	if err != nil || string(b) != "[00:01.00]keep\n" {
+		t.Fatalf("destination damaged: %q err=%v", b, err)
+	}
+}

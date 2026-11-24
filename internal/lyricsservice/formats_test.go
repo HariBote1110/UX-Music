@@ -90,6 +90,53 @@ func TestTimedFormatRendering(t *testing.T) {
 	}
 }
 
+func TestVTTHeaderMetadataIsSkipped(t *testing.T) {
+	for _, tc := range []struct{ name, text string }{
+		{"header block", "WEBVTT\nKind: captions\nLanguage: en\n\n00:00:01.000 --> 00:00:02.500\nalpha\n\n00:00:03.000 --> 00:00:04.000\nbeta\n"},
+		{"single header line", "WEBVTT\nKind: captions\n\n00:00:01.000 --> 00:00:02.500\nalpha\n"},
+		{"tab signature with header text", "WEBVTT\tKind: captions\n\n00:00:01.000 --> 00:00:02.500\nalpha\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cues, e := parse("vtt", tc.text)
+			if e != nil {
+				t.Fatalf("file rejected: %v", e)
+			}
+			if len(cues) == 0 || cues[0].Text != "alpha" || cues[0].StartSeconds != 1 {
+				t.Fatalf("cues=%+v", cues)
+			}
+		})
+	}
+}
+
+func TestVTTNoteBlockIsNotACue(t *testing.T) {
+	text := "WEBVTT\n\nNOTE\n00:00:00.000 --> 00:00:01.000\ncomment\n\n00:00:01.000 --> 00:00:02.000\nalpha\n"
+	cues, e := parse("vtt", text)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if len(cues) != 1 || cues[0].Text != "alpha" {
+		t.Fatalf("cues=%+v", cues)
+	}
+}
+
+func TestSubtitleTimingWhitespace(t *testing.T) {
+	for _, tc := range []struct{ name, format, text string }{
+		{"srt padded identifier and arrow", "srt", "1 \n00:00:01,000  -->  00:00:02,000\nalpha"},
+		{"srt tab arrow", "srt", "1\n00:00:01,000\t-->\t00:00:02,000\nalpha"},
+		{"vtt padded arrow", "vtt", "WEBVTT\n\n00:00:01.000  -->  00:00:02.000\nalpha"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cues, e := parse(tc.format, tc.text)
+			if e != nil {
+				t.Fatalf("file rejected: %v", e)
+			}
+			if len(cues) != 1 || cues[0].Text != "alpha" || cues[0].StartSeconds != 1 {
+				t.Fatalf("cues=%+v", cues)
+			}
+		})
+	}
+}
+
 func TestFormatValidation(t *testing.T) {
 	for _, tc := range []struct{ format, text string }{
 		{"plain", string([]byte{0xff})},

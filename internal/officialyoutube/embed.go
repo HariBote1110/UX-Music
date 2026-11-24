@@ -43,16 +43,30 @@ func (s *Service) BeginEmbedSession(ctx context.Context, c application.Caller, q
 	}
 	d, epoch, e := s.options.Playback.Begin(ctx, c, q.Body)
 	if e != nil {
-		return d, failure(e)
+		return api.EmbedSessionDescriptor{}, failure(e)
 	}
+	// The backend session exists from this point. A descriptor rejected here
+	// is never stored, so end the session instead of orphaning it. The
+	// duplicate-session path below is the exception: its ID names the live
+	// tracked session, which must not be ended.
+	abandon := func() { _ = s.options.Playback.End(ctx, c, d) }
 	if s.validate("EmbedSessionDescriptor", d) != nil || d.OfficialVideoId != q.Body.VideoId || d.OriginPolicy != "officialOnly" || !s.options.Clock().Before(d.ExpiresAt) {
+		abandon()
 		return api.EmbedSessionDescriptor{}, apicore.InternalError()
 	}
-	if _, e = strconv.ParseUint(epoch, 10, 64); e != nil {
+	epochNumber, e := strconv.ParseUint(epoch, 10, 64)
+	if e != nil {
+		abandon()
+		return api.EmbedSessionDescriptor{}, apicore.InternalError()
+	}
+	descriptorEpoch, e := strconv.ParseUint(d.AuthorityEpoch, 10, 64)
+	if e != nil || descriptorEpoch != epochNumber {
+		abandon()
 		return api.EmbedSessionDescriptor{}, apicore.InternalError()
 	}
 	first, err := strconv.ParseUint(d.DeviceSequence, 10, 64)
-	if err != nil || first == 0 || d.AuthorityEpoch != epoch {
+	if err != nil || first == 0 {
+		abandon()
 		return api.EmbedSessionDescriptor{}, apicore.InternalError()
 	}
 	if _, ok := s.sessions[d.SessionId]; ok {
