@@ -28,7 +28,8 @@ func cliCheckPeer(conn net.Conn) error {
 	if peerErr != nil {
 		return peerErr
 	}
-	if cred.Uid != uint32(os.Getuid()) {
+	// Xucred carries the peer's EFFECTIVE uid; compare it with ours.
+	if cred.Uid != uint32(os.Geteuid()) {
 		return fmt.Errorf("peer uid mismatch")
 	}
 	return nil

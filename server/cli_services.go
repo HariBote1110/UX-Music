@@ -62,6 +62,9 @@ func cliInvoke[T any](ctx context.Context, r cliTransport, operation string, inp
 }
 
 func runServiceCLI(ctx context.Context, r cliTransport, args []string, input io.Reader, out io.Writer) error {
+	if len(args) == 0 {
+		return fmt.Errorf("no service command given")
+	}
 	switch args[0] {
 	case "--sync-pair":
 		if len(args) != 2 {
