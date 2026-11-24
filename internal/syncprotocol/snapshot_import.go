@@ -326,6 +326,12 @@ func (s *Service) applySnapshotEntity(ctx context.Context, snap repository.Snaps
 			if e != nil {
 				return "", e
 			}
+			// The payload was just rewritten with local statistics, so the hash
+			// computed from the received payload no longer describes it.
+			ch.PayloadHash, e = PayloadHash(ch.Payload)
+			if e != nil {
+				return "", failure(e)
+			}
 		}
 	}
 	status, err := s.apply(ctx, snap, q, c, ch)
