@@ -65,6 +65,19 @@ func (s *Service) walkSyncEntities(snap repository.Snapshot, kind string, visit 
 	if e != nil {
 		return e
 	}
+	visitDead := func() error {
+		owner := s.options.HostDeviceID()
+		if d.OwnerDeviceId != nil {
+			owner = *d.OwnerDeviceId
+		}
+		v := api.SyncEntity{EntityId: d.EntityId, EntityType: api.SyncEntityEntityType(kind), OwnerDeviceId: owner, OwnerRevision: d.Revision, Deleted: true}
+		if e := visit(v); e != nil {
+			return e
+		}
+		var err error
+		d, hasDead, err = nextDead()
+		return err
+	}
 	for hasLive || hasDead {
 		if hasLive && (!hasDead || l.ID <= d.EntityId) {
 			v, ok, e := s.syncEntity(snap, kind, l.ID, l.Value)
@@ -75,10 +88,18 @@ func (s *Service) walkSyncEntities(snap repository.Snapshot, kind string, visit 
 				if e = visit(v); e != nil {
 					return e
 				}
-			}
-			if hasDead && l.ID == d.EntityId {
-				d, hasDead, e = nextDead()
-				if e != nil {
+				// The live entity supersedes its tombstone.
+				if hasDead && l.ID == d.EntityId {
+					d, hasDead, e = nextDead()
+					if e != nil {
+						return e
+					}
+				}
+			} else if hasDead && l.ID == d.EntityId {
+				// The live entity cannot be emitted (for example an oversized
+				// playlist); its deletion must still reach the peer, so emit the
+				// tombstone instead of discarding it.
+				if e = visitDead(); e != nil {
 					return e
 				}
 			}
@@ -87,16 +108,7 @@ func (s *Service) walkSyncEntities(snap repository.Snapshot, kind string, visit 
 				return e
 			}
 		} else {
-			owner := s.options.HostDeviceID()
-			if d.OwnerDeviceId != nil {
-				owner = *d.OwnerDeviceId
-			}
-			v := api.SyncEntity{EntityId: d.EntityId, EntityType: api.SyncEntityEntityType(kind), OwnerDeviceId: owner, OwnerRevision: d.Revision, Deleted: true}
-			if e = visit(v); e != nil {
-				return e
-			}
-			d, hasDead, e = nextDead()
-			if e != nil {
+			if e = visitDead(); e != nil {
 				return e
 			}
 		}
