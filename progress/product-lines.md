@@ -13,6 +13,10 @@ UX Music には3つの製品ラインがある。混同しやすいので、系�
 - Native と Next は同一ソースの別形態で、CFBundleShortVersionString はどちらにも無い。見分けはバンドル ID とデータフォルダで行う。
 - 系譜: Electron（旧、技術仕様は `markdown/archive/`）→ Wails → Native（新 API + ネイティブ macOS UI）→ Next（2026-11-12 に試用として分離、`native-mac-next-trial-app.md`）。
 
+## 構造の軸
+
+系譜（世代交代の軸）とは別に、構造としては、Go の共通コアが1つ、その上に殻が2つ乗る — Windows 殻＝Wails、Mac 殻＝ネイティブ。Native と Next は別ラインではなく Mac 殻の2形態で、Native が旧形態（凍結）、Next が現行形態。コアは Next の所有物ではなく、両殻が共有する土台。
+
 ## Decision
 
 - 2026-11-24 ユーザー決定: **Next を今後のメインストリームとする。** 新規開発・修正・ビルドはすべて Next を対象に行う。
