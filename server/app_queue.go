@@ -468,11 +468,11 @@ func (a *App) QueueJump(index int) error {
 
 	item, ok := q.JumpTo(index)
 	a.emitQueueState()
-	if hadPrev {
-		a.emitQueueAdvanced(prevItem.ID, "user")
-	}
 	if !ok {
 		return nil
+	}
+	if hadPrev {
+		a.emitQueueAdvanced(prevItem.ID, "user")
 	}
 	return a.playQueueItem(item)
 }
@@ -513,6 +513,13 @@ func (a *App) QueueGetState() map[string]interface{} {
 // would misreport it as reason "user" and skew analysed-queue scoring.
 func (a *App) QueueAdvanceFinished() {
 	if a.legacyPlaybackError() != nil {
+		return
+	}
+	if !a.ensureQueue().Active() {
+		// A stale finish report must not reach autoAdvanceQueue: with no
+		// active queue it would call AudioStop and kill legacy playback
+		// the queue does not own (handlePlaybackFinished guards the same
+		// way for the audio callback path).
 		return
 	}
 	a.autoAdvanceQueue()
