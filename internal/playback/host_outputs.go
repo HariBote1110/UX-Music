@@ -66,16 +66,23 @@ func (c *Core) ObserveHostOutputs(ctx context.Context, state HostOutputState) er
 		return nil
 	}
 	caller := application.Caller{Principal: apicore.LocalPrincipal(), RequestID: c.id("hostOutputs")}
+	// Publish the new device list before the commit delivers outputs.changed,
+	// so a listener reacting to the new revision never reads the stale list.
+	// The list is rolled back if the commit fails.
+	c.hostDevicesMu.Lock()
+	previousNames := c.hostDeviceNames
+	c.hostDeviceNames = hostDeviceNamesOf(state.DeviceFingerprint)
+	c.hostDevicesMu.Unlock()
 	_, err := mutate(ctx, c, caller, "observeHostOutputs", "", "", "", false, func(t *transaction) (bool, error) {
 		t.topics["outputs"] = true
 		return true, nil
 	})
 	if err != nil {
+		c.hostDevicesMu.Lock()
+		c.hostDeviceNames = previousNames
+		c.hostDevicesMu.Unlock()
 		return err
 	}
-	c.hostDevicesMu.Lock()
-	c.hostDeviceNames = hostDeviceNamesOf(state.DeviceFingerprint)
-	c.hostDevicesMu.Unlock()
 	c.hostOutputs = state
 	c.hostOutputsSeen = true
 	return nil
