@@ -689,6 +689,7 @@ func (p *Player) RecoverOutput() error {
 		return p.setDeviceLocked("default")
 	}
 	// The default lookup re-initialises PortAudio itself; a named lookup does not.
+	p.closeStreamLocked()
 	p.currentDevice = nil
 	p.devices = nil
 	if err := reinitialisePortAudio(); err != nil {
@@ -749,6 +750,7 @@ func (p *Player) RefreshOutputDevices() error {
 	defer p.mu.Unlock()
 	if p.preferredName != "" {
 		// Old DeviceInfo pointers become invalid once PortAudio is reinitialised.
+		p.closeStreamLocked()
 		p.currentDevice = nil
 		p.devices = nil
 		if err := reinitialisePortAudio(); err != nil {
@@ -988,6 +990,12 @@ func (p *Player) startDecodedPlayback(filePath string, live bool) error {
 
 	stream, err := p.newOutputStream()
 	if err != nil {
+		// decoderLoop was never launched, so nothing will ever close
+		// decoderDone; clear the channels or shutdownDecoderGoroutine
+		// would wait on decoderDone forever.
+		close(p.decoderStop)
+		p.decoderStop = nil
+		p.decoderDone = nil
 		return err
 	}
 	p.stream = stream
@@ -1361,6 +1369,11 @@ func (p *Player) processAudio(out []float32) {
 
 	// Read from ring buffer (completely lock-free)
 	available := p.ringAvailable.Load()
+	if available < 0 {
+		// A seek reset the counters while an earlier callback was still
+		// running; never let a negative count reach the fill loops below.
+		available = 0
+	}
 	readPos := p.ringReadPos.Load()
 	ringBuf := p.ringBuf
 	ringBufSize := int64(p.ringBufSize)
@@ -1468,7 +1481,18 @@ func (p *Player) processAudio(out []float32) {
 	// Update read position and available count
 	if samplesToRead > 0 {
 		p.ringReadPos.Store((readPos + int64(samplesToRead)) % ringBufSize)
-		p.ringAvailable.Add(-int64(samplesToRead))
+		// Clamp at zero: a seek may have reset the counters while this
+		// callback was reading, and the count must never go negative.
+		for {
+			current := p.ringAvailable.Load()
+			next := current - int64(samplesToRead)
+			if next < 0 {
+				next = 0
+			}
+			if p.ringAvailable.CompareAndSwap(current, next) {
+				break
+			}
+		}
 
 		// Update position (samples played)
 		if channels > 0 {
