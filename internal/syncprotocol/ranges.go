@@ -85,5 +85,9 @@ func emptyState() receiveState {
 	return receiveState{Received: []api.SequenceRange{}, Applied: []api.SequenceRange{}, Rejected: []api.SequenceRange{}}
 }
 func (s *Service) ack(origin string, state receiveState, checkpoint string) api.SyncAck {
-	return api.SyncAck{StreamId: "sync", OriginDeviceId: origin, ReceivedThrough: decimal(rangePrefix(state.Received)), AppliedThrough: decimal(rangePrefix(state.Applied)), RejectedRanges: mergeRanges(state.Rejected), MissingRanges: missingRanges(state.Received), Checkpoint: checkpoint}
+	// rangePrefix and missingRanges assume sorted, non-overlapping input; stored
+	// receive state is not guaranteed merged, so normalise before deriving the ack.
+	received := mergeRanges(state.Received)
+	applied := mergeRanges(state.Applied)
+	return api.SyncAck{StreamId: "sync", OriginDeviceId: origin, ReceivedThrough: decimal(rangePrefix(received)), AppliedThrough: decimal(rangePrefix(applied)), RejectedRanges: mergeRanges(state.Rejected), MissingRanges: missingRanges(received), Checkpoint: checkpoint}
 }
