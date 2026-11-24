@@ -109,3 +109,12 @@ func mdnsTextMap(text []string) map[string]string {
 	}
 	return values
 }
+
+func TestMDNSAdvertisementShutdownIsIdempotent(t *testing.T) {
+	ad, err := AdvertiseMDNS(MDNSAdvertiseInfo{DisplayName: "UX Music Test", ProtocolVersion: "0.1"}, 0)
+	if err != nil {
+		t.Skipf("mDNS unavailable in this environment: %v", err)
+	}
+	ad.Shutdown()
+	ad.Shutdown() // must not panic (zeroconf closes its shutdown channel)
+}

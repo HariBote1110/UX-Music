@@ -9,9 +9,12 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
-	"syscall"
 	"time"
 )
+
+// errLockWouldBlock reports that another open file description already owns
+// the lock. Each platform backend maps its native would-block error to it.
+var errLockWouldBlock = errors.New("instance lock is held by another process")
 
 type Holder struct {
 	App       string    `json:"app"`
@@ -42,9 +45,9 @@ func Acquire(userDataPath string, holder Holder) (release func(), err error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := syscall.Flock(int(file.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+	if err := lockFile(file); err != nil {
 		defer file.Close()
-		if !errors.Is(err, syscall.EWOULDBLOCK) && !errors.Is(err, syscall.EAGAIN) {
+		if !errors.Is(err, errLockWouldBlock) {
 			return nil, err
 		}
 		conflict := &ConflictError{}

@@ -96,8 +96,14 @@ func (f *Facade) Subscribe(ctx context.Context, requestJSON string) (string, err
 	f.mu.Lock()
 	f.subs[id] = sub
 	f.mu.Unlock()
+	// The subscription outlives this call, so its goroutine runs on the
+	// facade lifetime, not the caller's context: a request-scoped caller
+	// context would cancel Next as soon as Subscribe returns and silently
+	// drop every event. The lifetime ending still terminates the loop.
 	go func() {
 		defer func() { sub.Close(); f.mu.Lock(); delete(f.subs, id); f.mu.Unlock() }()
+		ctx, stop := context.WithCancel(f.lifetime)
+		defer stop()
 		for {
 			frame, e := sub.Next(ctx)
 			if e != nil {

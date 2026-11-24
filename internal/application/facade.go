@@ -476,7 +476,10 @@ func (f *Facade) RegisterAll(d *apicore.Dispatcher) error {
 		if err := snap.Err(); err != nil {
 			return apicore.Result{}, mapError(err)
 		}
-		op, _ := registry.Lookup("getCapabilities")
+		op, known := registry.Lookup("getCapabilities")
+		if !known {
+			return apicore.Result{}, apicore.InternalError()
+		}
 		return apicore.Result{Status: op.SuccessStatus, Body: capabilities}, nil
 	}
 	for _, id := range f.RegisteredOperations() {
@@ -489,6 +492,12 @@ func (f *Facade) RegisterAll(d *apicore.Dispatcher) error {
 
 func bind[I, O any](f *Facade, id string, call func(context.Context, Caller, I) (O, error)) apicore.Handler {
 	return func(ctx context.Context, r *apicore.Request) (apicore.Result, error) {
+		// Fail before any side effect if the operation is absent from the
+		// registry: without an entry there is no success status to report.
+		op, known := registry.Lookup(id)
+		if !known {
+			return apicore.Result{}, apicore.InternalError()
+		}
 		if available, reason := f.OperationAvailability(id); !available {
 			return apicore.Result{}, unavailable(reason)
 		}
@@ -505,7 +514,6 @@ func bind[I, O any](f *Facade, id string, call func(context.Context, Caller, I) 
 		if err != nil {
 			return apicore.Result{}, mapError(err)
 		}
-		op, _ := registry.Lookup(id)
 		return apicore.Result{Status: op.SuccessStatus, Body: body}, nil
 	}
 }

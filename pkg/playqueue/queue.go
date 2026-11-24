@@ -90,7 +90,11 @@ func New() *Queue {
 
 // NewWithShuffler creates an empty Queue using the given shuffle function
 // in place of the default random shuffle. Intended for deterministic tests.
+// A nil shuffle selects the default random shuffle.
 func NewWithShuffler(shuffle func(items []Item)) *Queue {
+	if shuffle == nil {
+		shuffle = fisherYatesShuffle
+	}
 	return &Queue{
 		index:    -1,
 		loopMode: LoopOff,
@@ -161,6 +165,11 @@ func boolToIndex(nonEmpty bool) int {
 func shuffledFrom(source []Item, pinIndex int, shuffle func([]Item)) []Item {
 	if len(source) == 0 {
 		return nil
+	}
+	// A zero-value Queue (a supported opt-in state) has no shuffle function;
+	// fall back to the default rather than dereferencing nil.
+	if shuffle == nil {
+		shuffle = fisherYatesShuffle
 	}
 
 	var pinned *Item

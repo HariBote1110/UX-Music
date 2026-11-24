@@ -14,7 +14,10 @@ import (
 
 func Listen(path string) (net.Listener, error) {
 	dir := filepath.Dir(path)
-	if dir == "." || dir == string(filepath.Separator) {
+	// The directory is chmod'ed to 0700 below, so it must be a dedicated
+	// directory: a relative path would tighten a parent ("." or ".."), and a
+	// socket placed directly in the shared temp directory would tighten that.
+	if !filepath.IsAbs(dir) || dir == string(filepath.Separator) || dir == filepath.Clean(os.TempDir()) {
 		return nil, errors.New("private socket directory required")
 	}
 	if e := os.MkdirAll(dir, 0700); e != nil {

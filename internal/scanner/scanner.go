@@ -157,8 +157,12 @@ func parseFile(path string, info os.FileInfo, artworksDir string) Song {
 		song.ArtworkHash = coverHash(coverData(m))
 	}
 
+	// Duration, SampleRate and BitDepth come only from the probe (the tag
+	// library does not provide them), so a file whose tags are otherwise
+	// complete must still be probed or it is indexed with Duration=0.
 	needsProbe := fileType == ".m4a" || fileType == ".mp4" ||
-		song.Title == "" || song.Artist == "" || song.Album == "" || song.TrackNumber == 0 || song.DiscNumber == 0
+		song.Title == "" || song.Artist == "" || song.Album == "" || song.TrackNumber == 0 || song.DiscNumber == 0 ||
+		song.Duration == 0
 	if needsProbe {
 		if probe, probeErr := readMetadataWithFFprobe(path); probeErr == nil {
 			if song.Title == "" && probe.Title != "" {

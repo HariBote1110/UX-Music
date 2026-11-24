@@ -247,3 +247,26 @@ func TestSnapshotReflectsState(t *testing.T) {
 		t.Fatalf("Snapshot().Items length = %d; want 2", len(snap.Items))
 	}
 }
+
+func TestZeroValueQueueShuffleDoesNotPanic(t *testing.T) {
+	var q Queue
+	q.SetQueueWithShuffle(items("a", "b", "c"), 0, true)
+	if got := q.Snapshot(); len(got.Items) != 3 || !got.Shuffled {
+		t.Fatalf("unexpected snapshot: %+v", got)
+	}
+	var q2 Queue
+	q2.SetQueue(items("a", "b"), 0)
+	q2.SetShuffle(true)
+	if got := q2.Snapshot(); len(got.Items) != 2 || !got.Shuffled {
+		t.Fatalf("unexpected snapshot: %+v", got)
+	}
+}
+
+func TestNewWithShufflerNilUsesDefaultShuffle(t *testing.T) {
+	q := NewWithShuffler(nil)
+	q.SetQueue(items("a", "b"), 0)
+	q.SetShuffle(true)
+	if got := q.Snapshot(); len(got.Items) != 2 || !got.Shuffled {
+		t.Fatalf("unexpected snapshot: %+v", got)
+	}
+}

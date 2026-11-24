@@ -992,3 +992,20 @@ func (p *fakePorts) RejectPairingSession(ctx context.Context, caller Caller, inp
 	}
 	return out, err
 }
+
+func TestBindRejectsOperationMissingFromRegistry(t *testing.T) {
+	f := &Facade{routes: map[string]route{}}
+	called := false
+	handler := bind(f, "operationThatDoesNotExist", func(context.Context, Caller, struct{}) (struct{}, error) {
+		called = true
+		return struct{}{}, nil
+	})
+	_, err := handler(context.Background(), &apicore.Request{})
+	var apiErr *apicore.APIError
+	if !errors.As(err, &apiErr) || apiErr.Code != "internal_error" {
+		t.Fatalf("expected internal_error, got %v", err)
+	}
+	if called {
+		t.Fatal("service was called for an operation missing from the registry")
+	}
+}

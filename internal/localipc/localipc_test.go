@@ -231,3 +231,15 @@ func TestListenRemovesSocketOnClose(t *testing.T) {
 		t.Fatalf("socket left behind after clean shutdown: %v", e)
 	}
 }
+
+func TestListenRejectsNonDedicatedDirectories(t *testing.T) {
+	if _, e := Listen(filepath.Join(os.TempDir(), "app.sock")); e == nil {
+		t.Fatal("accepted a socket directly in the shared temp directory")
+	}
+	if _, e := Listen("../app.sock"); e == nil {
+		t.Fatal("accepted a relative socket path")
+	}
+	if _, e := Listen("app.sock"); e == nil {
+		t.Fatal("accepted a socket path without a directory")
+	}
+}

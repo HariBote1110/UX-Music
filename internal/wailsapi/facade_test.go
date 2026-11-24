@@ -4,8 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"reflect"
+	"sync"
 	"testing"
+	"time"
 	"ux-music-sidecar/internal/apicore"
+	"ux-music-sidecar/internal/events"
 	"ux-music-sidecar/internal/nativebridge"
 )
 
@@ -40,11 +43,42 @@ func TestRegistryDispatch(t *testing.T) {
 	}
 }
 
-func TestCancellation(t *testing.T){
- d,e:=apicore.NewDispatcher(apicore.Options{});if e!=nil{t.Fatal(e)}
- entered:=make(chan struct{});release:=make(chan struct{});d.Register("getIdentity",func(ctx context.Context,r *apicore.Request)(apicore.Result,error){close(entered);<-release;return apicore.Result{Status:200},nil})
- f:=New(d,nil,nil);done:=make(chan string,1);go func(){b,_:=f.Invoke(context.Background(),`{"requestId":"cancel","operationId":"getIdentity","input":{}}`);done<-b}()
- <-entered;if !f.CancelRequest("cancel"){t.Fatal("cancel")};b:=<-done;var v struct{Error struct{Code string `json:"code"`} `json:"error"`};json.Unmarshal([]byte(b),&v);if v.Error.Code!="cancelled"{t.Fatal(b)};if f.CancelRequest("cancel"){t.Fatal("late cancellation")};close(release)
+func TestCancellation(t *testing.T) {
+	d, e := apicore.NewDispatcher(apicore.Options{})
+	if e != nil {
+		t.Fatal(e)
+	}
+	entered := make(chan struct{})
+	release := make(chan struct{})
+	d.Register("getIdentity", func(ctx context.Context, r *apicore.Request) (apicore.Result, error) {
+		close(entered)
+		<-release
+		return apicore.Result{Status: 200}, nil
+	})
+	f := New(d, nil, nil)
+	done := make(chan string, 1)
+	go func() {
+		b, _ := f.Invoke(context.Background(), `{"requestId":"cancel","operationId":"getIdentity","input":{}}`)
+		done <- b
+	}()
+	<-entered
+	if !f.CancelRequest("cancel") {
+		t.Fatal("cancel")
+	}
+	b := <-done
+	var v struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	json.Unmarshal([]byte(b), &v)
+	if v.Error.Code != "cancelled" {
+		t.Fatal(b)
+	}
+	if f.CancelRequest("cancel") {
+		t.Fatal("late cancellation")
+	}
+	close(release)
 }
 
 type envelopeSource struct{}
@@ -106,4 +140,68 @@ func TestRuntimeLifetimeCancelsWailsInvocation(t *testing.T) {
 		t.Fatal(result)
 	}
 	<-exited
+}
+
+type lifetimeFakeSub struct {
+	ctxs chan context.Context
+	done chan struct{}
+	once sync.Once
+}
+
+func (s *lifetimeFakeSub) Next(ctx context.Context) (events.Frame, error) {
+	s.ctxs <- ctx
+	<-ctx.Done()
+	return events.Frame{}, ctx.Err()
+}
+func (s *lifetimeFakeSub) Close()                { s.once.Do(func() { close(s.done) }) }
+func (s *lifetimeFakeSub) Done() <-chan struct{} { return s.done }
+func (s *lifetimeFakeSub) Cursor() string        { return "" }
+
+type lifetimeFakeSource struct{ sub nativebridge.Subscription }
+
+func (s lifetimeFakeSource) Subscribe(context.Context, events.SubscribeRequest) (nativebridge.Subscription, error) {
+	return s.sub, nil
+}
+
+type lifetimeFakeEmitter struct {
+	closed chan struct{}
+	once   sync.Once
+}
+
+func (e *lifetimeFakeEmitter) Emit(_ context.Context, _ string, args ...any) {
+	for _, a := range args {
+		if m, ok := a.(map[string]any); ok && m["action"] == "closed" {
+			e.once.Do(func() { close(e.closed) })
+		}
+	}
+}
+
+func TestSubscribeOutlivesCallerContext(t *testing.T) {
+	d, err := apicore.NewDispatcher(apicore.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sub := &lifetimeFakeSub{ctxs: make(chan context.Context, 1), done: make(chan struct{})}
+	emitter := &lifetimeFakeEmitter{closed: make(chan struct{})}
+	lifetime, endLifetime := context.WithCancel(context.Background())
+	f := NewWithLifetime(lifetime, d, lifetimeFakeSource{sub: sub}, emitter)
+	caller, cancelCaller := context.WithCancel(context.Background())
+	id, err := f.Subscribe(caller, `{"topics":["library"]}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if id == "" {
+		t.Fatal("empty subscription id")
+	}
+	nextCtx := <-sub.ctxs
+	cancelCaller()
+	if err := nextCtx.Err(); err != nil {
+		t.Fatalf("subscription context died with the caller context: %v", err)
+	}
+	endLifetime()
+	select {
+	case <-emitter.closed:
+	case <-time.After(5 * time.Second):
+		t.Fatal("subscription did not close when the facade lifetime ended")
+	}
 }
