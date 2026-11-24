@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"github.com/getkin/kin-openapi/openapi3"
-	"net/url"
 	apitypes "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/api/generated/registry"
 	"ux-music-sidecar/internal/apicore"
@@ -234,15 +233,12 @@ func (h *Router) invoke(w http.ResponseWriter, r *http.Request, op route) {
 	case op.ID == "readRelay":
 		if !r.URL.Query().Has("lease") {
 			if descriptor, ok := result.Body.(apitypes.RelayStreamDescriptor); ok && descriptor.Lease != nil {
-				var input map[string]any
-				_ = json.Unmarshal(req.Input, &input)
-				u, err := url.Parse(descriptor.Lease.Url)
+				input, err := injectRelayLease(req.Input, descriptor.Lease.Url)
 				if err != nil {
 					writeFailure(w, r, apicore.InternalError())
 					return
 				}
-				input["query"] = map[string]any{"lease": u.Query().Get("lease")}
-				req.Input, _ = json.Marshal(input)
+				req.Input = input
 			}
 		}
 		h.serveRelay(w, r, &req)
@@ -250,6 +246,9 @@ func (h *Router) invoke(w http.ResponseWriter, r *http.Request, op route) {
 		status := result.Status
 		if status == 0 {
 			status = op.SuccessStatus
+		}
+		if status == 0 {
+			status = 200
 		}
 		writeJSON(w, status, result.Body)
 	}

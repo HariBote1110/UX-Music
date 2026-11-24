@@ -353,15 +353,25 @@ func (b *Broker) advance(revision uint64) {
 	if revision > b.durable {
 		b.durable = revision
 	}
+	b.drainPendingLocked()
+}
+
+// drainPendingLocked publishes queued events in enqueue order while their
+// revisions are durable. The first failure stops the drain: the failed event
+// and everything behind it stay queued, so a later event can never overtake
+// an earlier retained one. Callers hold b.mu.
+func (b *Broker) drainPendingLocked() {
 	keep := b.pending[:0]
+	failed := false
 	for _, q := range b.pending {
-		if q.revision <= b.durable {
+		if !failed && q.revision <= b.durable {
 			if err := b.publishLocked(q.envelope); err != nil {
 				b.deliveryErr = err
-				keep = append(keep, q)
+				failed = true
 				for s := range b.subscriptions {
 					s.finishLocked(apicore.ResyncRequired())
 				}
+				keep = append(keep, q)
 			}
 		} else {
 			keep = append(keep, q)
@@ -388,7 +398,10 @@ func (b *Broker) Enqueue(ctx context.Context, revision string, e Envelope) error
 	if b.closed || !b.attached {
 		return apicore.PreconditionFailed()
 	}
-	if n <= b.durable {
+	// The immediate path is only safe with an empty queue: while a retained
+	// failure is pending, a durable event must queue behind it rather than
+	// overtake it.
+	if n <= b.durable && len(b.pending) == 0 {
 		return b.publishLocked(e)
 	}
 	prepared, err := b.prepare(e)
@@ -399,6 +412,7 @@ func (b *Broker) Enqueue(ctx context.Context, revision string, e Envelope) error
 		return apicore.ResourceBusy()
 	}
 	b.pending = append(b.pending, queued{n, prepared})
+	b.drainPendingLocked()
 	return nil
 }
 

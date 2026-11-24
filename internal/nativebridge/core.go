@@ -341,6 +341,13 @@ func (c *Core) RequestDialog(ctx context.Context, id string, input json.RawMessa
 	defer c.closeDialog(call)
 	select {
 	case <-ctx.Done():
+		// A result delivered in the same window as the cancellation is
+		// real user input, not a race to lose: prefer it over the error.
+		select {
+		case b := <-p.result:
+			return b, nil
+		default:
+		}
 		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 			return nil, apicore.DeadlineExceeded()
 		}

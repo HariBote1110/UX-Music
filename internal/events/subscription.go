@@ -117,7 +117,10 @@ func (s *Subscription) Done() <-chan struct{} { return s.done }
 func (s *Subscription) Cursor() string {
 	s.broker.mu.Lock()
 	defer s.broker.mu.Unlock()
-	if s.broker.options.ChangeLogWatermark && len(s.invalidations) == 0 && len(s.directives) == 0 && len(s.progress) == 0 {
+	// A finished subscription keeps the cursor of its last delivered frame:
+	// advancing it here would let a resync-required client persist a cursor
+	// past frames that were dropped when the subscription ended.
+	if !s.closed && s.broker.options.ChangeLogWatermark && len(s.invalidations) == 0 && len(s.directives) == 0 && len(s.progress) == 0 {
 		s.watermark = s.broker.sequence
 		s.changeSequence = s.broker.watermark
 		s.cursor = s.broker.cursor(s.watermark, s.binding)

@@ -52,7 +52,7 @@ func (s *Service) Start(id string, runner Runner) error {
 		defer s.workers.Done()
 		defer cancel()
 		h := JobHandle{service: s, id: id}
-		err := runner.Run(ctx, h)
+		err := runJob(ctx, runner, h)
 		var failure *apitypes.ApiError
 		status := apitypes.JobStatus("succeeded")
 		if err != nil {
@@ -66,6 +66,18 @@ func (s *Service) Start(id string, runner Runner) error {
 		s.mu.Unlock()
 	}()
 	return nil
+}
+
+// runJob converts a runner panic into an ordinary failure, so the job still
+// reaches a terminal state through finishOrRecover and the panic cannot take
+// down the process from an unrecovered worker goroutine.
+func runJob(ctx context.Context, runner Runner, h JobHandle) (err error) {
+	defer func() {
+		if v := recover(); v != nil {
+			err = fmt.Errorf("job runner panic: %v", v)
+		}
+	}()
+	return runner.Run(ctx, h)
 }
 
 // failureDTO keeps the original error code of a runner failure. Details the ApiError

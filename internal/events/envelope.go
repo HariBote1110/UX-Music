@@ -60,10 +60,25 @@ func loadSchema() error {
 			schemaError = err
 			return
 		}
-		schema = doc.Components.Schemas["EventEnvelope"].Value
+		if doc.Components == nil {
+			schemaError = fmt.Errorf("contract has no components")
+			return
+		}
+		envelope := doc.Components.Schemas["EventEnvelope"]
+		scopes := doc.Components.Schemas["FeatureScope"]
+		if envelope == nil || envelope.Value == nil || scopes == nil || scopes.Value == nil {
+			schemaError = fmt.Errorf("contract is missing the EventEnvelope or FeatureScope schema")
+			return
+		}
+		schema = envelope.Value
 		featureScopes = map[string]bool{"local": true}
-		for _, v := range doc.Components.Schemas["FeatureScope"].Value.Enum {
-			featureScopes[v.(string)] = true
+		for _, v := range scopes.Value.Enum {
+			name, ok := v.(string)
+			if !ok {
+				schemaError = fmt.Errorf("contract FeatureScope contains a non-string value %v", v)
+				return
+			}
+			featureScopes[name] = true
 		}
 	})
 	return schemaError
@@ -87,6 +102,11 @@ func copyEnvelope(e Envelope) Envelope {
 }
 
 func validateEnvelope(e Envelope) error {
+	// Do not rely on NewBroker having run first: the schema is a package
+	// global and validation must never observe it unloaded.
+	if err := loadSchema(); err != nil {
+		return err
+	}
 	if e.Topic == nil || (*e.Topic != "jobs" && topicScopes[*e.Topic] == "") {
 		return apicore.InvalidRequest()
 	}
@@ -121,11 +141,11 @@ func validateEnvelope(e Envelope) error {
 		return fmt.Errorf("event schema: %w", err)
 	}
 	if _, err = decimal(e.Sequence); err != nil {
-		return err
+		return apicore.InvalidRequest()
 	}
 	if e.Revision != nil {
 		if _, err = decimal(*e.Revision); err != nil {
-			return err
+			return apicore.InvalidRequest()
 		}
 	}
 	// The schema's decimal pattern alone does not enforce the uint64 maximum.
@@ -147,7 +167,7 @@ func validateDecimals(v any) error {
 					return apicore.InvalidRequest()
 				}
 				if _, err := decimal(s); err != nil {
-					return err
+					return apicore.InvalidRequest()
 				}
 			}
 			if err := validateDecimals(v); err != nil {

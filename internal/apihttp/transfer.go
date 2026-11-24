@@ -3,8 +3,10 @@ package apihttp
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -153,8 +155,24 @@ func (h *Router) serveRelay(w http.ResponseWriter, r *http.Request, req *apicore
 	}
 	for {
 		frame, e := reader.Next(r.Context())
-		if e != nil {
+		if errors.Is(e, io.EOF) {
 			return
+		}
+		if e == nil && frame == nil {
+			e = errors.New("relay reader returned no frame")
+		}
+		if e != nil {
+			// The response is already committed, so a clean chunked
+			// termination would make a truncated stream look complete.
+			// Abort the connection instead — unless the client itself
+			// went away, in which case nothing can be signalled.
+			if r.Context().Err() != nil {
+				return
+			}
+			if h.options.Logger != nil {
+				h.options.Logger.Error("relay stream failed mid-response", "detail", e)
+			}
+			panic(http.ErrAbortHandler)
 		}
 		if _, e = w.Write(frame); e != nil {
 			return
@@ -163,6 +181,34 @@ func (h *Router) serveRelay(w http.ResponseWriter, r *http.Request, req *apicore
 			return
 		}
 	}
+}
+
+// injectRelayLease merges the lease carried by a stream descriptor into the
+// request input's query object, preserving any other query parameters. A
+// descriptor URL without a lease leaves the input unchanged.
+func injectRelayLease(input json.RawMessage, leaseURL string) (json.RawMessage, error) {
+	u, err := url.Parse(leaseURL)
+	if err != nil {
+		return nil, err
+	}
+	lease := u.Query().Get("lease")
+	if lease == "" {
+		return input, nil
+	}
+	var object map[string]any
+	if err := json.Unmarshal(input, &object); err != nil {
+		return nil, err
+	}
+	if object == nil {
+		object = map[string]any{}
+	}
+	query, _ := object["query"].(map[string]any)
+	if query == nil {
+		query = map[string]any{}
+	}
+	query["lease"] = lease
+	object["query"] = query
+	return json.Marshal(object)
 }
 
 type uploadTransferKey struct{}

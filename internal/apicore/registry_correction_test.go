@@ -189,3 +189,26 @@ func TestCallClassFakeClockDeadline(t *testing.T) {
 		})
 	}
 }
+
+func TestTypedNilHandlerErrorIsNotSuccess(t *testing.T) {
+	d := dispatcher(t, Options{})
+	o := emptyInputOperation(t)
+	register(t, d, o, func(context.Context, *Request) (Result, error) {
+		var typed *APIError
+		return Result{Status: 200}, typed
+	})
+	_, e := d.Invoke(context.Background(), request(o))
+	code(t, e, "internal_error")
+}
+
+func TestParseContractSpecRejectsMissingSchemas(t *testing.T) {
+	for _, spec := range []string{
+		`{"openapi":"3.0.0","info":{"title":"t","version":"1"},"paths":{}}`,
+		`{"openapi":"3.0.0","info":{"title":"t","version":"1"},"paths":{},"components":{"schemas":{}}}`,
+		`{"openapi":"3.0.0","info":{"title":"t","version":"1"},"paths":{},"components":{"schemas":{"ErrorCode":{"type":"string","enum":["internal_error"]}}}}`,
+	} {
+		if _, err := parseContractSpec([]byte(spec)); err == nil {
+			t.Fatalf("spec without required schemas accepted: %s", spec)
+		}
+	}
+}

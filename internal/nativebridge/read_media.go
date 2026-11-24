@@ -47,11 +47,13 @@ func (c *Core) ReadMedia(ctx context.Context, request []byte) ([]byte, *apicore.
 			return apicore.Result{}, apicore.InvalidRequest()
 		}
 		rendition, err := src.Open(ctx, r)
-		if err != nil {
-			return apicore.Result{}, err
-		}
+		// Close is released even when Open also reports an error: a source
+		// may hand back a usable rendition alongside the failure.
 		if rendition.Close != nil {
 			defer rendition.Close()
+		}
+		if err != nil {
+			return apicore.Result{}, err
 		}
 		if rendition.Content == nil {
 			return apicore.Result{}, apicore.InternalError()

@@ -255,3 +255,55 @@ func TestEnvelopeCompletion(t *testing.T) {
 		t.Fatalf("got %s want %s", got, want)
 	}
 }
+
+// When the user's answer and a cancellation land in the same window,
+// RequestDialog must return the answer: it was really given, and dropping
+// it makes the host report a cancellation for a completed interaction.
+func TestDialogResultBeatsSimultaneousCancel(t *testing.T) {
+	d, e := apicore.NewDispatcher(apicore.Options{})
+	if e != nil {
+		t.Fatal(e)
+	}
+	type outcome struct {
+		body string
+		err  error
+	}
+	outcomes := make(chan outcome, 20)
+	var c *Core
+	c = NewCore(d, nil, Options{
+		Completion: func(uint64, int32, []byte) {},
+		Dialog: func(h uint64, a uint32, _ []byte) {
+			if a != DialogOpen {
+				return
+			}
+			if rc := c.DialogResult(h, []byte(`{"paths":["/tmp/a"]}`)); rc != OK {
+				outcomes <- outcome{err: fmt.Errorf("dialog result rejected: %d", rc)}
+				return
+			}
+			c.Cancel(h)
+		},
+	})
+	if e = d.Register("selectLocalFiles", func(ctx context.Context, r *apicore.Request) (apicore.Result, error) {
+		b, err := c.RequestDialog(ctx, r.RequestID, r.Input)
+		outcomes <- outcome{string(b), err}
+		return apicore.Result{Status: 200, Body: b}, err
+	}); e != nil {
+		t.Fatal(e)
+	}
+	for i := range 20 {
+		id := fmt.Sprintf("dlg-%d", i)
+		raw := []byte(fmt.Sprintf(`{"requestId":%q,"operationId":"selectLocalFiles","input":{"body":{"kind":"file","purpose":"import","timeoutMilliseconds":300000}}}`, id))
+		if rc := c.Invoke(raw, uint64(100+i)); rc != OK {
+			t.Fatal(rc)
+		}
+		select {
+		case o := <-outcomes:
+			if o.err != nil || o.body != `{"paths":["/tmp/a"]}` {
+				t.Fatalf("iteration %d: body=%q err=%v", i, o.body, o.err)
+			}
+		case <-time.After(3 * time.Second):
+			t.Fatalf("iteration %d: no dialog outcome", i)
+		}
+	}
+	c.Shutdown(time.Second)
+}

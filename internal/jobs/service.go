@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strconv"
 	"sync"
 
@@ -17,6 +18,12 @@ import (
 	"ux-music-sidecar/internal/repository"
 	"ux-music-sidecar/internal/storage"
 )
+
+// acceptConflictRetries bounds the optimistic-concurrency retries made with
+// an internally observed revision. Without a bound, a peer committing
+// between every snapshot and commit would spin in AcceptInCommit forever
+// while holding s.mu, blocking Cancel, Close and Recover.
+const acceptConflictRetries = 100
 
 // AcceptRequest captures the original permissions and input before acknowledgement.
 // Input must be a JSON value; adapters validate operation-specific input before Accept.
@@ -108,6 +115,9 @@ func (s *Service) AcceptInCommit(ctx context.Context, request AcceptRequest, ext
 	for scope := range grants {
 		request.Scopes = append(request.Scopes, scope)
 	}
+	// Map order is random; persist the grants in a deterministic order so
+	// equivalent requests produce byte-identical definitions.
+	slices.Sort(request.Scopes)
 	if len(request.Input) > 0 && !json.Valid(request.Input) {
 		return apitypes.Job{}, apicore.InvalidRequest()
 	}
@@ -133,8 +143,14 @@ func (s *Service) AcceptInCommit(ctx context.Context, request AcceptRequest, ext
 	if s.closed {
 		return apitypes.Job{}, repository.ErrClosed
 	}
-	raw, _ := json.Marshal(job)
-	meta, _ := json.Marshal(d)
+	raw, err := json.Marshal(job)
+	if err != nil {
+		return apitypes.Job{}, err
+	}
+	meta, err := json.Marshal(d)
+	if err != nil {
+		return apitypes.Job{}, err
+	}
 	entities := append([]repository.EntityChange(nil), extras.Entities...)
 	entities = append(entities, repository.EntityChange{Collection: storage.JobDefinitions, ID: job.JobId, Value: meta})
 	commit := repository.CommitRequest{
@@ -145,7 +161,10 @@ func (s *Service) AcceptInCommit(ctx context.Context, request AcceptRequest, ext
 	if extras.Receipt != nil {
 		commit.Receipts = []repository.Receipt{*extras.Receipt}
 	}
-	for {
+	for attempt := 0; ; attempt++ {
+		if err := ctx.Err(); err != nil {
+			return apitypes.Job{}, err
+		}
 		if extras.ExpectedRevision != nil {
 			commit.ExpectedRevision = *extras.ExpectedRevision
 		} else {
@@ -161,7 +180,7 @@ func (s *Service) AcceptInCommit(ctx context.Context, request AcceptRequest, ext
 			}
 		}
 		_, err := s.repo.Commit(ctx, commit)
-		if extras.ExpectedRevision == nil && errors.Is(err, repository.ErrRevisionConflict) {
+		if extras.ExpectedRevision == nil && errors.Is(err, repository.ErrRevisionConflict) && attempt < acceptConflictRetries {
 			continue
 		}
 		return job, err

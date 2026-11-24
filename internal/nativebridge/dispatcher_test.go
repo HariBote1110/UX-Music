@@ -105,3 +105,21 @@ func TestDispatcherConcurrent(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+type shapeReceiver struct{ called *bool }
+
+func (r shapeReceiver) Triple() (int, int, int) { *r.called = true; return 1, 2, 3 }
+func (r shapeReceiver) Pair() (int, int)        { *r.called = true; return 1, 2 }
+
+// A method whose return shape cannot be mapped onto a response must be
+// rejected without being invoked: its side effects must not happen for a
+// call that can only report failure.
+func TestDispatcherUnsupportedShapesAreNotInvoked(t *testing.T) {
+	called := false
+	d := NewDispatcher(shapeReceiver{&called})
+	expectCode(t, d, "Triple", "[]", "method_error")
+	expectCode(t, d, "Pair", "[]", "method_error")
+	if called {
+		t.Fatal("method with an unsupported return shape was invoked")
+	}
+}

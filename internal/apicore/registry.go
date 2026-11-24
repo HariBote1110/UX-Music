@@ -178,7 +178,9 @@ func (d *Dispatcher) execute(ctx context.Context, h Handler, r *Request, op oper
 	result, err := h(ctx, r)
 	if err != nil {
 		var typed *APIError
-		if errors.As(err, &typed) {
+		// A typed nil *APIError returned as an error is a handler bug, not a
+		// success: errors.As matches it and would hand back a nil error.
+		if errors.As(err, &typed) && typed != nil {
 			return Result{}, typed
 		}
 		return Result{}, InternalError()

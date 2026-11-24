@@ -299,6 +299,11 @@ func uxm_v2_shutdown(ms C.uint32_t) C.int32_t {
 		if err := store.Instance.Close(); err != nil && rc == nativebridge.OK {
 			rc = nativebridge.Failed
 		}
+		// The clock/FFT buffers belong to the runtime that was just closed;
+		// drop them so uxm_read_clock/uxm_read_fft fall back to the zero
+		// values instead of reading into the closed runtime.
+		v2HostClock.Store(nil)
+		v2HostFFT.Store(nil)
 		v2.core = nil
 		v2.runtime = nil
 		v2.dispatcher = nil

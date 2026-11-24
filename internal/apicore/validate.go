@@ -48,18 +48,37 @@ func loadContract() (*contract, error) {
 }
 
 func parseContract() (*contract, error) {
-	spec, err := openapi3.NewLoader().LoadFromData(registry.Spec)
+	return parseContractSpec(registry.Spec)
+}
+
+func parseContractSpec(data []byte) (*contract, error) {
+	spec, err := openapi3.NewLoader().LoadFromData(data)
 	if err != nil {
 		return nil, err
 	}
+	if spec.Components == nil || spec.Paths == nil {
+		return nil, errors.New("contract is missing components or paths")
+	}
+	errorCode := spec.Components.Schemas["ErrorCode"]
+	featureScope := spec.Components.Schemas["FeatureScope"]
+	if errorCode == nil || errorCode.Value == nil || featureScope == nil || featureScope.Value == nil {
+		return nil, errors.New("contract is missing the ErrorCode or FeatureScope schema")
+	}
 	c := &contract{operations: map[string]operation{}}
-	if err = extension(spec.Components.Schemas["ErrorCode"].Value.Extensions["x-http-status"], &c.statuses); err != nil {
+	if err = extension(errorCode.Value.Extensions["x-http-status"], &c.statuses); err != nil {
 		return nil, err
 	}
-	for _, scope := range spec.Components.Schemas["FeatureScope"].Value.Enum {
-		c.features = append(c.features, scope.(string))
+	for _, scope := range featureScope.Value.Enum {
+		name, ok := scope.(string)
+		if !ok {
+			return nil, fmt.Errorf("contract FeatureScope contains a non-string value %v", scope)
+		}
+		c.features = append(c.features, name)
 	}
 	for _, op := range registry.Operations {
+		if op.ID == "" {
+			return nil, errors.New("contract contains an operation with an empty ID")
+		}
 		path := spec.Paths.Value(op.Path)
 		if path == nil {
 			return nil, fmt.Errorf("missing path for %s", op.ID)
@@ -91,13 +110,15 @@ func parseContract() (*contract, error) {
 		}
 		envelopes := map[string]*openapi3.Schema{}
 		responseName := strings.ToUpper(op.ID[:1]) + op.ID[1:] + "Response"
-		for status, response := range source.Responses.Map() {
-			if len(status) != 3 || status[0] != '2' {
-				continue
-			}
-			media := response.Value.Content.Get("application/json")
-			if media != nil && media.Schema != nil && media.Schema.Ref == "#/components/schemas/"+responseName && media.Schema.Value.Properties["result"] != nil {
-				envelopes[status] = media.Schema.Value
+		if source.Responses != nil {
+			for status, response := range source.Responses.Map() {
+				if len(status) != 3 || status[0] != '2' || response.Value == nil {
+					continue
+				}
+				media := response.Value.Content.Get("application/json")
+				if media != nil && media.Schema != nil && media.Schema.Value != nil && media.Schema.Ref == "#/components/schemas/"+responseName && media.Schema.Value.Properties["result"] != nil {
+					envelopes[status] = media.Schema.Value
+				}
 			}
 		}
 		c.operations[op.ID] = operation{envelopes: envelopes, Operation: op, input: input.Value, output: output.Value, deadline: time.Duration(milliseconds) * time.Millisecond, anyScope: mode == "any"}

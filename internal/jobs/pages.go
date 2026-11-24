@@ -92,6 +92,28 @@ func (s *Service) List(ctx context.Context, p apicore.Principal, q apitypes.JobQ
 		if err != nil {
 			return out, err
 		}
+		// Recheck current permissions even when serving a cached snapshot:
+		// a job whose ownership or grants changed after the first page was
+		// cached must not leak through its cursor.
+		snap, e := s.repo.Snapshot(ctx)
+		if e != nil {
+			return out, e
+		}
+		defer snap.Close()
+		visible := make([]apitypes.Job, 0, len(page.Jobs))
+		for _, cachedJob := range page.Jobs {
+			j, d, e := load(snap, cachedJob.JobId)
+			if e != nil {
+				continue
+			}
+			if authorised(p, j, d) {
+				visible = append(visible, cachedJob)
+			}
+		}
+		page.Jobs = visible
+		if page.Offset > len(page.Jobs) {
+			page.Offset = len(page.Jobs)
+		}
 	} else {
 		snap, e := s.repo.Snapshot(ctx)
 		if e != nil {
