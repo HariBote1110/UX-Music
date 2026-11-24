@@ -88,6 +88,11 @@ func writeFile(path string, v []byte) error {
 	if e == nil {
 		e = closeErr
 	}
+	if e != nil {
+		// The file was created exclusively; a partial leftover would make every
+		// retry fail with EEXIST and wedge the key, page, or metadata forever.
+		_ = os.Remove(path)
+	}
 	return e
 }
 func (f *fileSpool) Key(ctx context.Context) ([]byte, error) {
@@ -169,6 +174,12 @@ func (w *fileWriter) Seal(ctx context.Context, m SnapshotMetadata) error {
 	}
 	if m.PageCount != w.page {
 		return errors.New("page count mismatch")
+	}
+	// The spool contract publishes metadata only after every page is durable;
+	// page contents are fsynced by writeFile, but their directory entries are
+	// only guaranteed once the snapshot directory itself is synced.
+	if e = syncDirectory(p); e != nil {
+		return e
 	}
 	if e = writeFile(filepath.Join(p, "metadata"), encoded(m)); e != nil {
 		return e
