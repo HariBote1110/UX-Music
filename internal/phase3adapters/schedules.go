@@ -31,9 +31,12 @@ func (c *Composition) tasks() []scheduledTask {
 }
 func (c *Composition) Start(ctx context.Context) error { return c.start(ctx, c.tasks()) }
 func (c *Composition) start(ctx context.Context, tasks []scheduledTask) error {
+	// The lock is released around Reconcile below, so it cannot be released
+	// by a deferred unlock: a panic in Reconcile would then surface as a
+	// fatal unlock-of-unlocked-mutex instead of the original panic.
 	c.mu.Lock()
-	defer c.mu.Unlock()
 	if c.closed || c.started || !c.attached {
+		c.mu.Unlock()
 		return apicore.PreconditionFailed()
 	}
 	// Reconcile invokes lateLeases, so release the lifecycle lock around I/O.
@@ -49,10 +52,13 @@ func (c *Composition) start(ctx context.Context, tasks []scheduledTask) error {
 	if err != nil {
 		cancel()
 		c.started = false
+		c.mu.Unlock()
 		return err
 	}
 	if c.closed || lifetime.Err() != nil {
 		cancel()
+		c.started = false
+		c.mu.Unlock()
 		return apicore.Cancelled()
 	}
 	for _, task := range tasks {
@@ -76,6 +82,7 @@ func (c *Composition) start(ctx context.Context, tasks []scheduledTask) error {
 			}
 		}(task, ticker)
 	}
+	c.mu.Unlock()
 	return nil
 }
 

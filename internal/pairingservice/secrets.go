@@ -9,11 +9,24 @@ import (
 
 var secretRefPattern = regexp.MustCompile(`^[a-z0-9_-]{1,64}$`)
 
+// errInvalidSecretFile reports a stored secret whose file is not a regular
+// file, so the entry is unusable rather than merely missing.
+var errInvalidSecretFile = errors.New("invalid secret file")
+
 type FileSecretStore struct{ dir string }
 
 func NewFileSecretStore(dir string) (*FileSecretStore, error) {
 	if e := os.MkdirAll(dir, 0700); e != nil {
 		return nil, e
+	}
+	// MkdirAll and Chmod both follow symlinks, so a planted symlink at dir
+	// would make the Chmod below tighten an arbitrary directory instead.
+	info, e := os.Lstat(dir)
+	if e != nil {
+		return nil, e
+	}
+	if info.Mode()&os.ModeSymlink != 0 || !info.IsDir() {
+		return nil, errors.New("secret store path is not a directory")
 	}
 	if e := os.Chmod(dir, 0700); e != nil {
 		return nil, e
@@ -70,7 +83,7 @@ func (s *FileSecretStore) Get(ref string) ([]byte, error) {
 		return nil, e
 	}
 	if !info.Mode().IsRegular() {
-		return nil, errors.New("invalid secret file")
+		return nil, errInvalidSecretFile
 	}
 	return os.ReadFile(path)
 }

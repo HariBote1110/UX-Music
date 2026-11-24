@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"math/big"
 	"strings"
 	"time"
@@ -51,7 +52,14 @@ func pinOf(cert *x509.Certificate) string {
 // stays the same.
 const tlsRenewalWindow = 30 * 24 * time.Hour
 
-// loadTLSKey reads the stored PKCS#8 P-256 private key.
+// errTLSKeyUnusable marks a stored key that is present but cannot be used
+// (not PEM, not PKCS#8, or not P-256 ECDSA), as opposed to a failure of the
+// secret store itself.
+var errTLSKeyUnusable = errors.New("tls key is unusable")
+
+// loadTLSKey reads the stored PKCS#8 P-256 private key. Store errors are
+// returned unchanged so callers can tell an absent key (fs.ErrNotExist)
+// from a transient failure; unusable content wraps errTLSKeyUnusable.
 func (s *Service) loadTLSKey(ref string) (*ecdsa.PrivateKey, error) {
 	b, e := s.options.Secrets.Get(ref)
 	if e != nil {
@@ -59,15 +67,15 @@ func (s *Service) loadTLSKey(ref string) (*ecdsa.PrivateKey, error) {
 	}
 	block, _ := pem.Decode(b)
 	if block == nil {
-		return nil, errors.New("tls key is not PEM")
+		return nil, fmt.Errorf("%w: not PEM", errTLSKeyUnusable)
 	}
 	k, e := x509.ParsePKCS8PrivateKey(block.Bytes)
 	if e != nil {
-		return nil, e
+		return nil, fmt.Errorf("%w: %v", errTLSKeyUnusable, e)
 	}
 	private, ok := k.(*ecdsa.PrivateKey)
 	if !ok || private.Curve != elliptic.P256() {
-		return nil, errors.New("tls key is not P-256 ECDSA")
+		return nil, fmt.Errorf("%w: not P-256 ECDSA", errTLSKeyUnusable)
 	}
 	return private, nil
 }
@@ -114,7 +122,15 @@ func (s *Service) prepareTLS(snap repository.Snapshot, q *repository.CommitReque
 	reader := randomReader{s}
 	if exists {
 		now := s.options.Clock()
-		if private, keyErr := s.loadTLSKey(record.PrivateKeyRef); keyErr == nil {
+		private, keyErr := s.loadTLSKey(record.PrivateKeyRef)
+		if keyErr != nil && !errors.Is(keyErr, fs.ErrNotExist) && !errors.Is(keyErr, errTLSKeyUnusable) && !errors.Is(keyErr, errInvalidSecretFile) {
+			// A store failure that is neither an absent key nor an unusable
+			// entry must not be mistaken for a missing key: replacing the key
+			// would invalidate every existing pairing. Leave the stored
+			// identity untouched and surface the failure instead.
+			return tls.Certificate{}, "", failure(keyErr)
+		}
+		if keyErr == nil {
 			// Same key: reuse the stored certificate while it is comfortably
 			// valid, otherwise re-certify the key so the pin does not change.
 			// A stored certificate that does not parse is also re-issued.

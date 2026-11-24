@@ -70,6 +70,18 @@ func (s *Service) accept(ctx context.Context, c application.Caller, op string, i
 			}
 			j, e := acceptedJob(snap, key)
 			snap.Close()
+			if e == nil {
+				// The accept commit is durable before Start runs, so a Start
+				// failure strands the job in queued and this replay is the
+				// only path that ever sees it again. Start refuses jobs that
+				// are not queued, so retrying it here cannot double-run a
+				// live job. The check only rebuilds runner inputs (such as
+				// the pairing target); if it no longer succeeds, the job is
+				// left queued rather than failed by a stale runner.
+				if check == nil || check() == nil {
+					_ = s.options.Jobs.Start(j.JobId, run(j.JobId))
+				}
+			}
 			return j, e
 		}
 		rev := snap.Revision()
@@ -377,11 +389,27 @@ func (s *Service) PairPeer(ctx context.Context, c application.Caller, r api.Pair
 			item := api.JobItem{ItemId: d.DeviceId, Status: "succeeded", Result: &itemResult}
 			becameReachable := false
 			e = s.commitItems(ctx, id, 0, []api.JobItem{item}, func(snap repository.Snapshot, rev string, q *repository.CommitRequest) error {
-				previous, _, err := read[api.PeerAuthorisationRecord](snap, storage.PeerAuthorisations, d.DeviceId)
+				previous, hadPrevious, err := read[api.PeerAuthorisationRecord](snap, storage.PeerAuthorisations, d.DeviceId)
 				if err != nil {
 					return err
 				}
 				becameReachable = !peerReachable(previous, now)
+				if hadPrevious {
+					// Re-pairing refreshes the negotiated credential, but the
+					// peer authorisation (relay permission and owner/origin
+					// allowlists) is configured locally and must survive it.
+					p.Authorisation = previous.Authorisation
+					p.RelayAllowed = previous.RelayAllowed
+				}
+				oldDevice, hadDevice, err := read[api.Device](snap, storage.Devices, d.DeviceId)
+				if err != nil {
+					return err
+				}
+				if hadDevice && oldDevice.ReportRelayDeviceIds != nil {
+					// The report-relay routing is likewise a local setting,
+					// not part of what pairing negotiates.
+					d.ReportRelayDeviceIds = oldDevice.ReportRelayDeviceIds
+				}
 				old, exists, err := read[api.CredentialRecord](snap, storage.Credentials, d.DeviceId)
 				if err != nil {
 					return err

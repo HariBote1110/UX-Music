@@ -231,19 +231,27 @@ func (MDNSDiscoverer) Discover(ctx context.Context, timeout time.Duration) ([]Ho
 		return nil, e
 	}
 	found := map[string]Host{}
+	collect := func() []Host {
+		out := make([]Host, 0, len(found))
+		for _, h := range found {
+			out = append(out, h)
+		}
+		sort.Slice(out, func(i, j int) bool { return out[i].DeviceID < out[j].DeviceID })
+		return out
+	}
 	for {
 		select {
 		case <-ctx.Done():
-			out := make([]Host, 0, len(found))
-			for _, h := range found {
-				out = append(out, h)
+			// The browse timeout expiring is the normal end of a discovery
+			// scan, not a failure: the hosts collected so far are the result.
+			// Only a cancellation of the caller's context is an error.
+			if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+				return collect(), nil
 			}
-			sort.Slice(out, func(i, j int) bool { return out[i].DeviceID < out[j].DeviceID })
-			return out, ctx.Err()
+			return collect(), ctx.Err()
 		case entry, ok := <-entries:
 			if !ok {
-				entries = nil
-				continue
+				return collect(), nil
 			}
 			if entry == nil {
 				continue
@@ -260,6 +268,11 @@ func (MDNSDiscoverer) Discover(ctx context.Context, timeout time.Duration) ([]Ho
 				continue
 			}
 			pin := mdnsPin(entry.Text)
+			if pin == "" {
+				// A re-announcement without a pin must not erase the pin an
+				// earlier announcement of the same device supplied.
+				pin = found[peer.DeviceID].Fingerprint
+			}
 			found[peer.DeviceID] = Host{DeviceID: peer.DeviceID, DisplayName: peer.DisplayName, Address: net.JoinHostPort(peer.Host, strconv.Itoa(peer.Port)), Fingerprint: pin, Roles: append([]string{}, peer.Roles...)}
 		}
 	}
@@ -282,7 +295,7 @@ func MDNSText(info uxsync.MDNSAdvertiseInfo, identity TLSIdentity) ([]string, er
 }
 func mdnsPin(text []string) string {
 	for _, txt := range text {
-		if pin, ok := strings.CutPrefix(txt, "spki="); ok {
+		if pin, ok := strings.CutPrefix(txt, "spki="); ok && pin != "" {
 			return pin
 		}
 	}

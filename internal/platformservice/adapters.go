@@ -90,8 +90,11 @@ func (n NativeDialogs) Select(ctx context.Context, r api.FileSelectionRequest) (
 		DisplayName string
 		Pattern     string
 	}
-	opts := struct{ Filters []filter }{Filters: []filter{}}
+	// A request without filters must stay filterless: an empty (non-nil)
+	// list would read as an allow-list that allows nothing.
+	var opts struct{ Filters []filter }
 	if r.Filters != nil {
+		opts.Filters = []filter{}
 		for _, pattern := range *r.Filters {
 			opts.Filters = append(opts.Filters, filter{pattern, pattern})
 		}
