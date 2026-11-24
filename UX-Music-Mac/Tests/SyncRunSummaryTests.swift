@@ -55,6 +55,64 @@ struct SyncProgressTextTests {
     }
 }
 
+struct ContractSyncAPIRunSyncTests {
+    private func api(_ invoker: FakeInvoker, jobStatus: String, items: [String]) -> ContractSyncAPI {
+        let transport = ContractTransport(invoker: invoker)
+        invoker.respond = { request, handle in
+            let id = request["requestId"] as? String ?? ""
+            let operation = request["operationId"] as? String ?? ""
+            let result: String
+            var status = 200
+            switch operation {
+            case "runSync":
+                status = 202
+                result = #"{"jobId":"j1","operationId":"runSync","ownerDeviceId":"dev_1","status":"running","revision":"1","progress":{"stage":"running","itemsDone":0},"resumeCapability":"none"}"#
+            case "getJob":
+                let errorPart = jobStatus == "succeeded" ? "" : #","error":{"code":"internal_error","message":"peer lost","retryable":false}"#
+                result = #"{"jobId":"j1","operationId":"runSync","ownerDeviceId":"dev_1","status":"\#(jobStatus)","revision":"1","progress":{"stage":"completed","itemsDone":\#(items.count)},"resumeCapability":"none"\#(errorPart)}"#
+            case "listJobItems":
+                result = #"{"items":[\#(items.joined(separator: ","))],"revision":"1","snapshotCursor":"c","eventWatermark":"0"}"#
+            default:
+                result = "{}"
+            }
+            let envelope = #"{"requestId":"\#(id)","ok":true,"status":\#(status),"result":{"apiMajor":1,"requestId":"\#(id)","operation":"\#(operation)","result":\#(result),"snapshotCursor":"c","eventWatermark":"0"}}"#
+            transport.deliver(completion: ContractCompletion(handle: handle, status: 0, json: contractJSON(envelope)))
+        }
+        return ContractSyncAPI(transport: transport)
+    }
+
+    private let transferItem = #"{"itemId":"i1","status":"succeeded","result":{"kind":"syncTransferItemResult","peerDeviceId":"dev_b","direction":"pull","imported":2,"deferred":1,"rejected":0}}"#
+
+    @Test func aFailedRunThrowsEvenWhenItRecordedItems() async throws {
+        let invoker = FakeInvoker()
+        let target = api(invoker, jobStatus: "failed", items: [transferItem])
+        do {
+            _ = try await target.runSync(peerID: "dev_b", direction: .pull, encoding: .original) { _ in }
+            Issue.record("a failed run must throw, not return a success summary")
+        } catch {
+            #expect(ContractError.failure(in: error)?.message == "peer lost")
+        }
+    }
+
+    @Test func aCancelledRunThrowsEvenWhenItRecordedItems() async throws {
+        let invoker = FakeInvoker()
+        let target = api(invoker, jobStatus: "cancelled", items: [transferItem])
+        do {
+            _ = try await target.runSync(peerID: "dev_b", direction: .pull, encoding: .original) { _ in }
+            Issue.record("a cancelled run must throw, not return a success summary")
+        } catch {
+            #expect(ContractError.failure(in: error) != nil)
+        }
+    }
+
+    @Test func aSucceededRunSummarisesItsItems() async throws {
+        let invoker = FakeInvoker()
+        let summary = try await api(invoker, jobStatus: "succeeded", items: [transferItem])
+            .runSync(peerID: "dev_b", direction: .pull, encoding: .original) { _ in }
+        #expect(summary.imported == 2 && summary.deferred == 1 && summary.rejected == 0)
+    }
+}
+
 struct SyncRunSummaryTests {
     @Test func theItemCountsAreSummedAndThePauseReasonsListedOnce() {
         let summary = SyncRunSummary(items: [

@@ -105,10 +105,16 @@ struct MTPUntransferredResult: Equatable, Sendable {
         guard case .object(let fields) = value else { return MTPUntransferredResult(songs: [], deviceFiles: []) }
         var songs: [MTPTransferSong] = []
         if case .array(let items)? = fields["untransferredSongs"] {
+            // The rows are keyed by their file (see `identity`), so a song whose id Go omitted, left empty or
+            // repeated falls back to its path: two rows must never share one `Identifiable` id.
+            var seenIDs: Set<String> = []
             songs = items.compactMap { item in
                 guard case .object(let song) = item, let path = MTPJSON.text(song["path"]), !path.isEmpty else { return nil }
                 let reason = MTPJSON.text(song["_reason"]).flatMap { $0.isEmpty ? nil : $0 }
-                return MTPTransferSong(id: MTPJSON.text(song["id"]), path: path, title: MTPJSON.text(song["title"]), artist: MTPJSON.text(song["artist"]),
+                var id = MTPJSON.text(song["id"]).flatMap { $0.isEmpty ? nil : $0 }
+                if id == nil || seenIDs.contains(id!) { id = path }
+                seenIDs.insert(id!)
+                return MTPTransferSong(id: id, path: path, title: MTPJSON.text(song["title"]), artist: MTPJSON.text(song["artist"]),
                                        album: MTPJSON.text(song["album"]), reason: reason ?? MTPTransferSong.unknownReason)
             }
         }

@@ -207,6 +207,19 @@ struct GeneratedPlaybackAPITests {
         #expect(equaliser["preampDb"] as? Double == 4.5)
     }
 
+    @Test func settingTheEqualiserCreatesTheTenBandsWhenGoHoldsNone() async throws {
+        let invoker = FakeInvoker()
+        let empty = settingsJSON.replacingOccurrences(of: #""bands":[{"frequencyHz":31,"gainDb":0,"q":1},{"frequencyHz":62,"gainDb":0,"q":1.2}]"#, with: #""bands":[]"#)
+        let processing = processingJSON
+        let reply = api(invoker) { $0 == "getSettings" ? empty : processing }
+        try await reply.setEqualiser(sessionID: "s1", expectedRevision: "9", payload: EqualiserBackendPayload(active: true, preamp: 0, bands: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]))
+        let body = try #require((invoker.sent.map { $0.request }[1]["input"] as? [String: Any])?["body"] as? [String: Any])
+        let equaliser = try #require((body["processing"] as? [String: Any])?["equaliser"] as? [String: Any])
+        let bands = try #require(equaliser["bands"] as? [[String: Any]])
+        #expect(bands.map { $0["frequencyHz"] as? Double } == EqualiserMaths.bandFrequencies)
+        #expect(bands.map { $0["gainDb"] as? Double } == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+    }
+
     @Test func aFlatPayloadSendsAZeroPreamp() async throws {
         let invoker = FakeInvoker()
         let settings = settingsJSON

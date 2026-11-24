@@ -69,7 +69,10 @@ enum MTPTransferPlan {
 
     private static func safeName(_ name: String?, fallback: String) -> String {
         guard let name, !name.isEmpty else { return fallback }
-        return String(name.unicodeScalars.map { forbidden.contains($0) ? "_" : Character($0) })
+        let cleaned = String(name.unicodeScalars.map { forbidden.contains($0) ? "_" : Character($0) })
+        // "." and ".." are not names but path navigation: as an artist or album they would take the
+        // destination out of /Music, so they read as missing.
+        return cleaned == "." || cleaned == ".." ? fallback : cleaned
     }
 
     /// `/Music/{artist}/{album}/`, exactly as the web UI builds it.

@@ -39,6 +39,13 @@ struct RemoteSongModelTests {
         #expect(try decode(#"{"id":"a","syncPlayCount":null}"#).syncPlayCount == nil)
     }
 
+    @Test func anOutOfRangePlayCountReadsAsNoCount() throws {
+        // Finite but outside Int's range: converting it would trap, so it reads as no count.
+        #expect(try decode(#"{"id":"a","syncPlayCount":{"count":1e300}}"#).syncPlayCount?.count == nil)
+        #expect(try decode(#"{"id":"a","syncPlayCount":{"count":-1e300}}"#).syncPlayCount?.count == nil)
+        #expect(try decode(#"{"id":"a","syncPlayCount":{"count":3.9}}"#).syncPlayCount?.count == 3)
+    }
+
     @Test func anUnknownSourceTypeDoesNotFailTheLibrary() throws {
         #expect(try decode(#"{"id":"a","type":"remote"}"#).sourceType == .local)
         #expect(try decode(#"{"id":"a","type":"youtube"}"#).sourceType == .youtube)

@@ -11,6 +11,8 @@ struct ScrollAnchorStore {
     mutating func remember(_ itemID: String, for page: String) { anchors[page] = itemID }
 
     mutating func validate(_ page: String, itemIDs: [String]) {
+        // An empty list proves nothing (the page may still be loading), so it never drops an anchor.
+        guard !itemIDs.isEmpty else { return }
         if let id = anchors[page], !itemIDs.contains(id) { anchors.removeValue(forKey: page) }
     }
 }

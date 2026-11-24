@@ -74,6 +74,11 @@ struct RowWindowTests {
         #expect(RowWindow.row(for: "missing", in: ids, columns: 3) == nil)
     }
 
+    @Test func aRowLookupWithNoColumnsFindsNothing() {
+        #expect(RowWindow.row(for: "a", in: ["a"], columns: 0) == nil)
+        #expect(RowWindow.row(for: "a", in: ["a"], columns: -2) == nil)
+    }
+
     @Test func tourOffsetsKeepABoundedGraphAndAnUnchangedScrollExtent() {
         let count = 966
         let height: CGFloat = 56

@@ -57,7 +57,8 @@ struct SyncPlayCount: Codable, Sendable, Equatable {
         if let whole = try? container.decodeIfPresent(Int.self, forKey: .count) {
             count = whole
         } else if let fractional = try? container.decodeIfPresent(Double.self, forKey: .count), fractional.isFinite {
-            count = Int(fractional)
+            // A finite value outside Int's range (1e300, say) has no count; `Int(_:)` would trap on it.
+            count = Int(exactly: fractional.rounded(.towardZero))
         } else {
             count = nil
         }

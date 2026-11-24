@@ -53,6 +53,12 @@ struct MTPTransferPlanTests {
         #expect(MTPTransferPlan.destination(artist: #"a\b"#, album: "c") == "/Music/a_b/c/")
     }
 
+    @Test func dotNamesCannotEscapeTheMusicFolder() {
+        #expect(MTPTransferPlan.destination(artist: "..", album: "..") == "/Music/Unknown Artist/Unknown Album/")
+        #expect(MTPTransferPlan.destination(artist: ".", album: "Album") == "/Music/Unknown Artist/Album/")
+        #expect(MTPTransferPlan.destination(artist: "...", album: "Album") == "/Music/.../Album/")
+    }
+
     @Test func missingNamesFallBack() {
         #expect(MTPTransferPlan.destination(artist: nil, album: nil) == "/Music/Unknown Artist/Unknown Album/")
         #expect(MTPTransferPlan.destination(artist: "", album: "") == "/Music/Unknown Artist/Unknown Album/")

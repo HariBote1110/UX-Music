@@ -3,7 +3,8 @@ import Foundation
 enum TimeFormat {
     /// `m:ss`, or `h:mm:ss` from one hour. Negative and non-finite values read as `0:00`.
     static func string(_ seconds: Double) -> String {
-        let total = seconds.isFinite ? max(0, Int(seconds.rounded(.down))) : 0
+        // A finite value outside Int's range reads as zero too: `Int(_:)` would trap on it.
+        let total = seconds.isFinite ? max(0, Int(exactly: seconds.rounded(.down)) ?? 0) : 0
         let hours = total / 3600
         let minutes = (total % 3600) / 60
         let secs = total % 60

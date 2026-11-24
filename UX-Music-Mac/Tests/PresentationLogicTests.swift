@@ -19,6 +19,9 @@ struct TimeFormatTests {
         #expect(TimeFormat.string(-3) == "0:00")
         #expect(TimeFormat.string(.nan) == "0:00")
         #expect(TimeFormat.string(.infinity) == "0:00")
+        // Finite but far outside Int's range: converting it would trap.
+        #expect(TimeFormat.string(1e300) == "0:00")
+        #expect(TimeFormat.string(-1e300) == "0:00")
     }
 }
 

@@ -20,6 +20,14 @@ struct CollectionGridLayoutTests {
         }
     }
 
+    @Test func aZeroMinimumAndSpacingMakeOneColumnInsteadOfTrapping() {
+        let layout = CollectionGridLayout(width: 100, minimum: 0, padding: 0, spacing: 0)
+        #expect(layout.columns == 1)
+        #expect(layout.cardWidth == 100)
+        let negative = CollectionGridLayout(width: 200, minimum: 100, padding: 0, spacing: -100)
+        #expect(negative.columns == 1)
+    }
+
     @Test func theLastRowDoesNotInventCardsAndKeepsTheirColumnWidth() {
         let layout = CollectionGridLayout(width: 1000, minimum: 160, padding: 10, spacing: 24)
         let count = layout.columns * 3 - 1

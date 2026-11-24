@@ -80,7 +80,9 @@ struct ContractSyncAPI: Sendable {
             let job = try await client.runSync(.init(body: .json(body))).accepted.body.json.result
             let ended = try await waiter.wait(job.jobId, onProgress: progress)
             let items = try await waiter.items(of: job.jobId)
-            if items.isEmpty, ["failed", "cancelled", "interrupted"].contains(ended.status.rawValue) {
+            // A run that failed, was cancelled or was interrupted is not a success however many items it
+            // recorded before stopping; the summary is only for runs that ended (or partially ended).
+            if ["failed", "cancelled", "interrupted"].contains(ended.status.rawValue) {
                 throw ContractJobWaiter.failure(of: ended)
             }
             var tallies = items.compactMap { item -> SyncItemTally? in

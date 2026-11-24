@@ -50,6 +50,35 @@ struct ContractSituationBackendTests {
         #expect(cards.map(\.revision) == ["vrb", "vra"])
     }
 
+    /// A backend whose pages always hand back the same next cursor: the scan must end, not loop.
+    private func loopingBackend(_ invoker: FakeInvoker) -> ContractSituationBackend {
+        let transport = ContractTransport(invoker: invoker)
+        invoker.respond = { request, handle in
+            let id = request["requestId"] as? String ?? ""
+            let operation = request["operationId"] as? String ?? ""
+            let result: String
+            switch operation {
+            case "listPlaylistRecommendations":
+                result = #"{"items":[\#(recommendation("ra", title: "a", description: nil))],"revision":"1","snapshotCursor":"c","eventWatermark":"0","nextCursor":"c1"}"#
+            case "listPlaylistRecommendationTracks":
+                result = #"{"items":[\#(track("t1"))],"revision":"1","snapshotCursor":"c","eventWatermark":"0","nextCursor":"c1"}"#
+            default:
+                result = "{}"
+            }
+            let envelope = #"{"requestId":"\#(id)","ok":true,"status":200,"result":{"apiMajor":1,"requestId":"\#(id)","operation":"\#(operation)","result":\#(result),"snapshotCursor":"c","eventWatermark":"0"}}"#
+            transport.deliver(completion: ContractCompletion(handle: handle, status: 0, json: contractJSON(envelope)))
+        }
+        return ContractSituationBackend(transport: transport)
+    }
+
+    @Test func aCursorThatNeverAdvancesEndsTheScanInsteadOfLooping() async throws {
+        let invoker = FakeInvoker()
+        let cards = try await loopingBackend(invoker).playlists()
+        // The first page and the one repeated-cursor page, then the scan stops.
+        #expect(cards.map(\.key) == ["ra", "ra"])
+        #expect(cards.first?.songIDs == ["t1", "t1"])
+    }
+
     @Test func eachCardsTracksAreReadByItsRecommendationID() async throws {
         let invoker = FakeInvoker()
         _ = try await backend(invoker, recommendations: [recommendation("ra", title: "a", description: nil)], tracks: ["ra": []]).playlists()

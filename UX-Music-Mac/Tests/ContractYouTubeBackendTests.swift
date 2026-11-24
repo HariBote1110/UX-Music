@@ -101,6 +101,18 @@ struct ContractYouTubeBackendTests {
         #expect(!sent.contains("resolveYouTube"))
     }
 
+    @Test func aFailedItemsReadStillReportsTheImport() async throws {
+        let invoker = FakeInvoker()
+        let result = #"{"kind":"youTubePlaylistImportResult","importedCount":3,"updatedCount":0,"skippedCount":1,"playlistId":"pl1","playlistTitle":"お気に入り","itemsPageRef":{"cursor":"c","resource":"r","snapshotRevision":"1"}}"#
+        // The import itself has finished when its items are read, so a broken items answer loses only
+        // the skipped detail, not the outcome (a failure here would invite a duplicate import).
+        let outcome = try await backend(invoker, reply: { operation, _ in operation == "listJobItems" ? "broken" : nil },
+                                        jobResult: result).importPlaylist(url: "https://www.youtube.com/playlist?list=PL1")
+        #expect(outcome.playlistID == "pl1")
+        #expect(outcome.importedCount == 3 && outcome.skippedCount == 1)
+        #expect(outcome.skipped.isEmpty)
+    }
+
     @Test func aPlaylistImportSendsOnlyTheURL() async throws {
         let invoker = FakeInvoker()
         let result = #"{"kind":"youTubePlaylistImportResult","importedCount":0,"updatedCount":0,"skippedCount":0,"playlistId":"pl1","playlistTitle":"p","itemsPageRef":{"cursor":"c","resource":"r","snapshotRevision":"1"}}"#

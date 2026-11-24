@@ -43,7 +43,10 @@ struct ContractYouTubeBackend: YouTubeLibraryBackend {
             guard case .youTubePlaylistImportResult(let result)? = ended.result else {
                 throw ContractFailure(code: "internal_error", message: "プレイリストを取り込めませんでした", retryable: false)
             }
-            let items = try await waiter.items(of: job.jobId)
+            // The import has already happened when the job ends, so a failed read of its items must not
+            // report the import itself as failed (a retry would import the playlist again). The counts
+            // come from the job result; only the skipped detail is lost.
+            let items = (try? await waiter.items(of: job.jobId)) ?? []
             let skipped: [YouTubePlaylistOutcome.Skipped] = items.compactMap { item in
                 guard item.status.rawValue == "skipped", case .youTubeImportItemResult(let entry)? = item.result else { return nil }
                 return .init(title: entry.title ?? entry.videoId, reason: entry.skipReason)

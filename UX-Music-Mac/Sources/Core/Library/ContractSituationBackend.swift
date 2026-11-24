@@ -30,23 +30,29 @@ struct ContractSituationBackend: SituationBackend {
     private func allRecommendations() async throws -> [Components.Schemas.PlaylistRecommendation] {
         var items: [Components.Schemas.PlaylistRecommendation] = []
         var cursor: String?
-        repeat {
+        var seenCursors: Set<String> = []
+        while true {
             let page = try await client.listPlaylistRecommendations(.init(query: .init(cursor: cursor, limit: 200))).ok.body.json.result
             items += page.items
-            cursor = page.nextCursor
-        } while cursor != nil
+            // A cursor that is empty or already seen can never advance the scan; treating it as the end
+            // keeps a misbehaving page from looping forever.
+            guard let next = page.nextCursor, !next.isEmpty, seenCursors.insert(next).inserted else { break }
+            cursor = next
+        }
         return items
     }
 
     private func allTrackIDs(recommendationID: String) async throws -> [String] {
         var ids: [String] = []
         var cursor: String?
-        repeat {
+        var seenCursors: Set<String> = []
+        while true {
             let page = try await client.listPlaylistRecommendationTracks(.init(path: .init(id: recommendationID),
                                                                               query: .init(cursor: cursor, limit: 200))).ok.body.json.result
             ids += page.items.map(\.id)
-            cursor = page.nextCursor
-        } while cursor != nil
+            guard let next = page.nextCursor, !next.isEmpty, seenCursors.insert(next).inserted else { break }
+            cursor = next
+        }
         return ids
     }
 }

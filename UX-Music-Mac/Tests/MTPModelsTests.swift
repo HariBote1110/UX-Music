@@ -84,6 +84,15 @@ struct MTPUntransferredParsingTests {
         #expect(result.deviceFiles == [MTPDeviceFile(name: "b.flac", normalizedName: "b.flac", size: 2048, path: "/Music/b.flac")])
     }
 
+    @Test func songsWithoutAUsableIDAreKeyedByTheirPath() throws {
+        let result = MTPUntransferredResult.parse(try json("""
+        {"untransferredSongs":[{"path":"/lib/a.flac"},{"id":"","path":"/lib/b.flac"},
+                               {"id":"s1","path":"/lib/c.flac"},{"id":"s1","path":"/lib/d.flac"}]}
+        """))
+        // Missing, empty and repeated ids fall back to the file, so no two rows share one identity.
+        #expect(result.songs.map(\.id) == ["/lib/a.flac", "/lib/b.flac", "s1", "/lib/d.flac"])
+    }
+
     @Test func aSongWithoutAReasonReadsAsUnknown() throws {
         let result = MTPUntransferredResult.parse(try json(#"{"untransferredSongs":[{"path":"/lib/a.flac"}],"deviceFilesList":[]}"#))
         #expect(result.songs[0].reason == "理由不明")
@@ -136,5 +145,21 @@ struct MTPEventPayloadTests {
         #expect(CoreEvent(name: "mtp-device-connected", data: Data(#"{"device":{"name":"W"},"storages":[]}"#.utf8)).mtpConnected()?.name == "W")
         #expect(CoreEvent(name: "mtp-device-disconnected", data: Data("null".utf8)).isMTPDisconnected)
         #expect(!CoreEvent(name: "mtp-device-connected", data: Data("null".utf8)).isMTPDisconnected)
+    }
+}
+
+struct MTPGradientBarPercentTests {
+    @Test func ordinaryFractionsRenderAsPercents() {
+        #expect(MTPGradientBar.percentText(for: 0) == "0%")
+        #expect(MTPGradientBar.percentText(for: 0.42) == "42%")
+        #expect(MTPGradientBar.percentText(for: 1) == "100%")
+    }
+
+    @Test func outOfRangeAndNonFiniteFractionsAreClampedLikeTheBar() {
+        #expect(MTPGradientBar.percentText(for: 1.5) == "100%")
+        #expect(MTPGradientBar.percentText(for: -0.25) == "0%")
+        #expect(MTPGradientBar.percentText(for: .nan) == "0%")
+        #expect(MTPGradientBar.percentText(for: .infinity) == "0%")
+        #expect(MTPGradientBar.percentText(for: -.infinity) == "0%")
     }
 }

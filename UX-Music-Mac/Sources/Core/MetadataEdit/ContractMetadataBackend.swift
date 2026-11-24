@@ -42,6 +42,12 @@ struct ContractMetadataBackend: MetadataEditBackend {
             for chunk in Self.chunks(songIDs, size: Self.snapshotChunk) {
                 let result = try await client.getTrackMetadata(.init(body: .json(Components.Schemas.TrackMetadataQuery(trackIds: chunk))))
                     .ok.body.json.result
+                // The entries of every chunk are edited against the one revision the snapshot reports, so a
+                // library change between chunks must fail the read instead of mixing two revisions under
+                // the newer one (an update quoting it would silently overwrite the concurrent change).
+                if !revision.isEmpty, result.revision != revision {
+                    throw ContractFailure(code: "conflict", message: "読み込み中にライブラリが変更されました。もう一度開いてください", retryable: true)
+                }
                 revision = result.revision
                 entries += result.items.map { SongMetadataEntry(item: $0, song: songs[$0.trackId]) }
             }
@@ -167,10 +173,10 @@ struct ContractMetadataBackend: MetadataEditBackend {
             case .albumArtist: patch.albumArtistText = text(value)
             case .genre: patch.genreText = text(value)
             case .composer: patch.composerText = text(value)
-            case .trackNumber: patch.trackNumber = number(value)
-            case .trackTotal: patch.trackTotal = number(value)
-            case .discNumber: patch.discNumber = number(value)
-            case .discTotal: patch.discTotal = number(value)
+            case .trackNumber: patch.trackNumber = try number(value)
+            case .trackTotal: patch.trackTotal = try number(value)
+            case .discNumber: patch.discNumber = try number(value)
+            case .discTotal: patch.discTotal = try number(value)
             case .year: break // a year edit arrives as the song's release date
             }
         }
@@ -191,8 +197,11 @@ struct ContractMetadataBackend: MetadataEditBackend {
         value.isEmpty ? .clear(.init(kind: .clear)) : .set(.init(kind: .set, value: value))
     }
 
-    private static func number(_ value: String) -> Components.Schemas.IntegerPatch {
-        guard let number = Int(value) else { return .clear(.init(kind: .clear)) }
+    /// "" clears the number. Anything else that is not an integer is a malformed edit, not a clear:
+    /// mapping it to `.clear` would silently erase the stored number.
+    private static func number(_ value: String) throws -> Components.Schemas.IntegerPatch {
+        if value.isEmpty { return .clear(.init(kind: .clear)) }
+        guard let number = Int(value) else { throw ContractError.malformed("track/disc number \(value)") }
         return .set(.init(kind: .set, value: number))
     }
 

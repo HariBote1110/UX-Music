@@ -172,6 +172,9 @@ enum PlaybackEventSource {
                 while !Task.isCancelled {
                     do {
                         let subscription = try await subscribe()
+                        // Anything that changed between the consumer's snapshot and this subscription
+                        // taking effect was never delivered, so every (re)subscription asks for a resync.
+                        continuation.yield(.resync)
                         for await event in PlaybackEventDecoder.stream(from: subscription.frames) { continuation.yield(event) }
                     } catch is CancellationError {
                         break

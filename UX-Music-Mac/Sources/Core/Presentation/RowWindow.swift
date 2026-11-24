@@ -25,7 +25,8 @@ struct RowWindow {
     }
 
     static func row(for id: String, in itemIDs: [String], columns: Int) -> Int? {
-        itemIDs.firstIndex(of: id).map { $0 / columns }
+        guard columns > 0 else { return nil }
+        return itemIDs.firstIndex(of: id).map { $0 / columns }
     }
 
     static func centredOffset(row: Int, rowHeight: CGFloat, spacing: CGFloat = 0,

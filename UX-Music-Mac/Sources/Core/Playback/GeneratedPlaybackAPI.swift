@@ -132,6 +132,11 @@ struct GeneratedPlaybackAPI: PlaybackAPI, PlaybackProcessingAPI {
             var equaliser = playback.equaliser
             equaliser.enabled = payload.active
             equaliser.preampDb = payload.preamp
+            // As in `saveEqualiser`: when Go holds no bands, the graphic equaliser's ten are created,
+            // otherwise the payload's gains would have nothing to land on and be silently dropped.
+            if equaliser.bands.isEmpty {
+                equaliser.bands = EqualiserMaths.bandFrequencies.map { .init(frequencyHz: $0, gainDb: 0, q: 1) }
+            }
             for index in equaliser.bands.indices where payload.bands.indices.contains(index) { equaliser.bands[index].gainDb = payload.bands[index] }
             let processing = Components.Schemas.PlaybackProcessing(equaliser: equaliser, normalisation: playback.normalisation,
                                                                    liveCorrection: playback.liveCorrection, targetLufs: playback.targetLufs)

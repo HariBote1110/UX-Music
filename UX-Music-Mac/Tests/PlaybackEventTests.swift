@@ -50,6 +50,18 @@ struct PlaybackEventDecodingTests {
     }
 }
 
+struct PlaybackEventSourceTests {
+    @Test func aNewSubscriptionAsksForAResyncBeforeAnyFrame() async {
+        // The snapshot a consumer holds was read before this subscription took effect, so the first
+        // event of every subscription is a resync, closing the gap between the two.
+        let stream = PlaybackEventSource.stream(retryDelay: .seconds(3600)) {
+            ContractSubscription(handle: 1, frames: AsyncStream { $0.finish() })
+        }
+        var iterator = stream.makeAsyncIterator()
+        #expect(await iterator.next() == .resync)
+    }
+}
+
 struct PlaybackEventStreamTests {
     @Test func framesBecomeTypedEventsAndAClosedStreamAsksForAResync() async {
         let frames = AsyncStream<ContractEventFrame> { continuation in

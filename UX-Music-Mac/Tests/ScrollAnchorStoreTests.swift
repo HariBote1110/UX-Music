@@ -16,6 +16,14 @@ struct ScrollAnchorStoreTests {
         #expect(store.recall("albums") == "album-c")
     }
 
+    @Test func anEmptyItemListNeverDropsAnAnchor() {
+        var store = ScrollAnchorStore()
+        store.remember("song-b", for: "songs")
+        // The page has not loaded yet: an empty list is no evidence the item is gone.
+        store.validate("songs", itemIDs: [])
+        #expect(store.recall("songs") == "song-b")
+    }
+
     @Test func detailKeysSeparateKindsAndPreserveNames() {
         #expect(ScrollAnchorStore.page(kind: "", key: "") == "songs")
         #expect(ScrollAnchorStore.page(kind: "album", key: "a:b") != ScrollAnchorStore.page(kind: "playlist", key: "a:b"))

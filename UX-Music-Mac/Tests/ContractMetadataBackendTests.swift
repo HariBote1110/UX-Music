@@ -136,6 +136,47 @@ struct ContractMetadataBackendTests {
         #expect(entry.tagReason == "file tags are not writable")
     }
 
+    @Test func aSnapshotSpanningTwoChunksKeepsTheOneRevision() async throws {
+        let invoker = FakeInvoker()
+        let ids = (0..<201).map { "s\($0)" }
+        let snapshot = try await backend(invoker, reply: { operation, _ in
+            operation == "getTrackMetadata" ? snapshotJSON(revision: "7", items: [itemJSON("a")]) : nil
+        }).snapshot(songIDs: ids)
+        #expect(snapshot.revision == "7")
+        #expect(snapshot.entries.count == 2)
+    }
+
+    @Test func aLibraryChangeBetweenSnapshotChunksFailsTheRead() async throws {
+        let invoker = FakeInvoker()
+        let ids = (0..<201).map { "s\($0)" }
+        let target = backend(invoker, reply: { operation, sent in
+            guard operation == "getTrackMetadata" else { return nil }
+            // The first chunk reads revision 7, the second one 8: the library moved in between.
+            let reads = sent.filter { $0 == "getTrackMetadata" }.count
+            return snapshotJSON(revision: reads <= 1 ? "7" : "8", items: [itemJSON("a")])
+        })
+        do {
+            _ = try await target.snapshot(songIDs: ids)
+            Issue.record("a snapshot mixing two revisions must fail instead of reporting the newer one")
+        } catch {
+            #expect(ContractError.failure(in: error)?.code == "conflict")
+        }
+    }
+
+    @Test func aNumberFieldParsesClearsAndRejectsText() throws {
+        let set = try ContractMetadataBackend.patch(fields: ["trackNumber": "5"], releaseDate: nil)
+        guard case .set(let value)? = set.trackNumber else { Issue.record("a number must be a set patch"); return }
+        #expect(value.value == 5)
+        let cleared = try ContractMetadataBackend.patch(fields: ["trackNumber": ""], releaseDate: nil)
+        guard case .clear? = cleared.trackNumber else { Issue.record("an empty number must clear"); return }
+        do {
+            _ = try ContractMetadataBackend.patch(fields: ["trackNumber": "12a"], releaseDate: nil)
+            Issue.record("a malformed number must not silently become a clear")
+        } catch {
+            #expect(error is ContractError)
+        }
+    }
+
     // MARK: Updating
 
     @Test func anAlbumEditSendsTheAlbumTitleAndNoAlbumID() async throws {
