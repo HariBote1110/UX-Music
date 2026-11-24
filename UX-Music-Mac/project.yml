@@ -1,3 +1,9 @@
+# Product lines (see progress/product-lines.md, decided 2026-11-24):
+# the defaults below define the "UX Music Native" line (com.uxlabs.uxMusicMac), which is
+# FROZEN — replaced by "UX Music Next" and no longer developed or built as a product.
+# The mainstream build is Next: scripts/install-native-next.sh overrides PRODUCT_NAME,
+# PRODUCT_BUNDLE_IDENTIFIER and UXM_DATA_DIRECTORY_NAME on top of these defaults.
+# Do not change the defaults for the freeze; they are the base the Next build overrides.
 name: UXMusicMac
 options:
   # Japanese UI: system-provided strings (menus, the Settings window title) follow it.

@@ -1,6 +1,7 @@
 # Progress Index
 
 
+- [product-lines.md](product-lines.md) — 製品ラインの整理（2026-11-24 決定）：Wails（com.wails.UX-Music）は Windows 対応のため維持、Native（com.uxlabs.uxMusicMac）は Next に置き換えて凍結、Next（com.uxlabs.uxMusicNext、同じ UX-Music-Mac ソース）が今後の主流
 - [native-mac-visualiser-dynamic-island.md](native-mac-visualiser-dynamic-island.md) — ネイティブ Mac 版のビジュアライザーを Dynamic Island 準拠の 6 帯域モデルへ置き換え（既存の FFT バッファに 6 値を載せる・等速アニメーション・旧マッピング削除）
 - [native-mac-output-devices.md](native-mac-output-devices.md) — 出力先：ホスト所有時の既定出力追従と再生開始の再試行、物理機器を `hostDevice/<名前>` で契約に追加し Go で保存・復元
 - [api-redesign/RETROSPECTIVE.md](api-redesign/RETROSPECTIVE.md) — API 再編の範囲と変更点の振り返り（前後比較・フェーズ別の経過・設計判断・不具合と教訓・検証の数字・残件）

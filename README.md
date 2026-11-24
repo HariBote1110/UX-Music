@@ -40,6 +40,7 @@
 - **[機能詳細 (features.md)](./markdown/features.md)**: Light Flightモードなど、各機能の目的や詳細を解説しています。
 - **[開発ロードマップ (roadmap.md)](./markdown/roadmap.md)**: 今後の追加機能や改善計画をまとめています。
 - **[意思決定記録 (progress/)](./progress/INDEX.md)**: 設計判断・技術選定の記録（最新の仕様の SSoT）。
+- **[製品ライン (product-lines.md)](./progress/product-lines.md)**: Wails／Native／Next の3ラインの定義とステータス（Wails=維持、Native=凍結、Next=主流）。
 - 旧 Electron 期の技術仕様書は [markdown/archive/document.md](./markdown/archive/document.md) にアーカイブ済みです。
 - **[既知の問題 (ISSUES.md)](./ISSUES.md)**: 現在確認されている問題点やバグの一覧です。
 - **[開発進捗ログ (PROGRESS.md)](./PROGRESS.md)**: これまでの開発の経緯を時系列で記録しています。
