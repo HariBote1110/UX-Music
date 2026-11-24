@@ -208,7 +208,7 @@ func (c *Core) ReplaceQueue(ctx context.Context, caller application.Caller, r ap
 		if start < 0 || (len(ids) > 0 && start >= len(ids)) || (len(ids) == 0 && start != 0) {
 			return api.QueueSnapshot{}, apicore.InvalidRequest()
 		}
-		playing := t.session.Phase == "playing"
+		playing := t.session.Phase == "playing" || t.session.Phase == "preparing"
 		if playing {
 			t.emitKind("stop")
 		}
@@ -315,6 +315,7 @@ func (c *Core) EditQueue(ctx context.Context, caller application.Caller, r api.E
 		return api.QueueSnapshot{}, maximum(len(r.Body.Edits), 200)
 	}
 	return mutate(ctx, c, caller, "editQueue", "", r.Path.Id, r.Body.ExpectedRevision, false, func(t *transaction) (api.QueueSnapshot, error) {
+		previousOrder := append([]string{}, t.queue.PlayOrder...)
 		for _, edit := range r.Body.Edits {
 			before := len(t.queue.Entries)
 			if edit.BeforeEntryId != nil {
@@ -367,7 +368,18 @@ func (c *Core) EditQueue(ctx context.Context, caller application.Caller, r api.E
 			t.queue.CurrentEntryId = nil
 			t.runtime.CurrentEntryId = nil
 			if len(t.queue.Entries) > 0 {
-				t.queue.CurrentEntryId = ptr(t.queue.Entries[0].EntryId)
+				// Continue with the entry that followed the removed one in
+				// the play order, not the first entry in queue order.
+				next := t.queue.Entries[0].EntryId
+				if at := slices.Index(previousOrder, *old); at >= 0 {
+					for _, candidate := range previousOrder[at+1:] {
+						if t.index(candidate) >= 0 {
+							next = candidate
+							break
+						}
+					}
+				}
+				t.queue.CurrentEntryId = ptr(next)
 				t.runtime.CurrentEntryId = t.queue.CurrentEntryId
 			}
 		}
@@ -601,7 +613,7 @@ func (c *Core) CommandPlayback(ctx context.Context, caller application.Caller, r
 			t.runtime.PreparedEntryId = nil
 			t.emitKind("stop")
 		case "toggle":
-			if t.session.Phase == "playing" {
+			if t.session.Phase == "playing" || t.session.Phase == "preparing" {
 				t.session.Phase = "paused"
 				t.emitKind("pause")
 			} else {
