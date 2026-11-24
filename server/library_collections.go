@@ -59,11 +59,14 @@ func buildLibraryCollections(songs []map[string]interface{}) LibraryCollections 
 		if !jsTruthy(song["id"]) && jsTruthy(song["path"]) {
 			song["id"] = song["path"]
 		}
-		if jsTruthy(song["id"]) {
-			byID[jsString(song["id"])] = song
-		}
 		if jsTruthy(song["sourceURL"]) {
 			continue
+		}
+		// byID resolves LOCAL album/artist song ids below. Populating it
+		// before the sourceURL skip let a remote song with the same id
+		// overwrite the local entry (which also lacks albumKey).
+		if jsTruthy(song["id"]) {
+			byID[jsString(song["id"])] = song
 		}
 		localSongs = append(localSongs, song)
 		title := normaliseCollectionTag(song["album"], "Unknown Album")
