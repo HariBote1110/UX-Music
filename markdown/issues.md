@@ -7,7 +7,8 @@
 ### [バグ] Desktop 再生周りのエッジケース（3件）
 
 調査日: 2026-04-21  
-対象: `Electron_Based_UX-Music/src/renderer/js/`
+対象: `Electron_Based_UX-Music/src/renderer/js/`  
+※ 対象の Electron 版ソースは 2026-11-24 に削除されたため、本節の3件は対象消滅により終了（削除前の内容は git 履歴に残る）。
 
 #### バグ1: mouseup がシークバー外で発火しない (`player-ui.js:97`)
 
