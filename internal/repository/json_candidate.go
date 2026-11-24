@@ -79,6 +79,13 @@ func OpenJSON(directory string, options Options) (Repository, error) {
 		}
 		found = true
 		if err != nil {
+			// commit.json may still hold the newest committed generation
+			// intact; silently falling back to the previous generation would
+			// roll the store back, and a later commit would destroy that
+			// generation. Only undecodable content falls back (below).
+			if name == "commit.json" {
+				return nil, fmt.Errorf("read commit document: %w", err)
+			}
 			loadErr = err
 			continue
 		}
@@ -191,7 +198,7 @@ func (r *jsonRepository) Commit(ctx context.Context, req CommitRequest) (CommitR
 	if req.ExpectedRevision != "" && req.ExpectedRevision != rev {
 		return CommitResult{Revision: rev}, &RevisionConflictError{rev}
 	}
-	if old.Revision == math.MaxInt64 {
+	if old.Revision >= math.MaxInt64 {
 		return CommitResult{}, errors.New("revision exhausted")
 	}
 	s := applyDocument(old, req)

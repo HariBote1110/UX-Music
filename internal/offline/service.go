@@ -141,8 +141,22 @@ func precondition(reason string) *apicore.APIError {
 }
 func maximum(actual, limit uint64) *apicore.APIError {
 	e := apicore.PayloadTooLarge()
-	e.Details = api.LimitErrorDetails{Kind: "limit", Actual: int(min(actual, 9007199254740991)), Maximum: int(min(limit, 9007199254740991))}
+	e.Details = api.LimitErrorDetails{Kind: "limit", Actual: limitValue(actual), Maximum: limitValue(limit)}
 	return e
+}
+
+// limitValue clamps a count to what the error contract can carry: JSON
+// numbers stay exact up to 2^53-1, and on 32-bit platforms int is only
+// 31 bits wide, where casting the 2^53-1 bound directly would wrap.
+func limitValue(v uint64) int {
+	const jsonSafe = uint64(9007199254740991)
+	if v > jsonSafe {
+		v = jsonSafe
+	}
+	if strconv.IntSize == 32 && v > uint64(1<<31-1) {
+		v = uint64(1<<31 - 1)
+	}
+	return int(v)
 }
 func (s *Service) update(ctx context.Context, fn func(repository.Snapshot, *repository.CommitRequest) error) error {
 	s.mu.Lock()

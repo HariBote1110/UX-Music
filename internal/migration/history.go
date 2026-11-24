@@ -175,11 +175,18 @@ func (p *planner) history(ctx context.Context) error {
 		track := p.tracks[id]
 		song := p.songs[id]
 		path := textValue(song["path"])
-		raw, present := legacy[path]
+		// A path-keyed root counts only when the path identifies this track
+		// uniquely. An ambiguous root is quarantined by the sweep below
+		// instead of being applied in full to every track sharing the path.
+		var raw any
+		present := false
+		if path != "" && len(unique(p.paths[path])) == 1 {
+			raw, present = legacy[path]
+		}
 		if !present {
 			raw, present = legacy[id]
 		}
-		if !present && path != "" {
+		if !present && path != "" && len(unique(p.paths[p.normalisePath(path)])) == 1 {
 			raw, present = legacy[p.normalisePath(path)]
 		}
 		countMap := objectValue(raw)

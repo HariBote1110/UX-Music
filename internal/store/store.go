@@ -153,7 +153,17 @@ func (s *Store) LoadMap(name string) (map[string]interface{}, error) {
 	return m, nil
 }
 
+// validStoreName reports whether name is a plain legacy file name. Save
+// mirrors every write to <root>/<name>.json, so a name carrying separators
+// or parent references would escape the user-data directory.
+func validStoreName(name string) bool {
+	return name != "" && name != "." && name != ".." && filepath.Base(name) == name
+}
+
 func (s *Store) Save(name string, data interface{}) error {
+	if !validStoreName(name) {
+		return fmt.Errorf("invalid store name: %q", name)
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	bytes, err := json.MarshalIndent(data, "", "  ")

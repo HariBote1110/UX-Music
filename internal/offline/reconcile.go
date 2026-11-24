@@ -202,7 +202,13 @@ func (s *Service) validateBatch(snap repository.Snapshot, p api.OfflinePlaybackP
 	for i := range b.Observations {
 		o := &b.Observations[i]
 		n, e := number(o.DeviceSequence)
-		if e != nil || n < first || n > last || o.OriginDeviceId != p.TargetDeviceId || o.EntryId == nil || byEntry[*o.EntryId] != o.TrackId || o.EntryOccurrence == nil || *o.EntryOccurrence < 0 || o.PlaybackSessionId != nil && *o.PlaybackSessionId != p.SessionId || o.PlanId != nil && *o.PlanId != p.PlanId || o.ExecutionEpoch != nil && *o.ExecutionEpoch != p.ExecutionEpoch {
+		// The entry must exist in the manifest: byEntry alone would return ""
+		// for an unknown entry, which an empty TrackId would satisfy.
+		track, known := "", false
+		if o.EntryId != nil {
+			track, known = byEntry[*o.EntryId]
+		}
+		if e != nil || n < first || n > last || o.OriginDeviceId != p.TargetDeviceId || !known || track != o.TrackId || o.EntryOccurrence == nil || *o.EntryOccurrence < 0 || o.PlaybackSessionId != nil && *o.PlaybackSessionId != p.SessionId || o.PlanId != nil && *o.PlanId != p.PlanId || o.ExecutionEpoch != nil && *o.ExecutionEpoch != p.ExecutionEpoch {
 			return 0, 0, 0, apicore.InvalidRequest()
 		}
 		o.PlaybackSessionId = pointer(p.SessionId)

@@ -99,8 +99,14 @@ func (p *planner) lyrics() {
 				continue
 			}
 			text := files[mainName]
-			// A blank main file is skipped, as the legacy lookup did.
+			// A blank main file is skipped, as the legacy lookup did. It was
+			// still selected for this track, so account for it here instead of
+			// letting the sweep below report it as matching no track.
 			if strings.TrimSpace(text) == "" {
+				if !used[mainName] {
+					used[mainName] = true
+					p.issue("lyrics", "invalid", legacyLyricsDir+"/"+mainName, "lyrics file is blank; skipped")
+				}
 				continue
 			}
 			used[mainName] = true
@@ -108,7 +114,7 @@ func (p *planner) lyrics() {
 			cues, e := lyricsservice.ParseCues(format, text)
 			if e != nil {
 				cues = []apitypes.LyricsCue{}
-				p.issue("lyrics", "invalid", mainName, "lyrics file is not valid for its format; text kept without timing")
+				p.issue("lyrics", "invalid", legacyLyricsDir+"/"+mainName, "lyrics file is not valid for its format; text kept without timing")
 			}
 			doc := apitypes.LyricsDocument{
 				TrackId:   id,

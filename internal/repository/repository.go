@@ -170,7 +170,13 @@ func (s *subscribers) publish(result CommitResult) {
 	entries := append([]subscription(nil), s.entries...)
 	s.mu.Unlock()
 	for _, v := range entries {
-		v.fn(result)
+		// The commit is already durable: one panicking subscriber must not
+		// stop the remaining subscribers from observing it, nor make the
+		// committer see a panic for a commit that actually applied.
+		func() {
+			defer func() { _ = recover() }()
+			v.fn(result)
+		}()
 	}
 }
 func pageLimit(n int) int {

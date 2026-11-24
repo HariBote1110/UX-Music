@@ -133,16 +133,32 @@ func (p *planner) library(ctx context.Context) error {
 			p.issue("F05", "ambiguous", song["album"], "legacy album grouping retained; differing album artist credits archived")
 		}
 	}
+	claimedAlbumIDs := map[string]bool{}
 	for _, key := range sortedKeys(albums) {
 		ids := albums[key]
 		albumID := p.id("album", key)
-		p.albumKeys[key] = albumID
-		// Preserve an explicitly stored ID if all members agree on it.
+		// Preserve an explicitly stored ID only if all members agree on it and
+		// no other album group has claimed it. Disagreement or a collision
+		// keeps the generated ID, so distinct legacy albums are never merged
+		// under one stored ID and no member's ID is silently dropped.
+		storedID := ""
+		agree := true
 		for _, id := range ids {
-			if stored := textValue(p.songs[id]["albumId"]); stored != "" {
-				albumID = stored
-				break
+			stored := textValue(p.songs[id]["albumId"])
+			if stored == "" {
+				continue
 			}
+			if storedID == "" {
+				storedID = stored
+			} else if stored != storedID {
+				agree = false
+			}
+		}
+		if storedID != "" && agree && !claimedAlbumIDs[storedID] {
+			albumID = storedID
+			claimedAlbumIDs[storedID] = true
+		} else if storedID != "" {
+			p.issue("F05", "ambiguous", storedID, "stored album IDs disagree or collide across albums; generated album ID retained")
 		}
 		p.albumKeys[key] = albumID
 		p.result.IDMappings["album:"+key] = albumID
@@ -526,6 +542,10 @@ func artworkFormat(data []byte) (string, error) {
 				return "", fmt.Errorf("invalid WebP lossless frame header")
 			}
 			imageChunk = true
+		case "ANMF":
+			// An animation frame carries image data in its own sub-chunks, so
+			// an extended (VP8X) animated WebP has no top-level VP8/VP8L chunk.
+			imageChunk = true
 		}
 		offset = int(end + size%2)
 		if offset > len(data) {
@@ -592,6 +612,13 @@ func (p *planner) collectionPreferences() {
 func (p *planner) selectionStatistics() {
 	for _, id := range sortedKeys(p.root("analysed-queue")) {
 		raw := objectValue(p.root("analysed-queue")[id])
+		if _, ok := p.tracks[id]; !ok {
+			// The keys are legacy track IDs as stored; a track that was
+			// quarantined or repaired under a new ID has no migrated track to
+			// attach the score to, so the statistic must not be orphaned.
+			p.issue("F38", "invalid", raw, "selection statistic names no migrated track; quarantined")
+			continue
+		}
 		score, ok := number(raw["score"])
 		if !ok {
 			p.issue("F38", "invalid", raw, "selection statistic quarantined")

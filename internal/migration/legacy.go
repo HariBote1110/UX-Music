@@ -231,6 +231,18 @@ func (m Migrator) Apply(ctx context.Context, repo repository.Repository, legacyD
 			}
 		}
 	}
+	// Re-read the inputs before committing: a legacy file changed after
+	// planning must not be committed from the stale plan, because the stored
+	// digest would then permanently block migrating the newer content.
+	fresh, err := readInputs(ctx, legacyDir)
+	if err != nil {
+		cleanup()
+		return nil, err
+	}
+	if digestInputs(fresh) != r.Migration.InputDigest {
+		cleanup()
+		return nil, errors.New("legacy inputs changed while applying migration")
+	}
 	numericRevision, err := strconv.ParseUint(revision, 10, 64)
 	if err != nil || numericRevision == ^uint64(0) {
 		cleanup()

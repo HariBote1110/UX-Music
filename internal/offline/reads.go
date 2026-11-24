@@ -39,6 +39,14 @@ func subject(c application.Caller) string {
 	slices.Sort(scopes)
 	return string(encode([]any{c.Principal.Kind, c.Principal.DeviceID, c.Principal.CredentialGeneration, scopes}))
 }
+
+// cursorExpired reports whether a page cursor is outside its lifetime. A
+// cursor issued in the future (the clock moved backwards after issuance) is
+// expired too; it must not stay valid until the clock catches up.
+func (s *Service) cursorExpired(v pageCursor) bool {
+	age := s.options.Clock().Sub(v.IssuedAt)
+	return age < 0 || age > 15*time.Minute
+}
 func (s *Service) cursor(c application.Caller, p api.OfflinePlaybackPlan, resource string, offset int) string {
 	b := encode(pageCursor{p.PlanId, resource, p.PlanRevision, subject(c), offset, s.options.Clock()})
 	m := hmac.New(sha256.New, s.cursorKey[:])
@@ -74,28 +82,41 @@ func (s *Service) page(c application.Caller, p api.OfflinePlaybackPlan, resource
 	m := hmac.New(sha256.New, s.cursorKey[:])
 	m.Write(b)
 	var v pageCursor
-	if e != nil || e2 != nil || !hmac.Equal(sig, m.Sum(nil)) || json.Unmarshal(b, &v) != nil || v.Plan != p.PlanId || v.Resource != resource || v.Revision != p.PlanRevision || v.Subject != subject(c) || v.Offset < 0 || s.options.Clock().Sub(v.IssuedAt) > 15*time.Minute {
+	if e != nil || e2 != nil || !hmac.Equal(sig, m.Sum(nil)) || json.Unmarshal(b, &v) != nil || v.Plan != p.PlanId || v.Resource != resource || v.Revision != p.PlanRevision || v.Subject != subject(c) || v.Offset < 0 || s.cursorExpired(v) {
 		return 0, 0, apicore.CursorExpired()
 	}
 	return v.Offset, limit, nil
 }
-func (s *Service) get(ctx context.Context, c application.Caller, id string, query any) (api.OfflinePlaybackPlan, api.OfflinePlanRecord, error) {
+
+// open loads the plan from one repository snapshot and leaves the snapshot
+// open: list reads must page the manifest from the same snapshot that
+// produced the plan, or a concurrent revision can mix revisions.
+func (s *Service) open(ctx context.Context, c application.Caller, id string, query any) (repository.Snapshot, api.OfflinePlaybackPlan, api.OfflinePlanRecord, error) {
 	if e := scope(c, "playback.read"); e != nil {
-		return api.OfflinePlaybackPlan{}, api.OfflinePlanRecord{}, e
+		return nil, api.OfflinePlaybackPlan{}, api.OfflinePlanRecord{}, e
 	}
 	snap, e := s.options.Repository.Snapshot(ctx)
 	if e != nil {
-		return api.OfflinePlaybackPlan{}, api.OfflinePlanRecord{}, e
+		return nil, api.OfflinePlaybackPlan{}, api.OfflinePlanRecord{}, e
 	}
-	defer snap.Close()
 	p, r, e := s.planAt(snap, id)
+	if e == nil {
+		e = valid(r)
+	}
+	if e == nil {
+		_, _, e = s.page(c, p, "plan", query)
+	}
 	if e != nil {
-		return p, r, e
+		snap.Close()
+		return nil, p, r, e
 	}
-	if e = valid(r); e != nil {
-		return p, r, e
+	return snap, p, r, nil
+}
+func (s *Service) get(ctx context.Context, c application.Caller, id string, query any) (api.OfflinePlaybackPlan, api.OfflinePlanRecord, error) {
+	snap, p, r, e := s.open(ctx, c, id, query)
+	if snap != nil {
+		defer snap.Close()
 	}
-	_, _, e = s.page(c, p, "plan", query)
 	return p, r, e
 }
 func (s *Service) GetOfflinePlaybackPlan(ctx context.Context, c application.Caller, r api.GetOfflinePlaybackPlanRequest) (api.OfflinePlaybackPlan, error) {
@@ -135,19 +156,15 @@ func window[T any](snap repository.Snapshot, col, id string, total, offset, limi
 	return items, end, snap.Err()
 }
 func (s *Service) ListOfflinePlanEntries(ctx context.Context, c application.Caller, r api.ListOfflinePlanEntriesRequest) (api.OfflineManifestPage, error) {
-	p, _, e := s.get(ctx, c, r.Path.Id, nil)
-	if e != nil {
-		return api.OfflineManifestPage{}, e
-	}
-	offset, limit, e := s.page(c, p, "entries", r.Query)
-	if e != nil {
-		return api.OfflineManifestPage{}, e
-	}
-	snap, e := s.options.Repository.Snapshot(ctx)
+	snap, p, _, e := s.open(ctx, c, r.Path.Id, nil)
 	if e != nil {
 		return api.OfflineManifestPage{}, e
 	}
 	defer snap.Close()
+	offset, limit, e := s.page(c, p, "entries", r.Query)
+	if e != nil {
+		return api.OfflineManifestPage{}, e
+	}
 	items, end, e := window[api.OfflineManifestEntry](snap, storage.OfflineManifestPages, p.PlanId, p.EntryCount, offset, limit)
 	if e != nil {
 		return api.OfflineManifestPage{}, e
@@ -159,19 +176,15 @@ func (s *Service) ListOfflinePlanEntries(ctx context.Context, c application.Call
 	return page, nil
 }
 func (s *Service) ListOfflinePlanTransitions(ctx context.Context, c application.Caller, r api.ListOfflinePlanTransitionsRequest) (api.OfflineTransitionPage, error) {
-	p, _, e := s.get(ctx, c, r.Path.Id, nil)
-	if e != nil {
-		return api.OfflineTransitionPage{}, e
-	}
-	offset, limit, e := s.page(c, p, "transitions", r.Query)
-	if e != nil {
-		return api.OfflineTransitionPage{}, e
-	}
-	snap, e := s.options.Repository.Snapshot(ctx)
+	snap, p, _, e := s.open(ctx, c, r.Path.Id, nil)
 	if e != nil {
 		return api.OfflineTransitionPage{}, e
 	}
 	defer snap.Close()
+	offset, limit, e := s.page(c, p, "transitions", r.Query)
+	if e != nil {
+		return api.OfflineTransitionPage{}, e
+	}
 	total := p.EntryCount * 6 * len(actionNames)
 	items, end, e := window[api.OfflineTransition](snap, storage.OfflineTransitionPages, p.PlanId, total, offset, limit)
 	if e != nil {
