@@ -218,7 +218,9 @@ func runtimeInvalidation(entity repository.Entity, revision string, at time.Time
 		if entity.Collection == storage.Playlists && json.Unmarshal(entity.Value, &playlist) == nil && playlist.Revision != "" {
 			playlistRevision = playlist.Revision
 		}
-		err = payload.FromPlaylistChanged(apitypes.PlaylistChanged{Kind: "library.playlistChanged", PlaylistId: id, PlaylistRevision: playlistRevision, Deleted: len(entity.Value) == 0})
+		// Deleted describes the playlist itself; a removed playlist ENTRY
+		// (whose own value is empty) must not read as a deleted playlist.
+		err = payload.FromPlaylistChanged(apitypes.PlaylistChanged{Kind: "library.playlistChanged", PlaylistId: id, PlaylistRevision: playlistRevision, Deleted: entity.Collection == storage.Playlists && len(entity.Value) == 0})
 	case storage.Settings:
 		topic = "local.settings"
 		err = payload.FromSettingsChanged(apitypes.SettingsChanged{Kind: "local.settings.changed", SettingsRevision: revision, Sections: []apitypes.SettingsChangedSections{"playback", "library", "import", "cache", "platform"}})

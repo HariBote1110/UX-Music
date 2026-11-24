@@ -45,8 +45,16 @@ type appAPIEmitter struct{ app *App }
 
 func (e appAPIEmitter) Emit(_ context.Context, name string, data ...any) {
 	// The binding is assembled before OnStartup supplies the Wails context.
-	for _, value := range data {
-		e.app.emit(name, value)
+	// One Emit call is one frontend event: forward the payload as a single
+	// value (nil for none, the slice for several) instead of dropping an
+	// empty call or splitting a multi-value call into several events.
+	switch len(data) {
+	case 0:
+		e.app.emit(name, nil)
+	case 1:
+		e.app.emit(name, data[0])
+	default:
+		e.app.emit(name, data)
 	}
 }
 

@@ -343,6 +343,10 @@ func (r *APIRuntime) Close() {
 			r.host.close()
 		}
 		r.cancel()
+		// In-flight IPC streams must finish before the services they call
+		// are torn down; cancelling the lifetime above ends their serve
+		// contexts, so this wait is bounded by handler completion.
+		r.streams.Wait()
 		r.closeTranscode()
 		if r.embed != nil {
 			r.embed.close()
@@ -357,7 +361,6 @@ func (r *APIRuntime) Close() {
 		r.Jobs.Close()
 		r.detach()
 		r.Broker.Close()
-		r.streams.Wait()
 		runtimeConstruction.Lock()
 		if r.usesStore {
 			runtimeConstruction.active--

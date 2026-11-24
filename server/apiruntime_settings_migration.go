@@ -30,13 +30,24 @@ func migrateEqualiserPreamp(ctx context.Context, repo repository.Repository) err
 		if err = json.Unmarshal(raw, &settings); err != nil {
 			return err
 		}
+		if settings == nil {
+			settings = map[string]json.RawMessage{}
+		}
 		var playback map[string]json.RawMessage
 		if err = json.Unmarshal(settings["playback"], &playback); err != nil {
 			return err
 		}
+		if playback == nil {
+			playback = map[string]json.RawMessage{}
+		}
 		var equaliser map[string]json.RawMessage
 		if err = json.Unmarshal(playback["equaliser"], &equaliser); err != nil {
 			return err
+		}
+		if equaliser == nil {
+			// A stored JSON null unmarshals to a nil map without error;
+			// assigning preampDb into it below would panic.
+			equaliser = map[string]json.RawMessage{}
 		}
 		if _, ok = equaliser["preampDb"]; ok {
 			return nil
