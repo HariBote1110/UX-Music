@@ -20,7 +20,10 @@ enum LRCParser {
     static func parseTimedLines(_ raw: String) -> [TimedLine] {
         var out: [TimedLine] = []
         var nextId = 0
-        for rawLine in raw.split(whereSeparator: \.isNewline) {
+        // A leading BOM is not whitespace, so trimming would leave it in front of the first tag
+        // and the first line would be dropped; strip it before splitting.
+        let content = raw.hasPrefix("\u{FEFF}") ? String(raw.dropFirst()) : raw
+        for rawLine in content.split(whereSeparator: \.isNewline) {
             let trimmed = String(rawLine).trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else { continue }
             guard let (seconds, remainder) = extractLeadingTimestamp(trimmed) else { continue }

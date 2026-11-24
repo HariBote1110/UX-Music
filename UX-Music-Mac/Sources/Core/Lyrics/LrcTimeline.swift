@@ -25,8 +25,9 @@ enum LrcTimeline {
         return "\(whole / 60):" + String(format: "%02d", whole % 60)
     }
 
-    /// `1.0x`.
-    static func zoomLabel(_ zoom: Double) -> String { String(format: "%.1fx", zoom) }
+    /// `1.0x`. POSIX locale, as in `LrcEditorModel.normalised`: the decimal separator must stay a
+    /// `.` in comma-decimal locales too.
+    static func zoomLabel(_ zoom: Double) -> String { String(format: "%.1fx", locale: Locale(identifier: "en_US_POSIX"), zoom) }
 
     /// `applyTimelineRenderWidth`.
     static func renderWidth(duration: Double, zoom: Double, viewportWidth: Double) -> Double {
@@ -131,12 +132,15 @@ enum LrcTimeline {
                   model.lines[index].timestamp != value else { return nil }
             return TimestampUpdate(index: index, timestamp: value)
         }
+        // The clamp is applied unconditionally, even when the range is inverted (`upper < lower`,
+        // dense timestamps near the track end): `clamp` then yields `upper`, the hard bound (the
+        // duration or the following timestamp), instead of writing a timestamp past it.
         switch drag.mode {
         case .move:
             if drag.nextIndex >= 0, let segment = drag.segmentDuration, segment.isFinite, segment > 0 {
                 let lower = previous.map { $0 + gap } ?? 0
                 let upper = drag.followingTimestamp.map { $0 - gap - segment } ?? drag.duration - segment
-                let start = upper <= lower ? lower : clamp(drag.originalTimestamp + deltaSeconds, lower, upper)
+                let start = clamp(drag.originalTimestamp + deltaSeconds, lower, upper)
                 return [changed(drag.index, to: start), changed(drag.nextIndex, to: start + segment)].compactMap { $0 }
             }
             let clamped = model.clampedTimestamp(forIndex: drag.index, candidate: drag.originalTimestamp + deltaSeconds, duration: drag.duration)
@@ -144,14 +148,14 @@ enum LrcTimeline {
         case .resizeStart:
             let lower = previous.map { $0 + gap } ?? 0
             let upper = (drag.originalNextTimestamp ?? drag.duration) - minimumClipWidth
-            let start = upper <= lower ? lower : clamp(drag.originalTimestamp + deltaSeconds, lower, upper)
+            let start = clamp(drag.originalTimestamp + deltaSeconds, lower, upper)
             return [changed(drag.index, to: start)].compactMap { $0 }
         case .resizeEnd:
             guard drag.nextIndex >= 0, let originalNext = drag.originalNextTimestamp else { return [] }
             let currentStart = model.lines[drag.index].timestamp ?? drag.originalTimestamp
             let lower = currentStart + minimumClipWidth
             let upper = drag.followingTimestamp.map { $0 - gap } ?? drag.duration
-            let end = upper <= lower ? lower : clamp(originalNext + deltaSeconds, lower, upper)
+            let end = clamp(originalNext + deltaSeconds, lower, upper)
             return [changed(drag.nextIndex, to: end)].compactMap { $0 }
         }
     }

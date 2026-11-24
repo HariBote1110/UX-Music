@@ -140,4 +140,21 @@ struct LrcTimelineDragTests {
         #expect(LrcTimeline.updates(for: drag, deltaSeconds: 1.23456, model: model)
             == [TimestampUpdate(index: 1, timestamp: 21.235), TimestampUpdate(index: 2, timestamp: 31.235)])
     }
+
+    @Test func resizingTheEndNeverWritesPastTheDuration() throws {
+        // Dense end of track: the minimum clip width (9.90 + 0.35) already exceeds the duration,
+        // so the end must stop at the duration instead of being written past it.
+        let model = model("[00:09.90]a\n[00:10.00]b")
+        let drag = try #require(LrcTimeline.beginDrag(model: model, index: 0, mode: .resizeEnd, duration: 10))
+        #expect(LrcTimeline.updates(for: drag, deltaSeconds: 5, model: model).isEmpty)
+    }
+
+    @Test func resizingTheStartNeverPassesTheNextTimestampMinusTheMinimumWidth() throws {
+        // lower (previous 99.60 + gap) already exceeds upper (next 99.95 − 0.35 = 99.60):
+        // the start must stop at upper instead of moving to lower.
+        let model = model("[01:39.60]a\n[01:39.65]b\n[01:39.95]c")
+        let drag = try #require(LrcTimeline.beginDrag(model: model, index: 1, mode: .resizeStart, duration: 100))
+        #expect(LrcTimeline.updates(for: drag, deltaSeconds: 99, model: model)
+            == [TimestampUpdate(index: 1, timestamp: 99.6)])
+    }
 }

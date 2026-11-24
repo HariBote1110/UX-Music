@@ -84,6 +84,27 @@ struct LrcEditorLoadTests {
         model.undo()
         #expect(model.lines.isEmpty)
     }
+
+    @Test func loadingANewDocumentResetsTheUndoHistory() {
+        var model = LrcEditorModel()
+        model.load(content: "a\nb", source: .txt)
+        _ = model.addTimestamp(at: 1, playerDuration: 100)
+        #expect(model.canUndo)
+        model.load(content: "c\nd", source: .txt)
+        #expect(!model.canUndo)
+        model.undo()
+        #expect(model.lines.map(\.text) == ["c", "d"])
+    }
+
+    @Test func loadingAnEmptyDocumentClearsTheActiveLine() {
+        var model = LrcEditorModel()
+        model.load(content: "a\nb\nc\nd\ne\nf", source: .txt)
+        model.setActive(5, manual: true)
+        #expect(model.activeIndex == 5)
+        model.load(content: "[ti:x]\n[ar:y]", source: .lrc)
+        #expect(model.lines.isEmpty)
+        #expect(model.activeIndex == -1)
+    }
 }
 
 struct LrcEditorTimestampTests {

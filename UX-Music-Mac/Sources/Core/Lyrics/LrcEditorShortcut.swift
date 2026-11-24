@@ -11,9 +11,11 @@ enum LrcEditorShortcut: Equatable {
 
     /// `character` is the key without modifiers (`charactersIgnoringModifiers`). The web accepts T and I with
     /// ⌘ or ⌃ held too; the native app leaves those chords alone, which also keeps ⌘T-style shortcuts free.
+    /// ⌘⇧Z / ⌃⇧Z is deliberately not an undo either: the model has no redo, so the chord is ignored
+    /// rather than rewinding a second edit (which is what treating it as undo did).
     static func resolve(keyCode: UInt16, character: String?, command: Bool, control: Bool, option: Bool, shift: Bool) -> LrcEditorShortcut? {
         let key = character?.lowercased()
-        if command || control { return key == "z" ? .undo : nil }
+        if command || control { return key == "z" && !shift ? .undo : nil }
         switch keyCode {
         case arrowUpKeyCode: return .previousLine
         case arrowDownKeyCode: return .nextLine

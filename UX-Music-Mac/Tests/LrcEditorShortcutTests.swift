@@ -19,6 +19,9 @@ struct LrcEditorShortcutTests {
         #expect(resolve("z", command: true) == .undo)
         #expect(resolve("z", control: true) == .undo)
         #expect(resolve("z") == nil)
+        // ⌘⇧Z is the redo chord; with no redo it must be ignored, not treated as another undo.
+        #expect(resolve("Z", command: true, shift: true) == nil)
+        #expect(resolve("z", control: true, shift: true) == nil)
     }
 
     @Test func otherCommandChordsAreLeftAlone() {

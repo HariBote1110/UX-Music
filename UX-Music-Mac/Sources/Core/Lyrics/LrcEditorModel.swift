@@ -70,15 +70,25 @@ struct LrcEditorModel: Equatable, Sendable {
     // MARK: - Loading
 
     /// `normaliseTimestamp`: not before 0, rounded to milliseconds (`toFixed(3)`).
+    /// The `en_US_POSIX` locale keeps the decimal point a `.` regardless of the user's locale:
+    /// with the default locale, `String(format:)` in a comma-decimal locale (e.g. de_DE) renders
+    /// `12,346`, `Double(...)` then fails and the timestamp is dropped.
     static func normalised(_ seconds: Double) -> Double? {
         guard seconds.isFinite else { return nil }
-        return Double(String(format: "%.3f", max(0, seconds)))
+        return Double(String(format: "%.3f", locale: Locale(identifier: "en_US_POSIX"), max(0, seconds)))
     }
 
-    /// `parseAndDisplayLyrics`.
-    mutating func load(content: String, source: Source) {
+    /// `parseAndDisplayLyrics`. Loading a new document resets the undo history and the active
+    /// line: the previous document's states must not be reachable by undo after a reload (a
+    /// conflict reload would otherwise restore the old document and a save could write it under
+    /// the new revision). `loadFromText` is the exception — it pastes into the empty editor the
+    /// store recorded with `recordInitialHistory`, so it keeps the history and stays undoable
+    /// back to that empty state.
+    mutating func load(content: String, source: Source, resetHistory: Bool = true) {
         lastTimestampedIndex = -1
         autoAdvanceArmed = false
+        activeIndex = -1
+        if resetHistory { history = [] }
         metadataLines = []
         let text = content.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
         var parsed: [LrcEditorLine] = []
@@ -132,7 +142,7 @@ struct LrcEditorModel: Equatable, Sendable {
     mutating func loadFromText(_ text: String) -> TextLoadResult {
         guard !Self.trimmed(text).isEmpty else { return .empty }
         let looksLikeLrc = Self.timeTag.firstMatch(in: text, range: Self.range(text)) != nil
-        load(content: text, source: looksLikeLrc ? .lrc : .txt)
+        load(content: text, source: looksLikeLrc ? .lrc : .txt, resetHistory: false)
         return .loaded
     }
 

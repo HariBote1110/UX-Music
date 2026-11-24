@@ -32,6 +32,11 @@ struct LRCParserTests {
         let lines = LRCParser.parseTimedLines("[00:01.00]\n[00:02.00]  text  ")
         #expect(lines.map(\.text) == ["", "text"])
     }
+
+    @Test func aLeadingByteOrderMarkDoesNotDropTheFirstLine() {
+        let lines = LRCParser.parseTimedLines("\u{FEFF}[00:01.00]Hello\n[00:02.00]World")
+        #expect(lines.map(\.text) == ["Hello", "World"])
+    }
 }
 
 struct LyricsMotionPolicyTests {
@@ -196,6 +201,8 @@ final class FakeLyricsBackend: LyricsBackend, @unchecked Sendable {
     private var _reads: [String] = []
     private var _saves: [LyricsSave] = []
     private var _saveFailure: (any Error)?
+    private var _readFailure: (any Error)?
+    private var _saveGate: (@Sendable () async -> Void)?
 
     var stored: [String: SongLyrics] {
         get { lock.withLock { _stored } }
@@ -207,16 +214,52 @@ final class FakeLyricsBackend: LyricsBackend, @unchecked Sendable {
         get { lock.withLock { _saveFailure } }
         set { lock.withLock { _saveFailure = newValue } }
     }
+    var readFailure: (any Error)? {
+        get { lock.withLock { _readFailure } }
+        set { lock.withLock { _readFailure = newValue } }
+    }
+    /// Awaited inside `save`, after the save is recorded: the place to act while a save is in flight.
+    var saveGate: (@Sendable () async -> Void)? {
+        get { lock.withLock { _saveGate } }
+        set { lock.withLock { _saveGate = newValue } }
+    }
 
     func lyrics(trackID: String) async throws -> SongLyrics {
         lock.withLock { _reads.append(trackID) }
+        if let failure = readFailure { throw failure }
         return stored[trackID] ?? SongLyrics(revision: "0", found: false)
     }
 
     func save(_ save: LyricsSave) async throws -> SongLyrics {
         lock.withLock { _saves.append(save) }
         if let failure = saveFailure { throw failure }
+        if let gate = saveGate { await gate() }
         return SongLyrics(revision: "next", found: true)
+    }
+}
+
+/// A one-way gate for tests: `wait` suspends until `open` is called.
+final class AsyncGate: @unchecked Sendable {
+    private let lock = NSLock()
+    private var isOpen = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    func wait() async {
+        await withCheckedContinuation { continuation in
+            lock.withLock {
+                if isOpen { continuation.resume() } else { waiters.append(continuation) }
+            }
+        }
+    }
+
+    func open() {
+        let pending = lock.withLock { () -> [CheckedContinuation<Void, Never>] in
+            isOpen = true
+            let waiting = waiters
+            waiters = []
+            return waiting
+        }
+        for waiter in pending { waiter.resume() }
     }
 }
 
@@ -281,6 +324,49 @@ struct LyricsContractDisplayTests {
         #expect(backend.saves == [LyricsSave(trackID: "t1", expectedRevision: "7", format: "plain",
                                              text: nil, translation: "いち", translationFormat: "plain")])
     }
+
+    /// F108/F109: while the next song's lyrics are still loading, `songID` already names it but `current`
+    /// still holds the previous song's; a save in that window must not pair the two.
+    @Test func aTranslationSaveWhileTheNextSongLoadsIsRefused() async throws {
+        let backend = FakeLyricsBackend()
+        backend.stored["t1"] = SongLyrics(revision: "7", found: true, type: "txt", format: "plain", content: "One")
+        backend.stored["t2"] = SongLyrics(revision: "3", found: true, type: "txt", format: "plain", content: "Two")
+        let store = LyricsStore(backend: backend)
+        await store.load(queueItem("t1"))
+        store.sync(to: queueItem("t2"))
+        #expect(store.songID == "t2")
+        #expect(store.phase == .loading)
+        await #expect(throws: (any Error).self) { try await store.saveTranslation(text: "に", format: "plain") }
+        #expect(backend.saves.isEmpty)
+        await store.load(queueItem("t2"))
+        try await store.saveTranslation(text: "に", format: "plain")
+        #expect(backend.saves.map(\.trackID) == ["t2"])
+        #expect(backend.saves.map(\.expectedRevision) == ["3"])
+    }
+
+    /// F108: a save moves the revision on; the next save quotes the one the first save returned, not the
+    /// revision the lyrics were originally read at.
+    @Test func aSecondTranslationSaveQuotesTheRevisionTheFirstOneReturned() async throws {
+        let backend = FakeLyricsBackend()
+        backend.stored["t1"] = SongLyrics(revision: "7", found: true, type: "txt", format: "plain", content: "One")
+        let store = LyricsStore(backend: backend)
+        await store.load(queueItem("t1"))
+        try await store.saveTranslation(text: "いち", format: "plain")
+        try await store.saveTranslation(text: "いち・改", format: "plain")
+        #expect(backend.saves.map(\.expectedRevision) == ["7", "next"])
+    }
+
+    /// F110: a backend failure is a failed load, not a song without lyrics.
+    @Test func aFailedReadIsNotShownAsNoLyrics() async {
+        let backend = FakeLyricsBackend()
+        backend.readFailure = ContractError.malformed("read failed")
+        let store = LyricsStore(backend: backend)
+        await store.load(queueItem("t1"))
+        #expect(store.phase == .failed)
+        #expect(store.current == nil)
+        #expect(store.document == .none)
+        #expect(store.context == .none)
+    }
 }
 
 @MainActor
@@ -318,5 +404,59 @@ struct LrcEditorContractTests {
         await editor.load()
         #expect(editor.placeholder == .notFound)
         #expect(editor.showsTextInput)
+    }
+
+    /// F106: a reload that finds nothing must not leave the previous document's lines in the editor.
+    @Test func aReloadThatFindsNothingClearsThePreviousLines() async throws {
+        let backend = FakeLyricsBackend()
+        backend.stored["t1"] = SongLyrics(try contractDocument(syncedDocument))
+        let editor = LrcEditorStore(song: queueItem("t1"), app: nil, backend: backend)
+        await editor.load()
+        #expect(!editor.model.lines.isEmpty)
+        backend.stored["t1"] = SongLyrics(revision: "8", found: false)
+        await editor.load()
+        #expect(editor.placeholder == .notFound)
+        #expect(editor.model.lines.isEmpty)
+        #expect(editor.showsTextInput)
+    }
+
+    /// F106: a reload that fails clears the previous lines too, and a later successful load shows its
+    /// lines with the paste area gone.
+    @Test func aFailedReloadClearsTheLinesAndTheNextLoadRestoresThem() async throws {
+        let backend = FakeLyricsBackend()
+        backend.stored["t1"] = SongLyrics(try contractDocument(syncedDocument))
+        let editor = LrcEditorStore(song: queueItem("t1"), app: nil, backend: backend)
+        await editor.load()
+        backend.readFailure = ContractError.malformed("read failed")
+        await editor.load()
+        #expect(editor.placeholder == .loadError)
+        #expect(editor.model.lines.isEmpty)
+        backend.readFailure = nil
+        await editor.load()
+        #expect(editor.placeholder == .none)
+        #expect(!editor.model.lines.isEmpty)
+        #expect(!editor.showsTextInput)
+    }
+
+    /// F107: while a save is in flight the editing entry points refuse, so an edit made in that window
+    /// is not silently lost when the successful save closes the editor.
+    @Test func editsDuringASaveAreRefused() async throws {
+        let backend = FakeLyricsBackend()
+        backend.stored["t1"] = SongLyrics(try contractDocument(syncedDocument))
+        let gate = AsyncGate()
+        backend.saveGate = { await gate.wait() }
+        let editor = LrcEditorStore(song: queueItem("t1"), app: nil, backend: backend)
+        await editor.load()
+        let linesBefore = editor.model.lines.count
+        let saving = Task { await editor.performSave() }
+        for _ in 0..<400 where backend.saves.isEmpty { try? await Task.sleep(for: .milliseconds(2)) }
+        #expect(backend.saves.count == 1)
+        #expect(editor.isSaving)
+        editor.insertInterlude()
+        #expect(editor.model.lines.count == linesBefore)
+        gate.open()
+        await saving.value
+        #expect(!editor.isSaving)
+        #expect(editor.model.lines.count == linesBefore)
     }
 }
