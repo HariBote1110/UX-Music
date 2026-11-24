@@ -27,8 +27,8 @@ func (t *transaction) saveInto(root *transaction) error {
 		root.request.Entities = append(root.request.Entities, t.request.Entities...)
 		root.request.ChangeLog = append(root.request.ChangeLog, t.request.ChangeLog...)
 		root.published = append(root.published, t.published...)
-		root.dropped = append(root.dropped, t.dropped...)
-
+		// t.dropped is not folded into root.dropped: acceptMemory files each
+		// transaction's drops in its own session's retry lane.
 	}
 	return nil
 }
@@ -91,9 +91,28 @@ func (c *Core) lockRelated(ctx context.Context, id string) (func(), error) {
 			}
 		}
 	}
-	for _, session := range sessions {
-		if session.State != "closed" && (targets[session.TargetDeviceId] || session.PendingClaim != nil && targets[session.PendingClaim.TargetDeviceId]) {
-			ids = append(ids, session.SessionId)
+	// Expand to a fixpoint: a session pulled in through a claim contributes
+	// its own device and its claim's target as targets, so transitively
+	// related sessions are locked too.
+	included := map[string]bool{id: true}
+	for changed := true; changed; {
+		changed = false
+		for _, session := range sessions {
+			if session.State == "closed" || included[session.SessionId] {
+				continue
+			}
+			if targets[session.TargetDeviceId] || session.PendingClaim != nil && targets[session.PendingClaim.TargetDeviceId] {
+				included[session.SessionId] = true
+				ids = append(ids, session.SessionId)
+				if !targets[session.TargetDeviceId] {
+					targets[session.TargetDeviceId] = true
+					changed = true
+				}
+				if session.PendingClaim != nil && !targets[session.PendingClaim.TargetDeviceId] {
+					targets[session.PendingClaim.TargetDeviceId] = true
+					changed = true
+				}
+			}
 		}
 	}
 	sort.Strings(ids)
@@ -215,6 +234,7 @@ func (t *transaction) acceptMemory(m *sessionMemory) {
 			memory := t.c.memory(sid)
 			memory.pending = other.pending
 			memory.acked = other.acked
+			memory.retryDrops = append(memory.retryDrops, other.dropped...)
 		}
 	}
 }
