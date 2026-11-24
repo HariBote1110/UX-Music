@@ -39,3 +39,30 @@ struct DataDirectoryOverrideTests {
         }
     }
 }
+
+#if DEBUG
+/// `DebugSafety`: the debug harness may mutate only a library whose directory is a fixture copy.
+struct DebugSafetyTests {
+    @Test func aFixtureDataComponentPasses() {
+        #expect(DebugSafety.isFixtureData(path: "/tmp/fixture-data"))
+        #expect(DebugSafety.isFixtureData(path: "/tmp/fixture-data/library"))
+        #expect(DebugSafety.isFixtureData(path: "fixture-data"))
+    }
+
+    @Test func aSubstringIsNotEnough() {
+        #expect(!DebugSafety.isFixtureData(path: "/Users/me/not-fixture-data/UXM"))
+        #expect(!DebugSafety.isFixtureData(path: "/data/fixture-data-old"))
+        #expect(!DebugSafety.isFixtureData(path: "/data/my-fixture-data"))
+    }
+
+    @Test func leavingTheFixtureDirectoryByTraversalDoesNotPass() {
+        #expect(!DebugSafety.isFixtureData(path: "/tmp/fixture-data/../real"))
+        #expect(!DebugSafety.isFixtureData(path: "/tmp/fixture-data/../../real"))
+    }
+
+    @Test func emptyAndOrdinaryPathsDoNotPass() {
+        #expect(!DebugSafety.isFixtureData(path: ""))
+        #expect(!DebugSafety.isFixtureData(path: "/Users/me/Library/Application Support/UX Music"))
+    }
+}
+#endif

@@ -21,8 +21,9 @@ import ObjectiveC
 /// - `dump <label>`: logs Go's own state (songs, playlists, album order, default shuffle) read through the
 ///   bridge, plus the toast / modal the window shows
 /// - `drop <path…>`: calls the drop handler directly (a real drag cannot be synthesised; handler call)
-/// Mutating commands (`type`, `drop`, `menu-pick`, Return / Delete keys) are refused unless the data
-/// directory is a `fixture-data` copy (`DebugSafety`).
+/// Mutating commands (`type`, `drop`, `menu-pick`, `contract`, Return / Delete keys) are refused unless the data
+/// directory is a `fixture-data` copy (`DebugSafety`). `contract` is mutating as a class: it can invoke any
+/// contract operation, including writes, so it is gated as a whole rather than per operation.
 @MainActor
 final class DebugInputScript {
     private let model: AppModel
@@ -81,7 +82,9 @@ final class DebugInputScript {
             case "dump": await dump(args.joined(separator: " "))
             case "state": await state(args.joined(separator: " "))
             case "call": await directCall(args)
-            case "contract": await contractCall(line.drop(while: { $0 != " " }).dropFirst())
+            case "contract":
+                guard DebugSafety.isFixtureData else { emit("refused 'contract': UXM_USER_DATA_PATH is not a fixture-data directory"); continue }
+                await contractCall(line.drop(while: { $0 != " " }).dropFirst())
             case "quit": NSApp.terminate(nil)
             default: emit("unknown command: \(line)")
             }

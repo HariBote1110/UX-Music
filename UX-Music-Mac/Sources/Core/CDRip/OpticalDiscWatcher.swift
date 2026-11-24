@@ -43,6 +43,11 @@ final class OpticalDiscWatcher {
 
     private var session: DASession?
     private var startedAt = Date.distantFuture
+    /// The registration context. DiskArbitration keeps only this raw pointer, so the watcher is retained
+    /// through it (`passRetained`, balanced in `stop()`): with an unretained pointer a callback that
+    /// arrives after the owner released the watcher would dereference freed memory. The retain also means
+    /// `deinit` cannot run while callbacks are registered, so teardown belongs in `stop()`, not `deinit`.
+    private var context: UnsafeMutableRawPointer?
     /// DiskArbitration replays the current disks right after registering; those arrive within this window.
     private static let replayWindow: TimeInterval = 1
 
@@ -50,7 +55,8 @@ final class OpticalDiscWatcher {
         guard session == nil, let session = DASessionCreate(kCFAllocatorDefault) else { return }
         self.session = session
         startedAt = Date()
-        let context = Unmanaged.passUnretained(self).toOpaque()
+        let context = Unmanaged.passRetained(self).toOpaque()
+        self.context = context
         DARegisterDiskAppearedCallback(session, nil, { disk, context in
             guard let context else { return }
             Unmanaged<OpticalDiscWatcher>.fromOpaque(context).takeUnretainedValue().receive(disk, appeared: true)
@@ -66,6 +72,10 @@ final class OpticalDiscWatcher {
         guard let session else { return }
         DASessionSetDispatchQueue(session, nil)
         self.session = nil
+        if let context {
+            self.context = nil
+            Unmanaged<OpticalDiscWatcher>.fromOpaque(context).release()
+        }
     }
 
     private nonisolated func receive(_ disk: DADisk, appeared: Bool) {
@@ -73,6 +83,9 @@ final class OpticalDiscWatcher {
         // The session is scheduled on the main queue, so this is already the main actor's turf.
         guard let event = OpticalDiscClassifier.event(for: description, appeared: appeared) else { return }
         MainActor.assumeIsolated {
+            // A callback already enqueued on the main queue can still land after `stop()` unscheduled
+            // the session; it must not deliver for a watcher that has been stopped.
+            guard session != nil else { return }
             onEvent?(event, Date().timeIntervalSince(startedAt) < Self.replayWindow)
         }
     }

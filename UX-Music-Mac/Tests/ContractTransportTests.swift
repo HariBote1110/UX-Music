@@ -1,4 +1,5 @@
 import Foundation
+import HTTPTypes
 import OpenAPIRuntime
 import Testing
 import UXMAPIClient
@@ -154,6 +155,63 @@ struct ContractTransportTests {
         }
         let error = await captured { _ = try await transport.call(operationID: "getIdentity", input: contractJSON("{}")) }
         #expect(ContractError.isCancellation(error))
+    }
+
+    @Test func aCancelledCompletionWithNoEnvelopeReadsAsCancellation() async throws {
+        // A cancelled completion is not owed a JSON envelope; the ABI status alone decides.
+        let invoker = FakeInvoker()
+        let transport = ContractTransport(invoker: invoker)
+        invoker.respond = { _, handle in
+            transport.deliver(completion: ContractCompletion(handle: handle, status: 2, json: Data()))
+        }
+        let error = await captured { _ = try await transport.call(operationID: "getIdentity", input: contractJSON("{}")) }
+        guard case .cancelled? = error as? ContractError else {
+            Issue.record("expected cancelled, got \(String(describing: error))")
+            return
+        }
+    }
+
+    @Test func aCancelledCompletionWithANonObjectBodyReadsAsCancellation() async throws {
+        let invoker = FakeInvoker()
+        let transport = ContractTransport(invoker: invoker)
+        invoker.respond = { _, handle in
+            transport.deliver(completion: ContractCompletion(handle: handle, status: 2, json: contractJSON("not json")))
+        }
+        let error = await captured { _ = try await transport.call(operationID: "getIdentity", input: contractJSON("{}")) }
+        guard case .cancelled? = error as? ContractError else {
+            Issue.record("expected cancelled, got \(String(describing: error))")
+            return
+        }
+    }
+
+    @Test func aScalarResultIsDelivered() async throws {
+        let invoker = FakeInvoker()
+        let transport = ContractTransport(invoker: invoker)
+        invoker.respond = { request, handle in
+            let id = request["requestId"] as? String ?? ""
+            transport.deliver(completion: ContractCompletion(handle: handle, status: 0, json: contractJSON(#"{"requestId":"\#(id)","ok":true,"status":200,"result":"pong"}"#)))
+        }
+        let reply = try await transport.call(operationID: "ping", input: contractJSON("{}"))
+        #expect(reply.status == 200)
+        #expect(reply.result == contractJSON(#""pong""#))
+    }
+
+    @Test func headerFieldsAreForwardedInTheInput() async throws {
+        let invoker = FakeInvoker()
+        let transport = ContractTransport(invoker: invoker)
+        invoker.respond = { request, handle in
+            let id = request["requestId"] as? String ?? ""
+            transport.deliver(completion: ContractCompletion(handle: handle, status: 0, json: successCompletion(id, operation: "getPlaybackSession", result: sessionJSON)))
+        }
+        var request = HTTPRequest(method: .get, scheme: "https", authority: "localhost", path: "/v1/playback-sessions/s1")
+        request.headerFields[.ifNoneMatch] = "\"v1\""
+        let (response, _) = try await transport.send(request, body: nil, baseURL: URL(string: "https://localhost:8765")!, operationID: "getPlaybackSession")
+        #expect(response.status.code == 200)
+        let input = try #require(invoker.sent.first?.request["input"] as? [String: Any])
+        let headers = try #require(input["headers"] as? [String: String])
+        // HTTPTypes canonicalises field names to lowercase; Go's encoding/json binds the
+        // generated header structs' keys case-insensitively, so this reaches `If-None-Match`.
+        #expect(headers == ["if-none-match": "\"v1\""])
     }
 
     @Test func cancellingTheTaskCallsUxmCancelForTheSameHandle() async throws {

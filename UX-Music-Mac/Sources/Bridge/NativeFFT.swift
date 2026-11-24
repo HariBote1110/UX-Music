@@ -12,6 +12,9 @@ enum NativeFFT {
 
     /// Larger than any spectrum the host publishes; a bigger one is read again with the capacity it asks for.
     private static let initialCapacity = 512
+    /// The largest spectrum the read will grow to. The core publishes a handful of band levels, so a core
+    /// answer asking for more than this is corrupt, not a bigger spectrum.
+    private static let maximumCapacity = 65_536
 
     /// `0...1` to `0...255`; anything outside that range or not a number is clamped (NaN reads as silence).
     static func bytes(from values: [Float]) -> [UInt8] {
@@ -35,11 +38,14 @@ enum NativeFFT {
                 return uxm_read_fft(&frame)
             }
             if status == NativeABI.bufferTooSmall {
-                capacity = Int(frame.length)
+                // `frame.length` is core-supplied: convert it only when it fits an `Int`, grows the
+                // buffer and stays within the sanity bound; anything else is a corrupt answer.
+                guard let needed = Int(exactly: frame.length), needed > capacity, needed <= maximumCapacity else { return nil }
+                capacity = needed
                 continue
             }
-            guard status == NativeABI.ok else { return nil }
-            let used = Array(values.prefix(Int(frame.length)))
+            guard status == NativeABI.ok, let count = Int(exactly: frame.length), count <= capacity else { return nil }
+            let used = Array(values.prefix(count))
             return Frame(values: used, bins: bytes(from: used), rms: frame.rms, generation: frame.generation)
         }
         return nil

@@ -15,7 +15,8 @@ import Foundation
 /// `--debug-cdrip <scenario>` fake CD drive (see `DebugCDRip.swift`; never reaches Go)
 /// `--debug-metadata <scenario>` the 情報を編集 sheet over a fake Go (see `DebugMetadata.swift`; never reaches Go)
 /// `--debug-mtp` fake device (see `DebugMTP.swift`; never reaches Go)
-/// `--debug-input-script <file>` runs `DebugInputScript` (synthetic events to this app only, state logged to stderr)
+/// `--debug-input-script <file>` runs `DebugInputScript` (synthetic events to this app only, state logged to stderr;
+/// only when `UXM_USER_DATA_PATH` is a `fixture-data` directory — the script synthesises input and can mutate)
 @MainActor
 enum DebugLaunch {
     /// Menu items and shortcuts (`[modifier bits:key]`) to stderr; also the input script's `menus` command.
@@ -101,7 +102,13 @@ enum DebugLaunch {
         applyCDRip(to: model, arguments: arguments)
         applyMetadata(to: model, arguments: arguments)
 
-        if let script = value("--debug-input-script") { DebugInputScript.run(path: script, model: model) }
+        if let script = value("--debug-input-script") {
+            if DebugSafety.isFixtureData {
+                DebugInputScript.run(path: script, model: model)
+            } else {
+                FileHandle.standardError.write(Data("[debug] --debug-input-script refused: UXM_USER_DATA_PATH is not a fixture-data directory\n".utf8))
+            }
+        }
 
         let songs = index.songs
         var start: Int?
@@ -125,7 +132,15 @@ enum DebugLaunch {
 /// against a throw-away fixture library, never the user's real data.
 enum DebugSafety {
     static var isFixtureData: Bool {
-        (ProcessInfo.processInfo.environment["UXM_USER_DATA_PATH"] ?? "").contains("fixture-data")
+        isFixtureData(path: ProcessInfo.processInfo.environment["UXM_USER_DATA_PATH"] ?? "")
+    }
+
+    /// True only when a component of the standardised path is exactly `fixture-data`. A substring is not
+    /// enough (`not-fixture-data`, `fixture-data-old` are real libraries that happen to contain the word),
+    /// and standardising first resolves `..`, so `fixture-data/../real` — real data again — does not pass.
+    static func isFixtureData(path: String) -> Bool {
+        guard !path.isEmpty else { return false }
+        return URL(fileURLWithPath: path).standardized.pathComponents.contains("fixture-data")
     }
 }
 #endif

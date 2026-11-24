@@ -240,9 +240,17 @@ final class ContractTransport: ClientTransport, @unchecked Sendable {
         let pathPart = String(rendered.prefix { $0 != "?" })
         guard let pathParameters = route.parameters(in: pathPart) else { throw ContractError.malformed("path \(pathPart) does not fit \(route.template)") }
         let queryItems = URLComponents(string: "contract://host" + rendered)?.queryItems ?? []
+        // The generated client puts the operation's header parameters in `headerFields`; the ABI input
+        // carries them under `headers`, keyed by the parameter's name, like the HTTP path builds them.
+        // `Accept` / `Content-Type` describe the envelope, not an operation parameter, so they stay out.
+        var headers: [String: String] = [:]
+        for field in request.headerFields where field.name != .accept && field.name != .contentType {
+            let name = field.name.canonicalName
+            headers[name] = headers[name].map { $0 + ", " + field.value } ?? field.value
+        }
         var bodyData: Data?
         if let body { bodyData = try await Data(collecting: body, upTo: 1 << 20) }
-        let input = try Self.encodeInput(path: pathParameters, query: queryItems, body: bodyData)
+        let input = try Self.encodeInput(path: pathParameters, query: queryItems, headers: headers, body: bodyData)
         let reply = try await call(operationID: operationID, input: input)
         var response = HTTPResponse(status: .init(code: reply.status))
         response.headerFields[HTTPField.Name.contentType] = "application/json"
@@ -251,7 +259,7 @@ final class ContractTransport: ClientTransport, @unchecked Sendable {
 
     // MARK: Encoding
 
-    static func encodeInput(path: [String: String], query: [URLQueryItem], body: Data?) throws -> Data {
+    static func encodeInput(path: [String: String], query: [URLQueryItem], headers: [String: String] = [:], body: Data?) throws -> Data {
         var parts: [Data] = []
         func part(_ key: String, _ value: [String: Any]) throws {
             parts.append(Data("\"\(key)\":".utf8) + (try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys])))
@@ -269,6 +277,7 @@ final class ContractTransport: ClientTransport, @unchecked Sendable {
             }
         }
         if !queryObject.isEmpty { try part("query", queryObject) }
+        if !headers.isEmpty { try part("headers", headers) }
         if let body, !body.isEmpty { parts.append(Data(#""body":"#.utf8) + body) }
         return Data("{".utf8) + parts.enumerated().reduce(into: Data()) { result, entry in
             if entry.offset > 0 { result.append(Data(",".utf8)) }
@@ -284,12 +293,15 @@ final class ContractTransport: ClientTransport, @unchecked Sendable {
     // MARK: Decoding
 
     static func reply(from completion: ContractCompletion) throws -> ContractReply {
+        // Cancellation is decided by the ABI status alone: a cancelled completion is not owed a JSON
+        // envelope, so checking the status after parsing would misreport it as malformed.
+        if completion.status == 2 { throw ContractError.cancelled }
         guard let object = (try? JSONSerialization.jsonObject(with: completion.json)) as? [String: Any] else {
             throw ContractError.malformed("completion is not a JSON object")
         }
-        if completion.status == 2 { throw ContractError.cancelled }
         if object["ok"] as? Bool == true {
-            guard let result = object["result"], JSONSerialization.isValidJSONObject(result) || result is NSNull else {
+            // The result may be any JSON value, scalars included; it is re-encoded with fragments allowed.
+            guard let result = object["result"] else {
                 throw ContractError.malformed("completion has no result")
             }
             let status = object["status"] as? Int ?? 200

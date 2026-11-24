@@ -35,11 +35,14 @@ enum NativeBuffer {
                 return result
             }
             if status == NativeABI.bufferTooSmall {
-                capacity = Int(length)
+                // `length` is core-supplied: a value that does not fit an `Int`, or one that does not
+                // grow the buffer, is a corrupt answer, not a bigger allocation.
+                guard let needed = Int(exactly: length), needed > capacity else { return nil }
+                capacity = needed
                 continue
             }
-            guard Int(length) <= storage.count else { return nil }
-            return (status, Data(storage.prefix(Int(length))))
+            guard let used = Int(exactly: length), used <= storage.count else { return nil }
+            return (status, Data(storage.prefix(used)))
         }
         return nil
     }
@@ -89,7 +92,9 @@ enum NativeLockHolder {
 
     static func json(from data: Data?) -> String? {
         guard let data, !data.isEmpty else { return nil }
-        let text = String(decoding: data, as: UTF8.self)
-        return text == "null" ? nil : text
+        // The core's answer may carry surrounding whitespace (a JSON encoder's trailing newline, say);
+        // compare and return the trimmed text so `null` is recognised either way.
+        let text = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        return text == "null" || text.isEmpty ? nil : text
     }
 }

@@ -76,10 +76,31 @@ struct NativeBufferTests {
         #expect(NativeBuffer.read(initialCapacity: 8) { _ in 1 } == nil)
     }
 
+    @Test func anImpossibleRequiredCapacityReadsAsNothing() {
+        // A corrupt core answer asking for a capacity that does not fit an `Int` must not trap.
+        #expect(NativeBuffer.read(initialCapacity: 8) { buffer in
+            buffer.pointee.length = UInt64.max
+            return tooSmall
+        } == nil)
+    }
+
+    @Test func aRequiredCapacityThatDoesNotGrowReadsAsNothing() {
+        #expect(NativeBuffer.read(initialCapacity: 8) { buffer in
+            buffer.pointee.length = 4
+            return tooSmall
+        } == nil)
+    }
+
     @Test func theLockHolderRecordIsTheJSONOrNothing() {
         #expect(NativeLockHolder.json(from: Data(#"{"app":"wails","mode":"gui","pid":7}"#.utf8)) == #"{"app":"wails","mode":"gui","pid":7}"#)
         #expect(NativeLockHolder.json(from: Data("null".utf8)) == nil)
         #expect(NativeLockHolder.json(from: Data()) == nil)
         #expect(NativeLockHolder.json(from: nil) == nil)
+    }
+
+    @Test func theLockHolderRecordIgnoresSurroundingWhitespace() {
+        #expect(NativeLockHolder.json(from: Data("null\n".utf8)) == nil)
+        #expect(NativeLockHolder.json(from: Data(" null ".utf8)) == nil)
+        #expect(NativeLockHolder.json(from: Data("{\"app\":\"wails\"}\n".utf8)) == "{\"app\":\"wails\"}")
     }
 }
