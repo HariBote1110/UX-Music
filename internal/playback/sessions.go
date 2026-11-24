@@ -60,6 +60,8 @@ func (c *Core) ClosePlaybackSession(ctx context.Context, caller application.Call
 	if err := scope(caller, "playback.control"); err != nil {
 		return api.PlaybackSession{}, err
 	}
+	c.topology.Lock()
+	defer c.topology.Unlock()
 	return mutate(ctx, c, caller, "closePlaybackSession", "", r.Path.Id, r.Body.ExpectedRevision, false, func(t *transaction) (api.PlaybackSession, error) {
 		t.session.State = "closing"
 		t.session.PendingClaim = nil
@@ -157,6 +159,12 @@ func (c *Core) AttachPlaybackEngine(ctx context.Context, caller application.Call
 		a := api.EngineAttachmentRecord{AttachmentId: c.id("attachment"), TargetDeviceId: r.Body.TargetDeviceId, EngineInstanceId: r.Body.EngineInstanceId, OwnerDeviceId: r.Body.TargetDeviceId, BootEpoch: r.Body.BootEpoch, Profile: r.Body.Profile, SupportedActions: r.Body.SupportedActions, State: "attachedIdle", AuthorityEpoch: "0", ReportSequence: "0", AttachedAt: c.options.Clock()}
 		if id != "" {
 			t.fence()
+			// The replaced engine is detached above without a directive;
+			// stop it explicitly (after the fence, so the stop is not
+			// dropped by it) before the session moves to the new engine.
+			if t.session.EngineInstanceId != nil {
+				t.emitKind("stop")
+			}
 			t.session.AuthorityEpoch = increment(t.session.AuthorityEpoch)
 			t.session.EngineInstanceId = ptr(a.EngineInstanceId)
 			t.runtime.AttachmentId = ptr(a.AttachmentId)
