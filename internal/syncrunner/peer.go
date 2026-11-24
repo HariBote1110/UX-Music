@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/getkin/kin-openapi/openapi3"
@@ -40,6 +41,8 @@ type PeerClient struct {
 	options   PeerClientOptions
 	schemas   map[string]*openapi3.SchemaRef
 	schemaErr error
+	// fallbackSeq makes generated request IDs unique per call.
+	fallbackSeq atomic.Uint64
 }
 
 var _ PeerSync = (*PeerClient)(nil)
@@ -137,7 +140,11 @@ func (p *PeerClient) request(ctx context.Context, peer string, c application.Cal
 	}
 	requestID := c.RequestID
 	if requestID == "" {
-		requestID = "sync_read_" + digest([]string{peer, path})
+		// The fallback must still be unique per request: the peer treats
+		// X-Request-ID as an idempotency key, so a deterministic per-(peer, path)
+		// value would make a second, distinct write to the same path replay the
+		// first one's receipt and silently drop the write.
+		requestID = "sync_auto_" + digest([]string{peer, path, number(uint64(p.options.Clock().UnixNano())), number(p.fallbackSeq.Add(1))})
 	}
 	req.Header.Set("X-Request-ID", requestID)
 	req.Header.Set("Authorization", "Bearer "+string(token))
@@ -264,7 +271,17 @@ func (p *PeerClient) WriteUpload(ctx context.Context, peer string, c application
 		return out, apicore.InvalidRequest()
 	}
 	e = p.request(ctx, peer, c, "PUT", "/v1/uploads/"+url.PathEscape(r.Path.Id)+"/content", "writeUpload", nil, body, n, r.Transfer.Offset, &out)
-	return out, e
+	if e != nil {
+		return out, e
+	}
+	// net/http sends exactly ContentLength bytes from an untyped reader, so a
+	// longer stream would be silently truncated. Probe for leftover bytes and
+	// report the mismatch instead of letting the upload be committed short.
+	var probe [1]byte
+	if read, _ := body.Read(probe[:]); read > 0 {
+		return out, apicore.DependencyUnavailable()
+	}
+	return out, nil
 }
 func (p *PeerClient) CommitUpload(ctx context.Context, peer string, c application.Caller, r api.CommitUploadRequest) (api.Asset, error) {
 	var out api.Asset
