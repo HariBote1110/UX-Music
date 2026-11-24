@@ -120,6 +120,13 @@ func (s *Service) accept(ctx context.Context, c application.Caller, op string, r
 			}
 			j, e := acceptedJob(snap, key)
 			snap.Close()
+			if e == nil {
+				// The accept commit is durable before Start runs, so a Start failure
+				// or a crash in between strands the job in queued and this replay is
+				// the only path that ever sees it again. Start refuses jobs that are
+				// not queued, so retrying it here cannot double-run a live job.
+				_ = s.options.Jobs.Start(j.JobId, runner(j.JobId))
+			}
 			return j, e
 		}
 		q := repository.CommitRequest{ExpectedRevision: snap.Revision()}
@@ -173,7 +180,13 @@ func (s *Service) jobCommit(ctx context.Context, id, batch string, build func(re
 		}
 		key := "syncrunner:batch:" + id + ":" + batch
 		if _, ok := snap.Receipt(key); ok {
+			// The commit already landed; a replay must still deliver the
+			// invalidation notification the original success path would have sent.
+			j, _, loadErr := loadJob(snap, id)
 			snap.Close()
+			if loadErr == nil {
+				s.notifyCommitted(j)
+			}
 			return nil
 		}
 		j, d, e := loadJob(snap, id)
