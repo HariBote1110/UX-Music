@@ -91,9 +91,12 @@ func (a *App) SongFinished(song map[string]interface{}) {
 		return
 	}
 	if songData, exists := analysedData[id]; exists {
-		sMap := songData.(map[string]interface{})
-		score := sMap["score"].(float64)
-		if score > 0 {
+		sMap, ok := songData.(map[string]interface{})
+		if !ok {
+			return
+		}
+		score, ok := sMap["score"].(float64)
+		if ok && score > 0 {
 			sMap["score"] = score - 1
 			analysedData[id] = sMap
 			store.Instance.Save("analysed-queue", analysedData)
@@ -123,16 +126,26 @@ func (a *App) SongSkipped(data map[string]interface{}) {
 	}
 
 	if scoreIncrement > 0 {
-		dislikeMap, _ := store.Instance.LoadMap("analysed-queue")
+		dislikeMap, loadErr := store.Instance.LoadMap("analysed-queue")
+		if loadErr != nil {
+			// On a load error the map is nil; writing into it would panic,
+			// and saving a fresh map would erase the other entries.
+			return
+		}
 
 		var currentData map[string]interface{}
 		if d, exists := dislikeMap[id]; exists {
-			currentData = d.(map[string]interface{})
+			var ok bool
+			currentData, ok = d.(map[string]interface{})
+			if !ok {
+				currentData = map[string]interface{}{"score": 0.0}
+			}
 		} else {
 			currentData = map[string]interface{}{"score": 0.0}
 		}
 
-		currentData["score"] = currentData["score"].(float64) + scoreIncrement
+		score, _ := currentData["score"].(float64)
+		currentData["score"] = score + scoreIncrement
 		currentData["lastSkipped"] = time.Now().Format(time.RFC3339)
 
 		dislikeMap[id] = currentData
@@ -193,7 +206,10 @@ func (a *App) GetPlaylistDetails(name string) (interface{}, error) {
 	playlistSongs := make([]interface{}, 0)
 	for _, p := range paths {
 		for _, s := range librarySongs {
-			song := s.(map[string]interface{})
+			song, ok := s.(map[string]interface{})
+			if !ok {
+				continue
+			}
 			if song["path"] == p {
 				playlistSongs = append(playlistSongs, s)
 				break
@@ -291,22 +307,38 @@ func (a *App) AddSongsToPlaylist(data map[string]interface{}) (int, error) {
 
 // AddAlbumToPlaylist adds all songs in an album to a playlist
 func (a *App) AddAlbumToPlaylist(data map[string]interface{}) (map[string]interface{}, error) {
-	playlistName := data["playlistName"].(string)
-	songPaths := data["songPaths"].([]interface{})
+	playlistName, ok := data["playlistName"].(string)
+	if !ok {
+		return nil, fmt.Errorf("playlistName is required")
+	}
+	songPaths, ok := data["songPaths"].([]interface{})
+	if !ok {
+		return nil, fmt.Errorf("songPaths is required")
+	}
 
 	librarySongs, _ := store.Instance.LoadSlice("library")
 
 	var songsToAdd []playlist.SongToAdd
 	for _, p := range songPaths {
-		pathStr := p.(string)
+		pathStr, ok := p.(string)
+		if !ok {
+			continue
+		}
 		for _, s := range librarySongs {
-			song := s.(map[string]interface{})
+			song, ok := s.(map[string]interface{})
+			if !ok {
+				continue
+			}
 			if song["path"] == pathStr {
+				path, _ := song["path"].(string)
+				duration, _ := song["duration"].(float64)
+				artist, _ := song["artist"].(string)
+				title, _ := song["title"].(string)
 				songsToAdd = append(songsToAdd, playlist.SongToAdd{
-					Path:     song["path"].(string),
-					Duration: song["duration"].(float64),
-					Artist:   song["artist"].(string),
-					Title:    song["title"].(string),
+					Path:     path,
+					Duration: duration,
+					Artist:   artist,
+					Title:    title,
 				})
 				break
 			}

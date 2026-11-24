@@ -55,6 +55,12 @@ func ensureSyncDeviceID() string {
 			return strings.TrimSpace(deviceID)
 		}
 	}
+	if err != nil {
+		// The settings could not be read; saving a fresh map holding only
+		// the device id would wipe every other setting. Use an ephemeral id
+		// for this run and persist nothing.
+		return "dev_" + randomHex(16)
+	}
 	if settings == nil {
 		settings = map[string]interface{}{}
 	}

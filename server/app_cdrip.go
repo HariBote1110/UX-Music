@@ -115,7 +115,12 @@ func (a *App) CDStartRip(args map[string]interface{}) (interface{}, error) {
 	artworksDir := config.GetUserDataPath() + "/Artworks"
 	scanResult := scanner.ScanLibrary(outputPaths, artworksDir)
 
-	existingSongs, _ := store.Instance.LoadSlice("library")
+	existingSongs, loadErr := store.Instance.LoadSlice("library")
+	if loadErr != nil {
+		// Treating a failed load as an empty library would make the Save
+		// below overwrite every existing entry with only the new rips.
+		return nil, loadErr
+	}
 	existingPathIndex := map[string]int{}
 	for i, item := range existingSongs {
 		if m, ok := item.(map[string]interface{}); ok {

@@ -39,7 +39,13 @@ func (a *App) ScanLibrary(paths []string) scanner.ScanResult {
 	scanResult.Count = len(importedSongs)
 
 	// Merge newly scanned songs into persisted library (dedupe by path).
-	existingSongs, _ := store.Instance.LoadSlice("library")
+	// A failed load must not be treated as an empty library: the Save below
+	// would then persist only this scan's songs and wipe the rest. The scan
+	// result is still reported; it is merged on the next healthy scan.
+	existingSongs, loadErr := store.Instance.LoadSlice("library")
+	if loadErr != nil {
+		fmt.Printf("[Wails] Failed to load library for scan merge: %v\n", loadErr)
+	}
 	existingPathIndex := map[string]int{}
 	for i, item := range existingSongs {
 		if m, ok := item.(map[string]interface{}); ok {
@@ -65,7 +71,9 @@ func (a *App) ScanLibrary(paths []string) scanner.ScanResult {
 		newSongs = append(newSongs, song)
 	}
 
-	_ = store.Instance.Save("library", existingSongs)
+	if loadErr == nil {
+		_ = store.Instance.Save("library", existingSongs)
+	}
 	a.emit("scan-complete", newSongs)
 	a.queueLoudnessAnalysis(extractSongPaths(newSongs))
 
@@ -294,9 +302,13 @@ func copyFile(src, dst string) error {
 	_, err = io.Copy(out, in)
 	closeErr := out.Close()
 	if err != nil {
+		// A partial destination would be mistaken for a complete file by
+		// later imports (which skip existing destinations).
+		os.Remove(dst)
 		return err
 	}
 	if closeErr != nil {
+		os.Remove(dst)
 		return closeErr
 	}
 	return nil

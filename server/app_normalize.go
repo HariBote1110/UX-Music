@@ -270,7 +270,11 @@ func (a *App) applyNormalizationContext(ctx context.Context, job normalize.Norma
 	}
 	a.loudnessMu.Lock()
 	defer a.loudnessMu.Unlock()
-	updated := loadLoudnessMap()
+	updated, loadErr := loadLoudnessMapChecked()
+	if loadErr != nil {
+		fmt.Printf("[Normalize] Failed to load loudness map for %s: %v\n", result.OutputPath, loadErr)
+		return result
+	}
 	var entry interface{} = loudness + job.Gain
 	if hasPeak {
 		entry = map[string]interface{}{"loudness": loudness + job.Gain, "truePeak": peak + job.Gain}
@@ -405,6 +409,13 @@ func loadLoudnessMap() map[string]interface{} {
 	return m
 }
 
+// loadLoudnessMapChecked is for read-modify-write paths: on a load error
+// the map is nil, and writing into it panics while saving it back would
+// erase every other entry. Callers must skip the save on error.
+func loadLoudnessMapChecked() (map[string]interface{}, error) {
+	return store.Instance.LoadMap("loudness")
+}
+
 func hasNumericLoudnessValue(value interface{}) bool {
 	switch value.(type) {
 	case float64, float32, int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64:
@@ -509,7 +520,11 @@ func (a *App) saveLoudnessEntry(path string, loudness float64, truePeak float64)
 	a.loudnessMu.Lock()
 	defer a.loudnessMu.Unlock()
 
-	loudnessMap := loadLoudnessMap()
+	loudnessMap, loadErr := loadLoudnessMapChecked()
+	if loadErr != nil {
+		fmt.Printf("[Normalize] Failed to load loudness map for %s: %v\n", path, loadErr)
+		return
+	}
 	entry := map[string]interface{}{"loudness": loudness, "truePeak": truePeak}
 	for _, key := range candidates {
 		loudnessMap[key] = entry
