@@ -231,6 +231,12 @@ func mutate[T any](ctx context.Context, s *Service, c application.Caller, op str
 			if json.Unmarshal(r.Result, &zero) != nil {
 				return zero, apicore.InternalError()
 			}
+			if j, ok := any(zero).(api.Job); ok {
+				// A replayed receipt returns the committed job; deliver the same
+				// invalidation notification the original commit sent, since the
+				// first attempt's notification may never have gone out.
+				s.notifyCommitted(j)
+			}
 			return zero, nil
 		}
 		revision, e := next(snap.Revision())
