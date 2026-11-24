@@ -252,10 +252,16 @@ func (h *hostEngine) fence(session string) {
 		}
 		_ = snap.Close()
 	}
-	h.current = hostPrepared{}
-	_ = h.player.Stop()
-	h.publishNative()
-	_ = h.observeHostState()
+	// Stop the player only when this fence actually retires the engine or
+	// the fenced session is the one playing: fence is also invoked for
+	// foreign sessions during discovery, and a still-valid engine must
+	// not lose its own live playback to another session's takeover.
+	if h.fenced || h.session == session {
+		h.current = hostPrepared{}
+		_ = h.player.Stop()
+		h.publishNative()
+		_ = h.observeHostState()
+	}
 	_, _ = h.invoke(h.ctx, "getPlaybackSession", api.GetPlaybackSessionRequest{Path: api.GetPlaybackSessionPath{Id: session}})
 }
 func hostNumber(v string) uint64 { n, _ := strconv.ParseUint(v, 10, 64); return n }

@@ -59,6 +59,13 @@ type appHostPlayer struct {
 func (a *App) acquireHostPlayback() (*appHostPlayer, error) {
 	p := &appHostPlayer{HostPlayer: audioHostPlayerForApp(a.audioPlayer), app: a}
 	appPlaybackOwnership.Lock()
+	if appPlaybackOwnership.owners[a] {
+		// A second wrapper would fight the first over the player's
+		// callbacks, and releasing either would delete the ownership
+		// record while the other is still active.
+		appPlaybackOwnership.Unlock()
+		return nil, fmt.Errorf("host playback already acquired")
+	}
 	appPlaybackOwnership.owners[a] = true
 	appPlaybackOwnership.Unlock()
 	p.SetOnFinished(nil)
