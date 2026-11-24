@@ -56,11 +56,16 @@ func (c *Core) lifecycleScope(ctx context.Context) (context.Context, func()) {
 			}
 			c.lifecycleMu.Unlock()
 			for _, entry := range entries {
+				// The callback must not run under entry.mu: a callback that
+				// calls its own cancel function needs entry.mu.Lock, which
+				// deadlocks against the read lock held here.
 				entry.mu.RLock()
-				if entry.active && entry.closed == change.closed {
-					entry.call(change.id)
-				}
+				active := entry.active && entry.closed == change.closed
+				call := entry.call
 				entry.mu.RUnlock()
+				if active {
+					call(change.id)
+				}
 			}
 		}
 	}
