@@ -168,3 +168,37 @@ struct EmbedReporterTests {
         #expect(sent[1].state == .active)
     }
 }
+
+@MainActor
+struct YouTubeEmbedSessionBeginTests {
+    /// F126: a throw after `beginEmbedSession` succeeded (here `deviceID()`) must end the session
+    /// it just opened instead of leaking it on the Go side.
+    @Test func aFailureAfterBeginEndsTheSessionItJustOpened() async {
+        let api = FakeEmbedAPI()
+        let session = YouTubeEmbedSession()
+        session.connect(api: api, deviceID: { throw CoreError(code: "internal_error", message: "no identity") })
+        let item = QueueItem(id: "song-a", type: "youtube", path: "", title: "T", artist: "", album: "", artworkId: "")
+        session.currentItemChanged(item, play: (sessionID: "ps_1", entryID: "e1"))
+        var waited = 0
+        while await api.ended.isEmpty, waited < 400 {
+            try? await Task.sleep(for: .milliseconds(10))
+            waited += 1
+        }
+        #expect(await api.ended == ["embed_1"])
+    }
+}
+
+@MainActor
+struct EmbedWebViewPlacementTests {
+    /// F101: a second `makeWebView` releases the first view instead of stranding it in the
+    /// hierarchy with its script handler still registered.
+    @Test func makingASecondWebViewReleasesTheFirst() {
+        let placement = EmbedWebViewPlacement()
+        let relay = EmbedMessageRelay(owner: YouTubeEmbedSession())
+        let first = placement.makeWebView(relay: relay)
+        #expect(first.superview != nil)
+        let second = placement.makeWebView(relay: relay)
+        #expect(placement.webView === second)
+        #expect(first.superview == nil)
+    }
+}

@@ -32,6 +32,7 @@ struct GeneratedEmbedAPI: EmbedAPI {
         try await call {
             var directives: [EmbedDirective] = []
             var cursor: String?
+            var requestedCursors: Set<String> = []
             repeat {
                 let page = try await client.listPlaybackDirectives(.init(path: .init(id: playbackSessionID), query: .init(cursor: cursor, limit: 200))).ok.body.json.result
                 for item in page.items where item.engineInstanceId == engineInstanceID {
@@ -39,6 +40,9 @@ struct GeneratedEmbedAPI: EmbedAPI {
                                                      engineInstanceID: item.engineInstanceId, action: Self.action(of: item.action)))
                 }
                 cursor = page.nextCursor
+                // A faulty backend can hand back an empty or already-seen cursor forever; only a
+                // cursor that actually advances the scan may continue it.
+                guard let next = cursor, !next.isEmpty, requestedCursors.insert(next).inserted else { break }
             } while cursor != nil
             return directives
         }

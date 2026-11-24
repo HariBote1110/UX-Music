@@ -19,7 +19,10 @@ enum EmbedMessageParser {
     private static func integer(_ value: Any?) -> Int? {
         guard let number = value as? NSNumber else { return nil }
         let double = number.doubleValue
-        return double.isFinite ? Int(double) : nil
+        guard double.isFinite else { return nil }
+        // `Int(double)` traps on a finite but out-of-range value (a page can post e.g. 1e300);
+        // `Int(exactly:)` on the truncated value yields nil instead, so the message is dropped.
+        return Int(exactly: double.rounded(.towardZero))
     }
 
     private static func finite(_ value: Any?) -> Double {

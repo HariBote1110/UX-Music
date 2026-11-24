@@ -154,6 +154,23 @@ struct GeneratedEmbedAPITests {
         #expect(secondQuery["cursor"] as? String == "n1")
     }
 
+    @Test func pendingDirectivesStopWhenTheCursorDoesNotAdvance() async throws {
+        let invoker = FakeInvoker()
+        let stuck = page([directiveJSON("d1", engine: "engine-9", action: #"{"kind":"play"}"#)], next: "n1")
+        let directives = try await api(invoker) { _ in stuck }.pendingDirectives(playbackSessionID: "ps_1", engineInstanceID: "engine-9")
+        // The same page is read twice (the first cursor, then the repeated one is refused), never forever.
+        #expect(invoker.sent.count == 2)
+        #expect(directives.map(\.directiveID) == ["d1", "d1"])
+    }
+
+    @Test func pendingDirectivesStopAtAnEmptyCursor() async throws {
+        let invoker = FakeInvoker()
+        let emptyNext = page([directiveJSON("d1", engine: "engine-9", action: #"{"kind":"play"}"#)], next: "")
+        let directives = try await api(invoker) { _ in emptyNext }.pendingDirectives(playbackSessionID: "ps_1", engineInstanceID: "engine-9")
+        #expect(invoker.sent.count == 1)
+        #expect(directives.map(\.directiveID) == ["d1"])
+    }
+
     @Test func theDirectiveStreamIsScopedToTheEnginesDirectiveLane() async throws {
         let invoker = FakeInvoker()
         _ = try await api(invoker) { _ in #"{"subscriptionId":"s"}"# }.directiveFrames(engineInstanceID: "engine-9")

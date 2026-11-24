@@ -55,7 +55,9 @@ struct EmbedSessionMachineTests {
 
     @Test func aNewEmbedEndsTheOldSessionBeforeBeginningTheNewOne() {
         var machine = started()
-        #expect(machine.embedQueued(songID: "song-b") == [.endSession(songID: "song-a"), .begin(songID: "song-b")])
+        // The old page is paused as well as ended at Go: it stays loaded until the new page
+        // replaces it, and an unmuted page left playing would leak its audio.
+        #expect(machine.embedQueued(songID: "song-b") == [.endSession(songID: "song-a"), .script(.pause), .begin(songID: "song-b")])
         #expect(machine.session == nil)
     }
 
@@ -263,13 +265,62 @@ struct EmbedSessionMachineTests {
     }
 
 
+    // MARK: Stop while a begin is pending, tap guards
+
+    @Test func stopForASongWhoseBeginIsStillPendingCancelsTheBegin() {
+        var machine = EmbedSessionMachine()
+        _ = machine.embedQueued(songID: "song-a")
+        #expect(machine.goCommand(.init(action: "stop", value: nil, songId: "song-a")) == [])
+        #expect(machine.pendingSongID == nil)
+        // Go's begin answer arrives after all: nothing is pending, so no page is loaded.
+        #expect(machine.beginSucceeded(info()) == [])
+        #expect(machine.session == nil)
+    }
+
+    @Test func otherCommandsForAPendingSongChangeNothing() {
+        var machine = EmbedSessionMachine()
+        _ = machine.embedQueued(songID: "song-a")
+        #expect(machine.goCommand(.init(action: "pause", value: nil, songId: "song-a")) == [])
+        #expect(machine.goCommand(.init(action: "stop", value: nil, songId: "song-b")) == [])
+        #expect(machine.pendingSongID == "song-a")
+    }
+
+    @Test func aSeekWithoutAValueIsDropped() {
+        var machine = started()
+        #expect(machine.goCommand(.init(action: "seek", value: nil, songId: "song-a")) == [])
+    }
+
+    @Test func aPlayingStateAfterAnErrorDoesNotRequestTheTap() {
+        var machine = started()
+        #expect(machine.pageMessage(.error(150), pageVideoID: nil) == [.report(.failed(code: 150))])
+        let actions = machine.pageMessage(.state(1), pageVideoID: nil)
+        #expect(!actions.contains(.startTap(songID: "song-a")))
+        #expect(machine.session?.tapRequested == false)
+    }
+
+    @Test func aTapResultAfterTheVideoEndedDoesNotUnmute() {
+        var machine = started()
+        _ = machine.pageMessage(.state(1), pageVideoID: nil)
+        _ = machine.pageMessage(.state(0), pageVideoID: nil)
+        #expect(machine.tapResult(songID: "song-a", established: true) == [])
+        #expect(machine.session?.unmuted == false)
+    }
+
+    @Test func aTapResultAfterAnErrorDoesNotUnmute() {
+        var machine = started()
+        _ = machine.pageMessage(.state(1), pageVideoID: nil)
+        _ = machine.pageMessage(.error(150), pageVideoID: nil)
+        #expect(machine.tapResult(songID: "song-a", established: true) == [])
+        #expect(machine.session?.unmuted == false)
+    }
+
     // MARK: A new transition makes the same entry current again
 
     @Test func aTransitionAfterTheSessionEndedBeginsASessionForTheSameSongAgain() {
         var machine = started()
         _ = machine.pageMessage(.state(0), pageVideoID: nil)
         #expect(machine.session?.endedReported == true)
-        #expect(machine.transitioned(id: "song-a", isEmbed: true, playing: true) == [.endSession(songID: "song-a"), .begin(songID: "song-a")])
+        #expect(machine.transitioned(id: "song-a", isEmbed: true, playing: true) == [.endSession(songID: "song-a"), .script(.pause), .begin(songID: "song-a")])
         #expect(machine.pendingSongID == "song-a")
         #expect(machine.session == nil)
     }

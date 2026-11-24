@@ -58,7 +58,12 @@ struct EmbedSessionMachine {
         session = nil
         pendingSongID = songID
         var actions: [Action] = []
-        if let previous { actions.append(.endSession(songID: previous.songID)) }
+        if let previous {
+            actions.append(.endSession(songID: previous.songID))
+            // The old page stays loaded (and may be unmuted) until the new one replaces it, and
+            // forever when the new begin fails: pause it now so it cannot keep playing audibly.
+            actions.append(.script(.pause))
+        }
         actions.append(.begin(songID: songID))
         return actions
     }
@@ -118,7 +123,9 @@ struct EmbedSessionMachine {
         current.lastState = state
         if state == Self.playing {
             if previous != Self.playing { actions.append(.report(.started(position: current.lastPosition))) }
-            if !current.tapRequested {
+            // A session the page already ended or failed is not revived by a late playing state:
+            // its audio tap is never requested.
+            if !current.tapRequested && !current.endedReported && !current.errorReported {
                 current.tapRequested = true
                 actions.append(.startTap(songID: current.songID))
             }
@@ -131,18 +138,30 @@ struct EmbedSessionMachine {
     }
 
     mutating func tapResult(songID: String, established: Bool) -> [Action] {
-        guard var current = session, current.songID == songID, current.tapRequested, !current.unmuted, !current.muteForced, established else { return [] }
+        // A tap that lands after the page ended or failed must not unmute it: nothing is playing
+        // any more, and unmuting a finished page can leak the next thing it loads.
+        guard var current = session, current.songID == songID, current.tapRequested, !current.unmuted, !current.muteForced,
+              !current.endedReported, !current.errorReported, established else { return [] }
         current.unmuted = true
         session = current
         return [.script(.unmute)]
     }
 
     mutating func goCommand(_ command: EmbedCommandEvent) -> [Action] {
-        guard let current = session, current.songID == command.songId else { return [] }
+        guard let current = session else {
+            // A stop for a song whose begin Go has not answered yet cancels that begin: the answer,
+            // when it comes, finds nothing pending, and the host ends the session it just opened.
+            if command.action == "stop", pendingSongID == command.songId { pendingSongID = nil }
+            return []
+        }
+        guard current.songID == command.songId else { return [] }
         switch command.action {
         case "pause": return [.script(.pause)]
         case "play": return [.script(.play)]
-        case "seek": return [.script(.seek(command.value ?? 0))]
+        case "seek":
+            // A seek without a position has no target; defaulting to 0 would restart the track.
+            guard let value = command.value else { return [] }
+            return [.script(.seek(value))]
         case "mute":
             // Go saw the tap deliver silence: the page is muted and stays so (only a later session's
             // established tap may unmute).

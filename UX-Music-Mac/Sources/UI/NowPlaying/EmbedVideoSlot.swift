@@ -19,6 +19,12 @@ struct EmbedVideoSlot: NSViewRepresentable {
 
     func updateNSView(_ view: SlotView, context: Context) {
         view.layer?.cornerRadius = cornerRadius
+        // The representable can be re-created with another session while the view lives on:
+        // follow it, or the new session never attaches and the old one stays attached.
+        guard view.session !== session else { return }
+        if view.window != nil { view.session?.detach(slot: view) }
+        view.session = session
+        if view.window != nil { session.attach(slot: view) }
     }
 
     static func dismantleNSView(_ view: SlotView, coordinator: ()) {

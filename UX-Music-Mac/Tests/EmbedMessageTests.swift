@@ -27,6 +27,15 @@ struct EmbedMessageTests {
         #expect(EmbedMessageParser.parse(42) == nil)
     }
 
+    @Test func outOfRangeIntegersAreDroppedInsteadOfTrapping() {
+        #expect(EmbedMessageParser.parse(["source": "ux-embed", "type": "state", "state": NSNumber(value: 1e300)]) == nil)
+        #expect(EmbedMessageParser.parse(["source": "ux-embed", "type": "error", "code": NSNumber(value: -1e30)]) == nil)
+        #expect(EmbedMessageParser.parse(["source": "ux-embed", "type": "time", "currentTime": 1, "duration": 2, "state": NSNumber(value: 1e300)])
+                == .time(position: 1, duration: 2, state: nil))
+        // In-range values keep the old truncation behaviour.
+        #expect(EmbedMessageParser.parse(["source": "ux-embed", "type": "state", "state": NSNumber(value: 1.9)]) == .state(1))
+    }
+
     @Test func nonFiniteTimesBecomeZero() {
         let parsed = EmbedMessageParser.parse(["source": "ux-embed", "type": "time", "currentTime": Double.nan, "duration": Double.infinity, "state": 1])
         #expect(parsed == .time(position: 0, duration: 0, state: 1))

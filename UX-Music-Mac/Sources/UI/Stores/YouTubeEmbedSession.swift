@@ -138,7 +138,15 @@ final class YouTubeEmbedSession {
                             try? await api.end(sessionID: descriptor.sessionID)
                             return
                         }
-                        let target = EmbedTarget(playbackSessionID: play.sessionID, entryID: play.entryID, trackID: songID, deviceID: try await deviceID())
+                        let target: EmbedTarget
+                        do {
+                            target = EmbedTarget(playbackSessionID: play.sessionID, entryID: play.entryID, trackID: songID, deviceID: try await deviceID())
+                        } catch {
+                            // Go has already opened this session and nothing here can serve it:
+                            // end it again instead of leaking it on the Go side.
+                            try? await api.end(sessionID: descriptor.sessionID)
+                            throw error
+                        }
                         let reporter = EmbedReporter(api: api, descriptor: descriptor, target: target)
                         reporter.errorReporter = errorReporter
                         self.reporter = reporter

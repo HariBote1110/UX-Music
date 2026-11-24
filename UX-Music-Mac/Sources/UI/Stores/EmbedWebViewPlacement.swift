@@ -13,6 +13,9 @@ final class EmbedWebViewPlacement {
     private var parkWindow: NSWindow?
 
     func makeWebView(relay: EmbedMessageRelay) -> WKWebView {
+        // A second call must not strand the first view in the slot or the helper window with
+        // its script handler still registered and its page still playing: release it first.
+        if webView != nil { release() }
         let controller = WKUserContentController()
         controller.addUserScript(WKUserScript(source: EmbedMessageRelay.forwardingScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         controller.add(relay, name: EmbedMessageRelay.handlerName)
