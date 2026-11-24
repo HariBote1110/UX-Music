@@ -280,6 +280,11 @@ func (m *Manager) DeleteFile(opts DeleteOptions) error {
 	}
 
 	for _, p := range opts.Files {
+		if len(splitPathComponents(p)) == 0 {
+			// The root itself is not an object; deleting it would invoke
+			// DeleteObject on the root parent sentinel handle.
+			return fmt.Errorf("mtp: cannot delete the storage root: %q", p)
+		}
 		handle, _, err := resolveHandle(m.dev, opts.StorageID, p)
 		if err != nil {
 			return err
@@ -355,19 +360,27 @@ func (m *Manager) uploadPath(storageID uint32, localPath, destDir string, onProg
 	name := filepath.Base(localPath)
 	fullDestPath := joinPath(destDir, name)
 
+	// CompressedSize is a uint32 on the wire; 0xFFFFFFFF is the MTP
+	// "unknown/streaming" value, used for files too large to represent
+	// instead of silently wrapping the size modulo 2^32.
+	compressedSize := uint32(0xFFFFFFFF)
+	if fi.Size() <= 0xFFFFFFFF {
+		compressedSize = uint32(fi.Size())
+	}
 	info := gomtp.ObjectInfo{
 		StorageID:        storageID,
 		ObjectFormat:     gomtp.OFC_Undefined,
 		ParentObject:     destParent,
 		Filename:         name,
-		CompressedSize:   uint32(fi.Size()),
+		CompressedSize:   compressedSize,
 		ModificationDate: fi.ModTime(),
 	}
-	if _, _, _, err := m.dev.SendObjectInfo(storageID, destParent, &info); err != nil {
+	_, _, handle, err := m.dev.SendObjectInfo(storageID, destParent, &info)
+	if err != nil {
 		return err
 	}
 
-	return m.dev.SendObject(f, fi.Size(), func(sent int64) error {
+	if err := m.dev.SendObject(f, fi.Size(), func(sent int64) error {
 		if onProg != nil {
 			onProg(TransferProgress{
 				Name:             name,
@@ -377,7 +390,12 @@ func (m *Manager) uploadPath(storageID uint32, localPath, destDir string, onProg
 			})
 		}
 		return nil
-	})
+	}); err != nil {
+		// Do not leave a content-less object behind on the device.
+		_ = m.dev.DeleteObject(handle)
+		return err
+	}
+	return nil
 }
 
 // DownloadFiles copies opts.Sources (device paths) into the local directory
@@ -388,6 +406,12 @@ func (m *Manager) DownloadFiles(opts TransferOptions, onPre func(interface{}), o
 
 	if m.dev == nil {
 		return errNotInitialized
+	}
+
+	if strings.TrimSpace(opts.Destination) == "" {
+		// An empty destination would resolve the root source's children
+		// straight into the filesystem root.
+		return errors.New("mtp: download destination must not be empty")
 	}
 
 	if onPre != nil {
@@ -401,7 +425,9 @@ func (m *Manager) DownloadFiles(opts TransferOptions, onPre func(interface{}), o
 		}
 		isRoot := handle == rootParentHandle
 		if isRoot {
-			info.Filename = filepath.Base(src)
+			// The root has no name of its own: its children land directly
+			// in the destination directory.
+			info.Filename = ""
 			info.ObjectFormat = gomtp.OFC_Association
 		}
 		if err := m.downloadNode(opts.StorageID, handle, info, opts.Destination, onProg); err != nil {
@@ -411,9 +437,23 @@ func (m *Manager) DownloadFiles(opts TransferOptions, onPre func(interface{}), o
 	return nil
 }
 
+// isPlainFileName reports whether a device-supplied object name is a single
+// local path component. Device filenames are untrusted: a name containing
+// separators or ".." must never be joined into a local destination path.
+func isPlainFileName(name string) bool {
+	return name != "" && name != "." && name != ".." &&
+		!strings.ContainsAny(name, "/\\") && filepath.Base(name) == name
+}
+
 func (m *Manager) downloadNode(storageID, handle uint32, info gomtp.ObjectInfo, localDestDir string, onProg func(TransferProgress)) error {
 	if info.ObjectFormat == gomtp.OFC_Association {
-		subLocal := filepath.Join(localDestDir, info.Filename)
+		subLocal := localDestDir
+		if info.Filename != "" {
+			if !isPlainFileName(info.Filename) {
+				return fmt.Errorf("mtp: unsafe device folder name: %q", info.Filename)
+			}
+			subLocal = filepath.Join(localDestDir, info.Filename)
+		}
 		if err := os.MkdirAll(subLocal, 0o755); err != nil {
 			return err
 		}
@@ -434,18 +474,25 @@ func (m *Manager) downloadNode(storageID, handle uint32, info gomtp.ObjectInfo, 
 		return nil
 	}
 
+	if !isPlainFileName(info.Filename) {
+		return fmt.Errorf("mtp: unsafe device file name: %q", info.Filename)
+	}
 	if err := os.MkdirAll(localDestDir, 0o755); err != nil {
 		return err
 	}
 	localPath := filepath.Join(localDestDir, info.Filename)
-	f, err := os.Create(localPath)
+	// Download into a staging file and publish by rename, so a failed
+	// transfer neither truncates an existing destination file nor leaves
+	// a partial file that looks complete.
+	f, err := os.CreateTemp(localDestDir, ".mtp-download-*")
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	tmpPath := f.Name()
+	defer os.Remove(tmpPath)
 
 	total := int64(info.CompressedSize)
-	return m.dev.GetObject(handle, f, func(sent int64) error {
+	err = m.dev.GetObject(handle, f, func(sent int64) error {
 		if onProg != nil {
 			onProg(TransferProgress{
 				Name:             info.Filename,
@@ -456,6 +503,13 @@ func (m *Manager) downloadNode(storageID, handle uint32, info gomtp.ObjectInfo, 
 		}
 		return nil
 	})
+	if closeErr := f.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		return err
+	}
+	return os.Rename(tmpPath, localPath)
 }
 
 // Dispose closes the connection to the device, if any. Subsequent calls to

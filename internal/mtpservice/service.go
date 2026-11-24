@@ -80,6 +80,9 @@ type Service struct {
 	pages       map[string]cachedPage
 	schemas     map[string]*openapi3.SchemaRef
 	contractErr error
+	// startFailed holds jobs whose acceptance committed but whose Start
+	// failed in this process, so a retry can start them (see accept).
+	startFailed map[string]bool
 }
 
 func New(o Options) *Service {
@@ -90,7 +93,7 @@ func New(o Options) *Service {
 		o.Random = rand.Reader
 	}
 	d, e := openapi3.NewLoader().LoadFromData(registry.Spec)
-	s := &Service{options: o, sessions: map[string]*session{}, devices: map[string]string{}, pages: map[string]cachedPage{}, contractErr: e}
+	s := &Service{options: o, sessions: map[string]*session{}, devices: map[string]string{}, pages: map[string]cachedPage{}, contractErr: e, startFailed: map[string]bool{}}
 	if e == nil {
 		s.schemas = d.Components.Schemas
 	}

@@ -288,6 +288,11 @@ func (b *ProductionBackend) Upload(ctx context.Context, id, storage, local, dest
 	if !safeName(path.Base(destination)) {
 		return apicore.InvalidRequest()
 	}
+	if !path.IsAbs(destination) || path.Clean(destination) != destination {
+		// Destinations are storage-rooted device paths; a relative or
+		// uncleaned one could resolve outside the intended folder tree.
+		return apicore.InvalidRequest()
+	}
 	source := local
 	if filepath.Base(local) != path.Base(destination) {
 		dir, e := os.MkdirTemp("", "mtp-upload-")

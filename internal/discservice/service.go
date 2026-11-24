@@ -91,9 +91,13 @@ type Service struct {
 	schemas    map[string]*openapi3.SchemaRef
 	mu         sync.Mutex
 	mutationMu sync.Mutex
+	refreshMu  sync.Mutex
 	discs      map[string]*discState
 	searches   map[string]searchState
 	busy       map[string]string
+	// startFailed holds jobs whose acceptance committed but whose Start
+	// failed in this process, so a retry can start them (see accept).
+	startFailed map[string]bool
 }
 
 func New(o Options) (*Service, error) {
@@ -111,7 +115,7 @@ func New(o Options) (*Service, error) {
 		return nil, failure(e)
 	}
 	o.Metadata = append([]MetadataSource(nil), o.Metadata...)
-	return &Service{options: o, schemas: spec.Components.Schemas, discs: map[string]*discState{}, searches: map[string]searchState{}, busy: map[string]string{}}, nil
+	return &Service{options: o, schemas: spec.Components.Schemas, discs: map[string]*discState{}, searches: map[string]searchState{}, busy: map[string]string{}, startFailed: map[string]bool{}}, nil
 }
 func raw(v any) []byte                { b, _ := json.Marshal(v); return b }
 func clone[T any](v T) T              { var out T; _ = json.Unmarshal(raw(v), &out); return out }
@@ -205,6 +209,11 @@ func (s *Service) refresh(ctx context.Context) ([]Drive, error) {
 	if s.options.Drives == nil {
 		return nil, apicore.DependencyUnavailable()
 	}
+	// Serialise enumeration with application: without this, two concurrent
+	// refreshes can apply their drive lists out of order and let the older
+	// list clear state the newer one just recorded.
+	s.refreshMu.Lock()
+	defer s.refreshMu.Unlock()
 	drives, e := s.options.Drives.List(ctx)
 	if errors.Is(e, cdrip.ErrNoDisc) {
 		drives = []Drive{}
@@ -213,27 +222,41 @@ func (s *Service) refresh(ctx context.Context) ([]Drive, error) {
 	if e != nil {
 		return nil, failure(e)
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	// Validate and de-duplicate before touching any state, so a malformed
+	// entry cannot leave a half-applied list behind. Two drives holding
+	// the same disc share one identity and are reported once.
+	unique := []Drive{}
 	seen := map[string]bool{}
 	for _, d := range drives {
 		if d.ID == "" || len(d.TOC.Tracks) == 0 {
 			return nil, apicore.InternalError()
 		}
 		id := DiscID(d.TOC)
+		if seen[id] {
+			continue
+		}
 		seen[id] = true
+		unique = append(unique, d)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, d := range unique {
+		id := DiscID(d.TOC)
 		if old := s.discs[id]; old != nil {
 			old.drive = clone(d)
 		} else {
 			s.discs[id] = &discState{drive: clone(d), candidates: map[string]Candidate{}}
 		}
 	}
-	for id := range s.discs {
-		if !seen[id] {
+	for id, state := range s.discs {
+		if !seen[id] && s.busy[state.drive.ID] == "" {
+			// A drive with work in flight keeps its state even when a
+			// transient enumeration omits it; the next refresh after the
+			// job ends reconciles it.
 			s.clearLocked(id)
 		}
 	}
-	return clone(drives), nil
+	return clone(unique), nil
 }
 func (s *Service) clearLocked(id string) {
 	delete(s.discs, id)

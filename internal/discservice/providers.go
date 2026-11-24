@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -83,8 +84,64 @@ func (p *HTTPMetadataSource) Search(ctx context.Context, d Drive, q api.DiscMeta
 }
 
 type mbArtist struct {
-	Name string `json:"name"`
+	Name       string `json:"name"`
+	JoinPhrase string `json:"joinphrase"`
 }
+
+// creditString renders a full artist credit ("A feat. B") instead of
+// truncating it to the first credited name.
+func creditString(credit []mbArtist) string {
+	var b strings.Builder
+	for _, a := range credit {
+		b.WriteString(a.Name)
+		b.WriteString(a.JoinPhrase)
+	}
+	return b.String()
+}
+
+// mediumTracks returns the tracks of the medium that describes the
+// physical disc in the drive. Track positions restart on every medium of
+// a multi-disc release, so the first medium is only a fallback: prefer a
+// medium whose track count equals the disc's audio track count, breaking
+// ties by the closest track-length fit against the TOC.
+func mediumTracks(detail mbRelease, d Drive) []mbTrack {
+	if len(detail.Media) == 0 {
+		return nil
+	}
+	want := 0
+	lengths := map[int]int{}
+	for _, t := range d.TOC.Tracks {
+		if t.Audio {
+			want++
+			lengths[t.Number] = t.Length * 1000 / 75 // TOC frames to milliseconds
+		}
+	}
+	best := -1
+	bestFit := 0
+	for i, m := range detail.Media {
+		if len(m.Tracks) != want {
+			continue
+		}
+		fit := 0
+		for _, t := range m.Tracks {
+			if tocMs, ok := lengths[t.Position]; ok && t.Length > 0 {
+				diff := t.Length - tocMs
+				if diff < 0 {
+					diff = -diff
+				}
+				fit += diff
+			}
+		}
+		if best < 0 || fit < bestFit {
+			best, bestFit = i, fit
+		}
+	}
+	if best >= 0 {
+		return detail.Media[best].Tracks
+	}
+	return detail.Media[0].Tracks
+}
+
 type mbTrack struct {
 	Position  int    `json:"position"`
 	Title     string `json:"title"`
@@ -125,24 +182,29 @@ func (p *HTTPMetadataSource) musicbrainz(ctx context.Context, d Drive, q api.Dis
 		return nil, e
 	}
 	out := []Candidate{}
+	var firstErr error
 	for _, summary := range response.Releases {
 		var detail mbRelease
 		if e := p.get(ctx, base+"/ws/2/release/"+url.PathEscape(summary.ID)+"?fmt=json&inc=artist-credits%2Brecordings", &detail); e != nil {
-			return nil, e
+			// One failing release must not destroy the candidates that
+			// were already fetched; the error only surfaces when no
+			// release could be read at all.
+			if firstErr == nil {
+				firstErr = e
+			}
+			continue
 		}
 		artist := ""
 		if len(detail.ArtistCredit) > 0 {
-			artist = detail.ArtistCredit[0].Name
+			artist = creditString(detail.ArtistCredit)
 		}
 		release := cdrip.ReleaseInfo{ID: detail.ID, Title: detail.Title, Artist: artist, Year: metadataYear(detail.Date), Tracks: []cdrip.Track{}}
-		if len(detail.Media) > 0 {
-			for _, t := range detail.Media[0].Tracks {
-				performer := artist
-				if len(t.Recording.ArtistCredit) > 0 {
-					performer = t.Recording.ArtistCredit[0].Name
-				}
-				release.Tracks = append(release.Tracks, cdrip.Track{Number: t.Position, Title: t.Title, Artist: performer, Album: detail.Title, AlbumArtist: artist})
+		for _, t := range mediumTracks(detail, d) {
+			performer := artist
+			if len(t.Recording.ArtistCredit) > 0 {
+				performer = creditString(t.Recording.ArtistCredit)
 			}
+			release.Tracks = append(release.Tracks, cdrip.Track{Number: t.Position, Title: t.Title, Artist: performer, Album: detail.Title, AlbumArtist: artist})
 		}
 		m := networkCandidate(d, release)
 		m.Score, _ = summary.Score.Float64()
@@ -170,7 +232,19 @@ func (p *HTTPMetadataSource) musicbrainz(ctx context.Context, d Drive, q api.Dis
 		}
 		out = append(out, m)
 	}
+	if len(out) == 0 && firstErr != nil {
+		return nil, firstErr
+	}
 	return out, nil
+}
+
+type vocaTrack struct {
+	TrackNumber int `json:"trackNumber"`
+	DiscNumber  int `json:"discNumber"`
+	Song        struct {
+		Name         string `json:"name"`
+		ArtistString string `json:"artistString"`
+	} `json:"song"`
 }
 
 type vocaAlbum struct {
@@ -183,14 +257,7 @@ type vocaAlbum struct {
 	MainPicture  *struct {
 		URLOriginal string `json:"urlOriginal"`
 	} `json:"mainPicture"`
-	Tracks []struct {
-		TrackNumber int `json:"trackNumber"`
-		DiscNumber  int `json:"discNumber"`
-		Song        struct {
-			Name         string `json:"name"`
-			ArtistString string `json:"artistString"`
-		} `json:"song"`
-	} `json:"tracks"`
+	Tracks []vocaTrack `json:"tracks"`
 }
 
 func (p *HTTPMetadataSource) vocadb(ctx context.Context, d Drive, q api.DiscMetadataSearch) ([]Candidate, error) {
@@ -209,10 +276,16 @@ func (p *HTTPMetadataSource) vocadb(ctx context.Context, d Drive, q api.DiscMeta
 		return nil, e
 	}
 	out := []Candidate{}
+	var firstErr error
 	for rank, summary := range response.Items {
 		var detail vocaAlbum
 		if e := p.get(ctx, base+"/api/albums/"+strconv.Itoa(summary.ID)+"?fields=tracks,mainPicture&lang=Japanese", &detail); e != nil {
-			return nil, e
+			// Skip a failing album instead of losing the whole result
+			// set; the error only surfaces when nothing could be read.
+			if firstErr == nil {
+				firstErr = e
+			}
+			continue
 		}
 		release := cdrip.ReleaseInfo{ID: "vocadb:" + strconv.Itoa(detail.ID), Title: detail.Name, Artist: detail.ArtistString, Tracks: []cdrip.Track{}}
 		if detail.ReleaseDate != nil {
@@ -221,17 +294,59 @@ func (p *HTTPMetadataSource) vocadb(ctx context.Context, d Drive, q api.DiscMeta
 		if detail.MainPicture != nil {
 			release.Artwork = detail.MainPicture.URLOriginal
 		}
-		for _, t := range detail.Tracks {
-			if t.DiscNumber > 1 {
-				continue
-			}
+		for _, t := range discTracks(detail, d) {
 			release.Tracks = append(release.Tracks, cdrip.Track{Number: t.TrackNumber, Title: t.Song.Name, Artist: t.Song.ArtistString, Album: detail.Name, AlbumArtist: detail.ArtistString})
 		}
 		m := networkCandidate(d, release)
 		m.Score = float64(len(response.Items) - rank)
 		out = append(out, m)
 	}
+	if len(out) == 0 && firstErr != nil {
+		return nil, firstErr
+	}
 	return out, nil
+}
+
+// discTracks returns the tracks of the album disc that matches the
+// physical disc in the drive. Track numbers restart on every disc, so
+// keeping only disc 1 truncates multi-disc albums and yields an empty
+// track list for a later disc. The disc whose track count equals the
+// disc's audio track count wins; disc 1 remains the fallback.
+func discTracks(detail vocaAlbum, d Drive) []vocaTrack {
+	want := 0
+	for _, t := range d.TOC.Tracks {
+		if t.Audio {
+			want++
+		}
+	}
+	groups := map[int][]int{}
+	order := []int{}
+	for i, t := range detail.Tracks {
+		disc := t.DiscNumber
+		if disc == 0 {
+			disc = 1
+		}
+		if _, ok := groups[disc]; !ok {
+			order = append(order, disc)
+		}
+		groups[disc] = append(groups[disc], i)
+	}
+	sort.Ints(order)
+	chosen := 1
+	if _, ok := groups[chosen]; !ok && len(order) > 0 {
+		chosen = order[0]
+	}
+	for _, disc := range order {
+		if len(groups[disc]) == want {
+			chosen = disc
+			break
+		}
+	}
+	out := []vocaTrack{}
+	for _, i := range groups[chosen] {
+		out = append(out, detail.Tracks[i])
+	}
+	return out
 }
 func networkCandidate(d Drive, r cdrip.ReleaseInfo) Candidate {
 	// Keep the provider's track count, so selection can reject another pressing.

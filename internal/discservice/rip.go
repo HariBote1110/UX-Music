@@ -107,6 +107,18 @@ func (r *runner) runRip(ctx context.Context, h jobs.JobHandle) error {
 		published := false
 		if e == nil {
 			e = os.Link(partial, final)
+			if e != nil && errors.Is(e, os.ErrExist) {
+				// An earlier attempt of this same job already published
+				// the file; the ripped bytes are durable, so keep them
+				// instead of failing the track and discarding the copy.
+				e = nil
+			}
+			if e != nil {
+				// Other link failures (permissions, filesystem limits)
+				// fall back to a rename before the partial — currently
+				// the only copy of the ripped track — is removed.
+				e = os.Rename(partial, final)
+			}
 			published = e == nil
 		}
 		importAccepted := false

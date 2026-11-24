@@ -26,11 +26,27 @@ func (b *RipperBackend) List(ctx context.Context) ([]Drive, error) {
 	if e := ctx.Err(); e != nil {
 		return nil, failure(e)
 	}
-	if b.Probe != nil {
-		return b.Probe(ctx)
-	}
-	if b.Ripper == nil {
+	if b.Probe == nil && b.Ripper == nil {
 		return nil, apicore.DependencyUnavailable()
+	}
+	// Reading the drive must not race a rip or eject on the single-drive
+	// core. Unlike RipTrack/Eject this never blocks: a busy drive is
+	// reported, mirroring what the legacy core itself returns.
+	if !b.mu.TryLock() {
+		return nil, failure(cdrip.ErrDriveBusy)
+	}
+	defer b.mu.Unlock()
+	if b.Probe != nil {
+		drives, e := b.Probe(ctx)
+		if e != nil {
+			return nil, e
+		}
+		// The backend can only operate one drive, under the ID "default";
+		// align a lone probed drive with it so it stays rippable.
+		if len(drives) == 1 && drives[0].ID != "default" {
+			drives[0].ID = "default"
+		}
+		return drives, nil
 	}
 	tracks, e := b.Ripper.GetTrackList()
 	if errors.Is(e, cdrip.ErrNoDisc) {
@@ -56,6 +72,20 @@ func (b *RipperBackend) RipTrack(ctx context.Context, id string, t cdrip.Track, 
 	if id != "default" {
 		return apicore.CapabilityUnavailable()
 	}
+	// Validate the request before staging anything or reserving the drive.
+	legacyMode := "paranoia"
+	if mode == "burst" {
+		legacyMode = "burst"
+	} else if mode != "secure" {
+		return apicore.InvalidRequest()
+	}
+	bitrate := "320k"
+	if enc.BitrateKbps != nil {
+		if *enc.BitrateKbps <= 0 {
+			return apicore.InvalidRequest()
+		}
+		bitrate = strconv.Itoa(*enc.BitrateKbps) + "k"
+	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	staging, e := os.MkdirTemp(filepath.Dir(destination), ".disc-staging-*")
@@ -73,16 +103,6 @@ func (b *RipperBackend) RipTrack(ctx context.Context, id string, t cdrip.Track, 
 	stop := context.AfterFunc(reserved, cancel)
 	defer stop()
 	ctx = combined
-	legacyMode := "paranoia"
-	if mode == "burst" {
-		legacyMode = "burst"
-	} else if mode != "secure" {
-		return apicore.InvalidRequest()
-	}
-	bitrate := "320k"
-	if enc.BitrateKbps != nil {
-		bitrate = strconv.Itoa(*enc.BitrateKbps) + "k"
-	}
 	result := b.Ripper.RipContext(ctx, []cdrip.Track{t}, cdrip.RipOptions{Mode: legacyMode, Format: string(enc.Format), Bitrate: bitrate}, staging, nil)
 	if result.Cancelled {
 		return apicore.Cancelled()

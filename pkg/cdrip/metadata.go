@@ -66,7 +66,37 @@ type mbRelease struct {
 }
 
 type mbLabel struct {
-	Name string `json:"name"`
+	Name       string `json:"name"`
+	JoinPhrase string `json:"joinphrase"`
+}
+
+// mbCreditString renders a full artist credit ("A feat. B") instead of
+// truncating it to the first credited name.
+func mbCreditString(credit []mbLabel) string {
+	var b strings.Builder
+	for _, l := range credit {
+		b.WriteString(l.Name)
+		b.WriteString(l.JoinPhrase)
+	}
+	return b.String()
+}
+
+// selectMedium picks the medium whose tracks describe the physical disc
+// being ripped. Track positions restart on every medium of a multi-disc
+// release, so matching against the first medium alone applies the wrong
+// disc's titles. The medium whose track count equals the number of ripped
+// tracks wins; when no medium matches (or several do), the first medium
+// keeps the historical behaviour.
+func selectMedium(media []mbMedia, trackCount int) []mbTrack {
+	for _, m := range media {
+		if len(m.Tracks) == trackCount {
+			return m.Tracks
+		}
+	}
+	if len(media) > 0 {
+		return media[0].Tracks
+	}
+	return nil
 }
 
 type mbMedia struct {
@@ -225,14 +255,11 @@ func ApplyMetadata(tracks []Track, releaseID string) (*ReleaseInfo, error) {
 
 	albumArtist := "Unknown Artist"
 	if len(release.ArtistCredit) > 0 {
-		albumArtist = release.ArtistCredit[0].Name
+		albumArtist = mbCreditString(release.ArtistCredit)
 	}
 	albumTitle := release.Title
 
-	var mbTracks []mbTrack
-	if len(release.Media) > 0 {
-		mbTracks = release.Media[0].Tracks
-	}
+	mbTracks := selectMedium(release.Media, len(tracks))
 
 	resultTracks := make([]Track, len(tracks))
 	copy(resultTracks, tracks)
@@ -260,13 +287,17 @@ func ApplyMetadata(tracks []Track, releaseID string) (*ReleaseInfo, error) {
 			resultTracks[i].Title = match.Title
 			resultTracks[i].Album = albumTitle
 			if len(match.Recording.ArtistCredit) > 0 {
-				resultTracks[i].Artist = match.Recording.ArtistCredit[0].Name
+				resultTracks[i].Artist = mbCreditString(match.Recording.ArtistCredit)
 			} else {
 				resultTracks[i].Artist = albumArtist
 			}
 		} else {
 			resultTracks[i].Album = albumTitle
-			resultTracks[i].Artist = albumArtist
+			// A lookup miss must not erase per-track artist data the
+			// tracks already carry (e.g. from CD-Text).
+			if resultTracks[i].Artist == "" {
+				resultTracks[i].Artist = albumArtist
+			}
 		}
 	}
 
@@ -287,7 +318,7 @@ func convertReleases(mbs []mbRelease) []ReleaseInfo {
 	for _, r := range mbs {
 		artist := "Unknown"
 		if len(r.ArtistCredit) > 0 {
-			artist = r.ArtistCredit[0].Name
+			artist = mbCreditString(r.ArtistCredit)
 		}
 		result = append(result, ReleaseInfo{
 			Date:   r.Date,

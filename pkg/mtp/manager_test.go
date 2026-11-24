@@ -3,6 +3,7 @@ package mtp
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -270,6 +271,122 @@ func TestFetchDeviceInfoMapShape(t *testing.T) {
 	}
 	if mtpInfo["Model"] != "Walkman X" {
 		t.Fatalf("unexpected Model: %+v", mtpInfo)
+	}
+}
+
+// noReadDevice skips consuming the upload stream so tests can use sparse
+// files whose size cannot be materialised in memory.
+type noReadDevice struct{ *fakeDevice }
+
+func (d noReadDevice) SendObject(io.Reader, int64, gomtp.ProgressFunc) error { return nil }
+
+func TestUploadOversizedFileUsesUnknownCompressedSize(t *testing.T) {
+	dev := newFakeDevice()
+	m := newTestManager(noReadDevice{dev})
+
+	dir := t.TempDir()
+	big := filepath.Join(dir, "big.bin")
+	f, err := os.Create(big)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Truncate(5 << 30); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := m.UploadFiles(TransferOptions{StorageID: 1, Sources: []string{big}, Destination: "/Music"}, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, oi := range dev.objects {
+		if oi.Filename == "big.bin" {
+			found = true
+			if oi.CompressedSize != 0xFFFFFFFF {
+				t.Fatalf("CompressedSize = %#x, want 0xFFFFFFFF (unknown)", oi.CompressedSize)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("uploaded object not recorded")
+	}
+}
+
+func TestDownloadRejectsTraversalFileName(t *testing.T) {
+	dev := newFakeDevice()
+	musicDir := dev.addDir(rootParentHandle, "Music")
+	dev.addFile(musicDir, "../../evil.txt", []byte("x"))
+
+	m := newTestManager(dev)
+	destDir := t.TempDir()
+	err := m.DownloadFiles(TransferOptions{StorageID: 1, Sources: []string{"/Music"}, Destination: destDir}, nil, nil)
+	if err == nil {
+		t.Fatal("expected error for traversal filename")
+	}
+	if _, statErr := os.Stat(filepath.Join(filepath.Dir(destDir), "evil.txt")); !os.IsNotExist(statErr) {
+		t.Fatalf("file escaped the destination: %v", statErr)
+	}
+}
+
+func TestDownloadFailureKeepsExistingFile(t *testing.T) {
+	dev := newFakeDevice()
+	musicDir := dev.addDir(rootParentHandle, "Music")
+	h := dev.addFile(musicDir, "track.mp3", []byte("new"))
+	delete(dev.data, h) // GetObject will fail for this handle
+
+	m := newTestManager(dev)
+	destDir := t.TempDir()
+	existing := filepath.Join(destDir, "track.mp3")
+	if err := os.WriteFile(existing, []byte("old"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	err := m.DownloadFiles(TransferOptions{StorageID: 1, Sources: []string{"/Music/track.mp3"}, Destination: destDir}, nil, nil)
+	if err == nil {
+		t.Fatal("expected download error")
+	}
+	got, err := os.ReadFile(existing)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "old" {
+		t.Fatalf("existing file was modified by a failed download: %q", got)
+	}
+	entries, err := os.ReadDir(destDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 {
+		t.Fatalf("staging file left behind: %v", entries)
+	}
+}
+
+func TestDownloadRejectsEmptyDestination(t *testing.T) {
+	dev := newFakeDevice()
+	dev.addFile(rootParentHandle, "track.mp3", []byte("x"))
+	m := newTestManager(dev)
+	if err := m.DownloadFiles(TransferOptions{StorageID: 1, Sources: []string{"/"}, Destination: ""}, nil, nil); err == nil {
+		t.Fatal("expected error for empty destination")
+	}
+}
+
+func TestDeleteFileRejectsRoot(t *testing.T) {
+	dev := newFakeDevice()
+	musicDir := dev.addDir(rootParentHandle, "Music")
+	dev.addFile(musicDir, "song.mp3", []byte("x"))
+	m := newTestManager(dev)
+	for _, p := range []string{"", "/"} {
+		if err := m.DeleteFile(DeleteOptions{StorageID: 1, Files: []string{p}}); err == nil {
+			t.Fatalf("expected error deleting root path %q", p)
+		}
+	}
+	items, err := m.Walk(WalkOptions{StorageID: 1, FullPath: "/Music"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 1 {
+		t.Fatalf("root delete removed objects: %+v", items)
 	}
 }
 

@@ -131,6 +131,12 @@ func (r *runner) execute(ctx context.Context, h jobs.JobHandle) (runErr error) {
 		var output string
 		if p.Item.Status != "succeeded" {
 			item = p.Item
+			if p.Item.Status == "failed" {
+				// An item that already failed before execution still
+				// counts as failed; otherwise a job whose items all
+				// failed up front would report success.
+				failed++
+			}
 		} else if disconnected != nil {
 			e = disconnected
 		} else {

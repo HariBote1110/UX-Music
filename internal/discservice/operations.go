@@ -58,9 +58,41 @@ func (s *Service) accept(ctx context.Context, c application.Caller, op string, q
 			return api.Job{}, e
 		}
 		if found {
-			j, e := acceptedJob(snap, key)
+			j, status, e := acceptedJob(snap, key)
 			snap.Close()
-			return j, e
+			if e != nil {
+				return j, e
+			}
+			s.mu.Lock()
+			heal := status == "queued" && s.startFailed[j.JobId]
+			s.mu.Unlock()
+			if heal {
+				// An earlier attempt committed this acceptance but its
+				// Start failed, leaving a job that would never run. Start
+				// it now instead of serving that job to the retry.
+				r, e := prepare()
+				if e != nil {
+					return api.Job{}, e
+				}
+				r.id = j.JobId
+				if r.rip != nil {
+					s.mu.Lock()
+					s.busy[r.drive.ID] = j.JobId
+					s.mu.Unlock()
+				}
+				if e := s.options.Jobs.Start(j.JobId, r); e != nil {
+					if r.rip != nil {
+						s.mu.Lock()
+						delete(s.busy, r.drive.ID)
+						s.mu.Unlock()
+					}
+					return api.Job{}, failure(e)
+				}
+				s.mu.Lock()
+				delete(s.startFailed, j.JobId)
+				s.mu.Unlock()
+			}
+			return j, nil
 		}
 		owner := c.Principal
 		var identity api.LocalIdentity
@@ -95,23 +127,32 @@ func (s *Service) accept(ctx context.Context, c application.Caller, op string, q
 			s.mu.Unlock()
 		}
 		e = s.options.Jobs.Start(j.JobId, r)
-		if e != nil && r.rip != nil {
+		if e != nil {
 			s.mu.Lock()
-			delete(s.busy, r.drive.ID)
+			if r.rip != nil {
+				delete(s.busy, r.drive.ID)
+			}
+			// Remember the failure so a retry of this request starts
+			// the job instead of replaying a queued job that never runs.
+			s.startFailed[j.JobId] = true
 			s.mu.Unlock()
 		}
 		return j, failure(e)
 	}
 	return api.Job{}, apicore.ResourceBusy()
 }
-func acceptedJob(snap repository.Snapshot, key string) (api.Job, error) {
+
+// acceptedJob returns the acceptance response for an existing request key
+// together with the job's real stored status, so the caller can tell a
+// started job apart from one whose Start never happened.
+func acceptedJob(snap repository.Snapshot, key string) (api.Job, string, error) {
 	after := ""
 	for {
 		entries, next := snap.List(storage.JobDefinitions, repository.ListOptions{After: after, Limit: 200})
 		for _, v := range entries {
 			var d api.JobDefinition
 			if json.Unmarshal(v.Value, &d) != nil {
-				return api.Job{}, apicore.InternalError()
+				return api.Job{}, "", apicore.InternalError()
 			}
 			var saved acceptedInput
 			if json.Unmarshal(raw(d.Input), &saved) != nil || saved.Key != key {
@@ -120,20 +161,21 @@ func acceptedJob(snap repository.Snapshot, key string) (api.Job, error) {
 			jr, ok := snap.Job(d.JobId)
 			var j api.Job
 			if !ok || json.Unmarshal(jr.Value, &j) != nil {
-				return j, apicore.InternalError()
+				return j, "", apicore.InternalError()
 			}
+			status := string(j.Status)
 			j = api.Job{JobId: j.JobId, OperationId: j.OperationId, OwnerDeviceId: j.OwnerDeviceId, Status: "queued", Revision: "1", Progress: api.JobProgress{Stage: "queued"}, ResumeCapability: "none", ResultKind: j.ResultKind}
-			return j, failure(snap.Err())
+			return j, status, failure(snap.Err())
 		}
 		if e := snap.Err(); e != nil {
-			return api.Job{}, failure(e)
+			return api.Job{}, "", failure(e)
 		}
 		if next == "" {
 			break
 		}
 		after = next
 	}
-	return api.Job{}, apicore.InternalError()
+	return api.Job{}, "", apicore.InternalError()
 }
 func tocText(t cdrip.TOC) string {
 	parts := []string{"1", strconv.Itoa(len(t.Tracks)), strconv.Itoa(t.LeadOutLBA + 150)}

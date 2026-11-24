@@ -241,6 +241,7 @@ func (s *Service) buildPlan(ctx context.Context, c application.Caller, q api.Mtp
 				return in, e
 			}
 		}
+		claimed := map[string]bool{}
 		for i, id := range ids {
 			v := tree[id]
 			size := "0"
@@ -249,10 +250,37 @@ func (s *Service) buildPlan(ctx context.Context, c application.Caller, q api.Mtp
 			}
 			name := cleanComponent(v.Name, "file")
 			if q.PreserveHierarchy {
-				name = strings.TrimPrefix(entryPath(tree, id), "/")
+				// Device-supplied names are untrusted: clean every
+				// component, not just the leaf, so no component can
+				// escape the output directory at transfer time.
+				parts := []string{}
+				for _, component := range strings.Split(strings.TrimPrefix(entryPath(tree, id), "/"), "/") {
+					parts = append(parts, cleanComponent(component, "file"))
+				}
+				name = path.Join(parts...)
 			}
 			r := api.MtpPlanItemResult{Kind: "mtpPlanItemResult", EntryId: &id, ByteSize: &size}
-			in.Files = append(in.Files, plannedFile{Entry: id, Storage: v.StorageId, Destination: name, Size: size, Item: api.JobItem{ItemId: fmt.Sprintf("mtp_%020d", i), Status: "succeeded", Result: union(r)}})
+			item := api.JobItem{ItemId: fmt.Sprintf("mtp_%020d", i), Status: "succeeded"}
+			// Resolve collisions between entries of this plan here,
+			// using the requested duplicate policy, instead of letting
+			// two downloads race for the same destination path.
+			if claimed[normalise(name)] {
+				why := api.MtpPlanItemResultDuplicateReason("nameConflict")
+				r.DuplicateReason = &why
+				switch q.DuplicatePolicy {
+				case "skip":
+					itemError(&item, "skipped", reason(apicore.PreconditionFailed(), string(why)))
+				case "rename":
+					ext := path.Ext(name)
+					stem := strings.TrimSuffix(name, ext)
+					for suffix := 2; claimed[normalise(name)]; suffix++ {
+						name = fmt.Sprintf("%s (%d)%s", stem, suffix, ext)
+					}
+				}
+			}
+			claimed[normalise(name)] = true
+			item.Result = union(r)
+			in.Files = append(in.Files, plannedFile{Entry: id, Storage: v.StorageId, Destination: name, Size: size, Item: item})
 		}
 		return in, nil
 	}
@@ -329,6 +357,10 @@ func (s *Service) buildPlan(ctx context.Context, c application.Caller, q api.Mtp
 			occupied[normalise(entryPath(tree, id))] = id
 		}
 	}
+	// planned tracks destinations claimed by files of this plan, mapped to
+	// their index in in.Files. It is kept separate from occupied so a plan
+	// claim is never mistaken for a device entry ID.
+	planned := map[string]int{}
 	for i, p := range paths {
 		item := api.JobItem{ItemId: fmt.Sprintf("mtp_%020d", i), Status: "succeeded"}
 		r := api.MtpPlanItemResult{Kind: "mtpPlanItemResult"}
@@ -400,28 +432,62 @@ func (s *Service) buildPlan(ctx context.Context, c application.Caller, q api.Mtp
 				folder = path.Join(folder, artist, album)
 			}
 			destination := path.Join(folder, cleanComponent(filepath.Base(p), "track"))
-			existing := occupied[normalise(destination)]
-			if existing != "" {
+			key := normalise(destination)
+			existing := occupied[key]
+			_, isPlanned := planned[key]
+			if existing != "" || isPlanned {
 				why := api.MtpPlanItemResultDuplicateReason("nameConflict")
-				if entry, ok := tree[existing]; ok && entry.ByteSize != nil && *entry.ByteSize == size {
-					why = "alreadyOnDevice"
+				directory := false
+				if entry, ok := tree[existing]; ok {
+					if entry.ByteSize != nil && *entry.ByteSize == size {
+						why = "alreadyOnDevice"
+					}
+					directory = entry.Kind == "directory"
 				}
 				r.DuplicateReason = &why
 				switch q.DuplicatePolicy {
 				case "skip":
 					itemError(&pf.Item, "skipped", reason(apicore.PreconditionFailed(), string(why)))
 				case "overwrite":
-					pf.Overwrite = existing
+					if directory {
+						// A directory cannot be replaced by a file.
+						itemError(&pf.Item, "skipped", reason(apicore.PreconditionFailed(), string(why)))
+					} else {
+						if isPlanned {
+							// Last one wins: an earlier file of this
+							// plan claimed the destination first and is
+							// skipped instead of also overwriting it.
+							earlier := &in.Files[planned[key]]
+							itemError(&earlier.Item, "skipped", reason(apicore.PreconditionFailed(), string(why)))
+							if rr, e := earlier.Item.Result.AsMtpPlanItemResult(); e == nil {
+								rr.DuplicateReason = &why
+								earlier.Item.Result = union(rr)
+							}
+							delete(planned, key)
+						}
+						if existing != "" {
+							pf.Overwrite = existing
+						}
+					}
 				case "rename":
 					ext := path.Ext(destination)
 					stem := strings.TrimSuffix(destination, ext)
-					for suffix := 2; occupied[normalise(destination)] != ""; suffix++ {
-						destination = fmt.Sprintf("%s (%d)%s", stem, suffix, ext)
+					for suffix := 2; ; suffix++ {
+						candidate := fmt.Sprintf("%s (%d)%s", stem, suffix, ext)
+						if occupied[normalise(candidate)] != "" {
+							continue
+						}
+						if _, taken := planned[normalise(candidate)]; !taken {
+							destination = candidate
+							break
+						}
 					}
 				}
 			}
 			pf.Destination = destination
-			occupied[normalise(destination)] = "planned"
+			if pf.Item.Status == "succeeded" {
+				planned[normalise(destination)] = len(in.Files)
+			}
 		}
 		pf.Item.Result = union(r)
 		in.Files = append(in.Files, pf)
@@ -591,6 +657,33 @@ func (s *Service) accept(ctx context.Context, c application.Caller, op, kind str
 					if !ok || json.Unmarshal(record.Value, &j) != nil {
 						return j, apicore.InternalError()
 					}
+					s.mu.Lock()
+					heal := j.Status == "queued" && s.startFailed[j.JobId]
+					s.mu.Unlock()
+					if heal {
+						// An earlier attempt committed this acceptance
+						// but its Start failed, leaving a job that would
+						// never run. Start it now instead of serving
+						// that job to the retry.
+						s.mu.Lock()
+						sess := s.sessions[in.Session]
+						if sess != nil && sess.active > 0 {
+							s.mu.Unlock()
+							return api.Job{}, apicore.ResourceBusy()
+						}
+						if sess != nil {
+							sess.active++
+						}
+						s.mu.Unlock()
+						r := &runner{s: s, id: j.JobId, kind: kind, input: in}
+						if e := s.options.Jobs.Start(j.JobId, r); e != nil {
+							s.release(in.Session)
+							return api.Job{}, failure(e)
+						}
+						s.mu.Lock()
+						delete(s.startFailed, j.JobId)
+						s.mu.Unlock()
+					}
 					return initialJob(j), nil
 				}
 			}
@@ -643,6 +736,11 @@ func (s *Service) accept(ctx context.Context, c application.Caller, op, kind str
 		r := &runner{s: s, id: j.JobId, kind: kind, input: in}
 		if e = s.options.Jobs.Start(j.JobId, r); e != nil {
 			s.release(in.Session)
+			// Remember the failure so a retry of this request starts
+			// the job instead of replaying a queued job that never runs.
+			s.mu.Lock()
+			s.startFailed[j.JobId] = true
+			s.mu.Unlock()
 			return j, failure(e)
 		}
 		return j, nil

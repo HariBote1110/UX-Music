@@ -197,6 +197,9 @@ func parseTrackList(output string) []Track {
 
 // StartRip rips selected tracks and returns the output file paths.
 // progressChan is used to report progress. It can be nil.
+// Completed paths are returned even on failure; the error reports
+// cancellation or the tracks that could not be ripped, so a caller can
+// distinguish a full success from a partial or cancelled rip.
 func (r *Ripper) StartRip(tracks []Track, options RipOptions, libraryPath string, progressChan chan<- RipProgress) ([]string, error) {
 	ctx, finish, err := r.BeginRip()
 	if err != nil {
@@ -204,6 +207,16 @@ func (r *Ripper) StartRip(tracks []Track, options RipOptions, libraryPath string
 	}
 	defer finish()
 	result := r.RipContext(ctx, tracks, options, libraryPath, progressChan)
+	if result.Cancelled {
+		return result.Paths, context.Canceled
+	}
+	if len(result.Failed) > 0 {
+		numbers := make([]string, 0, len(result.Failed))
+		for _, f := range result.Failed {
+			numbers = append(numbers, strconv.Itoa(f.TrackNumber))
+		}
+		return result.Paths, fmt.Errorf("CD の取り込みに失敗したトラックがあります: %s", strings.Join(numbers, ", "))
+	}
 	return result.Paths, nil
 }
 

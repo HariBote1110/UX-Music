@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -205,16 +206,32 @@ func applyVocaDBMetadata(baseURL string, tracks []Track, releaseID string) (*Rel
 		artwork = detail.MainPicture.URLOriginal
 	}
 
-	// VocaDB のトラックをトラック番号でインデックス化（ディスク 1 優先）
-	dbTrackMap := make(map[int]vocaDBTrack)
+	// VocaDB のトラックをディスク番号ごとにトラック番号でインデックス化する。
+	// 対象ディスクは収録曲数がローカルトラック数と一致するものとし、
+	// 一致しなければディスク 1（従来の挙動）にフォールバックする。
+	byDisc := make(map[int]map[int]vocaDBTrack)
+	discNumbers := []int{}
 	for _, t := range detail.Tracks {
 		disc := t.DiscNumber
 		if disc == 0 {
 			disc = 1
 		}
-		if disc == 1 {
-			dbTrackMap[t.TrackNumber] = t
+		if _, ok := byDisc[disc]; !ok {
+			byDisc[disc] = make(map[int]vocaDBTrack)
+			discNumbers = append(discNumbers, disc)
 		}
+		byDisc[disc][t.TrackNumber] = t
+	}
+	sort.Ints(discNumbers)
+	dbTrackMap := byDisc[1]
+	for _, disc := range discNumbers {
+		if len(byDisc[disc]) == len(tracks) {
+			dbTrackMap = byDisc[disc]
+			break
+		}
+	}
+	if dbTrackMap == nil && len(discNumbers) > 0 {
+		dbTrackMap = byDisc[discNumbers[0]]
 	}
 
 	resultTracks := make([]Track, len(tracks))
@@ -227,8 +244,13 @@ func applyVocaDBMetadata(baseURL string, tracks []Track, releaseID string) (*Rel
 		resultTracks[i].Album = detail.Name
 
 		if dbTrack, ok := dbTrackMap[num]; ok {
-			resultTracks[i].Title = dbTrack.Song.Name
-			resultTracks[i].Artist = dbTrack.Song.ArtistString
+			// 空の DB フィールドで既存の値を消さない。
+			if dbTrack.Song.Name != "" {
+				resultTracks[i].Title = dbTrack.Song.Name
+			}
+			if dbTrack.Song.ArtistString != "" {
+				resultTracks[i].Artist = dbTrack.Song.ArtistString
+			}
 		} else {
 			// DB にないトラックはアルバムアーティストを適用
 			if resultTracks[i].Artist == "" {
