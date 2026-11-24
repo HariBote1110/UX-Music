@@ -114,8 +114,10 @@ func (p *Player) feedWaveform(input []float64) {
 	p.waveform.feed(input, enabled, rate, gen, emit)
 }
 
-// scheduleWaveform delivers levels at batchStart + offset/rate + latency. A tick
-// already due is delivered synchronously. A delivery is dropped if the waveform
+// scheduleWaveform delivers levels at batchStart + offset/rate + latency. The
+// callback always runs on a timer goroutine (see SetOnWaveform), even when the
+// tick is already due: this function runs on the fftProcessor goroutine, and a
+// slow callback must not stall it. A delivery is dropped if the waveform
 // generation has changed or analysis has been disabled before it fires.
 func (p *Player) scheduleWaveform(batchStart time.Time, rate int, latency time.Duration, gen uint64, offset int, levels [WaveformBandCount]float32) {
 	due := batchStart.Add(time.Duration(float64(offset)/float64(rate)*float64(time.Second)) + latency)
@@ -128,9 +130,8 @@ func (p *Player) scheduleWaveform(batchStart time.Time, rate int, latency time.D
 		}
 	}
 	delay := due.Sub(waveformNow())
-	if delay <= 0 {
-		deliver()
-		return
+	if delay < 0 {
+		delay = 0
 	}
 	waveformAfterFunc(delay, deliver)
 }
