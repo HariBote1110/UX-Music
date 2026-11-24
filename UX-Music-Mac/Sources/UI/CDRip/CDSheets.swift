@@ -64,13 +64,16 @@ struct CDMetadataSheet: View {
     @Environment(AppModel.self) private var model
     @State private var album: String
     @State private var artist: String
-    @State private var year = ""
+    @State private var year: String
     @State private var query = ""
     @State private var vocaQuery = ""
 
     init(store: CDRipStore) {
         _album = State(initialValue: store.rows.first?.track.album ?? "")
         _artist = State(initialValue: store.rows.first?.track.artist ?? "")
+        // The year is seeded like album/artist: an unseeded empty field hides the stored year and
+        // makes 適用 look as if it would clear it.
+        _year = State(initialValue: store.rows.first?.track.year.map(String.init) ?? "")
     }
 
     var body: some View {

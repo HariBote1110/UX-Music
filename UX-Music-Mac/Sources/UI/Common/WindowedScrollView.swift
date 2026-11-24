@@ -57,10 +57,14 @@ struct WindowedScrollView<Row: View, Header: View>: View {
                     ScrollViewportProbe(initialOffset: initialOffset,
                                         targetID: scrollTarget,
                                         targetOffset: target.map { centredOffset(for: $0, viewport: proxy.size.height) },
+                                        headerHeight: headerHeight,
                                         isLayoutReady: isLayoutReady) { value in
                         // Fullscreen destroys the scroll view; its final bounds must not replace the anchor.
                         guard !model.fullscreen.isOpen else { return }
-                        let first = min(max(0, count - 1), max(0, Int(floor(max(0, value - headerHeight) / (rowHeight + spacing)))))
+                        let stride = rowHeight + spacing
+                        let first = stride > 0
+                            ? min(max(0, count - 1), max(0, Int(floor(max(0, value - headerHeight) / stride))))
+                            : 0
                         if !itemIDs.isEmpty {
                             let id = itemIDs[first * columns]
                             if model.scrollAnchors.recall(page) != id { model.scrollAnchors.remember(id, for: page) }
@@ -115,6 +119,7 @@ private struct ScrollViewportProbe: NSViewRepresentable {
     let initialOffset: CGFloat
     let targetID: String?
     let targetOffset: CGFloat?
+    let headerHeight: CGFloat
     let isLayoutReady: Bool
     let changed: (CGFloat) -> Void
 
@@ -123,6 +128,7 @@ private struct ScrollViewportProbe: NSViewRepresentable {
     func updateNSView(_ view: Probe, context: Context) {
         view.initialOffset = initialOffset
         view.targetOffset = targetOffset
+        view.headerHeight = headerHeight
         view.isLayoutReady = isLayoutReady
         view.changed = changed
         view.setTarget(targetID)
@@ -135,6 +141,7 @@ private struct ScrollViewportProbe: NSViewRepresentable {
     final class Probe: NSView {
         var initialOffset: CGFloat = 0
         var targetOffset: CGFloat?
+        var headerHeight: CGFloat = 0
         var isLayoutReady = true
         var changed: ((CGFloat) -> Void)?
         private weak var observed: NSScrollView?
@@ -143,6 +150,10 @@ private struct ScrollViewportProbe: NSViewRepresentable {
         private var needsTarget = false
         private var scheduled = false
         private var restored = false
+        /// The header height the last restoration was computed with. The header reports its height
+        /// only after the first layout, so a restoration done at height 0 is corrected by the delta
+        /// once the real height arrives.
+        private var appliedHeaderHeight: CGFloat?
         private var active = true
 
         override func viewDidMoveToWindow() {
@@ -172,6 +183,10 @@ private struct ScrollViewportProbe: NSViewRepresentable {
             if observed !== scroll {
                 detachObserver()
                 observed = scroll
+                // A different scroll view has not been restored to this page's position yet.
+                restored = false
+                needsTarget = false
+                appliedHeaderHeight = nil
                 scroll.contentView.postsBoundsChangedNotifications = true
                 notification = NotificationCenter.default.addObserver(forName: NSView.boundsDidChangeNotification,
                                                                       object: scroll.contentView, queue: .main) { [weak self] _ in
@@ -194,6 +209,15 @@ private struct ScrollViewportProbe: NSViewRepresentable {
                 scroll.reflectScrolledClipView(scroll.contentView)
                 restored = true
                 needsTarget = false
+                appliedHeaderHeight = headerHeight
+            } else if let applied = appliedHeaderHeight, applied != headerHeight {
+                // Restoration ran before the header reported its height (offsets are computed with
+                // it): shift by the difference so the same row stays at the top.
+                let limit = max(0, document.frame.height - scroll.contentView.bounds.height)
+                let y = min(limit, max(0, scroll.contentView.bounds.minY + (headerHeight - applied)))
+                scroll.contentView.scroll(to: NSPoint(x: scroll.contentView.bounds.minX, y: y))
+                scroll.reflectScrolledClipView(scroll.contentView)
+                appliedHeaderHeight = headerHeight
             }
             publish()
         }

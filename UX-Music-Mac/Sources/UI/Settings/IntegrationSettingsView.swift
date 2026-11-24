@@ -27,6 +27,9 @@ struct PillButton: View {
 /// 連携 > モバイルアプリ連携（QR）: the pairing QR, the pairing URL and the LAN server's status.
 struct MobilePairingView: View {
     @Environment(AppModel.self) private var model
+    /// Session ids with an approve/reject request in flight: while one runs, both of the row's
+    /// buttons are disabled, so the two actions cannot race to different outcomes.
+    @State private var pendingPairingActions: Set<String> = []
 
     var body: some View {
         let sync = model.sync
@@ -75,8 +78,9 @@ struct MobilePairingView: View {
                                 .foregroundStyle(Theme.textPrimary)
                             Spacer(minLength: 8)
                             if row.phase == .awaitingApproval {
-                                PillButton(title: "承認") { Task { await sync.approvePairingSession(row.id) } }
-                                PillButton(title: "拒否") { Task { await sync.rejectPairingSession(row.id) } }
+                                let isPending = pendingPairingActions.contains(row.id)
+                                PillButton(title: "承認", isDisabled: isPending) { actOnPairingSession(row.id, approve: true) }
+                                PillButton(title: "拒否", isDisabled: isPending) { actOnPairingSession(row.id, approve: false) }
                             }
                         }
                     }
@@ -144,6 +148,17 @@ struct MobilePairingView: View {
                 await sync.refreshPairingSessions()
                 try? await Task.sleep(for: .seconds(3))
             }
+        }
+    }
+
+    /// Runs one approve/reject for a session row, holding the row's pending flag until it lands.
+    private func actOnPairingSession(_ id: String, approve: Bool) {
+        guard !pendingPairingActions.contains(id) else { return }
+        pendingPairingActions.insert(id)
+        let sync = model.sync
+        Task {
+            if approve { await sync.approvePairingSession(id) } else { await sync.rejectPairingSession(id) }
+            pendingPairingActions.remove(id)
         }
     }
 }

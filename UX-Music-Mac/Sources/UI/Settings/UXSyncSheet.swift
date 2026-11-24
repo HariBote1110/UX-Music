@@ -154,7 +154,16 @@ private struct DevicesPanel: View {
             get: { sync.pendingRemoval != nil },
             set: { if !$0 { sync.cancelRemoval() } }
         ), titleVisibility: .visible) {
-            Button("解除", role: .destructive) { Task { await sync.confirmRemoval() } }
+            Button("解除", role: .destructive) {
+                // confirmRemoval reads pendingRemoval when its task runs, but dismissing this
+                // dialog clears it through the binding above first; capture the row now and hand
+                // it back inside the task, so the confirmed removal cannot be lost to the race.
+                let row = sync.pendingRemoval
+                Task {
+                    if let row { sync.requestRemoval(row) }
+                    await sync.confirmRemoval()
+                }
+            }
             Button("キャンセル", role: .cancel) { sync.cancelRemoval() }
         } message: {
             Text("\(sync.pendingRemoval?.displayName ?? "") との同期を止めます。")

@@ -284,6 +284,8 @@ private struct MetadataTextRow: View {
                         Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.textMutedRaised).padding(2).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    // The field itself is disabled when it is not writable; clearing is an edit too.
+                    .disabled(!draft.isWritable(field))
                     .help("すべての曲でこの項目を空にします")
                     .accessibilityLabel("\(field.label) をすべて空にする")
                 }

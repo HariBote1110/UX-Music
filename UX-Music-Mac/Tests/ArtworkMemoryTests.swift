@@ -399,4 +399,20 @@ struct ArtworkInvalidationTests {
         _ = await store.image(for: "art", bucket: .row)
         #expect(backend.fetchedIDs == ["art", "art"])
     }
+
+    @Test func aFetchInFlightDuringInvalidationDoesNotRecacheTheOldImage() async throws {
+        let backend = FakeArtworkBackend(images: ["art": pngData(side: 512)], delay: .milliseconds(60))
+        let store = ArtworkStore(backend: backend)
+        let first = Task { await store.image(for: "art", bucket: .row) }
+        // The fetch is under way; invalidate before it lands.
+        try await Task.sleep(for: .milliseconds(10))
+        store.invalidate(artworkId: "art")
+        // The original caller still receives the image it asked for...
+        #expect(await first.value != nil)
+        // ...but it is not written back into the cache, and the next view asks again.
+        #expect(store.cachedImage(for: "art", bucket: .row) == nil)
+        _ = await store.image(for: "art", bucket: .row)
+        #expect(backend.fetchedIDs == ["art", "art"])
+        #expect(store.cachedImage(for: "art", bucket: .row) != nil)
+    }
 }

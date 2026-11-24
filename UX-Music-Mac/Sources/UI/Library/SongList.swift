@@ -176,6 +176,9 @@ private struct SongRow: View {
         .accessibilityValue(isPlaying ? "再生中" : "")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction(named: "再生", activate)
+        // Selection is a ⌘-click for pointer users; assistive technologies cannot send one, so the
+        // same toggle is offered as a named action.
+        .accessibilityAction(named: isSelected ? "選択を解除" : "選択", toggleSelection)
     }
 
     /// One tap gesture for every modifier (a separate ⌘ gesture stopped the plain one from firing).

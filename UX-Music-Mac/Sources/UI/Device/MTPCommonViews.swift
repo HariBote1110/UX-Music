@@ -34,6 +34,13 @@ struct MTPGradientBar: View {
     let fraction: Double?
     var height: CGFloat = 8
 
+    /// The accessibility percent of a progress fraction, clamped exactly as the bar is drawn:
+    /// a NaN, infinite or out-of-range fraction must never reach the trapping `Int(_:)`.
+    static func percentText(for fraction: Double) -> String {
+        let clamped = fraction.isFinite ? min(1, max(0, fraction)) : 0
+        return "\(Int((clamped * 100).rounded()))%"
+    }
+
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
@@ -49,7 +56,7 @@ struct MTPGradientBar: View {
         .frame(height: height)
         .clipShape(Capsule())
         .accessibilityElement()
-        .accessibilityValue(fraction.map { "\(Int(($0 * 100).rounded()))%" } ?? "進行中")
+        .accessibilityValue(fraction.map { Self.percentText(for: $0) } ?? "進行中")
     }
 }
 

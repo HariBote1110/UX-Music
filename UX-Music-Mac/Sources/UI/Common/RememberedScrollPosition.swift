@@ -15,8 +15,10 @@ private struct RememberedScrollPosition: ViewModifier {
                     guard let id, !model.fullscreen.isOpen, model.scrollAnchors.recall(page) != id else { return }
                     model.scrollAnchors.remember(id, for: page)
                 }), anchor: .top)
-            .onAppear { model.scrollAnchors.validate(page, itemIDs: itemIDs) }
-            .onChange(of: itemIDs) { model.scrollAnchors.validate(page, itemIDs: itemIDs) }
+            // An empty list proves nothing about the anchor: the page may simply not have loaded
+            // yet, and validating against it would delete a still-valid remembered position.
+            .onAppear { if !itemIDs.isEmpty { model.scrollAnchors.validate(page, itemIDs: itemIDs) } }
+            .onChange(of: itemIDs) { if !itemIDs.isEmpty { model.scrollAnchors.validate(page, itemIDs: itemIDs) } }
     }
 }
 

@@ -174,10 +174,14 @@ private struct EqualiserCurve: View {
 
     var body: some View {
         let store = model.equaliser
+        // Read in the body, not only inside the Canvas closure: Observation registers reads made
+        // while the body runs, so the curve redraws when the bands or the dragged band change.
+        let bands = store.settings.bands
+        let dragging = store.draggingBand
         GeometryReader { proxy in
             let width = Double(proxy.size.width), height = Double(proxy.size.height)
             Canvas { context, size in
-                draw(&context, size: size, bands: store.settings.bands, dragging: store.draggingBand)
+                draw(&context, size: size, bands: bands, dragging: dragging)
             }
             .contentShape(Rectangle())
             .gesture(
@@ -195,6 +199,9 @@ private struct EqualiserCurve: View {
             )
         }
         .accessibilityHidden(true)
+        // A gesture can end without onEnded (the view leaves the hierarchy mid-drag); the store
+        // must not keep a dragged band for the next drag.
+        .onDisappear { if activeBand != nil { activeBand = nil; store.endDrag() } }
     }
 
     private func draw(_ context: inout GraphicsContext, size: CGSize, bands: [Double], dragging: Int?) {

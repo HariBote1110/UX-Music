@@ -112,6 +112,9 @@ final class ArtworkStore {
     private var fetches: [String: Task<Data?, any Error>] = [:]
     private var memoryPressureSource: (any DispatchSourceMemoryPressure)?
     private var cacheGeneration = 0
+    /// Bumped per artwork by `invalidate`: a fetch or decode that started before the bump must not
+    /// write its (stale) result into the cache when it finishes.
+    private var artworkGenerations: [String: Int] = [:]
 
     init(backend: any ArtworkBackend) {
         self.backend = backend
@@ -134,8 +137,16 @@ final class ArtworkStore {
     }
 
     /// Drops every size of one artwork from the cache, so the next view of it asks the backend again.
+    /// Work already in flight for the artwork is detached from the shared slots and barred from the
+    /// cache by the generation bump, so it cannot resurrect the old rendition when it finishes; the
+    /// original caller still receives the image it asked for.
     func invalidate(artworkId: String) {
-        for bucket in Bucket.allCases { cache.removeObject(forKey: Self.key(artworkId, bucket)) }
+        for bucket in Bucket.allCases {
+            cache.removeObject(forKey: Self.key(artworkId, bucket))
+            inFlight[Self.key(artworkId, bucket) as String] = nil
+        }
+        fetches[artworkId] = nil
+        artworkGenerations[artworkId, default: 0] += 1
     }
 
     func image(for artworkId: String, bucket: Bucket) async -> NSImage? {
@@ -144,6 +155,7 @@ final class ArtworkStore {
         if let image = cache.object(forKey: key) { return image }
         if let task = inFlight[key as String] { return await task.value }
         let generation = cacheGeneration
+        let artworkGeneration = artworkGenerations[artworkId] ?? 0
         let task = Task<NSImage?, Never> {
             guard let data = try? await self.bytes(for: artworkId) else { return nil }
             let maxPixels = bucket.rawValue
@@ -154,7 +166,7 @@ final class ArtworkStore {
         inFlight[key as String] = task
         let image = await task.value
         inFlight[key as String] = nil
-        if let image, generation == cacheGeneration,
+        if let image, generation == cacheGeneration, artworkGeneration == (artworkGenerations[artworkId] ?? 0),
            let bitmap = image.cgImage(forProposedRect: nil, context: nil, hints: nil) {
             cache.setObject(image, forKey: key,
                             cost: ArtworkSizing.byteCost(bytesPerRow: bitmap.bytesPerRow, height: bitmap.height))
