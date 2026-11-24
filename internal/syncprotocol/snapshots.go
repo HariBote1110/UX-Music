@@ -228,7 +228,12 @@ func (s *Service) ReadSyncSnapshot(ctx context.Context, c application.Caller, r 
 	if end < len(items) || pageIndex+1 < uint64(m.PageCount) {
 		out.NextCursor = pointer(s.cursor(c, "snapshot", r.Path.Id, m.Revision, decimal(next)))
 	}
-	s.markDelivered(c, numeric(m.Sequence))
+	if out.NextCursor == nil {
+		// Only a completed read counts as delivered: the delivered watermark bounds
+		// what the peer may ack, and an intermediate page must not let it ack
+		// snapshot content it has not read yet.
+		s.markDelivered(c, numeric(m.Sequence))
+	}
 	return out, nil
 }
 func (s *Service) cleanSpools(ctx context.Context) error {
