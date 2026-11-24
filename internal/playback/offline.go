@@ -84,7 +84,7 @@ func (c *Core) ActivateOffline(ctx context.Context, caller application.Caller, i
 		return api.PlaybackSession{}, err
 	}
 	return mutate(ctx, c, caller, "activateOffline", plan.PlanId+"/"+plan.ExecutionEpoch, id, "", false, func(t *transaction) (api.PlaybackSession, error) {
-		if t.session.TargetDeviceId != plan.TargetDeviceId || t.session.AuthorityEpoch != plan.AuthorityEpoch || t.session.QueueRevision != plan.QueueRevision {
+		if plan.SessionId != id || t.session.TargetDeviceId != plan.TargetDeviceId || t.session.AuthorityEpoch != plan.AuthorityEpoch || t.session.QueueRevision != plan.QueueRevision {
 			return api.PlaybackSession{}, precondition(t.previousRevision, "stale_plan")
 		}
 		epoch := "0"
@@ -298,6 +298,12 @@ func (t *transaction) offlineStartingSequence(requested, origin string) (string,
 	start := number(requested)
 	if start == 0 {
 		return "", apicore.InvalidRequest()
+	}
+	// A previous execution on this session reserved its starting sequence;
+	// a rebase or re-activation must not undercut that floor even when the
+	// earlier execution persisted no receipts.
+	if t.session.OfflineExecution != nil {
+		start = max(start, number(t.session.OfflineExecution.StartingDeviceSequence))
 	}
 	receipts, err := all[api.ObservationReceiptRecord](t.snap, storage.ObservationReceipts)
 	if err != nil {
