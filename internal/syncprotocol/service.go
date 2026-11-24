@@ -71,6 +71,11 @@ func New(o Options) (*Service, error) {
 	if e != nil {
 		return nil, failure(e)
 	}
+	if len(key) == 0 {
+		// Cursor and receipt HMACs are only as strong as this key; an empty key
+		// would make every signature forgeable.
+		return nil, apicore.InternalError()
+	}
 	s := &Service{options: o, key: key, delivered: map[string]uint64{}}
 	if e = s.cleanSpools(context.Background()); e != nil {
 		return nil, e
@@ -216,12 +221,20 @@ type receipt struct {
 	Result json.RawMessage
 }
 
+// commandSubject identifies the caller for command receipts. Unlike subject it
+// excludes the credential generation and scope set: a receipt exists so that a
+// retried command returns its stored result, and a retry after a credential
+// rotation or scope change is still the same command from the same device.
+func commandSubject(c application.Caller) string {
+	return digest([]any{c.Principal.Kind, c.Principal.DeviceID})
+}
+
 func mutate[T any](ctx context.Context, s *Service, c application.Caller, op string, input any, build func(repository.Snapshot, string, *repository.CommitRequest) (T, error)) (T, error) {
 	var zero T
 	if c.RequestID == "" {
 		return zero, apicore.InvalidRequest()
 	}
-	key := "syncprotocol:command:" + digest([]string{subject(c), op, c.RequestID})
+	key := "syncprotocol:command:" + digest([]string{commandSubject(c), op, c.RequestID})
 	hash := digest(input)
 	for attempt := 0; attempt < 8; attempt++ {
 		if e := ctx.Err(); e != nil {
