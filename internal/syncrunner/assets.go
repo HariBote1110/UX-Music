@@ -3,6 +3,7 @@ package syncrunner
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"strconv"
@@ -139,7 +140,10 @@ func (s *Service) downloadReplicas(ctx context.Context, candidates []string, arc
 				snap.Close()
 				return err
 			}
-			if hasAsset && (!hasCache || cache.State == "ready") {
+			// Only a ready cache entry proves local audio. An asset record with no
+			// cache entry (and, checked above, no file locator) has no local file,
+			// so the track still needs its download.
+			if hasAsset && hasCache && cache.State == "ready" {
 				continue
 			}
 		}
@@ -177,6 +181,15 @@ func (s *Service) downloadReplicas(ctx context.Context, candidates []string, arc
 // tracks. A child that failed as a whole (no per-track items) keeps its error, so a real transport failure
 // still pauses the run.
 func recordUnservable(ctx context.Context, s *Service, childID string, ids []string, archive *TransferArchive, cause error) error {
+	// Cancellation is not a per-track failure: converting it into rejections would
+	// permanently refuse tracks the run never actually attempted.
+	if ctx.Err() != nil {
+		return cause
+	}
+	var causeErr *apicore.APIError
+	if errors.As(cause, &causeErr) && causeErr.Code == "cancelled" {
+		return cause
+	}
 	snap, e := s.options.Repository.Snapshot(ctx)
 	if e != nil {
 		return failure(e)
@@ -261,14 +274,16 @@ func (s *Service) pushAsset(ctx context.Context, jobID, peer string, c applicati
 	if e != nil {
 		return failure(e)
 	}
-	assetID = asset.AssetId
 	if file == nil {
 		return apicore.InternalError()
 	}
-	if asset.AssetId != assetID || s.validate("Asset", asset) != nil {
+	// The returned asset must be the one that was asked for; on the track-locator
+	// path (empty requested ID) it must at least carry an identity of its own.
+	if asset.AssetId == "" || assetID != "" && asset.AssetId != assetID || s.validate("Asset", asset) != nil {
 		file.Close()
 		return apicore.InternalError()
 	}
+	assetID = asset.AssetId
 	var rendition *api.UploadRendition
 	profile, e := s.pushEncoding(ctx, jobID)
 	if e != nil {
