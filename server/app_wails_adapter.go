@@ -55,15 +55,18 @@ func toWailsDialogOptions(opts DialogOptions) wailsRuntime.OpenDialogOptions {
 // safe.
 var windowUnloadWebViewFunc = func(context.Context) {}
 var windowReloadWebViewFunc = func(context.Context) {}
-var trayShowWindowFunc = wailsRuntime.Show
-var trayQuitFunc = wailsRuntime.Quit
+var trayShowWindowFunc = func(context.Context) {}
+var trayQuitFunc = func(context.Context) {}
 
 // wireWailsRuntime switches the process-wide event emitter, webview-lifecycle
 // hooks, and this App's dialog provider over to their Wails-backed
 // implementations. It is called once from Startup, which is only ever
 // invoked in GUI mode; headless (--serve) runs never call it, so
-// eventsEmitFunc/windowUnloadWebViewFunc/windowReloadWebViewFunc stay no-ops
-// and dialogs stay a headlessDialogProvider that returns ErrGUIRequired.
+// eventsEmitFunc/windowUnloadWebViewFunc/windowReloadWebViewFunc and the
+// tray hooks stay no-ops and dialogs stay a headlessDialogProvider that
+// returns ErrGUIRequired. (The tray hooks once defaulted to the real
+// wailsRuntime.Show/Quit, which — like the webview calls above — reaches
+// getFrontend and log.Fatalf on an unregistered context.)
 func (a *App) wireWailsRuntime() {
 	eventsEmitFunc = func(ctx context.Context, name string, data interface{}) {
 		if data == nil {

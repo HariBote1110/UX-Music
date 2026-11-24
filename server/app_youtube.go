@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 	"ux-music-sidecar/internal/lyrics"
 	"ux-music-sidecar/internal/store"
@@ -342,7 +343,15 @@ func normaliseSettingValue(value interface{}, fallback string) string {
 	return fallback
 }
 
+// libraryStoreMu serializes load-modify-save spans over the shared
+// "library" store. Downloads finish concurrently and playlist imports run
+// alongside them; without it two writers load the same slice and the later
+// Save silently drops the other's entry.
+var libraryStoreMu sync.Mutex
+
 func upsertLibrarySong(song map[string]interface{}) (bool, map[string]interface{}, error) {
+	libraryStoreMu.Lock()
+	defer libraryStoreMu.Unlock()
 	path, _ := song["path"].(string)
 	if strings.TrimSpace(path) == "" {
 		return false, nil, fmt.Errorf("保存対象の楽曲パスが空です")

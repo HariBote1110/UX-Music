@@ -116,6 +116,10 @@ func (a *App) ImportYouTubePlaylist(payload map[string]interface{}) (YouTubePlay
 	}
 	result.PlaylistName = youtube.SanitiseForFilename(title)
 	result.Total = len(source.Videos)
+	// Serialize the load-modify-save span against other library writers
+	// (see libraryStoreMu in app_youtube.go).
+	libraryStoreMu.Lock()
+	defer libraryStoreMu.Unlock()
 	library, err := store.Instance.LoadSlice("library")
 	if err != nil {
 		return result, err
