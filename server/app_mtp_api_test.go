@@ -244,6 +244,13 @@ func TestMTPHotplugEjectLifecycle(t *testing.T) {
 	}
 }
 
+func TestMTPGetUntransferredSongsRequiresConnection(t *testing.T) {
+	a := &App{}
+	if _, err := a.MTPGetUntransferredSongs([]interface{}{map[string]interface{}{"path": "/local/new.mp3"}}); err == nil {
+		t.Fatal("disconnected scan must fail, not return an empty success that reads as all-transferred")
+	}
+}
+
 func TestMTPUntransferredSkipsRemoteSongs(t *testing.T) {
 	local := map[string]interface{}{"path": "/local/new.mp3"}
 	songs := []interface{}{nil, "bad", map[string]interface{}{"syncAvailability": "remote"}, map[string]interface{}{"path": nil}, map[string]interface{}{"path": 42}, map[string]interface{}{"path": ""}, map[string]interface{}{"path": "/local/ＳＯＮＧ.MP3"}, local}

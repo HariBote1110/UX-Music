@@ -270,11 +270,14 @@ func (a *App) MTPGetUntransferredSongs(librarySongs []interface{}) (map[string]i
 	a.mtpMu.Unlock()
 
 	if !connected {
+		// An empty success here is indistinguishable from "every song is already
+		// on the device", so a caller whose connection view is stale renders
+		// exactly that (the Mac UI's 「すべての曲が転送済みです 🎉」). Fail
+		// instead: the scan only means something against a live device.
+		// Behaviour change for the Wails UI as well — it previously received
+		// the empty result while disconnected; now the call rejects.
 		fmt.Println("[Wails] MTPGetUntransferredSongs: device not connected")
-		return map[string]interface{}{
-			"untransferredSongs": []interface{}{},
-			"deviceFilesList":    []interface{}{},
-		}, nil
+		return nil, errors.New("デバイスが接続されていません。")
 	}
 
 	return getMTPUntransferredSongs(a.mtpManager, librarySongs)
