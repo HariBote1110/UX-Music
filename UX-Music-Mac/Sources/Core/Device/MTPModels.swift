@@ -130,14 +130,21 @@ struct MTPUntransferredResult: Equatable, Sendable {
     }
 }
 
-/// `MTPUploadFilesWithStructure`: how many files went across and how many did not.
+/// `MTPUploadFilesWithStructure`: how many files went across and how many did not, plus Go's
+/// per-file failure reasons (`errors`, at most 20). The reasons used to be dropped here, which
+/// left a failed transfer with nothing to show but the counts.
 struct MTPUploadResult: Equatable, Sendable {
     var successCount: Int
     var errorCount: Int
+    var errors: [String] = []
 
     static func parse(_ value: JSONValue) -> MTPUploadResult {
         guard case .object(let fields) = value else { return MTPUploadResult(successCount: 0, errorCount: 0) }
-        return MTPUploadResult(successCount: Int(MTPJSON.integer(fields["successCount"]) ?? 0), errorCount: Int(MTPJSON.integer(fields["errorCount"]) ?? 0))
+        var errors: [String] = []
+        if case .array(let items)? = fields["errors"] {
+            errors = items.compactMap { MTPJSON.text($0) }
+        }
+        return MTPUploadResult(successCount: Int(MTPJSON.integer(fields["successCount"]) ?? 0), errorCount: Int(MTPJSON.integer(fields["errorCount"]) ?? 0), errors: errors)
     }
 }
 

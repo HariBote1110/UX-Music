@@ -183,13 +183,18 @@ struct AlbumsView: View {
     }
 }
 
-/// `grid-renderer.ts` album menu: プレイリストに追加 ▸ / 曲順を編集... / アルバム情報を編集... / 既定のシャッフル ▸ / アートワークを変更...
+/// `grid-renderer.ts` album menu: プレイリストに追加 ▸ / 曲順を編集... / アルバム情報を編集... / 既定のシャッフル ▸ / アートワークを変更...,
+/// plus デバイスへ転送 while an MTP device is connected.
 private struct AlbumContextMenu: View {
     let album: LibraryAlbum
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let playlists = model.library.index.playlists
+        if model.mtp.isConnected {
+            Button("デバイスへ転送") { model.transferToDevice(model.albumSongs(album)) }
+            Divider()
+        }
         Menu("プレイリストに追加") {
             if playlists.isEmpty {
                 Button("（追加可能なプレイリスト無し）") {}.disabled(true)

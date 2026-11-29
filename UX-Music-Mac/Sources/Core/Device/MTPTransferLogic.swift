@@ -94,6 +94,16 @@ enum MTPTransferPlan {
 
     static func destinationCount(of items: [MTPTransferItem]) -> Int { Set(items.map(\.destination)).count }
 
+    /// The songs' total size on this Mac, for the free-space check before a transfer starts.
+    /// A file that cannot be read counts as 0: the check only stops a transfer whose known
+    /// size cannot fit, it never invents a size for a file Go would fail on anyway.
+    static func localBytes(of songs: [MTPTransferSong]) -> Int64 {
+        songs.reduce(Int64(0)) { total, song in
+            let size = (try? FileManager.default.attributesOfItem(atPath: song.path))?[.size] as? NSNumber
+            return total + (size?.int64Value ?? 0)
+        }
+    }
+
     /// Songs with a file on this Mac. Remote (UX Sync) songs have no path until they are downloaded, and YouTube
     /// songs have no file at all, so neither can be copied to a device.
     static func isTransferable(_ song: Song) -> Bool {

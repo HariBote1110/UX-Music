@@ -67,7 +67,8 @@ struct SongList: View {
         }
     }
 
-    /// `list-renderer.ts` row menu: 再生 / プレイリストに追加 ▸ / ライブラリから削除. The actions apply to
+    /// `list-renderer.ts` row menu: 再生 / プレイリストに追加 ▸ / ライブラリから削除, plus
+    /// デバイスへ転送 while an MTP device is connected. The actions apply to
     /// the whole selection when the row is part of it.
     @ViewBuilder
     private func contextMenu(for song: Song, at offset: Int, ids: [String]) -> some View {
@@ -84,6 +85,9 @@ struct SongList: View {
         let editable = MetadataEditTargets.editable(targets)
         if !editable.isEmpty {
             Button("情報を編集...") { model.openMetadataEditor(songs: editable) }
+        }
+        if model.mtp.isConnected {
+            Button("デバイスへ転送") { model.transferToDevice(targets) }
         }
         Divider()
         Button(SongActionTargets.deleteMenuTitle(count: targets.count), role: .destructive) { model.confirmDelete(targets) }

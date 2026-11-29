@@ -81,6 +81,18 @@ struct MTPTransferPlanTests {
     @Test func noSongsMeansNoItems() {
         #expect(MTPTransferPlan.items(for: []).isEmpty)
     }
+
+    @Test func localBytesSumsRealFilesAndCountsUnreadableOnesAsZero() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let a = dir.appendingPathComponent("a.flac")
+        let b = dir.appendingPathComponent("b.flac")
+        try Data(count: 100).write(to: a)
+        try Data(count: 250).write(to: b)
+        #expect(MTPTransferPlan.localBytes(of: [song(a.path), song(b.path), song("/no/such/file.flac")]) == 350)
+        #expect(MTPTransferPlan.localBytes(of: []) == 0)
+    }
 }
 
 struct MTPLibrarySelectionTests {

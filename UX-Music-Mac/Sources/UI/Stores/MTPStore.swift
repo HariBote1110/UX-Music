@@ -205,7 +205,7 @@ final class MTPStore {
     /// 「>>」 (the selected songs) and 「すべて転送」.
     func transfer(_ mode: MTPTransferMode) async {
         guard !isBusy else { return }
-        guard let storage = connection?.primaryStorage else {
+        guard connection?.primaryStorage != nil else {
             say("デバイスのストレージ情報が見つかりません。")
             return
         }
@@ -218,6 +218,59 @@ final class MTPStore {
             say("転送する曲を選択してください。")
             return
         }
+        await uploadSongs(songs, rescanAfter: true)
+    }
+
+    /// The song / album context menus' 「デバイスへ転送」: sends the given songs without opening
+    /// the transfer page. Songs already on the device are skipped (Go's untransferred scan
+    /// decides, exactly as on the transfer page), so re-sending an album is harmless.
+    func transferDirectly(songs: [Song]) async {
+        guard !isBusy else { return }
+        guard connection?.primaryStorage != nil else {
+            say("デバイスのストレージ情報が見つかりません。")
+            return
+        }
+        let candidates = MTPTransferPlan.librarySongs(from: songs)
+        guard !candidates.isEmpty else {
+            say("転送できる曲がありません。")
+            return
+        }
+        // The tracker stands in as the busy flag while the scan runs; the upload's own
+        // tracker (with its exact total) replaces it below.
+        activity = MTPTransferTracker(direction: .upload, knownTotal: nil)
+        let token = generation
+        let pending: [MTPTransferSong]
+        do {
+            pending = try await backend.untransferredSongs(for: candidates).songs
+        } catch {
+            guard token == generation else { return }
+            activity = nil
+            say("未転送曲の確認に失敗しました: \(error.localizedDescription)", 4)
+            return
+        }
+        guard token == generation else { return }
+        activity = nil
+        guard !pending.isEmpty else {
+            say("選択した曲はすべて転送済みです。")
+            return
+        }
+        await uploadSongs(pending, rescanAfter: false)
+    }
+
+    /// One upload run over `songs`: the free-space check, the progress tracker, the result
+    /// toast (with Go's first failure reason, when there is one) and the storage refresh.
+    /// The free-space check matters: a batch larger than the free space used to run anyway,
+    /// fill the device partway, and fail the rest file by file with the reasons dropped.
+    private func uploadSongs(_ songs: [MTPTransferSong], rescanAfter: Bool) async {
+        guard let storage = connection?.primaryStorage else {
+            say("デバイスのストレージ情報が見つかりません。")
+            return
+        }
+        let needed = MTPTransferPlan.localBytes(of: songs)
+        if needed > storage.free {
+            say("デバイスの空き容量が不足しています（必要 \(MTPByteFormat.string(needed)) / 空き \(MTPByteFormat.string(storage.free))）", 5)
+            return
+        }
         let items = MTPTransferPlan.items(for: songs)
         activity = MTPTransferTracker(direction: .upload, knownTotal: items.count)
         say("\(songs.count)曲の転送を開始します...", nil)
@@ -226,14 +279,20 @@ final class MTPStore {
         do {
             let result = try await backend.upload(storageID: storage.id, items: items)
             succeeded = result.successCount
-            say(result.errorCount == 0 ? "\(result.successCount)曲の転送が完了しました。" : "転送完了: \(result.successCount)曲成功, \(result.errorCount)曲失敗", 4)
+            if result.errorCount == 0 {
+                say("\(result.successCount)曲の転送が完了しました。", 4)
+            } else if let reason = result.errors.first {
+                say("転送完了: \(result.successCount)曲成功, \(result.errorCount)曲失敗（\(reason)）", 6)
+            } else {
+                say("転送完了: \(result.successCount)曲成功, \(result.errorCount)曲失敗", 4)
+            }
         } catch {
             say("転送中にエラーが発生しました: \(error.localizedDescription)", 4)
         }
         guard token == generation else { return }
         activity = nil
         await refreshStorage()
-        if succeeded > 0, let last = lastScan { await scan(songs: last.songs, scope: last.scope, quiet: true) }
+        if rescanAfter, succeeded > 0, let last = lastScan { await scan(songs: last.songs, scope: last.scope, quiet: true) }
     }
 
     // MARK: - ブラウザ

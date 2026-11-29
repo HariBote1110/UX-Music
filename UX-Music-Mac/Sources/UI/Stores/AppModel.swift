@@ -367,6 +367,13 @@ extension AppModel {
         if route != .mtpTransfer { open(.mtpTransfer) }
         Task { await mtp.scan(songs: songs, scope: scope) }
     }
+
+    /// The song / album context menus' 「デバイスへ転送」: sends those songs straight to the
+    /// connected device, without opening the transfer page.
+    func transferToDevice(_ songs: [Song]) {
+        guard mtp.isConnected else { return }
+        Task { await mtp.transferDirectly(songs: songs) }
+    }
 }
 
 extension AppModel {

@@ -307,6 +307,29 @@ struct MTPStoreTransferTests {
         #expect(toasts.messages.last == "転送完了: 1曲成功, 1曲失敗")
     }
 
+    @Test func aFailureReasonFromGoIsShown() async {
+        let (store, toasts, backend) = await scanned([song("/1.flac"), song("/2.flac")])
+        backend.uploadResult = .success(MTPUploadResult(successCount: 1, errorCount: 1, errors: ["2.flac: no space left on device"]))
+        await store.transfer(.all)
+        #expect(toasts.messages.last == "転送完了: 1曲成功, 1曲失敗（2.flac: no space left on device）")
+        #expect(toasts.durations.last == 6)
+    }
+
+    /// The device fixture has 100 bytes free: a batch whose real files are bigger than that
+    /// must not start (it would fill the device partway and fail the rest one by one).
+    @Test func aBatchLargerThanTheFreeSpaceNeverStarts() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let big = dir.appendingPathComponent("big.flac")
+        try Data(count: 200).write(to: big)
+        let (store, toasts, backend) = await scanned([song(big.path)])
+        await store.transfer(.all)
+        #expect(!backend.calls.contains { $0.hasPrefix("upload") })
+        #expect(toasts.messages == ["デバイスの空き容量が不足しています（必要 200 Bytes / 空き 100 Bytes）"])
+        #expect(store.activity == nil)
+    }
+
     @Test func aThrownErrorIsReported() async {
         let (store, toasts, backend) = await scanned([song("/1.flac")])
         backend.uploadResult = .failure(StubError(message: "device gone"))
@@ -351,6 +374,59 @@ struct MTPStoreTransferTests {
         backend.connectionResult = .success(MTPConnection(name: "NW-A306", storages: [MTPStorage(id: 65537, free: 10, total: 400, description: "")]))
         await store.transfer(.all)
         #expect(store.connection?.primaryStorage?.free == 10)
+    }
+}
+
+@MainActor
+struct MTPStoreDirectTransferTests {
+    private func songs(_ literal: String) throws -> [Song] { try JSONDecoder().decode([Song].self, from: Data(literal.utf8)) }
+
+    @Test func onlyTheUntransferredSongsAreSent() async throws {
+        let backend = StubMTPBackend()
+        backend.untransferredResults = [.success(MTPUntransferredResult(songs: [song("/b.flac")], deviceFiles: []))]
+        backend.uploadResult = .success(MTPUploadResult(successCount: 1, errorCount: 0))
+        let (store, toasts) = makeStore(backend)
+        let picked = try songs(#"[{"id":"a","path":"/a.flac","artist":"X","album":"Y"},{"id":"b","path":"/b.flac","artist":"X","album":"Y"}]"#)
+        await store.transferDirectly(songs: picked)
+        #expect(backend.untransferredInputs.map { $0.map(\.path) } == [["/a.flac", "/b.flac"]])
+        #expect(backend.uploaded == [MTPTransferItem(source: "/b.flac", destination: "/Music/X/Y/")])
+        #expect(toasts.messages == ["1曲の転送を開始します...", "1曲の転送が完了しました。"])
+        #expect(store.activity == nil)
+    }
+
+    @Test func everythingAlreadyOnTheDeviceSendsNothing() async throws {
+        let backend = StubMTPBackend()
+        backend.untransferredResults = [.success(MTPUntransferredResult(songs: [], deviceFiles: []))]
+        let (store, toasts) = makeStore(backend)
+        await store.transferDirectly(songs: try songs(#"[{"id":"a","path":"/a.flac"}]"#))
+        #expect(!backend.calls.contains { $0.hasPrefix("upload") })
+        #expect(toasts.messages == ["選択した曲はすべて転送済みです。"])
+    }
+
+    @Test func remoteSongsCannotBeSent() async throws {
+        let backend = StubMTPBackend()
+        let (store, toasts) = makeStore(backend)
+        await store.transferDirectly(songs: try songs(#"[{"id":"r","syncAvailability":"remote","title":"R"}]"#))
+        #expect(toasts.messages == ["転送できる曲がありません。"])
+        #expect(backend.calls.isEmpty)
+    }
+
+    @Test func aFailedUntransferredScanIsReported() async throws {
+        let backend = StubMTPBackend()
+        backend.untransferredResults = [.failure(StubError(message: "unplugged"))]
+        let (store, toasts) = makeStore(backend)
+        await store.transferDirectly(songs: try songs(#"[{"id":"a","path":"/a.flac"}]"#))
+        #expect(toasts.messages == ["未転送曲の確認に失敗しました: unplugged"])
+        #expect(store.activity == nil)
+        #expect(!backend.calls.contains { $0.hasPrefix("upload") })
+    }
+
+    @Test func withoutADeviceNothingHappens() async throws {
+        let backend = StubMTPBackend()
+        let (store, toasts) = makeStore(backend, connected: false)
+        await store.transferDirectly(songs: try songs(#"[{"id":"a","path":"/a.flac"}]"#))
+        #expect(toasts.messages == ["デバイスのストレージ情報が見つかりません。"])
+        #expect(backend.calls.isEmpty)
     }
 }
 

@@ -120,6 +120,12 @@ struct MTPUploadResultTests {
         #expect(MTPUploadResult.parse(try json(#"{"successCount":2.0}"#)) == MTPUploadResult(successCount: 2, errorCount: 0))
         #expect(MTPUploadResult.parse(.null) == MTPUploadResult(successCount: 0, errorCount: 0))
     }
+
+    @Test func failureReasonsAreRead() throws {
+        let parsed = MTPUploadResult.parse(try json(#"{"successCount":1,"errorCount":1,"errors":["a.flac: no space left","b.flac: stalled"]}"#))
+        #expect(parsed.errors == ["a.flac: no space left", "b.flac: stalled"])
+        #expect(MTPUploadResult.parse(try json(#"{"successCount":1,"errorCount":0,"errors":[1,true]}"#)).errors.isEmpty)
+    }
 }
 
 struct MTPEventPayloadTests {
