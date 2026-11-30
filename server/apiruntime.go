@@ -21,6 +21,7 @@ import (
 	"ux-music-sidecar/internal/jobs"
 	"ux-music-sidecar/internal/localipc"
 	"ux-music-sidecar/internal/media"
+	"ux-music-sidecar/internal/mtpservice"
 	"ux-music-sidecar/internal/nativebridge"
 	"ux-music-sidecar/internal/offline"
 	"ux-music-sidecar/internal/pairingservice"
@@ -382,6 +383,13 @@ func (a *App) startAPIRuntime(ctx context.Context) {
 		return
 	}
 	o := APIRuntimeOptions{Headless: CurrentServerMode() == ModeHeadless, FileDialog: a.apiDialogs}
+	// One MTP session per process: the contract backend borrows this App's
+	// manager instead of opening a second one against the same single-session
+	// device (see mtpservice.NewProductionBackend). The backend never disposes
+	// a borrowed manager; the App's hotplug monitor keeps session ownership.
+	if a.mtpManager != nil {
+		o.Phase3.MTPBackend = mtpservice.NewProductionBackend(a.mtpManager)
+	}
 	withLiveNetwork(&o.Phase3)
 	if o.Headless {
 		o.Phase3.Shutdown = headlessShutdownController{}

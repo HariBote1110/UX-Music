@@ -19,19 +19,45 @@ import (
 
 // ProductionBackend wraps the public pkg/mtp manager. That manager selects the
 // first available device; multi-device enumeration requires a lower-level API.
-// Create one adapter per manager and do not share the manager with legacy App.
+// Create one adapter per manager.
+//
+// The production composition (App.startAPIRuntime) lends the backend the
+// legacy App's manager, so the whole process holds exactly ONE MTP session:
+// an MTP device admits a single session, and a second manager's Configure
+// resets the first one's session out from under it (observed 2026-11-30 as
+// dependency_unavailable / deviceDisconnected on this API while the legacy
+// side held the device). A borrowed manager is never disposed by the backend
+// — its session lifecycle belongs to the owner (the App's hotplug monitor),
+// so Close and the error path below only drop this backend's logical handle.
+// A backend that created its own manager (nil argument, e.g. the App-less
+// headless composition) owns it and disposes it exactly as before.
 type ProductionBackend struct {
-	mu      sync.Mutex
-	manager *mtp.Manager
-	device  api.MtpDevice
-	opened  bool
+	mu          sync.Mutex
+	manager     *mtp.Manager
+	ownsManager bool
+	device      api.MtpDevice
+	opened      bool
 }
 
 func NewProductionBackend(manager *mtp.Manager) *ProductionBackend {
-	if manager == nil {
+	owns := manager == nil
+	if owns {
 		manager = mtp.NewManager()
 	}
-	return &ProductionBackend{manager: manager}
+	return &ProductionBackend{manager: manager, ownsManager: owns}
+}
+
+// reconnectSuppressed reports whether the manager's owner has ejected the
+// device and suppressed reconnection. A borrowed backend must not resurrect
+// the session behind the owner's back via Initialize.
+func (b *ProductionBackend) reconnectSuppressed() bool {
+	if b.ownsManager {
+		return false
+	}
+	state := &b.manager.ConnectionState
+	state.Mu.Lock()
+	defer state.Mu.Unlock()
+	return state.ReconnectSuppressed
 }
 
 var _ MtpBackend = (*ProductionBackend)(nil)
@@ -74,7 +100,9 @@ func (b *ProductionBackend) deviceError(e error) error {
 	}
 	if _, probe := b.manager.FetchStorages(); probe != nil {
 		b.opened = false
-		_ = b.manager.Dispose()
+		if b.ownsManager {
+			_ = b.manager.Dispose()
+		}
 		return errors.Join(ErrDisconnected, e)
 	}
 	return e
@@ -84,6 +112,9 @@ func (b *ProductionBackend) Devices(ctx context.Context) ([]api.MtpDevice, error
 	defer b.mu.Unlock()
 	if e := ctx.Err(); e != nil {
 		return nil, e
+	}
+	if b.reconnectSuppressed() {
+		return nil, apicore.DependencyUnavailable()
 	}
 	if e := b.manager.Initialize(); e != nil {
 		return nil, apicore.DependencyUnavailable()
@@ -119,6 +150,9 @@ func (b *ProductionBackend) Open(ctx context.Context, id string) error {
 	if b.device.DeviceId != id {
 		return apicore.NotFound()
 	}
+	if b.reconnectSuppressed() {
+		return ErrDisconnected
+	}
 	if e := b.manager.Initialize(); e != nil {
 		return errors.Join(ErrDisconnected, e)
 	}
@@ -134,9 +168,15 @@ func (b *ProductionBackend) Close(ctx context.Context, id string) error {
 	if e := b.known(id); e != nil {
 		return e
 	}
-	e := b.manager.Dispose()
+	// With a borrowed manager the session belongs to the owner: closing (and
+	// therefore ejecting) through this API drops only the logical handle and
+	// leaves the device session — and the owner's connection view — intact.
+	// Physical eject remains the owner's operation (legacy MTPEject).
 	b.opened = false
-	return e
+	if b.ownsManager {
+		return b.manager.Dispose()
+	}
+	return nil
 }
 func (b *ProductionBackend) Eject(ctx context.Context, id string) error { return b.Close(ctx, id) }
 func (b *ProductionBackend) Storages(ctx context.Context, id string) ([]api.MtpStorage, error) {
