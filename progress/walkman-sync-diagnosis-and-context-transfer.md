@@ -1,5 +1,41 @@
 # Walkman 同期の診断（2026-11-30）と右クリック転送の追加
 
+## 追補（2026-12-01）: MTP マネージャ競合を解消（共有マネージャへ一本化）
+
+下記「残る構造的な問題」の筆頭だった二重マネージャを解消した。
+
+- **実体**: 旧経路は `NewApp()`（server/app.go）が作る `App.mtpManager` を使い、
+  セッション所有は App のホットプラグ監視（Initialize/Dispose・接続フラグ・
+  ConnectionState）。契約経路は `phase3adapters.New` が `MTPBackend` 未指定時に
+  `mtpservice.NewProductionBackend(nil)` で**自前のマネージャを新規生成**し、
+  Devices/Open で Initialize、Close とエラー時に Dispose していた。MTP は
+  単一セッションしか張れないため、2つ目の Configure が1つ目のセッションを
+  リセットしうる（2026-11-30 に契約 API で dependency_unavailable /
+  deviceDisconnected を観測）。
+- **統一方法**: `App.startAPIRuntime` が `o.Phase3.MTPBackend =
+  mtpservice.NewProductionBackend(a.mtpManager)` を渡し、**プロセス内の
+  マネージャを App の1つに一本化**。App のない headless 構成（cmd/uxcore の
+  headless 起動）では従来どおり backend が自前生成する（その構成に旧経路はない）。
+- **所有権ルール**（`internal/mtpservice/backend.go`）: backend は「借りた」
+  マネージャを Dispose しない。Close と deviceError は論理ハンドルを落とすだけ。
+  自前生成した場合のみ従来どおり Dispose する。
+  - 帰結1: 借用時の契約 API の Close/Eject は物理イジェクトにならない
+    （論理クローズのみ）。物理イジェクトは所有者である旧経路（MTPEject）の役目のまま。
+  - 帰結2: 旧経路でイジェクト済み（ConnectionState.ReconnectSuppressed）の間、
+    借用側は Initialize でセッションを復活させない（Devices は
+    DependencyUnavailable、Open は ErrDisconnected を返す）。
+  - 帰結3: 契約側の転送は旧経路の ActiveTransfers に数えられないため、
+    契約転送の最中に旧経路のイジェクトを行うと、Dispose がマネージャの
+    ミューテックスで転送完了まで待つ（データが壊れることはない）。
+- **検証**: go vet OK。mtpservice / phase3adapters テスト OK（所有権・借用時
+  Close・抑制尊重のテストを backend_test.go に追加）。server 全体テストは
+  失敗2件（TestMetadataLibrarySaveFailureRestoresFiles /
+  TestHostEngineDirectives）だが、**変更前の HEAD でも同一に失敗する既存の
+  失敗**であることを pristine ワークツリーで確認済み。Swift MTP 関連
+  90テスト OK、unsigned Release ビルド OK。
+- 前回までの修正（未接続スキャンのエラー化・容量チェック・失敗理由表示・
+  右クリック転送）の挙動は変更していない。
+
 対象: UX Music Next（`UX-Music-Mac` / Go core）。実機: NW-A300Series（USB MTP + ADB インターフェース、シリアル 2010761）。
 
 ## 本人申告の症状の根本原因（2026-11-30 追補）: 未接続時の「空の成功」
@@ -68,14 +104,13 @@
 
 ## 残る構造的な問題（今回は触っていない、判断待ち）
 
-- **同一プロセス内に MTP マネージャが2つある。** レガシー経路（`server.App.mtpManager`、
+- ~~**同一プロセス内に MTP マネージャが2つある。**~~ → **2026-12-01 に解消。
+  冒頭の追補を参照。**（経緯: レガシー経路（`server.App.mtpManager`、
   Mac UI が実際に使う）と、新契約経路（`internal/mtpservice.ProductionBackend` が
   `NewProductionBackend(nil)` で作る自前マネージャ）が、1つの MTP セッションを取り合う。
   契約 API を叩くと `dependency_unavailable` / `deviceDisconnected` が観測でき、
   `go-mtpfs` の `Configure` はセッション競合時に CloseSession + USB リセットまで行うため、
-  相手側のセッションを壊しうる。通常の Mac UI 操作だけでは契約経路は呼ばれないが、
-  api.sock 経由のクライアントが使うと顕在化する。恒常対策はマネージャの共有
-  （`server/apiruntime.go` と `server.App` の生成根をまたぐ配線変更）で、局所修正ではない。
+  相手側のセッションを壊しうる状態だった。）
 - ~~`MTPGetUntransferredSongs` は未接続時にエラーでなく空の結果を返すため、
   状態がずれた場合は「すべての曲が転送済みです 🎉」と誤表示になりうる。
   エラー化は Wails（Web）側の挙動も変えるため保留。~~
