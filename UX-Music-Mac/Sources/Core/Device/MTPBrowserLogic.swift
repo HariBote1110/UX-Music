@@ -40,15 +40,16 @@ enum MTPBrowserPaths {
     }
 }
 
-/// `getFileIcon` / `getFileType` and the size column.
+/// `getFileIcon` / `getFileType` and the size column. The icons are SF Symbol
+/// names, drawn by the browser rows: the web UI's emoji do not belong in the UI.
 enum MTPFileKind {
-    private static let icons: [String: String] = {
+    private static let symbols: [String: String] = {
         var map: [String: String] = [:]
-        for ext in ["mp3", "flac", "m4a", "wav", "ogg", "aac", "wma"] { map[ext] = "🎵" }
-        for ext in ["jpg", "jpeg", "png", "gif", "webp", "bmp"] { map[ext] = "🖼️" }
-        for ext in ["mp4", "mkv", "avi", "mov", "wmv"] { map[ext] = "🎬" }
-        for ext in ["pdf", "doc", "docx", "txt", "rtf"] { map[ext] = "📄" }
-        for ext in ["zip", "rar", "7z", "tar", "gz"] { map[ext] = "📦" }
+        for ext in ["mp3", "flac", "m4a", "wav", "ogg", "aac", "wma"] { map[ext] = "music.note" }
+        for ext in ["jpg", "jpeg", "png", "gif", "webp", "bmp"] { map[ext] = "photo" }
+        for ext in ["mp4", "mkv", "avi", "mov", "wmv"] { map[ext] = "film" }
+        for ext in ["pdf", "doc", "docx", "txt", "rtf"] { map[ext] = "doc.text" }
+        for ext in ["zip", "rar", "7z", "tar", "gz"] { map[ext] = "archivebox" }
         return map
     }()
 
@@ -58,9 +59,9 @@ enum MTPFileKind {
         return ext.isEmpty ? nil : String(ext)
     }
 
-    static func icon(for entry: MTPFileEntry) -> String {
-        if entry.isFolder { return "📁" }
-        return fileExtension(of: entry.name).flatMap { icons[$0.lowercased()] } ?? "📄"
+    static func symbolName(for entry: MTPFileEntry) -> String {
+        if entry.isFolder { return "folder" }
+        return fileExtension(of: entry.name).flatMap { symbols[$0.lowercased()] } ?? "doc"
     }
 
     static func typeLabel(for entry: MTPFileEntry) -> String {

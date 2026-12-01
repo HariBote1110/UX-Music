@@ -42,15 +42,15 @@ struct MTPBrowserPathsTests {
 }
 
 struct MTPFileKindTests {
-    @Test func iconsFollowTheExtension() {
-        #expect(MTPFileKind.icon(for: entry("x", folder: true)) == "📁")
-        #expect(MTPFileKind.icon(for: entry("a.FLAC")) == "🎵")
-        #expect(MTPFileKind.icon(for: entry("a.jpg")) == "🖼️")
-        #expect(MTPFileKind.icon(for: entry("a.mp4")) == "🎬")
-        #expect(MTPFileKind.icon(for: entry("a.pdf")) == "📄")
-        #expect(MTPFileKind.icon(for: entry("a.zip")) == "📦")
-        #expect(MTPFileKind.icon(for: entry("a.unknown")) == "📄")
-        #expect(MTPFileKind.icon(for: entry("noextension")) == "📄")
+    @Test func symbolsFollowTheExtension() {
+        #expect(MTPFileKind.symbolName(for: entry("x", folder: true)) == "folder")
+        #expect(MTPFileKind.symbolName(for: entry("a.FLAC")) == "music.note")
+        #expect(MTPFileKind.symbolName(for: entry("a.jpg")) == "photo")
+        #expect(MTPFileKind.symbolName(for: entry("a.mp4")) == "film")
+        #expect(MTPFileKind.symbolName(for: entry("a.pdf")) == "doc.text")
+        #expect(MTPFileKind.symbolName(for: entry("a.zip")) == "archivebox")
+        #expect(MTPFileKind.symbolName(for: entry("a.unknown")) == "doc")
+        #expect(MTPFileKind.symbolName(for: entry("noextension")) == "doc")
     }
 
     @Test func typeLabels() {

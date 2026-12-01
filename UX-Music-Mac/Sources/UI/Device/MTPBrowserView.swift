@@ -20,14 +20,14 @@ struct MTPBrowserView: View {
     }
 }
 
-/// `.mtp-device-header`: 📱, the name and storage figures, and a 120px usage bar.
+/// `.mtp-device-header`: the device glyph, the name and storage figures, and a 120px usage bar.
 private struct DeviceHeader: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let mtp = model.mtp
         HStack(spacing: 16) {
-            Text("📱").font(.system(size: 48))
+            Image(systemName: "iphone").font(.system(size: 48))
             VStack(alignment: .leading, spacing: 4) {
                 Text(mtp.deviceName.isEmpty ? "MTPデバイス" : mtp.deviceName).font(.system(size: 20, weight: .semibold)).lineLimit(1)
                 Text(mtp.usage.headerLabel).font(.system(size: 13)).foregroundStyle(Theme.textSecondary).lineLimit(1)
@@ -52,7 +52,7 @@ private struct Toolbar: View {
             ToolButton(title: "←", help: "戻る", isEnabled: mtp.canGoBack) { Task { await mtp.goBack() } }
             ToolButton(title: "→", help: "進む", isEnabled: mtp.canGoForward) { Task { await mtp.goForward() } }
             Breadcrumb()
-            ToolButton(title: "🔄", help: "更新", isEnabled: true) { Task { await mtp.refresh() } }
+            ToolButton(systemImage: "arrow.clockwise", help: "更新", isEnabled: true) { Task { await mtp.refresh() } }
             ToolButton(title: "✕", help: "閉じる", isEnabled: true, quiet: true) { model.closeDeviceViews() }
         }
         .padding(.horizontal, 16).padding(.vertical, 10)
@@ -62,7 +62,8 @@ private struct Toolbar: View {
 }
 
 private struct ToolButton: View {
-    let title: String
+    var title = ""
+    var systemImage: String? = nil
     let help: String
     let isEnabled: Bool
     var quiet = false
@@ -71,7 +72,7 @@ private struct ToolButton: View {
 
     var body: some View {
         Button(action: action) {
-            Text(title)
+            label
                 .font(.system(size: 14))
                 .foregroundStyle(quiet && !isHovered ? Theme.textSecondary : Theme.textPrimary)
                 .padding(.horizontal, 12).padding(.vertical, 6)
@@ -85,9 +86,13 @@ private struct ToolButton: View {
         .help(help)
         .accessibilityLabel(help)
     }
+
+    @ViewBuilder private var label: some View {
+        if let systemImage { Image(systemName: systemImage) } else { Text(title) }
+    }
 }
 
-/// `#mtp-browser-breadcrumb`: `📱 device / Music / Artist`; every crumb but the last opens its folder.
+/// `#mtp-browser-breadcrumb`: `device / Music / Artist`; every crumb but the last opens its folder.
 private struct Breadcrumb: View {
     @Environment(AppModel.self) private var model
 
@@ -172,7 +177,7 @@ private struct FileRow: View {
         let mtp = model.mtp
         let isSelected = mtp.browserSelection.contains(entry.path)
         HStack(spacing: 8) {
-            Text(MTPFileKind.icon(for: entry)).font(.system(size: 20)).frame(width: 32)
+            Image(systemName: MTPFileKind.symbolName(for: entry)).font(.system(size: 20)).frame(width: 32)
             Text(entry.name).font(.system(size: 13)).lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
             Text(MTPFileKind.sizeLabel(for: entry)).frame(width: 80, alignment: .trailing)
             Text(MTPFileKind.typeLabel(for: entry)).frame(width: 80, alignment: .trailing)
