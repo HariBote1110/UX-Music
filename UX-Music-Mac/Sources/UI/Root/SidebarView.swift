@@ -127,7 +127,7 @@ private struct DevicesSection: View {
                 .padding(.leading, 12).padding(.bottom, 8)
             Button { model.openMTPTransfer() } label: {
                 HStack(spacing: 8) {
-                    Text("📱").font(.system(size: 16))
+                    Image(systemName: "iphone").font(.system(size: 16))
                     Text(model.mtp.deviceName.isEmpty ? "MTPデバイス" : model.mtp.deviceName)
                         .lineLimit(1)
                 }
@@ -141,6 +141,20 @@ private struct DevicesSection: View {
             .buttonStyle(.plain)
             .onHover { isHovered = $0 }
             .accessibilityAddTraits(isActive ? .isSelected : [])
+            // A transfer started from a context menu runs while the library stays on
+            // screen: its progress shows here, next to the device it belongs to.
+            if let activity = model.mtp.activity {
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.mini)
+                    Text(activity.label)
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.textMuted)
+                        .lineLimit(1).truncationMode(.middle)
+                }
+                .padding(.leading, 12).padding(.top, 6)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("転送の進行状況")
+            }
         }
         .padding(.top, 12)
         .overlay(alignment: .top) { Theme.bgLight.frame(height: 1) }

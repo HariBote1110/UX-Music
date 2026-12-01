@@ -10,7 +10,13 @@ struct MTPDeviceControl: View {
             model.isDevicePopupOpen = false
             model.mtp.isPopupOpen.toggle()
         } label: {
-            Text("📱").font(.system(size: 20)).padding(5)
+            // While a transfer runs, the button itself is the progress sign: it is
+            // visible from every screen, unlike the device pages' progress panel.
+            if model.mtp.activity != nil {
+                ProgressView().controlSize(.small).padding(5)
+            } else {
+                Image(systemName: "iphone").font(.system(size: 20)).padding(5)
+            }
         }
         .buttonStyle(IconButtonStyle(tint: Theme.textSecondaryRaised))
         .padding(.leading, 8)
@@ -43,6 +49,15 @@ private struct MTPDevicePopup: View {
                 Text(mtp.usage.popupLabel).font(.system(size: 11)).foregroundStyle(Theme.textSecondaryRaised).lineLimit(1)
             }
             .padding(.horizontal, 12).padding(.vertical, 10)
+            if let activity = mtp.activity {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(activity.label).font(.system(size: 12)).lineLimit(1).truncationMode(.middle)
+                    MTPGradientBar(fraction: activity.fraction)
+                }
+                .padding(.horizontal, 12).padding(.bottom, 10)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("転送の進行状況")
+            }
             VStack(spacing: 0) {
                 PopupRow(title: "ストレージを参照") { model.openMTPBrowser() }
                 PopupRow(title: "キューを転送") { model.openMTPQueueTransfer() }
