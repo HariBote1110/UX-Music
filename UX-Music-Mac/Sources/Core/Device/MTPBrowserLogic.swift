@@ -11,10 +11,10 @@ enum MTPBrowserPaths {
 
     private static func components(of path: String) -> [String] { path.split(separator: "/").map(String.init) }
 
-    /// `📱 device / Music / Artist`: every crumb opens its own folder, the last one is where the browser is.
+    /// `device / Music / Artist`: every crumb opens its own folder, the last one is where the browser is.
     static func crumbs(path: String, deviceName: String) -> [Crumb] {
         let parts = components(of: path)
-        var crumbs = [Crumb(title: "📱 \(deviceName.isEmpty ? "デバイス" : deviceName)", path: "/", isCurrent: parts.isEmpty)]
+        var crumbs = [Crumb(title: deviceName.isEmpty ? "デバイス" : deviceName, path: "/", isCurrent: parts.isEmpty)]
         var accumulated = ""
         for (index, part) in parts.enumerated() {
             accumulated += "/" + part

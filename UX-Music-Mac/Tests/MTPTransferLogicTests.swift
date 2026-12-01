@@ -131,7 +131,7 @@ struct MTPTransferWordingTests {
     @Test func statusFollowsTheScan() {
         #expect(MTPTransferWording.status(phase: .idle, untransferredCount: 0) == "")
         #expect(MTPTransferWording.status(phase: .scanning, untransferredCount: 0) == "未転送の曲を確認中...")
-        #expect(MTPTransferWording.status(phase: .loaded, untransferredCount: 0) == "すべての曲が転送済みです 🎉")
+        #expect(MTPTransferWording.status(phase: .loaded, untransferredCount: 0) == "すべての曲が転送済みです")
         #expect(MTPTransferWording.status(phase: .loaded, untransferredCount: 12) == "未転送の曲: 12曲")
         #expect(MTPTransferWording.status(phase: .failed("boom"), untransferredCount: 0) == "未転送曲の確認に失敗しました: boom")
     }

@@ -9,7 +9,7 @@ private func entry(_ name: String, folder: Bool = false, path: String? = nil, si
 struct MTPBrowserPathsTests {
     @Test func breadcrumbsStartAtTheDeviceAndAccumulateTheFolders() {
         let crumbs = MTPBrowserPaths.crumbs(path: "/Music/Artist/Album", deviceName: "NW-A306")
-        #expect(crumbs.map(\.title) == ["📱 NW-A306", "Music", "Artist", "Album"])
+        #expect(crumbs.map(\.title) == ["NW-A306", "Music", "Artist", "Album"])
         #expect(crumbs.map(\.path) == ["/", "/Music", "/Music/Artist", "/Music/Artist/Album"])
         #expect(crumbs.map(\.isCurrent) == [false, false, false, true])
     }
@@ -25,7 +25,7 @@ struct MTPBrowserPathsTests {
     }
 
     @Test func anEmptyDeviceNameReadsAsDevice() {
-        #expect(MTPBrowserPaths.crumbs(path: "/", deviceName: "")[0].title == "📱 デバイス")
+        #expect(MTPBrowserPaths.crumbs(path: "/", deviceName: "")[0].title == "デバイス")
     }
 
     @Test func aChildUsesGosPathOrBuildsOne() {

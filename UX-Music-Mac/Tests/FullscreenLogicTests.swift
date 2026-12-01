@@ -148,7 +148,7 @@ struct FullscreenWindowPolicyTests {
 
 struct HubLinkTests {
     @Test func buttonTitleIsTheWebs() {
-        #expect(HubLink.title == "🔗 公式リンクを開く")
+        #expect(HubLink.title == "公式リンクを開く")
     }
 
     @Test func onlyWebAddressesAreOpened() {

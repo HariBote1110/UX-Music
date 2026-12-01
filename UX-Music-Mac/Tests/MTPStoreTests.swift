@@ -463,7 +463,7 @@ struct MTPStoreBrowserTests {
         await store.activate(music)
         #expect(store.browserPath == "/Music")
         #expect(store.canGoBack)
-        #expect(store.crumbs.map(\.title) == ["📱 NW-A306", "Music"])
+        #expect(store.crumbs.map(\.title) == ["NW-A306", "Music"])
         await store.goBack()
         #expect(store.browserPath == "/")
         #expect(store.canGoForward)

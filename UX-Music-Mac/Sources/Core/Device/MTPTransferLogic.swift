@@ -188,7 +188,7 @@ enum MTPTransferWording {
         switch phase {
         case .idle: ""
         case .scanning: "未転送の曲を確認中..."
-        case .loaded: untransferredCount == 0 ? "すべての曲が転送済みです 🎉" : "未転送の曲: \(untransferredCount)曲"
+        case .loaded: untransferredCount == 0 ? "すべての曲が転送済みです" : "未転送の曲: \(untransferredCount)曲"
         case .failed(let message): "未転送曲の確認に失敗しました: \(message)"
         }
     }

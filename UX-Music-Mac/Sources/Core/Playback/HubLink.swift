@@ -1,8 +1,8 @@
 import Foundation
 
-/// The 「🔗 公式リンクを開く」 button of the now-playing area (`now-playing.ts`): shown when the song has a `hubUrl`.
+/// The 「公式リンクを開く」 button of the now-playing area (`now-playing.ts`): shown when the song has a `hubUrl`.
 enum HubLink {
-    static let title = "🔗 公式リンクを開く"
+    static let title = "公式リンクを開く"
 
     /// Web addresses only: the link is handed to the system browser.
     static func url(from hubUrl: String?) -> URL? {

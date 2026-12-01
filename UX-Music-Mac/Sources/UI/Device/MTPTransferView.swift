@@ -11,14 +11,14 @@ struct MTPTransferView: View {
             ViewHeader(title: "デバイスへ転送", subtitle: mtp.transferScope.note) {
                 HStack(spacing: 12) {
                     Text(mtp.deviceName).font(.system(size: 14)).foregroundStyle(Theme.textSecondary).lineLimit(1)
-                    MTPPillButton(title: "📂 ディレクトリを見る") { model.openMTPBrowser() }
+                    MTPPillButton(title: "ディレクトリを見る") { model.openMTPBrowser() }
                     MTPPillButton(title: "閉じる") { model.closeDeviceViews() }
                 }
             }
             HStack {
-                Text("📋 未転送曲を検出").font(.system(size: 16, weight: .semibold))
+                Text("未転送曲を検出").font(.system(size: 16, weight: .semibold))
                 Spacer(minLength: 12)
-                MTPPillButton(title: "🔍 スキャン開始", isPrimary: true) {
+                MTPPillButton(title: "スキャン開始", isPrimary: true) {
                     mtp.isPopupOpen = false
                     if mtp.transferScope == .queue { model.openMTPQueueTransfer() } else { model.openMTPTransfer() }
                 }
@@ -42,7 +42,7 @@ struct MTPTransferView: View {
                     .buttonStyle(.plain)
                     .help("選択した項目を転送")
                     .accessibilityLabel("選択した曲を転送")
-                    MTPPillButton(title: "📤 すべて転送") { Task { await mtp.transfer(.all) } }
+                    MTPPillButton(title: "すべて転送") { Task { await mtp.transfer(.all) } }
                 }
                 .disabled(mtp.isBusy)
                 DevicePane()
@@ -93,7 +93,7 @@ private struct SourcePane: View {
                 note(message)
             case .loaded:
                 if mtp.untransferred.isEmpty {
-                    note("すべての曲が転送済みです 🎉")
+                    note("すべての曲が転送済みです")
                 } else {
                     note("未転送の曲: \(mtp.untransferred.count)曲")
                     ForEach(mtp.untransferred) { song in

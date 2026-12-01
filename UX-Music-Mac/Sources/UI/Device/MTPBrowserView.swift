@@ -134,12 +134,12 @@ private struct FileList: View {
         ZStack {
             switch mtp.browserPhase {
             case .idle, .loading:
-                message("📂 読み込み中...")
+                message("読み込み中...")
             case .failed(let text):
-                message("❌ エラー: \(text)", colour: Color(hex: 0xE74C3C))
+                message("エラー: \(text)", colour: Color(hex: 0xE74C3C))
             case .loaded:
                 if mtp.browserEntries.isEmpty {
-                    message("📁 空のフォルダです")
+                    message("空のフォルダです")
                 } else {
                     ScrollView {
                         LazyVStack(spacing: 0) {

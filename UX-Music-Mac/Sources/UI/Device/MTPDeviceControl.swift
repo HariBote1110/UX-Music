@@ -44,7 +44,7 @@ private struct MTPDevicePopup: View {
             }
             .padding(.horizontal, 12).padding(.vertical, 10)
             VStack(spacing: 0) {
-                PopupRow(title: "📂 ストレージを参照") { model.openMTPBrowser() }
+                PopupRow(title: "ストレージを参照") { model.openMTPBrowser() }
                 PopupRow(title: "キューを転送") { model.openMTPQueueTransfer() }
                 PopupRow(title: "デバイスを取り外す") { Task { await mtp.eject() } }
             }
