@@ -50,6 +50,7 @@ type fakeMTPAPI struct {
 	fakeMTPOps
 	uploads     []mtp.TransferOptions
 	uploadErr   error
+	walkRootErr error
 	directories []string
 	files       []mtp.FileInfo
 	onUpload    func()
@@ -68,7 +69,12 @@ func (f *fakeMTPAPI) MakeDirectory(o mtp.MakeDirOptions) error {
 	f.directories = append(f.directories, o.FullPath)
 	return nil
 }
-func (f *fakeMTPAPI) Walk(mtp.WalkOptions) ([]mtp.FileInfo, error) { return f.files, nil }
+func (f *fakeMTPAPI) Walk(opts mtp.WalkOptions) ([]mtp.FileInfo, error) {
+	if opts.FullPath == "/Music/" && f.walkRootErr != nil {
+		return nil, f.walkRootErr
+	}
+	return f.files, nil
+}
 
 func TestMTPStructuredUploadNumbersAndItems(t *testing.T) {
 	for _, id := range []interface{}{float64(7), int(7), int64(7), uint32(7), json.Number("7"), json.Number("7.0"), json.Number("7e0")} {
@@ -243,6 +249,22 @@ func TestMTPHotplugEjectLifecycle(t *testing.T) {
 	defer mu.Unlock()
 	if connections != 2 || disconnects != 1 {
 		t.Fatalf("connections=%d disconnects=%d", connections, disconnects)
+	}
+}
+
+func TestMTPUntransferredRootWalkFailureIsAnError(t *testing.T) {
+	f := &fakeMTPAPI{walkRootErr: errors.New("usb timeout")}
+	if _, err := getMTPUntransferredSongs(f, []interface{}{map[string]interface{}{"path": "/local/new.mp3"}}); err == nil {
+		t.Fatal("a failed /Music walk must fail the scan, not read as an empty device")
+	}
+}
+
+func TestMTPUntransferredMissingMusicFolderReadsAsEmpty(t *testing.T) {
+	f := &fakeMTPAPI{walkRootErr: errors.New("mtp: path not found: /Music/")}
+	local := map[string]interface{}{"path": "/local/new.mp3"}
+	result, err := getMTPUntransferredSongs(f, []interface{}{local})
+	if err != nil || len(result["untransferredSongs"].([]interface{})) != 1 {
+		t.Fatalf("result=%v err=%v", result, err)
 	}
 }
 

@@ -390,7 +390,7 @@ struct MTPStoreDirectTransferTests {
         await store.transferDirectly(songs: picked)
         #expect(backend.untransferredInputs.map { $0.map(\.path) } == [["/a.flac", "/b.flac"]])
         #expect(backend.uploaded == [MTPTransferItem(source: "/b.flac", destination: "/Music/X/Y/")])
-        #expect(toasts.messages == ["1曲の転送を開始します...", "1曲の転送が完了しました。"])
+        #expect(toasts.messages == ["未転送の曲を確認中...", "1曲の転送を開始します...", "1曲の転送が完了しました。"])
         #expect(store.activity == nil)
     }
 
@@ -400,7 +400,7 @@ struct MTPStoreDirectTransferTests {
         let (store, toasts) = makeStore(backend)
         await store.transferDirectly(songs: try songs(#"[{"id":"a","path":"/a.flac"}]"#))
         #expect(!backend.calls.contains { $0.hasPrefix("upload") })
-        #expect(toasts.messages == ["選択した曲はすべて転送済みです。"])
+        #expect(toasts.messages == ["未転送の曲を確認中...", "選択した曲はすべて転送済みです。"])
     }
 
     @Test func remoteSongsCannotBeSent() async throws {
@@ -416,9 +416,23 @@ struct MTPStoreDirectTransferTests {
         backend.untransferredResults = [.failure(StubError(message: "unplugged"))]
         let (store, toasts) = makeStore(backend)
         await store.transferDirectly(songs: try songs(#"[{"id":"a","path":"/a.flac"}]"#))
-        #expect(toasts.messages == ["未転送曲の確認に失敗しました: unplugged"])
+        #expect(toasts.messages == ["未転送の曲を確認中...", "未転送曲の確認に失敗しました: unplugged"])
         #expect(store.activity == nil)
         #expect(!backend.calls.contains { $0.hasPrefix("upload") })
+    }
+
+    @Test func aSecondDirectTransferWhileOneRunsIsExplainedNotDropped() async throws {
+        let backend = StubMTPBackend()
+        backend.untransferredResults = [.success(MTPUntransferredResult(songs: [song("/a.flac")], deviceFiles: []))]
+        backend.uploadResult = .success(MTPUploadResult(successCount: 1, errorCount: 0))
+        let (store, toasts) = makeStore(backend)
+        let picked = try songs(#"[{"id":"a","path":"/a.flac"}]"#)
+        // The second click lands while the first one's scan is still running.
+        backend.duringUntransferred = { await store.transferDirectly(songs: picked) }
+        await store.transferDirectly(songs: picked)
+        #expect(toasts.messages.contains("別の転送または処理が進行中です。"))
+        #expect(backend.calls.filter { $0.hasPrefix("upload") }.count == 1)
+        #expect(store.activity == nil)
     }
 
     @Test func withoutADeviceNothingHappens() async throws {

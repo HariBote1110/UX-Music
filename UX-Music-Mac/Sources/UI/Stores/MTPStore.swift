@@ -49,7 +49,7 @@ enum MTPTransferMode: Equatable, Sendable { case selected, all }
 @Observable
 final class MTPStore {
     private(set) var connection: MTPConnection?
-    /// The footer's 📱 popup.
+    /// The footer device popup.
     var isPopupOpen = false
 
     // 転送 view
@@ -225,7 +225,10 @@ final class MTPStore {
     /// the transfer page. Songs already on the device are skipped (Go's untransferred scan
     /// decides, exactly as on the transfer page), so re-sending an album is harmless.
     func transferDirectly(songs: [Song]) async {
-        guard !isBusy else { return }
+        guard !isBusy else {
+            say("別の転送または処理が進行中です。", 4)
+            return
+        }
         guard connection?.primaryStorage != nil else {
             say("デバイスのストレージ情報が見つかりません。")
             return
@@ -236,8 +239,11 @@ final class MTPStore {
             return
         }
         // The tracker stands in as the busy flag while the scan runs; the upload's own
-        // tracker (with its exact total) replaces it below.
+        // tracker (with its exact total) replaces it below. The scan walks the whole
+        // device and can take a while, so the click is acknowledged at once: with no
+        // word until the upload starts, it reads as if nothing happened.
         activity = MTPTransferTracker(direction: .upload, knownTotal: nil)
+        say("未転送の曲を確認中...", nil)
         let token = generation
         let pending: [MTPTransferSong]
         do {

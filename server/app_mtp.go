@@ -344,6 +344,7 @@ func getMTPUntransferredSongs(ops mtpSongScanOps, librarySongs []interface{}) (m
 	}
 	storageID := storages[0].ID
 
+	var rootWalkErr error
 	var scanDir func(string)
 	scanDir = func(path string) {
 		items, err := ops.Walk(mtp.WalkOptions{
@@ -353,6 +354,9 @@ func getMTPUntransferredSongs(ops mtpSongScanOps, librarySongs []interface{}) (m
 		})
 		if err != nil {
 			fmt.Printf("[Wails] scanDir error (%s): %v\n", path, err)
+			if path == "/Music/" {
+				rootWalkErr = err
+			}
 			return
 		}
 
@@ -376,6 +380,13 @@ func getMTPUntransferredSongs(ops mtpSongScanOps, librarySongs []interface{}) (m
 	}
 
 	scanDir("/Music/")
+	// A failed root walk leaves the device side of the comparison unknown:
+	// treating it as an empty device would report songs the device already has
+	// as untransferred and send them again. A missing /Music is the exception —
+	// a fresh device has nothing, which the empty list already says.
+	if rootWalkErr != nil && !strings.Contains(rootWalkErr.Error(), "path not found") {
+		return nil, fmt.Errorf("デバイスのファイル一覧を取得できませんでした: %w", rootWalkErr)
+	}
 	fmt.Printf("[Wails] Scan complete: %d files found on device\n", len(deviceFilesList))
 
 	untransferredSongs := make([]interface{}, 0)
