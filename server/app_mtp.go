@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,7 +11,9 @@ import (
 	"reflect"
 	"strings"
 	"time"
+	api "ux-music-sidecar/api/generated/go"
 	"ux-music-sidecar/internal/pathutil"
+	"ux-music-sidecar/internal/storage"
 	"ux-music-sidecar/pkg/mtp"
 
 	"golang.org/x/text/width"
@@ -280,7 +283,50 @@ func (a *App) MTPGetUntransferredSongs(librarySongs []interface{}) (map[string]i
 		return nil, errors.New("デバイスが接続されていません。")
 	}
 
+	a.resolveMTPUntransferredPaths(librarySongs)
 	return getMTPUntransferredSongs(a.mtpManager, librarySongs)
+}
+
+// resolveMTPUntransferredPaths fills in the local path of songs that arrived
+// without one. The contract library the Mac UI reads deliberately carries no
+// file paths (its Song model has no path at all), so the UI can only send the
+// track id; Go resolves the path from the library catalogue's file locators,
+// keyed by track id — the same resolution the contract's MTP transfer plan
+// performs. A song whose id has no locator keeps its empty path and is then
+// skipped by the scan, exactly as pathless songs were before, and a song that
+// already carries a path (the legacy library, the debug script) is untouched.
+// Without an API runtime there is no catalogue to ask, so nothing changes.
+func (a *App) resolveMTPUntransferredPaths(librarySongs []interface{}) {
+	pending := make(map[string][]map[string]interface{})
+	for _, song := range librarySongs {
+		sMap, ok := song.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		if path, _ := sMap["path"].(string); path != "" {
+			continue
+		}
+		if id, _ := sMap["id"].(string); id != "" {
+			pending[id] = append(pending[id], sMap)
+		}
+	}
+	if len(pending) == 0 || a.apiRuntime == nil || a.apiRuntime.repo == nil {
+		return
+	}
+	snap, err := a.apiRuntime.repo.Snapshot(context.Background())
+	if err != nil {
+		return
+	}
+	defer snap.Close()
+	for id, songs := range pending {
+		locator, err := runtimeRead[api.FileLocator](snap, storage.FileLocators, id)
+		if err != nil || locator.Path == "" {
+			continue
+		}
+		for _, sMap := range songs {
+			sMap["path"] = locator.Path
+		}
+	}
 }
 
 type mtpSongScanOps interface {

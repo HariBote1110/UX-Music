@@ -10,6 +10,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"ux-music-sidecar/internal/repository"
+	"ux-music-sidecar/internal/storage"
 	"ux-music-sidecar/pkg/mtp"
 )
 
@@ -361,5 +363,100 @@ func TestMTPEjectConcurrentCallsEmitOnce(t *testing.T) {
 	wg.Wait()
 	if events != 1 || a.mtpMonitorConnected() {
 		t.Fatalf("events=%d", events)
+	}
+}
+
+// mtpLocatorRepository is a read-only repository stub whose file locators
+// resolve the given track ids to local paths.
+type mtpLocatorRepository struct{ locators map[string]string }
+
+func (r mtpLocatorRepository) Snapshot(context.Context) (repository.Snapshot, error) {
+	return mtpLocatorSnapshot{locators: r.locators}, nil
+}
+
+func (r mtpLocatorRepository) Commit(context.Context, repository.CommitRequest) (repository.CommitResult, error) {
+	return repository.CommitResult{}, errors.New("read only")
+}
+
+func (r mtpLocatorRepository) Subscribe(func(repository.CommitResult)) func() { return func() {} }
+func (r mtpLocatorRepository) Close() error                                   { return nil }
+
+type mtpLocatorSnapshot struct{ locators map[string]string }
+
+func (s mtpLocatorSnapshot) Revision() string                    { return "1" }
+func (s mtpLocatorSnapshot) CollectionRevision(...string) string { return "1" }
+func (s mtpLocatorSnapshot) Get(collection, id string) ([]byte, bool) {
+	if collection != storage.FileLocators {
+		return nil, false
+	}
+	path, ok := s.locators[id]
+	if !ok {
+		return nil, false
+	}
+	raw, err := json.Marshal(map[string]string{"path": path})
+	return raw, err == nil
+}
+func (s mtpLocatorSnapshot) List(string, repository.ListOptions) ([]repository.Entity, string) {
+	return nil, ""
+}
+func (s mtpLocatorSnapshot) Receipt(string) (repository.Receipt, bool) {
+	return repository.Receipt{}, false
+}
+func (s mtpLocatorSnapshot) PendingOutbox() []repository.OutboxMessage { return nil }
+func (s mtpLocatorSnapshot) Job(string) (repository.JobRecord, bool) {
+	return repository.JobRecord{}, false
+}
+func (s mtpLocatorSnapshot) ScanStream(string, string, int) ([]repository.StreamEntry, string) {
+	return nil, ""
+}
+func (s mtpLocatorSnapshot) ChangeLog(string, int) ([]repository.ChangeLogEntry, string) {
+	return nil, ""
+}
+func (s mtpLocatorSnapshot) Err() error   { return nil }
+func (s mtpLocatorSnapshot) Close() error { return nil }
+
+// The contract library carries no file paths, so the Mac UI sends track ids
+// with empty paths. The scan must resolve those ids against the catalogue's
+// file locators, or every contract song is silently dropped and the scan
+// reports an empty success that the UI renders as "all transferred".
+func TestMTPResolveUntransferredPathsFromCatalogue(t *testing.T) {
+	repo := mtpLocatorRepository{locators: map[string]string{"track-1": "/music/one.flac"}}
+	a := &App{apiRuntime: &APIRuntime{repo: repo}}
+	resolved := map[string]interface{}{"id": "track-1"}
+	resolvedDup := map[string]interface{}{"id": "track-1", "path": ""}
+	unresolvable := map[string]interface{}{"id": "gone", "path": ""}
+	alreadyPathed := map[string]interface{}{"id": "track-1", "path": "/already/here.flac"}
+	noID := map[string]interface{}{"path": "/no/id.flac"}
+	songs := []interface{}{resolved, resolvedDup, unresolvable, alreadyPathed, noID, "bad", nil}
+
+	a.resolveMTPUntransferredPaths(songs)
+
+	if resolved["path"] != "/music/one.flac" || resolvedDup["path"] != "/music/one.flac" {
+		t.Fatalf("paths not resolved: %v / %v", resolved["path"], resolvedDup["path"])
+	}
+	if unresolvable["path"] != "" {
+		t.Fatalf("unresolvable song gained a path: %v", unresolvable["path"])
+	}
+	if alreadyPathed["path"] != "/already/here.flac" || noID["path"] != "/no/id.flac" {
+		t.Fatalf("existing paths must be untouched: %v / %v", alreadyPathed["path"], noID["path"])
+	}
+
+	// After resolution the scan itself sees the song and reports it missing
+	// from a device that does not hold it.
+	f := &fakeMTPAPI{files: []mtp.FileInfo{{Name: "other.mp3", Path: "/Music/other.mp3"}}}
+	result, err := getMTPUntransferredSongs(f, []interface{}{resolved})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := result["untransferredSongs"].([]interface{}); len(got) != 1 || got[0].(map[string]interface{})["path"] != "/music/one.flac" {
+		t.Fatalf("scan did not report the resolved song: %v", result["untransferredSongs"])
+	}
+
+	// Without an API runtime there is nothing to resolve against; the call
+	// must leave the songs alone rather than fail.
+	bare := []interface{}{map[string]interface{}{"id": "track-1"}}
+	(&App{}).resolveMTPUntransferredPaths(bare)
+	if _, ok := bare[0].(map[string]interface{})["path"]; ok {
+		t.Fatal("path appeared without a runtime")
 	}
 }
