@@ -141,3 +141,65 @@
 - 角丸が 8 / 12 / Capsule と近接コンポーネント間で不統一。
 - `LrcEditorView` の白→透明グラデーションのツヤ表現など、意味のない光沢オーバーレイがある。
 - 設定画面の選択ハイライトにもピンク系グラデーションが装飾目的で使われている。
+
+## 追補（2026-12-01 午前）: 真因は契約ライブラリの「パスなし」— スキャンに曲が渡っていなかった
+
+09:00 に新ビルドをインストールしても症状が変わらないとの本人報告を受けて再調査。
+インストール自体は正常だった（バイナリ差し替え 09:00:33・起動 09:01:57・クラッシュなし、
+Go 修正のエラー文字列「デバイスが接続されていません。」がバイナリ内に存在することも確認）。
+つまり従来の修正は彼の実フローに届いていなかった。
+
+### コード経路の確定
+
+転送ページの表示は `MTPStore.scan` → `CoreClient.mtpGetUntransferredSongs` →
+legacy ディスパッチャ → Go `App.MTPGetUntransferredSongs` の経路で、Swift 側の
+エラー処理（CoreEnvelope はエラー封筒を throw する）も Go 側の照合も正しい。
+問題はその手前、**スキャンへ渡す曲リストが常に空**だったこと:
+
+- Mac UI が読む契約ライブラリの Song は `ContractLibraryMapping` が **`path: nil` で
+  全曲を構築する**（契約の Track スキーマは設計上ファイルパスを持たない）。
+- `MTPTransferPlan.isTransferable` が `Song.path` の存在を必須にしていたため、
+  ライブラリ全曲がスキャン前に除外され、Go には 0 曲が渡っていた。
+- Go は 0 曲に対して「成功・未転送 0」を返し（デバイスのファイル一覧 795 件は
+  実際に歩いて返す）、UI は `.loaded` + 0 件で「すべての曲が転送済みです 🎉」を出す。
+- 従来の修正（未接続時のエラー化・マネージャ一本化）はこの経路では無関係だった。
+  右クリック転送（transferDirectly）ときゅう転送も同じ入口を使うため同様に無力だった。
+- 実データでも裏取り済み: aquamarine の 8 曲は契約リポジトリに track として存在し、
+  fileLocators に実ファイルへのパス（/Users/yuki/doc/uxmusic/Synthion/aquamarine/…、
+  実在・合計 348 MB）がある。デバイスに無いことも従来どおり。
+
+### 修正（ローカルコミット、未 push）
+
+- `59793985`（Go）: `MTPGetUntransferredSongs` が照合前に、path のない曲について
+  API ランタイムのリポジトリの `fileLocators`（track id → FileLocator）を引き、
+  契約の転送プラン（mtpservice/plans.go）と同じ方法でパスを解決する
+  `resolveMTPUntransferredPaths` を追加。locator のない曲は従来どおり読み飛ばし、
+  path を持つ曲（旧ライブラリ・デバッグ経路）とランタイムがない構成は不変。
+  テスト `TestMTPResolveUntransferredPathsFromCatalogue` を追加。
+- `8a05f0ae`（Swift）: `isTransferable` から path 必須を外し、除外条件を
+  remote / YouTube / `hasLocalAudio == false` のみにした。選択テストを新仕様に更新。
+- `e12b4817`（UI 文言）: 絵文字の除去（下記）。
+
+検証: go vet OK、go test は mtpservice / phase3adapters / server（全件）OK。
+Swift は対象スイート 18 件・94 テスト OK（CODE_SIGNING_ALLOWED=NO で実行。
+SSH 経由の通常署名はキーチェーン都合で失敗するため）。unsigned Release ビルド OK、
+成果物バイナリに新シンボル `resolveMTPUntransferredPaths` が含まれ、
+🎉 入りの文言が消えていることを確認した。
+
+### 絵文字（タスク外のついでではなく本人の指摘）
+
+UI 文言から絵文字を除去した: 「すべての曲が転送済みです 🎉」の 🎉、
+転送ページの 📂📋🔍📤、ブラウザの状態メッセージ（📂❌📁）、パンくずの 📱、
+デバイスポップアップの 📂、「🔗 公式リンクを開く」の 🔗。文言だけで意味は通る。
+残したのはアイコンとして機能しているものだけ: MTP ブラウザのファイル種別アイコン
+（🎵🖼️🎬📄📦📁、専用テスト `iconsFollowTheExtension` あり）、デバイスアイコンとして
+単独で置かれた 📱 グリフ（ブラウザ見出し・デバイスポップアップ・サイドバー）、
+🔄 / ✕ のツールボタン、デフォルト機器を示す ★ 印。これらを SF Symbols 等へ
+置き換えるかはデザイン判断として残す。
+
+### 残る実機確認
+
+コードとテストでは確定したが、実機での最終確認はインストール後に Walkman を
+接続して転送ページを開くこと: 未転送一覧に aquamarine の 8 曲（と他 172 曲）が
+並び、右ペインにデバイス上のファイル 795 件が出るはず。 aquamarine 単体（348 MB）は
+空き容量に収まるため、そのまま転送まで確認できる（全曲同期は従来どおり容量不足で完走しない）。
