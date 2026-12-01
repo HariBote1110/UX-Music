@@ -98,7 +98,7 @@ struct MTPTransferPlanTests {
 struct MTPLibrarySelectionTests {
     private func songs(_ literal: String) throws -> [Song] { try JSONDecoder().decode([Song].self, from: Data(literal.utf8)) }
 
-    @Test func remoteYouTubeAndPathlessSongsAreNotOffered() throws {
+    @Test func remoteYouTubeAndFilelessSongsAreNotOffered() throws {
         let all = try songs("""
         [{"id":"a","path":"/a.flac","title":"A","artist":"X","album":"Y"},
          {"id":"r","syncAvailability":"remote","title":"R"},
@@ -106,12 +106,16 @@ struct MTPLibrarySelectionTests {
          {"id":"y","path":"https://youtu.be/x","type":"youtube"},
          {"id":"n","title":"No path"},
          {"id":"e","path":""},
+         {"id":"x","hasLocalAudio":false,"title":"Gone"},
          {"id":"l","path":"/l.flac","syncAvailability":"local","type":"local"}]
         """)
         let offered = MTPTransferPlan.librarySongs(from: all)
-        #expect(offered.map(\.id) == ["a", "l"])
+        // Pathless local songs ARE offered: the contract library has no paths, and Go resolves
+        // them from the track id at scan time. Only remote, YouTube and no-local-audio songs stay out.
+        #expect(offered.map(\.id) == ["a", "n", "e", "l"])
         #expect(offered[0].title == "A")
         #expect(offered[0].path == "/a.flac")
+        #expect(offered[1].path == "")
     }
 
     @Test func theQueueContributesItsLocalSongsOnceInOrder() throws {

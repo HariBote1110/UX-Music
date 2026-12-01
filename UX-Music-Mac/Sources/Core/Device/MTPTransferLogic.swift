@@ -53,7 +53,9 @@ struct MTPTransferItem: Equatable, Sendable, Encodable {
     var destination: String
 }
 
-/// A library song as `MTPGetUntransferredSongs` takes it (Go reads `path` and echoes the rest back).
+/// A library song as `MTPGetUntransferredSongs` takes it. Contract songs arrive with an empty `path`:
+/// Go resolves it from the `id` against the catalogue's file locators and echoes the song back with the
+/// resolved path, which is what a transfer then sends.
 struct MTPLibrarySong: Equatable, Sendable, Encodable {
     var id: String
     var path: String
@@ -104,11 +106,13 @@ enum MTPTransferPlan {
         }
     }
 
-    /// Songs with a file on this Mac. Remote (UX Sync) songs have no path until they are downloaded, and YouTube
-    /// songs have no file at all, so neither can be copied to a device.
+    /// Songs with a file on this Mac. Remote (UX Sync) songs have no local file until they are downloaded, and
+    /// YouTube songs have no file at all, so neither can be copied to a device. The contract library carries no
+    /// paths, so a missing path no longer excludes a song — Go resolves it from the track id at scan time. What
+    /// excludes a song here is the catalogue saying it has no local audio.
     static func isTransferable(_ song: Song) -> Bool {
-        guard !song.isRemote, song.sourceType != .youtube, let path = song.path else { return false }
-        return !path.isEmpty
+        guard !song.isRemote, song.sourceType != .youtube else { return false }
+        return song.hasLocalAudio != false
     }
 
     static func librarySongs(from songs: [Song]) -> [MTPLibrarySong] {
