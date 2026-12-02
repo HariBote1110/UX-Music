@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os.lock
 
 /// The settings page's state. Go's settings come from the contract (`getSettings`); every change is one
 /// `updateSettings` on the revision last read, so Go stays the source of truth. The Mac's own display preferences
@@ -14,7 +15,7 @@ final class SettingsStore {
     @ObservationIgnored private var contract: ContractSettings?
     /// The writes queued so far; each runs after the one before, so the last change is the one Go ends up with.
     @ObservationIgnored private var tail: Task<Void, Never>?
-    @ObservationIgnored private var watch: Task<Void, Never>?
+    @ObservationIgnored nonisolated private let watch = OSAllocatedUnfairLock<Task<Void, Never>?>(initialState: nil)
     @ObservationIgnored var errorReporter: (@MainActor (String) -> Void)?
 
     init(backend: any SettingsBackend = GeneratedSettingsBackend(transport: UXCore.shared.transport),
@@ -64,20 +65,34 @@ final class SettingsStore {
 
     /// Keeps the settings in step with Go: the subscription is reopened if Go closes it.
     func watchContractChanges(_ transport: ContractTransport) {
-        watch?.cancel()
-        watch = Task { [weak self] in
+        watch.withLock {
+            $0?.cancel()
+            $0 = nil
+        }
+        let task = Task { [weak self] in
             while !Task.isCancelled {
+                guard !Task.isCancelled, self != nil else { return }
                 guard let subscription = try? await transport.subscribe(topics: ["local"]) else {
                     try? await Task.sleep(for: .seconds(1))
                     continue
                 }
                 for await frame in subscription.frames {
+                    guard !Task.isCancelled, let self else { return }
                     guard case .data(let data) = frame else { continue }
-                    await self?.handleEvent(data)
+                    await self.handleEvent(data)
                 }
+                guard !Task.isCancelled, self != nil else { return }
                 try? await Task.sleep(for: .seconds(1))
                 await self?.reload()
             }
+        }
+        watch.withLock { $0 = task }
+    }
+
+    deinit {
+        watch.withLock {
+            $0?.cancel()
+            $0 = nil
         }
     }
 

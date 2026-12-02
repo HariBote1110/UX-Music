@@ -131,13 +131,6 @@ final class YouTubeEmbedSession {
                         guard let play, let source = try await api.youTubeSource(trackID: songID) else { throw EmbedStartError.notYouTube }
                         let descriptor = try await api.begin(videoID: source.videoID, playbackSessionID: play.sessionID)
                         EmbedLog.log("begin ok song=\(songID) video=\(descriptor.videoID) hasVideo=\(source.hasVideo)")
-                        let info = EmbedSessionInfo(songId: songID, videoId: descriptor.videoID, url: descriptor.documentURL, hasVideo: source.hasVideo)
-                        let actions = machine.beginSucceeded(info)
-                        guard !actions.isEmpty else {
-                            // The song is no longer current: the session Go just opened has no page to serve.
-                            try? await api.end(sessionID: descriptor.sessionID)
-                            return
-                        }
                         let target: EmbedTarget
                         do {
                             target = EmbedTarget(playbackSessionID: play.sessionID, entryID: play.entryID, trackID: songID, deviceID: try await deviceID())
@@ -146,6 +139,13 @@ final class YouTubeEmbedSession {
                             // end it again instead of leaking it on the Go side.
                             try? await api.end(sessionID: descriptor.sessionID)
                             throw error
+                        }
+                        let info = EmbedSessionInfo(songId: songID, videoId: descriptor.videoID, url: descriptor.documentURL, hasVideo: source.hasVideo)
+                        let actions = machine.beginSucceeded(info)
+                        guard !actions.isEmpty else {
+                            // The song is no longer current: the session Go just opened has no page to serve.
+                            try? await api.end(sessionID: descriptor.sessionID)
+                            return
                         }
                         let reporter = EmbedReporter(api: api, descriptor: descriptor, target: target)
                         reporter.errorReporter = errorReporter
