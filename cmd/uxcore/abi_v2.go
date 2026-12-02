@@ -103,7 +103,15 @@ func v2Start(p *C.uxm_input_byte, n C.uint64_t, headless bool) C.int32_t {
 		return C.UXM_FAILED
 	}
 	var runtime *server.APIRuntime
-	dialogs := &v2Dialogs{core: func() *nativebridge.Core { return runtime.NativeBridge() }}
+	// The presenter can be asked for a dialog before the runtime exists
+	// (during GUI startup) or after it closes; NativeBridge on a nil
+	// runtime would panic, so report no core instead and let Select fail.
+	dialogs := &v2Dialogs{core: func() *nativebridge.Core {
+		if runtime == nil {
+			return nil
+		}
+		return runtime.NativeBridge()
+	}}
 	if headless {
 		runtime, err = server.NewAPIRuntime(context.Background(), server.APIRuntimeOptions{Headless: true, DataDir: dataDir, FileDialog: dialogs})
 		if err != nil {
@@ -187,17 +195,51 @@ func resolveStartDataDir(configJSON []byte, persisted, env string, userConfigDir
 	return filepath.Join(base, "ux-music"), nil
 }
 
+// Every //export entry point in this file recovers from panics, in the same
+// style as main.go: a Go panic must never cross the ABI and take the host
+// process down. A panicking int32 export reports UXM_FAILED instead.
+
 //export uxm_abi_version
-func uxm_abi_version() C.uint32_t { return C.UXM_ABI_VERSION }
+func uxm_abi_version() (result C.uint32_t) {
+	result = C.UXM_ABI_VERSION
+	defer func() {
+		if v := recover(); v != nil {
+			reportPanic(v)
+		}
+	}()
+	return result
+}
 
 //export uxm_v2_start_gui
-func uxm_v2_start_gui(p *C.uxm_input_byte, n C.uint64_t) C.int32_t { return v2Start(p, n, false) }
+func uxm_v2_start_gui(p *C.uxm_input_byte, n C.uint64_t) (result C.int32_t) {
+	defer func() {
+		if v := recover(); v != nil {
+			reportPanic(v)
+			result = C.UXM_FAILED
+		}
+	}()
+	return v2Start(p, n, false)
+}
 
 //export uxm_v2_run_headless
-func uxm_v2_run_headless(p *C.uxm_input_byte, n C.uint64_t) C.int32_t { return v2Start(p, n, true) }
+func uxm_v2_run_headless(p *C.uxm_input_byte, n C.uint64_t) (result C.int32_t) {
+	defer func() {
+		if v := recover(); v != nil {
+			reportPanic(v)
+			result = C.UXM_FAILED
+		}
+	}()
+	return v2Start(p, n, true)
+}
 
 //export uxm_set_completion_handler
-func uxm_set_completion_handler(h C.uxm_completion_fn, ctx unsafe.Pointer) C.int32_t {
+func uxm_set_completion_handler(h C.uxm_completion_fn, ctx unsafe.Pointer) (result C.int32_t) {
+	defer func() {
+		if v := recover(); v != nil {
+			reportPanic(v)
+			result = C.UXM_FAILED
+		}
+	}()
 	c := v2Current()
 	if c == nil {
 		return C.UXM_NOT_STARTED
@@ -214,7 +256,13 @@ func uxm_set_completion_handler(h C.uxm_completion_fn, ctx unsafe.Pointer) C.int
 }
 
 //export uxm_v2_set_event_handler
-func uxm_v2_set_event_handler(h C.uxm_event_fn, ctx unsafe.Pointer) C.int32_t {
+func uxm_v2_set_event_handler(h C.uxm_event_fn, ctx unsafe.Pointer) (result C.int32_t) {
+	defer func() {
+		if v := recover(); v != nil {
+			reportPanic(v)
+			result = C.UXM_FAILED
+		}
+	}()
 	c := v2Current()
 	if c == nil {
 		return C.UXM_NOT_STARTED
@@ -231,7 +279,13 @@ func uxm_v2_set_event_handler(h C.uxm_event_fn, ctx unsafe.Pointer) C.int32_t {
 }
 
 //export uxm_v2_set_dialog_handler
-func uxm_v2_set_dialog_handler(h C.uxm_dialog_fn, ctx unsafe.Pointer) C.int32_t {
+func uxm_v2_set_dialog_handler(h C.uxm_dialog_fn, ctx unsafe.Pointer) (result C.int32_t) {
+	defer func() {
+		if v := recover(); v != nil {
+			reportPanic(v)
+			result = C.UXM_FAILED
+		}
+	}()
 	c := v2Current()
 	if c == nil {
 		return C.UXM_NOT_STARTED
@@ -248,7 +302,13 @@ func uxm_v2_set_dialog_handler(h C.uxm_dialog_fn, ctx unsafe.Pointer) C.int32_t 
 }
 
 //export uxm_invoke
-func uxm_invoke(p *C.uxm_input_byte, n C.uint64_t, handle C.uint64_t) C.int32_t {
+func uxm_invoke(p *C.uxm_input_byte, n C.uint64_t, handle C.uint64_t) (result C.int32_t) {
+	defer func() {
+		if v := recover(); v != nil {
+			reportPanic(v)
+			result = C.UXM_FAILED
+		}
+	}()
 	b, ok := v2Bytes(p, n)
 	if !ok {
 		return C.UXM_INVALID
@@ -261,7 +321,13 @@ func uxm_invoke(p *C.uxm_input_byte, n C.uint64_t, handle C.uint64_t) C.int32_t 
 }
 
 //export uxm_cancel
-func uxm_cancel(handle C.uint64_t) C.int32_t {
+func uxm_cancel(handle C.uint64_t) (result C.int32_t) {
+	defer func() {
+		if v := recover(); v != nil {
+			reportPanic(v)
+			result = C.UXM_FAILED
+		}
+	}()
 	c := v2Current()
 	if c == nil {
 		return C.UXM_OK
@@ -270,7 +336,13 @@ func uxm_cancel(handle C.uint64_t) C.int32_t {
 }
 
 //export uxm_v2_dialog_result
-func uxm_v2_dialog_result(handle C.uint64_t, p *C.uxm_input_byte, n C.uint64_t) C.int32_t {
+func uxm_v2_dialog_result(handle C.uint64_t, p *C.uxm_input_byte, n C.uint64_t) (result C.int32_t) {
+	defer func() {
+		if v := recover(); v != nil {
+			reportPanic(v)
+			result = C.UXM_FAILED
+		}
+	}()
 	b, ok := v2Bytes(p, n)
 	if !ok {
 		return C.UXM_INVALID
@@ -283,7 +355,13 @@ func uxm_v2_dialog_result(handle C.uint64_t, p *C.uxm_input_byte, n C.uint64_t) 
 }
 
 //export uxm_v2_shutdown
-func uxm_v2_shutdown(ms C.uint32_t) C.int32_t {
+func uxm_v2_shutdown(ms C.uint32_t) (result C.int32_t) {
+	defer func() {
+		if v := recover(); v != nil {
+			reportPanic(v)
+			result = C.UXM_FAILED
+		}
+	}()
 	// Lifecycle calls have a single owner. Keep the current core visible during drain.
 	v2.Lock()
 	c := v2.core
@@ -333,7 +411,13 @@ func v2Buffer(out *C.uxm_buffer_t, b []byte) C.int32_t {
 }
 
 //export uxm_v2_instance_lock_holder
-func uxm_v2_instance_lock_holder(out *C.uxm_buffer_t) C.int32_t {
+func uxm_v2_instance_lock_holder(out *C.uxm_buffer_t) (result C.int32_t) {
+	defer func() {
+		if v := recover(); v != nil {
+			reportPanic(v)
+			result = C.UXM_FAILED
+		}
+	}()
 	b := instanceLockHolderJSON()
 	if b == nil {
 		b = []byte("null")
@@ -342,7 +426,13 @@ func uxm_v2_instance_lock_holder(out *C.uxm_buffer_t) C.int32_t {
 }
 
 //export uxm_v2_catalogue
-func uxm_v2_catalogue(out *C.uxm_buffer_t) C.int32_t {
+func uxm_v2_catalogue(out *C.uxm_buffer_t) (result C.int32_t) {
+	defer func() {
+		if v := recover(); v != nil {
+			reportPanic(v)
+			result = C.UXM_FAILED
+		}
+	}()
 	if v2Current() == nil {
 		return C.UXM_NOT_STARTED
 	}
@@ -351,7 +441,13 @@ func uxm_v2_catalogue(out *C.uxm_buffer_t) C.int32_t {
 }
 
 //export uxm_read_media
-func uxm_read_media(p *C.uxm_input_byte, n C.uint64_t, out *C.uxm_buffer_t) C.int32_t {
+func uxm_read_media(p *C.uxm_input_byte, n C.uint64_t, out *C.uxm_buffer_t) (result C.int32_t) {
+	defer func() {
+		if v := recover(); v != nil {
+			reportPanic(v)
+			result = C.UXM_FAILED
+		}
+	}()
 	c := v2Current()
 	if c == nil {
 		return C.UXM_NOT_STARTED
@@ -380,7 +476,13 @@ func readMediaBody(c *nativebridge.Core, request []byte, valid bool) ([]byte, in
 }
 
 //export uxm_read_clock
-func uxm_read_clock(out *C.uxm_clock_t) C.int32_t {
+func uxm_read_clock(out *C.uxm_clock_t) (result C.int32_t) {
+	defer func() {
+		if v := recover(); v != nil {
+			reportPanic(v)
+			result = C.UXM_FAILED
+		}
+	}()
 	if out == nil || out.abiVersion != C.UXM_ABI_VERSION || out.structSize != C.sizeof_uxm_clock_t {
 		return C.UXM_INVALID
 	}
@@ -399,7 +501,13 @@ func uxm_read_clock(out *C.uxm_clock_t) C.int32_t {
 }
 
 //export uxm_read_fft
-func uxm_read_fft(out *C.uxm_fft_t) C.int32_t {
+func uxm_read_fft(out *C.uxm_fft_t) (result C.int32_t) {
+	defer func() {
+		if v := recover(); v != nil {
+			reportPanic(v)
+			result = C.UXM_FAILED
+		}
+	}()
 	if out == nil || out.abiVersion != C.UXM_ABI_VERSION || out.structSize != C.sizeof_uxm_fft_t || out.capacity > nativebridge.MaxRequestBytes || (out.capacity > 0 && out.values == nil) {
 		return C.UXM_INVALID
 	}
@@ -416,7 +524,14 @@ func uxm_read_fft(out *C.uxm_fft_t) C.int32_t {
 }
 
 //export uxm_v2_free
-func uxm_v2_free(p unsafe.Pointer) { /* Current ABI calls transfer no buffers. */ }
+func uxm_v2_free(p unsafe.Pointer) {
+	defer func() {
+		if v := recover(); v != nil {
+			reportPanic(v)
+		}
+	}()
+	/* Current ABI calls transfer no buffers. */
+}
 
 // v2Dialogs is the host dialog bridge. It is the platformservice presenter:
 // the host answers with host paths only, as {"status":"selected","paths":[...]}
@@ -432,7 +547,17 @@ func (p *v2Dialogs) Select(ctx context.Context, q apitypes.FileSelectionRequest)
 	if err != nil {
 		return nil, err
 	}
-	result, err := p.core().RequestDialog(ctx, platformservice.DialogRequestID(ctx), raw)
+	if p.core == nil {
+		return nil, apicore.CapabilityUnavailable()
+	}
+	core := p.core()
+	if core == nil {
+		// The runtime is not up (or has already closed): there is no host
+		// dialog to forward to. Fail the selection instead of panicking on
+		// a nil core; platformservice turns the error into a failed result.
+		return nil, apicore.CapabilityUnavailable()
+	}
+	result, err := core.RequestDialog(ctx, platformservice.DialogRequestID(ctx), raw)
 	if err != nil {
 		return nil, err
 	}

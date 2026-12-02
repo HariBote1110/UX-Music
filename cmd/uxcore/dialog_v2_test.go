@@ -279,3 +279,23 @@ func TestV2DialogFolderGrantResolvesInLibraryRoots(t *testing.T) {
 		t.Fatalf("roots=%+v", updated.Roots)
 	}
 }
+
+// Select must fail, not panic, when no runtime core is available: the
+// presenter can be asked for a dialog before startup or after shutdown.
+func TestV2DialogsSelectWithoutCore(t *testing.T) {
+	presenters := map[string]*v2Dialogs{
+		"no core func": {},
+		"nil core":     {core: func() *nativebridge.Core { return nil }},
+	}
+	for name, p := range presenters {
+		t.Run(name, func(t *testing.T) {
+			paths, err := p.Select(context.Background(), api.FileSelectionRequest{})
+			if err == nil {
+				t.Fatalf("Select without a core returned paths %v and no error", paths)
+			}
+			if paths != nil {
+				t.Fatalf("Select without a core returned paths %v", paths)
+			}
+		})
+	}
+}
