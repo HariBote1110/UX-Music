@@ -1785,39 +1785,22 @@ final class MusicPlayerService {
 
         c.nextTrackCommand.addTarget { [weak self] _ in
             guard let self else { return .commandFailed }
-            if Thread.isMainThread {
-                Task { @MainActor [weak self] in
-                    guard let self else { return }
-                    await self.next()
-                }
-                return .success
-            }
-            let sem = DispatchSemaphore(value: 0)
+            // Fire-and-forget like the other async command paths (e.g. togglePlayPause's
+            // loadAndPlay): blocking the caller on a semaphore until the skip finishes can
+            // stall the main thread, and the command contract does not require completion.
             Task { @MainActor [weak self] in
-                defer { sem.signal() }
                 guard let self else { return }
                 await self.next()
             }
-            sem.wait()
             return .success
         }
 
         c.previousTrackCommand.addTarget { [weak self] _ in
             guard let self else { return .commandFailed }
-            if Thread.isMainThread {
-                Task { @MainActor [weak self] in
-                    guard let self else { return }
-                    await self.previous()
-                }
-                return .success
-            }
-            let sem = DispatchSemaphore(value: 0)
             Task { @MainActor [weak self] in
-                defer { sem.signal() }
                 guard let self else { return }
                 await self.previous()
             }
-            sem.wait()
             return .success
         }
 
