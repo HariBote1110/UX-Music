@@ -62,6 +62,7 @@ final class MTPStore {
     /// The upload or download in flight (nil while idle).
     private(set) var activity: MTPTransferTracker?
     private(set) var isDeleting = false
+    private(set) var isEjecting = false
 
     // ブラウザ
     private(set) var browserPath = "/"
@@ -82,7 +83,7 @@ final class MTPStore {
     var isConnected: Bool { connection != nil }
     var deviceName: String { connection?.name ?? "" }
     var usage: MTPStorageUsage { MTPStorageUsage(storage: connection?.primaryStorage) }
-    var isBusy: Bool { activity != nil || scanPhase == .scanning || isDeleting }
+    var isBusy: Bool { activity != nil || scanPhase == .scanning || isDeleting || isEjecting }
     var canGoBack: Bool { history.canGoBack }
     var canGoForward: Bool { history.canGoForward }
     var crumbs: [MTPBrowserPaths.Crumb] { MTPBrowserPaths.crumbs(path: browserPath, deviceName: deviceName) }
@@ -121,6 +122,7 @@ final class MTPStore {
         lastScan = nil
         activity = nil
         isDeleting = false
+        isEjecting = false
         browserPath = "/"
         browserEntries = []
         browserPhase = .idle
@@ -137,19 +139,26 @@ final class MTPStore {
     }
 
     func eject() async {
-        // `isBusy`, not just a transfer: a scan or a deletion in flight is interrupted by an eject too.
+        // `isBusy`, not just a transfer: a scan, deletion, or eject in flight blocks an eject too.
         if isBusy {
             say("転送中は取り外せません。")
             return
         }
+        isEjecting = true
+        let token = generation
+        defer {
+            if token == generation { isEjecting = false }
+        }
         isPopupOpen = false
         do {
             try await backend.eject()
+            guard token == generation else { return }
             // The device is gone even if Go never sends the disconnect event (it stays physically
             // attached): forget its state here, which also drops the results of anything still in flight.
             handleDisconnected()
             say("デバイスを取り外しました。")
         } catch {
+            guard token == generation else { return }
             say("デバイスを取り外せませんでした: \(error.localizedDescription)", 4)
         }
     }
@@ -284,6 +293,7 @@ final class MTPStore {
         var succeeded = 0
         do {
             let result = try await backend.upload(storageID: storage.id, items: items)
+            guard token == generation else { return }
             succeeded = result.successCount
             if result.errorCount == 0 {
                 say("\(result.successCount)曲の転送が完了しました。", 4)
@@ -293,9 +303,9 @@ final class MTPStore {
                 say("転送完了: \(result.successCount)曲成功, \(result.errorCount)曲失敗", 4)
             }
         } catch {
+            guard token == generation else { return }
             say("転送中にエラーが発生しました: \(error.localizedDescription)", 4)
         }
-        guard token == generation else { return }
         activity = nil
         await refreshStorage()
         if rescanAfter, succeeded > 0, let last = lastScan { await scan(songs: last.songs, scope: last.scope, quiet: true) }
@@ -392,11 +402,13 @@ final class MTPStore {
         let token = generation
         do {
             try await backend.download(storageID: storage.id, sources: paths, destination: destination)
+            guard token == generation else { return }
             say("\(paths.count)件のダウンロードが完了しました")
         } catch {
+            guard token == generation else { return }
             say("ダウンロードエラー: \(error.localizedDescription)")
         }
-        if token == generation { activity = nil }
+        activity = nil
     }
 
     func delete(paths: [String]) async {
@@ -406,11 +418,12 @@ final class MTPStore {
         let token = generation
         do {
             try await backend.delete(storageID: storage.id, files: paths)
+            guard token == generation else { return }
             say("\(paths.count)件を削除しました")
         } catch {
+            guard token == generation else { return }
             say("削除エラー: \(error.localizedDescription)")
         }
-        guard token == generation else { return }
         isDeleting = false
         _ = await load(browserPath, storageID: storage.id)
         await refreshStorage()

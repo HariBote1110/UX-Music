@@ -7,18 +7,20 @@ private func copyString(_ pointer: UnsafePointer<CChar>?) -> String {
     pointer.map { String(cString: $0) } ?? ""
 }
 
-private let eventCallback: @convention(c) (UnsafePointer<CChar>?, UnsafePointer<CChar>?) -> Void = { name, payload in
-    let event = CoreEvent(name: copyString(name), data: Data(copyString(payload).utf8))
-    Task { @MainActor in UXCore.shared.events.emit(event) }
-}
-private let asyncCallback: @convention(c) (UInt64, UnsafePointer<CChar>?) -> Void = { id, payload in
-    let data = Data(copyString(payload).utf8)
-    Task { @MainActor in UXCore.shared.finish(id: id, data: data) }
-}
-private let dialogCallback: @convention(c) (UInt64, UnsafePointer<CChar>?, UnsafePointer<CChar>?) -> Void = { id, kind, payload in
-    let copiedKind = copyString(kind)
-    let data = Data(copyString(payload).utf8)
-    Task { @MainActor in UXCore.shared.presentDialog(id: id, kind: copiedKind, data: data) }
+enum UXCoreLegacyCallbacks {
+    static let event: @convention(c) (UnsafePointer<CChar>?, UnsafePointer<CChar>?) -> Void = { name, payload in
+        let event = CoreEvent(name: copyString(name), data: Data(copyString(payload).utf8))
+        DispatchQueue.main.async { MainActor.assumeIsolated { UXCore.shared.events.emit(event) } }
+    }
+    static let async: @convention(c) (UInt64, UnsafePointer<CChar>?) -> Void = { id, payload in
+        let data = Data(copyString(payload).utf8)
+        DispatchQueue.main.async { MainActor.assumeIsolated { UXCore.shared.finish(id: id, data: data) } }
+    }
+    static let dialog: @convention(c) (UInt64, UnsafePointer<CChar>?, UnsafePointer<CChar>?) -> Void = { id, kind, payload in
+        let copiedKind = copyString(kind)
+        let data = Data(copyString(payload).utf8)
+        DispatchQueue.main.async { MainActor.assumeIsolated { UXCore.shared.presentDialog(id: id, kind: copiedKind, data: data) } }
+    }
 }
 
 private struct DialogOptions: Decodable {
@@ -35,8 +37,31 @@ private struct DialogResponse: Encodable {
 
 @MainActor
 final class UXCore {
+    struct Bindings: Sendable {
+        var setEventHandler: @Sendable ((@convention(c) (UnsafePointer<CChar>?, UnsafePointer<CChar>?) -> Void)?) -> Void
+        var setAsyncHandler: @Sendable ((@convention(c) (UInt64, UnsafePointer<CChar>?) -> Void)?) -> Void
+        var setDialogHandler: @Sendable ((@convention(c) (UInt64, UnsafePointer<CChar>?, UnsafePointer<CChar>?) -> Void)?) -> Void
+        var startGUI: @Sendable (UnsafePointer<UInt8>?, UInt64) -> Int32
+        var setCompletionHandler: @Sendable (uxm_completion_fn?, UnsafeMutableRawPointer?) -> Int32
+        var setV2EventHandler: @Sendable (uxm_event_fn?, UnsafeMutableRawPointer?) -> Int32
+        var setV2DialogHandler: @Sendable (uxm_dialog_fn?, UnsafeMutableRawPointer?) -> Int32
+        var v2Shutdown: @Sendable (UInt32) -> Int32
+
+        static let live = Bindings(
+            setEventHandler: { uxm_set_event_handler($0) },
+            setAsyncHandler: { uxm_set_async_handler($0) },
+            setDialogHandler: { uxm_set_dialog_handler($0) },
+            startGUI: { uxm_v2_start_gui($0, $1) },
+            setCompletionHandler: { uxm_set_completion_handler($0, $1) },
+            setV2EventHandler: { uxm_v2_set_event_handler($0, $1) },
+            setV2DialogHandler: { uxm_v2_set_dialog_handler($0, $1) },
+            v2Shutdown: { uxm_v2_shutdown($0) }
+        )
+    }
+
     static let shared = UXCore()
     let events = CoreEvents()
+    private let bindings: Bindings
     private let requestCounter = OSAllocatedUnfairLock(initialState: UInt64(0))
     private var pending: [UInt64: CheckedContinuation<Data, Error>] = [:]
     private var started = false
@@ -46,18 +71,22 @@ final class UXCore {
     private(set) var libraryAPI: GeneratedLibraryAPI?
     private(set) var embedAPI: GeneratedEmbedAPI?
 
+    init(bindings: Bindings = .live) {
+        self.bindings = bindings
+    }
+
     func start() throws {
         guard !started else { return }
         // The Go GUI start opts in to the host audio executor itself (Swift setenv is not seen by Go).
         // LEGACY(P4-B1): these callbacks (and `uxm_call` below) serve the features the library unit has not moved to the
         // contract yet; the contract's own event and dialog handlers are registered after the start.
-        uxm_set_event_handler(eventCallback)
-        uxm_set_async_handler(asyncCallback)
-        uxm_set_dialog_handler(dialogCallback)
+        bindings.setEventHandler(UXCoreLegacyCallbacks.event)
+        bindings.setAsyncHandler(UXCoreLegacyCallbacks.async)
+        bindings.setDialogHandler(UXCoreLegacyCallbacks.dialog)
         // A build with UXM_DATA_DIRECTORY_NAME passes its own data directory; the default build passes no config.
         let startConfig = Array((DataDirectoryOverride.currentStartConfigJSON() ?? "").utf8)
         let status = startConfig.withUnsafeBufferPointer { buffer in
-            uxm_v2_start_gui(buffer.baseAddress, UInt64(buffer.count))
+            bindings.startGUI(buffer.baseAddress, UInt64(buffer.count))
         }
         guard status == 0 else {
             // The contract start reports every failure as UXM_FAILED, so a lock conflict is recognised by the holder record.
@@ -65,9 +94,9 @@ final class UXCore {
             throw CoreError(code: "start_failed", message: "Go core could not start")
         }
         ContractBridge.activate(transport)
-        _ = uxm_set_completion_handler(ContractBridge.completionCallback, nil)
-        _ = uxm_v2_set_event_handler(ContractBridge.eventCallback, nil)
-        _ = uxm_v2_set_dialog_handler(ContractBridge.dialogCallback, nil)
+        _ = bindings.setCompletionHandler(ContractBridge.completionCallback, nil)
+        _ = bindings.setV2EventHandler(ContractBridge.eventCallback, nil)
+        _ = bindings.setV2DialogHandler(ContractBridge.dialogCallback, nil)
         playbackAPI = GeneratedPlaybackAPI(transport: transport)
         libraryAPI = GeneratedLibraryAPI(transport: transport)
         embedAPI = GeneratedEmbedAPI(transport: transport)
@@ -85,9 +114,12 @@ final class UXCore {
         started = false
         for continuation in pending.values { continuation.resume(throwing: CancellationError()) }
         pending.removeAll()
+        bindings.setEventHandler(nil)
+        bindings.setAsyncHandler(nil)
+        bindings.setDialogHandler(nil)
         transport.shutdown()
         ContractBridge.activate(nil)
-        _ = uxm_v2_shutdown(5000)
+        _ = bindings.v2Shutdown(5000)
     }
     nonisolated static func runHeadlessIfRequested(arguments: [String]) -> Bool {
         guard arguments.contains("--serve") else { return false }

@@ -58,22 +58,32 @@ enum LyricsTranslationMerger {
         primary: [LRCParser.TimedLine],
         translation: [LRCParser.TimedLine]
     ) -> [TranslatedTimedLine] {
-        var byTime: [Double: String] = [:]
+        var byTime: [Double: [String]] = [:]
         for line in translation {
             let key = timeKey(line.startTime)
-            if byTime[key] == nil { byTime[key] = line.text }
+            byTime[key, default: []].append(line.text)
         }
+        var consumedByTime: [Double: Int] = [:]
         return primary.enumerated().map { index, line in
             guard !isInterludeText(line.text) else {
                 return TranslatedTimedLine(id: line.id, startTime: line.startTime, text: line.text, translation: nil)
             }
-            let fromTime = byTime[timeKey(line.startTime)]
-            let fromIndex = index < translation.count ? translation[index].text : nil
+            let key = timeKey(line.startTime)
+            let queue = byTime[key] ?? []
+            let offset = consumedByTime[key, default: 0]
+            let fromTime: String?
+            if offset < queue.count {
+                consumedByTime[key] = offset + 1
+                fromTime = nonBlankOrNil(queue[offset])
+            } else {
+                fromTime = nil
+            }
+            let fromIndex = index < translation.count ? nonBlankOrNil(translation[index].text) : nil
             return TranslatedTimedLine(
                 id: line.id,
                 startTime: line.startTime,
                 text: line.text,
-                translation: nonBlankOrNil(fromTime ?? fromIndex)
+                translation: fromTime ?? fromIndex
             )
         }
     }
@@ -95,12 +105,12 @@ enum LyricsTranslationMerger {
     static func mergePlainWithJaTxt(primaryText: String, translationText: String) -> [TranslatedPlainLine] {
         let primaryRows = primaryText.components(separatedBy: "\n")
         let translationRows = translationText.components(separatedBy: "\n")
-        let count = max(primaryRows.count, translationRows.count)
+        let count = primaryRows.count
         guard count > 0 else { return [] }
         var out: [TranslatedPlainLine] = []
         out.reserveCapacity(count)
         for index in 0 ..< count {
-            let rawText = index < primaryRows.count ? primaryRows[index] : ""
+            let rawText = primaryRows[index]
             let text = rawText.trimmingCharacters(in: .whitespaces).isEmpty ? " " : rawText
             var translation = index < translationRows.count ? nonBlankOrNil(translationRows[index]) : nil
             if isInterludeText(text) { translation = nil }

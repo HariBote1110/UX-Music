@@ -9,12 +9,17 @@ private actor FakeEmbedAPI: EmbedAPI {
     private(set) var order: [String] = []
     var failNextReports = 0
     var delayFirstReport = false
+    var onBegin: (@Sendable () async -> Void)?
 
     func script(failNextReports: Int) { self.failNextReports = failNextReports }
     func script(delayFirstReport: Bool) { self.delayFirstReport = delayFirstReport }
+    func script(onBegin: (@Sendable () async -> Void)?) { self.onBegin = onBegin }
 
     func youTubeSource(trackID: String) async throws -> EmbedTrackSource? { EmbedTrackSource(videoID: "AAAAAAAAAAA", hasVideo: true) }
-    func begin(videoID: String, playbackSessionID: String) async throws -> EmbedDescriptor { descriptor }
+    func begin(videoID: String, playbackSessionID: String) async throws -> EmbedDescriptor {
+        if let onBegin { await onBegin() }
+        return descriptor
+    }
     func report(_ report: EmbedEngineReport) async throws {
         if delayFirstReport, reports.isEmpty { try await Task.sleep(for: .milliseconds(80)) }
         if failNextReports > 0 {
@@ -172,19 +177,55 @@ struct EmbedReporterTests {
 @MainActor
 struct YouTubeEmbedSessionBeginTests {
     /// F126: a throw after `beginEmbedSession` succeeded (here `deviceID()`) must end the session
-    /// it just opened instead of leaking it on the Go side.
+    /// it just opened instead of leaking it on the Go side or leaving the machine in a zombie state.
     @Test func aFailureAfterBeginEndsTheSessionItJustOpened() async {
         let api = FakeEmbedAPI()
         let session = YouTubeEmbedSession()
+        let errors = EmbedReporterTests.ErrorBox()
+        session.errorReporter = { errors.messages.append($0) }
         session.connect(api: api, deviceID: { throw CoreError(code: "internal_error", message: "no identity") })
         let item = QueueItem(id: "song-a", type: "youtube", path: "", title: "T", artist: "", album: "", artworkId: "")
         session.currentItemChanged(item, play: (sessionID: "ps_1", entryID: "e1"))
         var waited = 0
-        while await api.ended.isEmpty, waited < 400 {
+        while (await api.ended.isEmpty || errors.messages.isEmpty), waited < 100 {
             try? await Task.sleep(for: .milliseconds(10))
             waited += 1
         }
         #expect(await api.ended == ["embed_1"])
+        #expect(session.activeSongID == nil)
+        #expect(errors.messages == ["no identity"])
+    }
+
+    /// N-02: switching away from the YouTube track while `deviceID()` is awaiting must end the newly opened
+    /// session at Go without loading the stale page or installing a reporter for it.
+    @Test func switchingAwayWhileAwaitingDeviceIDEndsTheStaleSessionWithoutLoadingIt() async {
+        let api = FakeEmbedAPI()
+        let session = YouTubeEmbedSession()
+        let startedDeviceID = AsyncGate()
+        let releaseDeviceID = AsyncGate()
+        session.connect(api: api, deviceID: {
+            startedDeviceID.open()
+            await releaseDeviceID.wait()
+            return "dev"
+        })
+
+        let youtubeItem = QueueItem(id: "song-a", type: "youtube", path: "", title: "T", artist: "", album: "", artworkId: "")
+        let localItem = QueueItem(id: "local-1", type: "file", path: "/local.flac", title: "L", artist: "", album: "", artworkId: "")
+        session.currentItemChanged(youtubeItem, play: (sessionID: "ps_1", entryID: "e1"))
+        await startedDeviceID.wait()
+
+        // Switch away to a local track before `deviceID()` returns.
+        session.currentItemChanged(localItem, play: nil)
+        releaseDeviceID.open()
+
+        var waited = 0
+        while await api.ended.isEmpty, waited < 100 {
+            try? await Task.sleep(for: .milliseconds(10))
+            waited += 1
+        }
+        #expect(await api.ended == ["embed_1"])
+        #expect(session.activeSongID == nil)
+        #expect(session.webView == nil)
     }
 }
 
