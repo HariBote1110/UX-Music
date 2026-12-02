@@ -112,6 +112,12 @@ final class WatchAudioPlayerService: NSObject, ObservableObject {
     private var pendingActivationCompletions: [ActivationCompletion] = []
     private var outputPreferenceLoaded = false
     private var loadGeneration = 0
+    /// Monotonic token identifying the most recent `play(_:queue:)` request. Activation
+    /// completions queue up behind a single in-flight activation (see `activateAudioSession`),
+    /// so without this check every queued completion fires when activation finishes — rapid
+    /// song taps would each `load` (and briefly play) their song in turn. A completion whose
+    /// captured token no longer matches has been superseded and drops itself.
+    private var playRequestGeneration = 0
 
     private typealias ActivationCompletion = @MainActor @Sendable (Bool) -> Void
 
@@ -213,6 +219,11 @@ final class WatchAudioPlayerService: NSObject, ObservableObject {
     /// Starts playing `song` from `queue`. Activates the `AVAudioSession` according to the user's
     /// output preference and only starts the `AVPlayer` once activation succeeds.
     func play(_ song: WatchTransferMeta, queue songs: [WatchTransferMeta]) {
+        // An empty queue has no valid index to play — `queue[currentIndex]` below used to
+        // crash outright when a caller passed no songs.
+        guard !songs.isEmpty else { return }
+        playRequestGeneration += 1
+        let requestGeneration = playRequestGeneration
         originalQueue = songs
         if isShuffled {
             queue = WatchShuffleLogic.applyShuffle(
@@ -223,10 +234,14 @@ final class WatchAudioPlayerService: NSObject, ObservableObject {
         } else {
             queue = songs
         }
+        guard !queue.isEmpty else { return }
         currentIndex = queue.firstIndex(where: { $0.id == song.id }) ?? 0
         let target = queue[currentIndex]
         activateAudioSession { [weak self] activated in
-            guard let self, activated else { return }
+            // Drop the request if a newer `play` superseded it while activation was in
+            // flight — `finishActivation` fires every queued completion, so without the
+            // generation check a stale request would load its song over the current one.
+            guard let self, activated, requestGeneration == self.playRequestGeneration else { return }
             self.load(target)
         }
     }
@@ -240,8 +255,12 @@ final class WatchAudioPlayerService: NSObject, ObservableObject {
             saveResumeState()
         } else {
             activateAudioSession { [weak self] activated in
-                guard let self, activated else { return }
-                player.play()
+                // Re-resolve `self.player` here instead of capturing the `player` local from
+                // above: the load may have been replaced (or cleared) while activation was
+                // in flight, and playing the stale instance would resurrect a song the user
+                // already left — or report `isPlaying` for a player that no longer exists.
+                guard let self, activated, let currentPlayer = self.player else { return }
+                currentPlayer.play()
                 self.isPlaying = true
                 self.updateNowPlayingInfo()
                 self.saveResumeState()
