@@ -10,16 +10,16 @@ private func copyString(_ pointer: UnsafePointer<CChar>?) -> String {
 enum UXCoreLegacyCallbacks {
     static let event: @convention(c) (UnsafePointer<CChar>?, UnsafePointer<CChar>?) -> Void = { name, payload in
         let event = CoreEvent(name: copyString(name), data: Data(copyString(payload).utf8))
-        Task { @MainActor in UXCore.shared.events.emit(event) }
+        DispatchQueue.main.async { MainActor.assumeIsolated { UXCore.shared.events.emit(event) } }
     }
     static let async: @convention(c) (UInt64, UnsafePointer<CChar>?) -> Void = { id, payload in
         let data = Data(copyString(payload).utf8)
-        Task { @MainActor in UXCore.shared.finish(id: id, data: data) }
+        DispatchQueue.main.async { MainActor.assumeIsolated { UXCore.shared.finish(id: id, data: data) } }
     }
     static let dialog: @convention(c) (UInt64, UnsafePointer<CChar>?, UnsafePointer<CChar>?) -> Void = { id, kind, payload in
         let copiedKind = copyString(kind)
         let data = Data(copyString(payload).utf8)
-        Task { @MainActor in UXCore.shared.presentDialog(id: id, kind: copiedKind, data: data) }
+        DispatchQueue.main.async { MainActor.assumeIsolated { UXCore.shared.presentDialog(id: id, kind: copiedKind, data: data) } }
     }
 }
 
@@ -114,6 +114,9 @@ final class UXCore {
         started = false
         for continuation in pending.values { continuation.resume(throwing: CancellationError()) }
         pending.removeAll()
+        bindings.setEventHandler(nil)
+        bindings.setAsyncHandler(nil)
+        bindings.setDialogHandler(nil)
         transport.shutdown()
         ContractBridge.activate(nil)
         _ = bindings.v2Shutdown(5000)
