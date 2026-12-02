@@ -106,7 +106,7 @@ final class TVRelayPlaybackController: ObservableObject {
         timeoutTask?.cancel()
         timeoutTask = nil
         streamPlayer?.delegate = nil
-        streamPlayer?.stop()
+        streamPlayer?.invalidate()
         streamPlayer = nil
     }
 }

@@ -111,7 +111,7 @@ final class TVSongStreamController: ObservableObject {
         timeoutTask?.cancel()
         timeoutTask = nil
         streamPlayer?.delegate = nil
-        streamPlayer?.stop()
+        streamPlayer?.invalidate()
         streamPlayer = nil
     }
 }

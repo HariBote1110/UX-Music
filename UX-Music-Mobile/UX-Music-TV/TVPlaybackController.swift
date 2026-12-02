@@ -229,11 +229,12 @@ final class TVPlaybackController: ObservableObject {
                 cachedQueue[idx].path = downloaded.fileURL.path
             }
 
-            player.loudnessMap = try await loudnessTask
+            player.loudnessMap = (try? await loudnessTask) ?? player.loudnessMap
             guard myToken == playToken else { return } // superseded while awaiting loudness
             await cache.pinCurrentlyPlaying(songId: active.id)
             guard myToken == playToken else { return } // superseded while pinning
             await player.play(active, newQueue: cachedQueue)
+            guard myToken == playToken else { return } // superseded while starting local playback
             connectionState = .ready
             #if DEBUG
             let elapsedMs = Double(DispatchTime.now().uptimeNanoseconds - tapStart.uptimeNanoseconds) / 1_000_000
@@ -249,6 +250,7 @@ final class TVPlaybackController: ObservableObject {
                 }
             }
         } catch {
+            guard myToken == playToken else { return }
             connectionState = .unreachable(message: error.localizedDescription)
         }
     }

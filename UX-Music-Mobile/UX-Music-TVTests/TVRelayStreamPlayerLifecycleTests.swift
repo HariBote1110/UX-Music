@@ -43,6 +43,155 @@ final class TVRelayStreamPlayerLifecycleTests: XCTestCase {
         XCTAssertNil(recorder.failureReason, "stream should not have failed: \(recorder.failureReason ?? "")")
     }
 
+    func testStaleHTTPErrorDoesNotNotifyDelegateAfterStop() throws {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [FailingResponseURLProtocol.self]
+        let responseSent = DispatchSemaphore(value: 0)
+        FailingResponseURLProtocol.statusCode = 500
+        FailingResponseURLProtocol.onResponseSent = { responseSent.signal() }
+        defer { FailingResponseURLProtocol.onResponseSent = nil }
+
+        let player = TVRelayStreamPlayer(sessionConfiguration: config, muteOutput: true)
+        let recorder = RenderRecorder()
+        player.delegate = recorder
+
+        let request = URLRequest(url: URL(string: "https://mock.invalid/v1/remote/file?id=stale-fail&stream=aac")!)
+        player.start(request: request)
+        XCTAssertEqual(responseSent.wait(timeout: .now() + 5), .success)
+        Thread.sleep(forTimeInterval: 0.05)
+        player.stop()
+
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertNil(recorder.failureReason, "stale failure from a stopped session must not notify delegate")
+    }
+
+    func testStaleDidStartRenderingDoesNotNotifyDelegateAfterStop() throws {
+        let fixtureURL = try Self.fixtureURL()
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [ImmediateFixtureURLProtocol.self]
+        ImmediateFixtureURLProtocol.fixtureURL = fixtureURL
+        let finishedLoading = DispatchSemaphore(value: 0)
+        ImmediateFixtureURLProtocol.onFinishedLoading = { finishedLoading.signal() }
+        defer { ImmediateFixtureURLProtocol.onFinishedLoading = nil }
+
+        let player = TVRelayStreamPlayer(sessionConfiguration: config, muteOutput: true)
+        let recorder = RenderRecorder()
+        player.delegate = recorder
+
+        let request = URLRequest(url: URL(string: "https://mock.invalid/v1/remote/file?id=stale-render&stream=aac")!)
+        player.start(request: request)
+        XCTAssertEqual(finishedLoading.wait(timeout: .now() + 5), .success)
+        Thread.sleep(forTimeInterval: 0.2)
+        player.stop()
+
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertEqual(recorder.renderCount, 0, "stale didStartRendering from a stopped session must not notify delegate")
+    }
+
+    func testConcurrentStartStopAndFailureDoNotCrashAndPlayerRemainsReusable() throws {
+        let failingConfig = URLSessionConfiguration.ephemeral
+        failingConfig.protocolClasses = [FailingResponseURLProtocol.self]
+        FailingResponseURLProtocol.statusCode = 500
+
+        let player = TVRelayStreamPlayer(sessionConfiguration: failingConfig, muteOutput: true)
+        let recorder = RenderRecorder()
+        player.delegate = recorder
+        let request = URLRequest(url: URL(string: "https://mock.invalid/v1/remote/file?id=concurrent&stream=aac")!)
+
+        let group = DispatchGroup()
+        for _ in 0..<25 {
+            group.enter()
+            DispatchQueue.global(qos: .userInitiated).async {
+                player.start(request: request)
+                group.leave()
+            }
+            group.enter()
+            DispatchQueue.global(qos: .utility).async {
+                player.stop()
+                group.leave()
+            }
+        }
+        XCTAssertEqual(group.wait(timeout: .now() + 10), .success)
+        player.stop()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+
+        let fixtureURL = try Self.fixtureURL()
+        let healthyConfig = URLSessionConfiguration.ephemeral
+        healthyConfig.protocolClasses = [ChunkedFixtureURLProtocol.self]
+        ChunkedFixtureURLProtocol.fixtureURL = fixtureURL
+        let healthyPlayer = TVRelayStreamPlayer(sessionConfiguration: healthyConfig, muteOutput: true)
+        let healthyRecorder = RenderRecorder()
+        healthyPlayer.delegate = healthyRecorder
+        healthyRecorder.expectRendering(count: 1)
+        healthyPlayer.start(request: request)
+        healthyRecorder.wait(timeout: 10)
+        healthyPlayer.stop()
+        XCTAssertEqual(healthyRecorder.renderCount, 1)
+    }
+
+    func testDeinitReleasesPlayerAfterStartAndStop() throws {
+        let fixtureURL = try Self.fixtureURL()
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [ChunkedFixtureURLProtocol.self]
+        ChunkedFixtureURLProtocol.fixtureURL = fixtureURL
+
+        weak var weakPlayer: TVRelayStreamPlayer?
+        var sessionInvalidationCount = 0
+        autoreleasepool {
+            let player = TVRelayStreamPlayer(sessionConfiguration: config, muteOutput: true)
+            player.onSessionInvalidatedForTesting = {
+                sessionInvalidationCount += 1
+            }
+            weakPlayer = player
+            let recorder = RenderRecorder()
+            player.delegate = recorder
+            recorder.expectRendering(count: 1)
+            let request = URLRequest(url: URL(string: "https://mock.invalid/v1/remote/file?id=deinit&stream=aac")!)
+            player.start(request: request)
+            recorder.wait(timeout: 10)
+            player.stop()
+        }
+
+        let deadline = Date().addingTimeInterval(3)
+        while weakPlayer != nil, Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+        XCTAssertNil(weakPlayer, "TVRelayStreamPlayer must deallocate after stop() without retain cycles")
+        XCTAssertEqual(sessionInvalidationCount, 1, "deinit must invalidate the URLSession once")
+    }
+
+    func testInvalidateInvalidatesSessionOnceAndIgnoresSubsequentStart() throws {
+        let fixtureURL = try Self.fixtureURL()
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [ChunkedFixtureURLProtocol.self]
+        ChunkedFixtureURLProtocol.fixtureURL = fixtureURL
+
+        var sessionInvalidationCount = 0
+        autoreleasepool {
+            let player = TVRelayStreamPlayer(sessionConfiguration: config, muteOutput: true)
+            player.onSessionInvalidatedForTesting = {
+                sessionInvalidationCount += 1
+            }
+            let recorder = RenderRecorder()
+            player.delegate = recorder
+            let request = URLRequest(url: URL(string: "https://mock.invalid/v1/remote/file?id=invalidate&stream=aac")!)
+
+            recorder.expectRendering(count: 1)
+            player.start(request: request)
+            recorder.wait(timeout: 10)
+
+            player.invalidate()
+            XCTAssertEqual(sessionInvalidationCount, 1)
+
+            // Calling start() after invalidate() must be a safe no-op rather than throwing an
+            // invalidated-URLSession exception.
+            player.start(request: request)
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+            XCTAssertEqual(recorder.renderCount, 1)
+        }
+        XCTAssertEqual(sessionInvalidationCount, 1, "deinit must not double-invalidate an already invalidated session")
+    }
+
     private static func fixtureURL() throws -> URL {
         let bundle = Bundle(for: TVRelayStreamPlayerLifecycleTests.self)
         guard let url = bundle.url(forResource: "relay-sample", withExtension: "aac") else {
@@ -245,6 +394,55 @@ private final class ChunkedFixtureURLProtocol: URLProtocol {
             }
             self?.client?.urlProtocolDidFinishLoading(self!)
         }
+    }
+
+    override func stopLoading() {}
+}
+
+private final class FailingResponseURLProtocol: URLProtocol {
+    static var statusCode = 500
+    static var onResponseSent: (() -> Void)?
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        let response = HTTPURLResponse(
+            url: request.url ?? URL(string: "https://mock.invalid")!,
+            statusCode: Self.statusCode,
+            httpVersion: "HTTP/1.1",
+            headerFields: ["Content-Type": "audio/aac"]
+        )!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocolDidFinishLoading(self)
+        Self.onResponseSent?()
+    }
+
+    override func stopLoading() {}
+}
+
+private final class ImmediateFixtureURLProtocol: URLProtocol {
+    static var fixtureURL: URL?
+    static var onFinishedLoading: (() -> Void)?
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let fixtureURL = Self.fixtureURL, let data = try? Data(contentsOf: fixtureURL) else {
+            client?.urlProtocol(self, didFailWithError: URLError(.fileDoesNotExist))
+            return
+        }
+        let response = HTTPURLResponse(
+            url: request.url ?? URL(string: "https://mock.invalid")!,
+            statusCode: 200,
+            httpVersion: "HTTP/1.1",
+            headerFields: ["Content-Type": "audio/aac"]
+        )!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: data)
+        client?.urlProtocolDidFinishLoading(self)
+        Self.onFinishedLoading?()
     }
 
     override func stopLoading() {}

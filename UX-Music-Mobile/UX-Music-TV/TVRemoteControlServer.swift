@@ -2,6 +2,27 @@ import Foundation
 import Network
 import os.log
 
+/// Narrow connection abstraction so `TVRemoteControlServer`'s framing limit and receive timeout
+/// can be exercised deterministically in unit tests without opening a live socket.
+protocol TVRemoteClientConnection: AnyObject, Sendable {
+    func start(queue: DispatchQueue)
+    func receive(
+        minimumIncompleteLength: Int,
+        maximumLength: Int,
+        completion: @escaping @Sendable (Data?, NWConnection.ContentContext?, Bool, NWError?) -> Void
+    )
+    func sendResponse(_ content: Data, completion: @escaping @Sendable () -> Void)
+    func cancel()
+}
+
+extension NWConnection: TVRemoteClientConnection {
+    func sendResponse(_ content: Data, completion: @escaping @Sendable () -> Void) {
+        send(content: content, completion: .contentProcessed { _ in
+            completion()
+        })
+    }
+}
+
 /// Thin socket layer for the TV's Phase 3-1 remote-command receiver
 /// (`markdown/appletv-servermode-plan.md` §3-1, `progress/tvos-connect.md`). All actual
 /// decision-making (auth check, action resolution, state JSON shape) lives in the pure types in
@@ -14,6 +35,8 @@ import os.log
 @MainActor
 final class TVRemoteControlServer {
     static let defaultPort: UInt16 = 8766
+    nonisolated static let defaultMaxRequestBytes: Int = TVRemoteHTTPRequest.defaultMaxRequestBytes
+    nonisolated static let defaultReceiveTimeout: TimeInterval = 10
     /// New service type, distinct from the existing `_uxmusic-sync._tcp` (desktop-to-desktop
     /// Sync discovery) — this one advertises a single TV's remote-command receiver, not a
     /// library-sync peer (see `progress/tvos-connect.md` for why the two aren't merged).
@@ -22,13 +45,23 @@ final class TVRemoteControlServer {
     private let player: MusicPlayerService
     private let token: String
     private let deviceName: String
+    private let maxRequestBytes: Int
+    private let receiveTimeout: TimeInterval
     private let logger = Logger(subsystem: "jp.ux-labs.UXMusicMobile.tv", category: "remote-control-server")
     private var listener: NWListener?
 
-    init(player: MusicPlayerService, token: String, deviceName: String) {
+    init(
+        player: MusicPlayerService,
+        token: String,
+        deviceName: String,
+        maxRequestBytes: Int = TVRemoteControlServer.defaultMaxRequestBytes,
+        receiveTimeout: TimeInterval = TVRemoteControlServer.defaultReceiveTimeout
+    ) {
         self.player = player
         self.token = token
         self.deviceName = deviceName
+        self.maxRequestBytes = maxRequestBytes
+        self.receiveTimeout = receiveTimeout
     }
 
     func start(port: UInt16 = 8766) {
@@ -67,32 +100,68 @@ final class TVRemoteControlServer {
     }
 
     private func accept(_ connection: NWConnection) {
-        connection.start(queue: .main)
-        receiveRequest(on: connection, buffer: Data())
+        handleConnection(connection)
     }
 
-    private func receiveRequest(on connection: NWConnection, buffer: Data) {
-        connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self] data, _, isComplete, error in
-            guard let self else { return }
-            var nextBuffer = buffer
-            if let data, !data.isEmpty { nextBuffer.append(data) }
+    func handleConnection(_ connection: TVRemoteClientConnection) {
+        connection.start(queue: .main)
+        let timeoutTask = makeReceiveTimeoutTask(for: connection)
+        receiveRequest(on: connection, buffer: Data(), timeoutTask: timeoutTask)
+    }
 
-            if let request = TVRemoteHTTPRequest.parse(nextBuffer) {
-                Task { @MainActor in
-                    let response = self.respond(to: request)
-                    connection.send(content: response, completion: .contentProcessed { _ in
-                        connection.cancel()
-                    })
-                }
-                return
-            }
+    private func makeReceiveTimeoutTask(for connection: TVRemoteClientConnection) -> Task<Void, Never> {
+        let timeoutNanoseconds = UInt64(max(0, receiveTimeout) * 1_000_000_000)
+        return Task { @MainActor [weak connection] in
+            try? await Task.sleep(nanoseconds: timeoutNanoseconds)
+            guard !Task.isCancelled else { return }
+            connection?.cancel()
+        }
+    }
 
-            if isComplete || error != nil {
+    private func receiveRequest(
+        on connection: TVRemoteClientConnection,
+        buffer: Data,
+        timeoutTask: Task<Void, Never>
+    ) {
+        let maxBytes = maxRequestBytes
+        let chunkLimit = max(1, (maxBytes - buffer.count) + 1)
+        connection.receive(minimumIncompleteLength: 1, maximumLength: chunkLimit) { [weak self] data, _, isComplete, error in
+            guard let self else {
+                timeoutTask.cancel()
                 connection.cancel()
                 return
             }
-            Task { @MainActor in
-                self.receiveRequest(on: connection, buffer: nextBuffer)
+            var nextBuffer = buffer
+            if let data, !data.isEmpty { nextBuffer.append(data) }
+
+            switch TVRemoteHTTPRequest.evaluateBuffer(nextBuffer, maxBytes: maxBytes) {
+            case .payloadTooLarge:
+                timeoutTask.cancel()
+                let response = TVRemoteHTTPResponse.payloadTooLarge()
+                connection.sendResponse(response) {
+                    connection.cancel()
+                }
+                return
+
+            case .complete(let request):
+                timeoutTask.cancel()
+                Task { @MainActor in
+                    let response = self.respond(to: request)
+                    connection.sendResponse(response) {
+                        connection.cancel()
+                    }
+                }
+                return
+
+            case .incomplete:
+                if isComplete || error != nil {
+                    timeoutTask.cancel()
+                    connection.cancel()
+                    return
+                }
+                Task { @MainActor in
+                    self.receiveRequest(on: connection, buffer: nextBuffer, timeoutTask: timeoutTask)
+                }
             }
         }
     }

@@ -94,6 +94,93 @@ final class TVPlaybackControllerStreamSwitchTests: XCTestCase {
         XCTAssertEqual(playerA.resumeCallCount, 0, "the FIRST session's player must never receive transport calls once superseded")
         XCTAssertGreaterThan(playerB.pauseCallCount + playerB.resumeCallCount, 0, "pause/resume must route to the CURRENT (B) session")
     }
+
+    func testStaleCachedPlaybackFailureDoesNotOverwriteNewerSongConnectionState() async throws {
+        UXTVStreamSwitchMockURLProtocol.register()
+        let apiClient = RemoteAPIClient(
+            baseURLString: "http://127.0.0.1:1",
+            session: URLSession(configuration: UXTVStreamSwitchMockURLProtocol.sessionConfiguration())
+        )
+        let player = MusicPlayerService()
+        player.masterVolume = 0
+        let songA = Song(id: "staleFailA", path: "", title: "A", artist: "Demo", artworkId: "a")
+        let songB = Song(id: "newerStreamB", path: "", title: "B", artist: "Demo", artworkId: "b")
+
+        let fileManager = CacheHitThenMissFileManager(targetFileName: songA.id)
+        let gate = AsyncFailureGate()
+        let cache = TVPlaybackCacheStore(
+            directory: FileManager.default.temporaryDirectory.appendingPathComponent("stale-catch-test-\(UUID().uuidString)"),
+            fileManager: fileManager,
+            downloader: { songId, _ in
+                if songId == songA.id {
+                    await gate.signalStartedAndWaitForRelease()
+                }
+                throw URLError(.timedOut)
+            }
+        )
+        let controller = TVPlaybackController(
+            client: apiClient,
+            player: player,
+            cache: cache,
+            streamPlayerFactory: {
+                TVRelayStreamPlayer(sessionConfiguration: UXTVStreamSwitchMockURLProtocol.sessionConfiguration(), muteOutput: true)
+            }
+        )
+
+        let staleTask = Task {
+            await controller.play(songA, queue: [songA, songB])
+        }
+        await gate.waitUntilStarted()
+
+        await controller.play(songB, queue: [songA, songB])
+        XCTAssertEqual(controller.connectionState, .ready, "sanity check: newer song should be ready")
+
+        await gate.release()
+        await staleTask.value
+
+        XCTAssertEqual(
+            controller.connectionState,
+            .ready,
+            "stale catch in play(songA) must not overwrite newer song's connectionState"
+        )
+        XCTAssertEqual(player.currentSong?.id, songB.id)
+    }
+
+    func testCachedPlaybackContinuesWhenLoudnessFetchFails() async throws {
+        UXTVFailingLoudnessURLProtocol.register()
+        let apiClient = RemoteAPIClient(
+            baseURLString: "http://127.0.0.1:1",
+            session: URLSession(configuration: UXTVFailingLoudnessURLProtocol.sessionConfiguration())
+        )
+        let player = MusicPlayerService()
+        player.masterVolume = 0
+        player.loudnessMap = ["existing-song": -14.0]
+
+        let songA = Song(id: "cached-loudness-fail", path: "", title: "Cached", artist: "Demo", artworkId: "c")
+        let cache = TVPlaybackCacheStore(
+            directory: FileManager.default.temporaryDirectory.appendingPathComponent("loudness-fail-test-\(UUID().uuidString)"),
+            downloader: { songId, destination in
+                guard songId == songA.id else { throw URLError(.cannotConnectToHost) }
+                try Data("dummy-cached-audio".utf8).write(to: destination)
+            }
+        )
+        _ = try await cache.ensureCached(songId: songA.id, protectedSongIds: [])
+
+        let controller = TVPlaybackController(
+            client: apiClient,
+            player: player,
+            cache: cache,
+            streamPlayerFactory: {
+                TVRelayStreamPlayer(sessionConfiguration: UXTVStreamSwitchMockURLProtocol.sessionConfiguration(), muteOutput: true)
+            }
+        )
+
+        await controller.play(songA, queue: [songA])
+
+        XCTAssertEqual(controller.connectionState, .ready, "loudness failure must not abort cached playback")
+        XCTAssertEqual(player.currentSong?.id, songA.id)
+        XCTAssertEqual(player.loudnessMap, ["existing-song": -14.0])
+    }
 }
 
 /// Hands out `TaggedTVRelayStreamPlayer` instances (real `TVRelayStreamPlayer` subclass wrapping
@@ -183,6 +270,88 @@ final class UXTVStreamSwitchMockURLProtocol: URLProtocol {
             }
             self?.client?.urlProtocolDidFinishLoading(self!)
         }
+    }
+
+    override func stopLoading() {}
+}
+
+private final class CacheHitThenMissFileManager: FileManager, @unchecked Sendable {
+    private let targetFileName: String
+    private let lock = NSLock()
+    private var hitCount = 0
+
+    init(targetFileName: String) {
+        self.targetFileName = targetFileName
+        super.init()
+    }
+
+    override func fileExists(atPath path: String) -> Bool {
+        let last = URL(fileURLWithPath: path).lastPathComponent
+        if last == targetFileName {
+            lock.lock()
+            hitCount += 1
+            let current = hitCount
+            lock.unlock()
+            return current == 1
+        }
+        return super.fileExists(atPath: path)
+    }
+}
+
+private actor AsyncFailureGate {
+    private var started = false
+    private var startWaiter: CheckedContinuation<Void, Never>?
+    private var releaseWaiter: CheckedContinuation<Void, Never>?
+
+    func signalStartedAndWaitForRelease() async {
+        started = true
+        startWaiter?.resume()
+        startWaiter = nil
+        await withCheckedContinuation { continuation in
+            releaseWaiter = continuation
+        }
+    }
+
+    func waitUntilStarted() async {
+        if started { return }
+        await withCheckedContinuation { continuation in
+            startWaiter = continuation
+        }
+    }
+
+    func release() {
+        releaseWaiter?.resume()
+        releaseWaiter = nil
+    }
+}
+
+private final class UXTVFailingLoudnessURLProtocol: URLProtocol {
+    static func register() {
+        URLProtocol.registerClass(UXTVFailingLoudnessURLProtocol.self)
+    }
+
+    static func sessionConfiguration() -> URLSessionConfiguration {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [UXTVFailingLoudnessURLProtocol.self]
+        return config
+    }
+
+    override class func canInit(with request: URLRequest) -> Bool {
+        request.url?.path == "/v1/loudness"
+    }
+
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        let response = HTTPURLResponse(
+            url: request.url ?? URL(string: "http://127.0.0.1:1/v1/loudness")!,
+            statusCode: 500,
+            httpVersion: "HTTP/1.1",
+            headerFields: ["Content-Type": "application/json"]
+        )!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data("{\"error\":\"boom\"}".utf8))
+        client?.urlProtocolDidFinishLoading(self)
     }
 
     override func stopLoading() {}
