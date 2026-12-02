@@ -93,14 +93,18 @@ enum PlaybackShuffleLogic {
     #if !os(tvOS)
     /// Reorders `queue` according to `shuffledIndices` (expected to be a permutation of
     /// `queue.indices`), then moves the song matching `currentId` to the front. Returns `queue`
-    /// unchanged if `shuffledIndices` does not match `queue`'s count (defensive — should not
-    /// happen given well-behaved callers).
+    /// unchanged if `shuffledIndices` is not a valid permutation of `queue.indices` (defensive —
+    /// should not happen given well-behaved callers).
     static func applyShuffle(
         queue: [WatchTransferMeta],
         shuffledIndices: [Int],
         currentId: String?
     ) -> [WatchTransferMeta] {
-        guard shuffledIndices.count == queue.count else { return queue }
+        guard shuffledIndices.count == queue.count,
+              Set(shuffledIndices).count == queue.count,
+              shuffledIndices.allSatisfy({ queue.indices.contains($0) }) else {
+            return queue
+        }
         var shuffled = shuffledIndices.map { queue[$0] }
         guard let currentId, let index = shuffled.firstIndex(where: { $0.id == currentId }) else {
             return shuffled
