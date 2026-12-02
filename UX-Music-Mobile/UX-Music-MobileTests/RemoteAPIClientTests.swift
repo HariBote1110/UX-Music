@@ -264,7 +264,158 @@ final class RemoteAPIClientTests: XCTestCase {
         XCTAssertEqual(rows[0].pathsNotInLibrary, ["/gone.flac"])
     }
 
+    func testProgressDownloadSessionCancelsInFlightDownloadWhenTaskIsCancelled() async throws {
+        defer { HangingDownloadURLProtocol.reset() }
+        let started = XCTestExpectation(description: "download started")
+        let stopped = XCTestExpectation(description: "underlying URLSessionDownloadTask cancelled")
+        let finished = XCTestExpectation(description: "download task finished")
+        HangingDownloadURLProtocol.onStartLoading = { started.fulfill() }
+        HangingDownloadURLProtocol.onStopLoading = { stopped.fulfill() }
 
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [HangingDownloadURLProtocol.self]
+        let downloader = ProgressDownloadSession(configuration: config)
+        defer { downloader.invalidate() }
 
+        let dest = FileManager.default.temporaryDirectory
+            .appendingPathComponent("cancel-inflight-\(UUID().uuidString).bin")
+        defer { try? FileManager.default.removeItem(at: dest) }
+        let url = try XCTUnwrap(URL(string: "http://127.0.0.1:8765/download/test"))
 
+        let outcome = LockedOutcome()
+        let task = Task {
+            do {
+                try await downloader.download(from: url, to: dest, progress: { _, _ in }, spkiFingerprint: nil)
+                outcome.set(.success(()))
+            } catch {
+                outcome.set(.failure(error))
+            }
+            finished.fulfill()
+        }
+
+        await fulfillment(of: [started], timeout: 2.0)
+        task.cancel()
+        await fulfillment(of: [stopped, finished], timeout: 2.0)
+
+        switch outcome.value {
+        case .failure:
+            XCTAssertFalse(FileManager.default.fileExists(atPath: dest.path))
+        case .success:
+            XCTFail("Expected cancelled download to fail")
+        case nil:
+            XCTFail("Expected download task to complete after cancellation")
+        }
+    }
+
+    func testProgressDownloadSessionAlreadyCancelledTaskThrowsCancellationErrorWithoutStarting() async throws {
+        defer { HangingDownloadURLProtocol.reset() }
+        let started = LockedBool()
+        let finished = XCTestExpectation(description: "download task finished")
+        HangingDownloadURLProtocol.onStartLoading = { started.setTrue() }
+
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [HangingDownloadURLProtocol.self]
+        let downloader = ProgressDownloadSession(configuration: config)
+        defer { downloader.invalidate() }
+
+        let dest = FileManager.default.temporaryDirectory
+            .appendingPathComponent("cancel-prestart-\(UUID().uuidString).bin")
+        defer { try? FileManager.default.removeItem(at: dest) }
+        let url = try XCTUnwrap(URL(string: "http://127.0.0.1:8765/download/pre-cancelled"))
+
+        let outcome = LockedOutcome()
+        let task = Task {
+            while !Task.isCancelled {
+                await Task.yield()
+            }
+            do {
+                try await downloader.download(from: url, to: dest, progress: { _, _ in }, spkiFingerprint: nil)
+                outcome.set(.success(()))
+            } catch {
+                outcome.set(.failure(error))
+            }
+            finished.fulfill()
+        }
+        task.cancel()
+        await fulfillment(of: [finished], timeout: 2.0)
+
+        switch outcome.value {
+        case .failure(let error):
+            XCTAssertTrue(error is CancellationError, "Expected CancellationError, got \(error)")
+            XCTAssertFalse(started.value)
+        case .success:
+            XCTFail("Expected CancellationError")
+        case nil:
+            XCTFail("Expected download task to complete immediately when already cancelled")
+        }
+    }
+}
+
+private final class LockedOutcome: @unchecked Sendable {
+    private let lock = NSLock()
+    private var outcome: Result<Void, Error>?
+
+    func set(_ value: Result<Void, Error>) {
+        lock.lock()
+        outcome = value
+        lock.unlock()
+    }
+
+    var value: Result<Void, Error>? {
+        lock.lock()
+        defer { lock.unlock() }
+        return outcome
+    }
+}
+
+private final class LockedBool: @unchecked Sendable {
+    private let lock = NSLock()
+    private var flag = false
+
+    func setTrue() {
+        lock.lock()
+        flag = true
+        lock.unlock()
+    }
+
+    var value: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return flag
+    }
+}
+
+private final class HangingDownloadURLProtocol: URLProtocol {
+    private static let lock = NSLock()
+    private static var startHandler: (@Sendable () -> Void)?
+    private static var stopHandler: (@Sendable () -> Void)?
+
+    static var onStartLoading: (@Sendable () -> Void)? {
+        get { lock.lock(); defer { lock.unlock() }; return startHandler }
+        set { lock.lock(); defer { lock.unlock() }; startHandler = newValue }
+    }
+
+    static var onStopLoading: (@Sendable () -> Void)? {
+        get { lock.lock(); defer { lock.unlock() }; return stopHandler }
+        set { lock.lock(); defer { lock.unlock() }; stopHandler = newValue }
+    }
+
+    static func reset() {
+        lock.lock()
+        startHandler = nil
+        stopHandler = nil
+        lock.unlock()
+    }
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        Self.onStartLoading?()
+    }
+
+    override func stopLoading() {
+        Self.onStopLoading?()
+        client?.urlProtocol(self, didFailWithError: URLError(.cancelled))
+    }
 }

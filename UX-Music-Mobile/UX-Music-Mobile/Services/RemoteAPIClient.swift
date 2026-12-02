@@ -1063,13 +1063,22 @@ final class PlayObservationLedger: @unchecked Sendable {
 
 // MARK: - Progress download
 
-private final class ProgressDownloadSession: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+final class ProgressDownloadSession: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
     static let shared = ProgressDownloadSession()
 
+    private let configuration: URLSessionConfiguration
     private lazy var session: URLSession = {
-        let c = RemoteLANURLSession.makeConfiguration(requestTimeout: 30, resourceTimeout: 300)
-        return URLSession(configuration: c, delegate: self, delegateQueue: nil)
+        URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
     }()
+
+    init(configuration: URLSessionConfiguration = RemoteLANURLSession.makeConfiguration(requestTimeout: 30, resourceTimeout: 300)) {
+        self.configuration = configuration
+        super.init()
+    }
+
+    func invalidate() {
+        session.invalidateAndCancel()
+    }
 
     private var tasks: [Int: DownloadState] = [:]
     private let lock = NSLock()
@@ -1082,23 +1091,61 @@ private final class ProgressDownloadSession: NSObject, URLSessionDownloadDelegat
         let spkiFingerprint: String?
     }
 
+    private final class DownloadCancellationHandle: @unchecked Sendable {
+        private let lock = NSLock()
+        private var isCancelled = false
+        private var task: URLSessionDownloadTask?
+
+        /// Attaches `task` unless cancellation already arrived before registration.
+        func attachIfNotCancelled(_ task: URLSessionDownloadTask) -> Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            if isCancelled { return false }
+            self.task = task
+            return true
+        }
+
+        func cancel() {
+            lock.lock()
+            isCancelled = true
+            let taskToCancel = task
+            task = nil
+            lock.unlock()
+            taskToCancel?.cancel()
+        }
+    }
+
     func download(
         from source: URL,
         to destination: URL,
         progress: @escaping @Sendable (Int64, Int64) -> Void,
         spkiFingerprint: String?
     ) async throws {
-        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
-            let task = session.downloadTask(with: source)
-            lock.lock()
-            tasks[task.taskIdentifier] = DownloadState(
-                destination: destination,
-                continuation: cont,
-                progress: progress,
-                spkiFingerprint: spkiFingerprint
-            )
-            lock.unlock()
-            task.resume()
+        let cancellationHandle = DownloadCancellationHandle()
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+                let task = session.downloadTask(with: source)
+                lock.lock()
+                tasks[task.taskIdentifier] = DownloadState(
+                    destination: destination,
+                    continuation: cont,
+                    progress: progress,
+                    spkiFingerprint: spkiFingerprint
+                )
+                lock.unlock()
+
+                if cancellationHandle.attachIfNotCancelled(task) {
+                    task.resume()
+                } else {
+                    lock.lock()
+                    let state = tasks.removeValue(forKey: task.taskIdentifier)
+                    lock.unlock()
+                    task.cancel()
+                    state?.continuation.resume(throwing: CancellationError())
+                }
+            }
+        } onCancel: {
+            cancellationHandle.cancel()
         }
     }
 

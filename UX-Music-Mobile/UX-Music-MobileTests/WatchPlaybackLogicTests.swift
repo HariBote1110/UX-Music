@@ -140,6 +140,24 @@ final class WatchPlaybackLogicTests: XCTestCase {
         XCTAssertEqual(result.map(\.id), ["C", "A", "B"])
     }
 
+    func testApplyShuffleReturnsUnchangedQueueWhenIndicesContainDuplicates() {
+        let queue = makeSongs(["A", "B", "C"])
+        let result = WatchShuffleLogic.applyShuffle(queue: queue, shuffledIndices: [0, 0, 1], currentId: "B")
+        XCTAssertEqual(result.map(\.id), ["A", "B", "C"])
+    }
+
+    func testApplyShuffleReturnsUnchangedQueueWhenIndicesContainOutOfBounds() {
+        let queue = makeSongs(["A", "B", "C"])
+        let result = WatchShuffleLogic.applyShuffle(queue: queue, shuffledIndices: [0, 1, 3], currentId: "A")
+        XCTAssertEqual(result.map(\.id), ["A", "B", "C"])
+    }
+
+    func testApplyShuffleReturnsUnchangedQueueWhenIndicesContainNegative() {
+        let queue = makeSongs(["A", "B", "C"])
+        let result = WatchShuffleLogic.applyShuffle(queue: queue, shuffledIndices: [-1, 0, 1], currentId: "A")
+        XCTAssertEqual(result.map(\.id), ["A", "B", "C"])
+    }
+
     // MARK: - WatchResumeLogic
 
     func testResolveSongsPreservesOrderAndDropsMissing() {
@@ -171,6 +189,27 @@ final class WatchPlaybackLogicTests: XCTestCase {
         let data = try JSONEncoder().encode(state)
         let decoded = try JSONDecoder().decode(WatchPlaybackResumeState.self, from: data)
         XCTAssertEqual(decoded, state)
+    }
+
+    func testFinitePositionReplacesNonFiniteValuesWithZeroAndEncodesResumeState() throws {
+        XCTAssertEqual(WatchResumeLogic.finitePosition(.nan), 0)
+        XCTAssertEqual(WatchResumeLogic.finitePosition(.infinity), 0)
+        XCTAssertEqual(WatchResumeLogic.finitePosition(-.infinity), 0)
+        XCTAssertEqual(WatchResumeLogic.finitePosition(-12.5), 0)
+        XCTAssertEqual(WatchResumeLogic.finitePosition(18.25), 18.25)
+
+        let state = WatchPlaybackResumeState(
+            songId: "A",
+            position: WatchResumeLogic.finitePosition(.nan),
+            queueSongIds: ["A"],
+            originalQueueSongIds: ["A"],
+            currentIndex: 0,
+            repeatMode: .off,
+            isShuffled: false
+        )
+        let data = try JSONEncoder().encode(state)
+        let decoded = try JSONDecoder().decode(WatchPlaybackResumeState.self, from: data)
+        XCTAssertEqual(decoded.position, 0)
     }
 
     // MARK: - WatchAlbumGrouping
