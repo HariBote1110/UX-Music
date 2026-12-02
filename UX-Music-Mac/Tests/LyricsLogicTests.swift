@@ -143,6 +143,41 @@ struct LyricsTranslationMergerTests {
         let merged = LyricsTranslationMerger.mergePlainWithJaTxt(primaryText: "a\n[間奏]", translationText: "あ\nい")
         #expect(merged == [TranslatedPlainLine(text: "a", translation: "あ"), TranslatedPlainLine(text: "[間奏]", translation: nil)])
     }
+
+    /// N-10: multiple lines sharing one timestamp must consume their translations in order rather than
+    /// discarding lines after the first.
+    @Test func timedWithTimedTranslationPreservesDuplicateTimestampLinesInOrder() {
+        let primary = LRCParser.parseTimedLines("[00:01.00]First\n[00:01.00]Second\n[00:05.00]Third")
+        let translation = LRCParser.parseTimedLines("[00:01.00]一番目\n[00:01.00]二番目\n[00:05.00]三番目")
+        let merged = LyricsTranslationMerger.mergeTimedWithJaLRC(primary: primary, translation: translation)
+        #expect(merged.map(\.translation) == ["一番目", "二番目", "三番目"])
+    }
+
+    /// N-10: a blank timestamp match must fall back to the positional translation instead of suppressing it.
+    @Test func timedWithTimedTranslationFallsBackToIndexWhenTimeMatchIsBlank() {
+        let primary = [
+            LRCParser.TimedLine(id: 1, startTime: 1.0, text: "First"),
+            LRCParser.TimedLine(id: 2, startTime: 2.0, text: "Second")
+        ]
+        let translation = [
+            LRCParser.TimedLine(id: 1, startTime: 2.0, text: " "),
+            LRCParser.TimedLine(id: 2, startTime: 2.0, text: "二番目")
+        ]
+        let merged = LyricsTranslationMerger.mergeTimedWithJaLRC(primary: primary, translation: translation)
+        #expect(merged.map(\.translation) == [nil, "二番目"])
+    }
+
+    /// N-10: extra translation rows beyond `primaryRows.count` must not append blank `" "` primary lines.
+    @Test func plainWithPlainTranslationCapsRowsAtPrimaryCount() {
+        let merged = LyricsTranslationMerger.mergePlainWithJaTxt(
+            primaryText: "Line 1\nLine 2",
+            translationText: "行 1\n行 2\n余分 3\n余分 4"
+        )
+        #expect(merged == [
+            TranslatedPlainLine(text: "Line 1", translation: "行 1"),
+            TranslatedPlainLine(text: "Line 2", translation: "行 2")
+        ])
+    }
 }
 
 struct LyricsDocumentTests {
