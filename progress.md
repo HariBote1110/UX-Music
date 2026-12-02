@@ -1305,3 +1305,21 @@
 ### 検証結果
 - dry-run テスト通過。
 - 実機へのビルド・配置は未実行（スクリプト利用時に実行）。
+
+---
+
+## 2026-12-02 — コードレビュー（2026-11-28）残件対応完了（ユニット 7〜15 + N-10）
+
+### 実施内容
+- `UX-Music/markdown/code-review-handover-20261202.md` の引継ぎを受け、未着手だったユニット 7〜15 および再検証表に残存していた N-10 をすべて TDD（Red コミット → Green コミット）で完了し、`feature/native-mac-bridge` へマージした（ローカルコミットのみ・未 push）。
+  - ユニット 7 (`N-03/N-07/N-08/N-11`): `LyricsStore` / `AppModel+Lyrics` / `SyncStore` / `CDRipStore` / `LibraryStore` / `PlayerStore` の `await` 後世代照合と `currentEntryID` クリア。
+  - ユニット 8 (`N-05/N-06`): `abi_v2.go` の `v2HostClock`/`v2HostFFT` 先行クリア、`UXCore.swift` のレガシーハンドラ解除と `DispatchQueue.main.async` FIFO 化。
+  - ユニット 9 (`M-06` 残件): `TVRelayStreamPlayer` の `fail`/`didStartRendering` 世代再照合、`taskLock` 保護、`invalidate()`/`deinit` による `URLSession` 破棄。
+  - ユニット 10 (`M-13` 残件): `TVPlaybackController` の `catch` トークン照合とキャッシュ経路 `loudnessTask` の `try?` フォールバック。
+  - ユニット 11 (`M-15`): `TVRemoteControlServer` の 64 KB 受信上限（`413 Payload Too Large`）と受信タイムアウト。
+  - ユニット 12 (`M-10`): `ProgressDownloadSession.download` の `withTaskCancellationHandler` 対応。
+  - ユニット 13 (`M-12` 残件): `PlaybackShuffleLogic.applyShuffle` の順列範囲・重複検証。
+  - ユニット 14 (`N-02/N-04/N-09` 残件): `YouTubeEmbedSession` の `deviceID()` 先行実行、`SettingsStore` の `self` 生存確認＋`deinit` キャンセル、`MTPStore` の `isEjecting` と `say()` 前世代照合。
+  - ユニット 15 (`M-16`): `WatchAudioPlayerService` の非有限位置ガード・`pauseCommand` 保存、`MusicPlayerService` の `togglePlayPauseCommand` `.success` 返却と `deinit` 解放（`UXMusicMobileApp.swift` デバッグフックは意図的残置のため未変更）。
+  - `N-10`: Mac 側 `LyricsTranslationMerger` の同一タイムスタンプ複数行キュー保持・行数上限修正。
+- 設計判断の詳細は `progress/code-review-2026-11-28-fixes.md` に記録。
