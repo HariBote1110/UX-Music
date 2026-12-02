@@ -449,6 +449,17 @@ final class MusicPlayerService {
     /// driven ⟹ local engine silent" invariant from outside the type.
     var hasActiveLocalAudioFileForTesting: Bool { currentAudioFile != nil }
     var isPositionTimerRunningForTesting: Bool { positionTimer != nil }
+    var positionTimerForTesting: Timer? { positionTimer }
+    var notificationObserversForTesting: [AnyObject] {
+        var tokens: [AnyObject] = []
+        if let interruptionObserver { tokens.append(interruptionObserver) }
+        if let routeChangeObserver { tokens.append(routeChangeObserver) }
+        #if !os(tvOS)
+        if let applicationDidEnterBackgroundObserver { tokens.append(applicationDidEnterBackgroundObserver) }
+        if let applicationWillEnterForegroundObserver { tokens.append(applicationWillEnterForegroundObserver) }
+        #endif
+        return tokens
+    }
     var lastNowPlayingPublicationIsPlayingForTesting: Bool? { lastNowPlayingPublication?.isPlaying }
     var normalisationGainDecibelsForTesting: Float { normalisationUnit.globalGain }
     var masterOutputVolumeForTesting: Float { engine.mainMixerNode.outputVolume }
@@ -1601,6 +1612,36 @@ final class MusicPlayerService {
         seek(to: nearEnd ? 0 : bounded, resumeAfterSeek: true)
     }
 
+    func handleRemoteTogglePlayPauseCommand() -> MPRemoteCommandHandlerStatus {
+        activateSessionIfNeededSync()
+        guard currentSong != nil else { return .commandFailed }
+        #if !os(tvOS)
+        if let song = currentSong, song.isYouTube {
+            toggleYouTubePlayPause()
+            return .success
+        }
+        #endif
+        if playerNode.isPlaying {
+            frozenPositionWhilePaused = currentTimelineSeconds()
+            playerNode.pause()
+            engine.stop()
+            syncIsPlayingFromNode()
+            updateNowPlayingCentre()
+            return .success
+        }
+        if currentAudioFile != nil {
+            return remoteResumeAfterPlayCommand()
+        }
+        if let song = currentSong {
+            let generation = playGeneration.bump()
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                await self.loadAndPlay(song, generation: generation)
+            }
+        }
+        return .commandFailed
+    }
+
     private func remoteResumeAfterPlayCommand() -> MPRemoteCommandHandlerStatus {
         guard let song = currentSong else { return .commandFailed }
         #if !os(tvOS)
@@ -1801,33 +1842,7 @@ final class MusicPlayerService {
             guard let self else { return .commandFailed }
             return self.dispatchToMainSync { [weak self] in
                 guard let self else { return .commandFailed }
-                self.activateSessionIfNeededSync()
-                guard self.currentSong != nil else { return .commandFailed }
-                #if !os(tvOS)
-                if let song = self.currentSong, song.isYouTube {
-                    self.toggleYouTubePlayPause()
-                    return .success
-                }
-                #endif
-                if self.playerNode.isPlaying {
-                    self.frozenPositionWhilePaused = self.currentTimelineSeconds()
-                    self.playerNode.pause()
-                    self.engine.stop()
-                    self.syncIsPlayingFromNode()
-                    self.updateNowPlayingCentre()
-                    return .success
-                }
-                if self.currentAudioFile != nil {
-                    return self.remoteResumeAfterPlayCommand()
-                }
-                if let song = self.currentSong {
-                    let generation = self.playGeneration.bump()
-                    Task { @MainActor [weak self] in
-                        guard let self else { return }
-                        await self.loadAndPlay(song, generation: generation)
-                    }
-                }
-                return .commandFailed
+                return self.handleRemoteTogglePlayPauseCommand()
             }
         }
 

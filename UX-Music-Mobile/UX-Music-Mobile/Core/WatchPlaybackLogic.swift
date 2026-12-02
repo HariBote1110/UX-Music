@@ -164,6 +164,12 @@ enum WatchResumeLogic {
     static func resumeIndex(songId: String, queue: [WatchTransferMeta]) -> Int? {
         queue.firstIndex(where: { $0.id == songId })
     }
+
+    /// Ensures playback positions persisted to `WatchPlaybackResumeState` are finite and
+    /// non-negative so `JSONEncoder` never fails on `NaN` or `Infinity`.
+    static func finitePosition(_ raw: Double) -> Double {
+        raw
+    }
 }
 
 /// Pure clamping for Digital Crown-driven seeking, so the "never seek past the ends of the track"

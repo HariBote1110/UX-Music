@@ -191,6 +191,27 @@ final class WatchPlaybackLogicTests: XCTestCase {
         XCTAssertEqual(decoded, state)
     }
 
+    func testFinitePositionReplacesNonFiniteValuesWithZeroAndEncodesResumeState() throws {
+        XCTAssertEqual(WatchResumeLogic.finitePosition(.nan), 0)
+        XCTAssertEqual(WatchResumeLogic.finitePosition(.infinity), 0)
+        XCTAssertEqual(WatchResumeLogic.finitePosition(-.infinity), 0)
+        XCTAssertEqual(WatchResumeLogic.finitePosition(-12.5), 0)
+        XCTAssertEqual(WatchResumeLogic.finitePosition(18.25), 18.25)
+
+        let state = WatchPlaybackResumeState(
+            songId: "A",
+            position: WatchResumeLogic.finitePosition(.nan),
+            queueSongIds: ["A"],
+            originalQueueSongIds: ["A"],
+            currentIndex: 0,
+            repeatMode: .off,
+            isShuffled: false
+        )
+        let data = try JSONEncoder().encode(state)
+        let decoded = try JSONDecoder().decode(WatchPlaybackResumeState.self, from: data)
+        XCTAssertEqual(decoded.position, 0)
+    }
+
     // MARK: - WatchAlbumGrouping
 
     private func makeAlbumSong(_ id: String, album: String) -> WatchTransferMeta {

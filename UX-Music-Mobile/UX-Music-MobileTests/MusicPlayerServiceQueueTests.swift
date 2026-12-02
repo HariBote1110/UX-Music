@@ -307,6 +307,38 @@ final class MusicPlayerServiceQueueTests: XCTestCase {
         XCTAssertEqual(player.durationSeconds, 0)
         XCTAssertEqual(player.lastNowPlayingPublicationIsPlayingForTesting, false)
     }
+
+    // MARK: - Remote togglePlayPauseCommand & deinit cleanup (M-16)
+
+    func testRemoteTogglePlayPauseCommandReturnsSuccessWhenSongLoadedWithoutAudioFile() {
+        let player = MusicPlayerService()
+        player.load(StubSequencer(items: songs(["A"]), current: 0))
+        XCTAssertEqual(player.handleRemoteTogglePlayPauseCommand(), .success)
+    }
+
+    func testDeinitInvalidatesPositionTimerAndRemovesNotificationObservers() {
+        final class WeakBox {
+            weak var value: AnyObject?
+            init(_ value: AnyObject) { self.value = value }
+        }
+
+        weak var timer: Timer?
+        var weakObservers: [WeakBox] = []
+        autoreleasepool {
+            let player = MusicPlayerService()
+            player.beginExternalPlayback(song: song("a"), durationSeconds: 100)
+            timer = player.positionTimerForTesting
+            weakObservers = player.notificationObserversForTesting.map(WeakBox.init)
+            XCTAssertNotNil(timer)
+            XCTAssertTrue(timer?.isValid == true)
+            XCTAssertFalse(weakObservers.isEmpty)
+        }
+
+        XCTAssertFalse(timer?.isValid == true)
+        for box in weakObservers {
+            XCTAssertNil(box.value)
+        }
+    }
 }
 
 /// A sequencer that records what the player asks and answers from a fixed list. It orders nothing
