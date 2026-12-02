@@ -82,8 +82,13 @@ extension WatchConnectivityReceiver: WCSessionDelegate {
             guard let id = file.metadata?[WatchTransferMeta.metadataIDKey] as? String else { return }
             WatchAudioStorage.ensureDirectories()
             let dest = WatchAudioStorage.artworkFileURL(forId: id)
-            try? FileManager.default.removeItem(at: dest)
-            try? FileManager.default.copyItem(at: file.fileURL, to: dest)
+            // Atomic install (see `WatchReceivedFileStaging`): the old remove-then-copy
+            // destroyed the existing artwork whenever the copy failed, and `try?` hid it.
+            do {
+                try WatchReceivedFileStaging.install(from: file.fileURL, to: dest)
+            } catch {
+                print("[WatchConnectivityReceiver] Failed to save artwork: \(error)")
+            }
             return
         }
 
@@ -116,10 +121,18 @@ extension WatchConnectivityReceiver: WCSessionDelegate {
         // without waiting for the main actor.
         WatchAudioStorage.ensureDirectories()
         let dest = WatchAudioStorage.audioFileURL(for: meta)
-        try? FileManager.default.removeItem(at: dest)
         let result: WatchFileReceiveResult
         do {
-            try FileManager.default.copyItem(at: file.fileURL, to: dest)
+            // Atomic install (see `WatchReceivedFileStaging`): a failed re-transfer must
+            // not destroy the copy already on the Watch.
+            try WatchReceivedFileStaging.install(from: file.fileURL, to: dest)
+            // The song may also exist under its pre-hash legacy name (received by an older
+            // build); now that the canonical name holds the fresh copy, drop the stale one
+            // so the two cannot diverge.
+            let legacy = WatchAudioStorage.legacyAudioFileURL(for: meta)
+            if legacy != dest {
+                try? FileManager.default.removeItem(at: legacy)
+            }
             result = .succeeded(meta)
         } catch {
             print("[WatchConnectivityReceiver] Failed to save file: \(error)")

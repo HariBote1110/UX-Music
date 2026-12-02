@@ -1,3 +1,4 @@
+import CryptoKit
 import XCTest
 @testable import UX_Music_Mobile
 
@@ -53,7 +54,41 @@ final class WatchTransferTests: XCTestCase {
     }
 
     func testStorageStemFallsBackForEmptyID() {
-        XCTAssertEqual(WatchTransferMeta.storageStem(for: ""), "untitled")
+        // The *legacy* scheme keeps its historical "untitled" fallback; the current scheme
+        // hashes even the empty id (SHA-256 of zero bytes is a perfectly good unique stem).
+        XCTAssertEqual(WatchTransferMeta.legacyStorageStem(for: ""), "untitled")
+        XCTAssertEqual(WatchTransferMeta.storageStem(for: "").count, 64)
+    }
+
+    /// The current stem is the lowercase hex SHA-256 of the id's UTF-8 bytes — the same
+    /// scheme `DownloadManager.storedStem` uses on the iOS side, so the two never diverge.
+    func testStorageStemIsSHA256HexOfID() {
+        let id = "Artist/Album/Song"
+        let expected = SHA256.hash(data: Data(id.utf8)).map { String(format: "%02x", $0) }.joined()
+        XCTAssertEqual(WatchTransferMeta.storageStem(for: id), expected)
+    }
+
+    /// Regression (M-07): the legacy sanitising scheme collapsed distinct ids onto one stem
+    /// (`a-b` and `a_b` both became `a_b`), so the two songs shared a single file on the
+    /// Watch and overwrote each other. The hashed scheme must keep them distinct, while the
+    /// legacy scheme intentionally still produces the colliding name — it exists only to
+    /// find files stored before the fix.
+    func testStorageStemDistinguishesIDsThatCollidedUnderLegacyScheme() {
+        XCTAssertEqual(WatchTransferMeta.legacyStorageStem(for: "a-b"), "a_b")
+        XCTAssertEqual(WatchTransferMeta.legacyStorageStem(for: "a_b"), "a_b")
+        XCTAssertNotEqual(WatchTransferMeta.storageStem(for: "a-b"), WatchTransferMeta.storageStem(for: "a_b"))
+
+        let hyphen = WatchTransferMeta(id: "a-b", title: "T", artist: "A", album: "Al", duration: 1, fileType: "mp3")
+        let underscore = WatchTransferMeta(id: "a_b", title: "T", artist: "A", album: "Al", duration: 1, fileType: "mp3")
+        XCTAssertNotEqual(hyphen.storedFileName, underscore.storedFileName)
+        XCTAssertEqual(hyphen.legacyStoredFileName, underscore.legacyStoredFileName)
+    }
+
+    func testLegacyStoredArtworkFileNameUsesLegacyStem() {
+        XCTAssertEqual(
+            WatchTransferMeta.legacyStoredArtworkFileName(forId: "Artist/Album/Song"),
+            "Artist_Album_Song.jpg"
+        )
     }
 
     // MARK: - Display helpers
@@ -268,6 +303,61 @@ final class WatchTransferTests: XCTestCase {
         let name = WatchTransferMeta.storedArtworkFileName(forId: "Artist/Album/Song")
         XCTAssertFalse(name.contains("/"))
         XCTAssertTrue(name.hasSuffix(".jpg"))
+    }
+
+    // MARK: - WatchReceivedFileStaging (M-08)
+    //
+    // The WatchConnectivity receive paths used to delete the destination and then copy, so
+    // a failed copy destroyed the previously-good file. `install` must stage, verify, and
+    // only then swap.
+
+    private func makeStagingFixture() throws -> (directory: URL, source: URL, destination: URL) {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("WatchReceivedFileStagingTests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        addTeardownBlock {
+            try? FileManager.default.removeItem(at: directory)
+        }
+        return (
+            directory,
+            directory.appendingPathComponent("incoming.bin"),
+            directory.appendingPathComponent("stored.bin")
+        )
+    }
+
+    func testStagingInstallCreatesDestinationWithSourceContents() throws {
+        let fixture = try makeStagingFixture()
+        try Data("hello".utf8).write(to: fixture.source)
+
+        try WatchReceivedFileStaging.install(from: fixture.source, to: fixture.destination)
+
+        XCTAssertEqual(try Data(contentsOf: fixture.destination), Data("hello".utf8))
+        // No staging residue is left behind.
+        let names = try FileManager.default.contentsOfDirectory(atPath: fixture.directory.path)
+        XCTAssertEqual(Set(names), ["incoming.bin", "stored.bin"])
+    }
+
+    func testStagingInstallReplacesExistingDestination() throws {
+        let fixture = try makeStagingFixture()
+        try Data("old-contents".utf8).write(to: fixture.destination)
+        try Data("new".utf8).write(to: fixture.source)
+
+        try WatchReceivedFileStaging.install(from: fixture.source, to: fixture.destination)
+
+        XCTAssertEqual(try Data(contentsOf: fixture.destination), Data("new".utf8))
+    }
+
+    func testStagingInstallFailureLeavesExistingDestinationUntouched() throws {
+        let fixture = try makeStagingFixture()
+        try Data("previous-good".utf8).write(to: fixture.destination)
+        // Source intentionally never written — the copy must fail.
+
+        XCTAssertThrowsError(
+            try WatchReceivedFileStaging.install(from: fixture.source, to: fixture.destination)
+        )
+        XCTAssertEqual(try Data(contentsOf: fixture.destination), Data("previous-good".utf8))
+        let names = try FileManager.default.contentsOfDirectory(atPath: fixture.directory.path)
+        XCTAssertEqual(names, ["stored.bin"])
     }
 
     // MARK: - WatchTransferDownloadOutcome
