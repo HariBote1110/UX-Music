@@ -172,6 +172,10 @@ final class MusicPlayerService {
     private var positionTimer: Timer?
     private var interruptionObserver: NSObjectProtocol?
     private var routeChangeObserver: NSObjectProtocol?
+    /// Whether playback was active when the current audio interruption began. The `.ended`
+    /// handler may only resume when this is set — an interruption that arrives while already
+    /// paused must not start playback by itself when it ends.
+    private var wasPlayingBeforeInterruption = false
 
     private(set) var currentSong: Song? {
         didSet { applyGain() }
@@ -1969,6 +1973,16 @@ final class MusicPlayerService {
         }
     }
 
+    /// Resumes the local engine after an interruption that began during playback. No-op when
+    /// nothing is loaded (e.g. playback was stopped while the interruption was in flight).
+    private func resumeLocalPlaybackAfterInterruption() {
+        guard currentAudioFile != nil else { return }
+        frozenPositionWhilePaused = nil
+        ensureEngineRunning()
+        playerNode.play()
+        syncIsPlayingFromNode()
+    }
+
     private func addAudioInterruptionObserver() {
         interruptionObserver = NotificationCenter.default.addObserver(
             forName: AVAudioSession.interruptionNotification,
@@ -1985,21 +1999,36 @@ final class MusicPlayerService {
             Task { @MainActor in
                 switch type {
                 case .began:
+                    self.wasPlayingBeforeInterruption = self.isPlaying
                     self.frozenPositionWhilePaused = self.currentTimelineSeconds()
                     self.playerNode.pause()
                     self.engine.stop()
+                    #if !os(tvOS)
+                    if self.currentSong?.isYouTube == true {
+                        self.youtubePlaybackHost.send(.pause)
+                    }
+                    #endif
                     self.syncIsPlayingFromNode()
                 case .ended:
-                    if let optRaw = info[AVAudioSessionInterruptionOptionKey] as? UInt {
-                        let opts = AVAudioSession.InterruptionOptions(rawValue: optRaw)
-                        if opts.contains(.shouldResume) {
-                            try? AVAudioSession.sharedInstance().setActive(true)
-                            self.frozenPositionWhilePaused = nil
-                            self.ensureEngineRunning()
-                            self.playerNode.play()
-                            self.syncIsPlayingFromNode()
-                        }
+                    let wasPlaying = self.wasPlayingBeforeInterruption
+                    self.wasPlayingBeforeInterruption = false
+                    guard wasPlaying, self.currentSong != nil,
+                          let optRaw = info[AVAudioSessionInterruptionOptionKey] as? UInt,
+                          AVAudioSession.InterruptionOptions(rawValue: optRaw).contains(.shouldResume)
+                    else { break }
+                    try? AVAudioSession.sharedInstance().setActive(true)
+                    #if !os(tvOS)
+                    if self.currentSong?.isYouTube == true {
+                        // The embed is its own backend: resume it through the usual play
+                        // request (which defers to foreground when WebKit cannot resume in
+                        // the background) instead of starting the local engine.
+                        self.requestYouTubePlay()
+                    } else {
+                        self.resumeLocalPlaybackAfterInterruption()
                     }
+                    #else
+                    self.resumeLocalPlaybackAfterInterruption()
+                    #endif
                 @unknown default:
                     break
                 }
