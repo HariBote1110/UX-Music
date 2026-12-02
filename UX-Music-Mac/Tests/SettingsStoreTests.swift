@@ -174,6 +174,71 @@ struct SettingsStoreTests {
         #expect(preferences.gridDensity == .standard)
         #expect(preferences.enableEasterEggs == true)
     }
+
+    /// N-04: releasing `SettingsStore` must cancel its contract subscription watch task via `deinit`.
+    @Test func deallocatingStoreCancelsContractWatchSubscription() async throws {
+        let invoker = FakeInvoker()
+        let transport = ContractTransport(invoker: invoker)
+        invoker.respond = { request, handle in
+            let id = request["requestId"] as? String ?? ""
+            transport.deliver(completion: ContractCompletion(
+                handle: handle,
+                status: 0,
+                json: successCompletion(id, operation: "subscribeEvents", result: #"{"subscriptionId":"sub_1"}"#)
+            ))
+        }
+
+        var store: SettingsStore? = SettingsStore(
+            backend: FakeSettingsBackend(settings: contract()),
+            preferences: DisplayPreferences(defaults: makeIsolatedDefaults())
+        )
+        store?.watchContractChanges(transport)
+
+        for _ in 0..<400 where invoker.sent.isEmpty {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        let handle = try #require(invoker.sent.first?.handle)
+
+        store = nil
+        for _ in 0..<100 where invoker.cancelled.isEmpty {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        #expect(invoker.cancelled == [handle])
+    }
+
+    /// N-04: when a subscription closes after `SettingsStore` is released, the watch loop must exit without
+    /// sleeping, resubscribing, or calling `reload()`.
+    @Test func closingSubscriptionAfterDeallocationDoesNotResubscribeOrReload() async throws {
+        let invoker = FakeInvoker()
+        let transport = ContractTransport(invoker: invoker)
+        invoker.respond = { request, handle in
+            let id = request["requestId"] as? String ?? ""
+            transport.deliver(completion: ContractCompletion(
+                handle: handle,
+                status: 0,
+                json: successCompletion(id, operation: "subscribeEvents", result: #"{"subscriptionId":"sub_1"}"#)
+            ))
+        }
+        let backend = FakeSettingsBackend(settings: contract())
+        var store: SettingsStore? = SettingsStore(
+            backend: backend,
+            preferences: DisplayPreferences(defaults: makeIsolatedDefaults())
+        )
+        store?.watchContractChanges(transport)
+
+        for _ in 0..<400 where invoker.sent.isEmpty {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        let handle = try #require(invoker.sent.first?.handle)
+        let loadsBefore = backend.loads
+
+        store = nil
+        transport.deliver(event: ContractEvent(handle: handle, action: 2, json: Data()))
+        try? await Task.sleep(for: .milliseconds(1200))
+
+        #expect(invoker.sent.count == 1)
+        #expect(backend.loads == loadsBefore)
+    }
 }
 
 /// Collects the messages an error reporter receives, on the main actor.

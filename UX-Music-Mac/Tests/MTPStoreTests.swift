@@ -19,6 +19,8 @@ private final class StubMTPBackend: MTPBackend {
     var ejectError: Error?
     var onUpload: (() async -> Void)?
     var onDownload: (() -> Void)?
+    var onDelete: (() -> Void)?
+    var onEject: (() async -> Void)?
     var onUntransferred: (() -> Void)?
     /// Runs inside `untransferredSongs`, awaited before it returns: the place to act while a scan runs.
     var duringUntransferred: (() async -> Void)?
@@ -59,11 +61,15 @@ private final class StubMTPBackend: MTPBackend {
 
     func delete(storageID: UInt32, files: [String]) async throws {
         calls.append("delete \(storageID) \(files.joined(separator: ","))")
+        onDelete?()
         if let deleteError { throw deleteError }
     }
 
     func eject() async throws {
         calls.append("eject")
+        let hook = onEject
+        onEject = nil
+        await hook?()
         if let ejectError { throw ejectError }
     }
 }
@@ -375,6 +381,24 @@ struct MTPStoreTransferTests {
         await store.transfer(.all)
         #expect(store.connection?.primaryStorage?.free == 10)
     }
+
+    /// N-09: an upload that finishes or fails after disconnect/reconnect must not show a late toast.
+    @Test func uploadFinishingAfterDisconnectDoesNotShowLateToasts() async {
+        for failure in [false, true] {
+            let (store, toasts, backend) = await scanned([song("/1.flac")])
+            if failure {
+                backend.uploadResult = .failure(StubError(message: "late failure"))
+            } else {
+                backend.uploadResult = .success(MTPUploadResult(successCount: 1, errorCount: 0))
+            }
+            backend.onUpload = {
+                _ = store.handleDisconnected()
+                store.handle(connected: device)
+            }
+            await store.transfer(.all)
+            #expect(toasts.messages == ["1曲の転送を開始します..."])
+        }
+    }
 }
 
 @MainActor
@@ -602,6 +626,24 @@ struct MTPStoreBrowserTests {
         #expect(toasts.messages.last == "ダウンロードエラー: disk full")
         #expect(store.activity == nil)
     }
+
+    /// N-09: a download or delete that finishes/fails after disconnect must not show a late toast.
+    @Test func downloadAndDeleteAfterDisconnectDoNotShowLateToasts() async {
+        let downloadBackend = rootBackend()
+        let (downloadStore, downloadToasts) = makeStore(downloadBackend)
+        await downloadStore.openBrowser()
+        downloadBackend.onDownload = { _ = downloadStore.handleDisconnected() }
+        await downloadStore.download(paths: ["/b.txt"], to: "/tmp")
+        #expect(downloadToasts.messages == ["1件のダウンロードを開始します..."])
+
+        let deleteBackend = rootBackend()
+        deleteBackend.deleteError = StubError(message: "late error")
+        let (deleteStore, deleteToasts) = makeStore(deleteBackend)
+        await deleteStore.openBrowser()
+        deleteBackend.onDelete = { _ = deleteStore.handleDisconnected() }
+        await deleteStore.delete(paths: ["/b.txt"])
+        #expect(deleteToasts.messages == ["1件を削除中..."])
+    }
 }
 
 @MainActor
@@ -660,6 +702,24 @@ struct MTPStoreEjectTests {
         #expect(!store.isConnected)
         #expect(store.untransferred.isEmpty)
         #expect(store.scanPhase == .idle)
+    }
+
+    /// N-09: while `eject()` is in flight, `isBusy` must be true and concurrent scans or ejects must be refused.
+    @Test func ejectingMarksStoreAsBusyAndBlocksConcurrentOperations() async {
+        let backend = StubMTPBackend()
+        let (store, toasts) = makeStore(backend)
+        var busyDuringEject = false
+        backend.onEject = {
+            busyDuringEject = store.isBusy
+            await store.scan(songs: [], scope: .library)
+            await store.eject()
+        }
+        await store.eject()
+        #expect(busyDuringEject)
+        #expect(!store.isBusy)
+        #expect(backend.calls == ["eject"])
+        #expect(toasts.messages.contains("転送中は取り外せません。"))
+        #expect(toasts.messages.contains("デバイスを取り外しました。"))
     }
 }
 
