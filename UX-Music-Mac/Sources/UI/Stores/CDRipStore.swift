@@ -111,6 +111,10 @@ final class CDRipStore {
     @ObservationIgnored private var didRestoreFormat = false
     @ObservationIgnored private var reloadTask: Task<Void, Never>?
     @ObservationIgnored private var tocTask: Task<Void, Never>?
+    @ObservationIgnored private var textSearchTask: Task<CDSearchState, Never>?
+    @ObservationIgnored private var vocaSearchTask: Task<CDSearchState, Never>?
+    @ObservationIgnored private var textSearchGeneration = 0
+    @ObservationIgnored private var vocaSearchGeneration = 0
     @ObservationIgnored private var autoScanTask: Task<Void, Never>?
     /// A disc came while the page was closed: the tracks kept from an earlier visit may belong to another disc.
     @ObservationIgnored private var isStale = false
@@ -162,6 +166,10 @@ final class CDRipStore {
         generation += 1
         let mine = generation
         tocTask?.cancel()
+        textSearchTask?.cancel()
+        vocaSearchTask?.cancel()
+        textSearchTask = nil
+        vocaSearchTask = nil
         isStale = false
         scan = .scanning
         rows = []
@@ -250,6 +258,10 @@ final class CDRipStore {
         }
         generation += 1
         tocTask?.cancel()
+        textSearchTask?.cancel()
+        vocaSearchTask?.cancel()
+        textSearchTask = nil
+        vocaSearchTask = nil
         isStale = false
         rows = []
         album = .empty
@@ -257,6 +269,9 @@ final class CDRipStore {
         lastResult = nil
         progress = nil
         sheet = nil
+        tocSearch = .idle
+        textSearch = .idle
+        vocaSearch = .idle
         scan = .unavailable(CDRipWording.noDisc)
         statusMessage = ""
     }
@@ -287,11 +302,19 @@ final class CDRipStore {
         do {
             try await backend.eject()
             generation += 1
+            tocTask?.cancel()
+            textSearchTask?.cancel()
+            vocaSearchTask?.cancel()
+            textSearchTask = nil
+            vocaSearchTask = nil
             rows = []
             album = .empty
             artwork = .none
             lastResult = nil
             sheet = nil
+            tocSearch = .idle
+            textSearch = .idle
+            vocaSearch = .idle
             scan = .unavailable(CDRipWording.ejected)
             statusMessage = ""
         } catch {
@@ -372,15 +395,31 @@ final class CDRipStore {
     func searchText(_ query: String) async {
         let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return }
+        textSearchTask?.cancel()
+        textSearchGeneration += 1
+        let discGen = generation
+        let searchGen = textSearchGeneration
         textSearch = .searching
-        textSearch = await search { try await backend.searchText(query) }
+        let task = Task { await search { try await backend.searchText(query) } }
+        textSearchTask = task
+        let result = await task.value
+        guard discGen == generation, searchGen == textSearchGeneration, !task.isCancelled else { return }
+        textSearch = result
     }
 
     func searchVocaDB(_ query: String) async {
         let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return }
+        vocaSearchTask?.cancel()
+        vocaSearchGeneration += 1
+        let discGen = generation
+        let searchGen = vocaSearchGeneration
         vocaSearch = .searching
-        vocaSearch = await search { try await backend.searchVocaDB(query) }
+        let task = Task { await search { try await backend.searchVocaDB(query) } }
+        vocaSearchTask = task
+        let result = await task.value
+        guard discGen == generation, searchGen == vocaSearchGeneration, !task.isCancelled else { return }
+        vocaSearch = result
     }
 
     private func search(_ call: () async throws -> [CDCandidate]) async -> CDSearchState {

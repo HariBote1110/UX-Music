@@ -121,7 +121,7 @@ final class PlayerStore {
     func restoreSession() async {
         try? await perform { store in
             guard let api = store.api, let existing = try? await api.hostSession() else { return }
-            store.adopt(existing)
+            store.adopt(existing, clearEntryWhenIdle: true)
             try? await store.reloadEntries()
         }
     }
@@ -388,12 +388,12 @@ final class PlayerStore {
         }
     }
 
-    private func refreshSession() async {
+    private func refreshSession(clearEntryWhenIdle: Bool = false) async {
         guard let api, let id = session?.sessionID, let fresh = try? await api.session(id: id) else { return }
         // The read was of the session that was current when it started; if another one has been adopted
         // since, this answer is stale and must not replace it.
         guard session?.sessionID == id else { return }
-        adopt(fresh)
+        adopt(fresh, clearEntryWhenIdle: clearEntryWhenIdle)
         refreshClock()
     }
 
@@ -408,12 +408,18 @@ final class PlayerStore {
         rebuildQueue()
     }
 
-    private func adopt(_ state: PlaybackSessionState) {
+    private func adopt(_ state: PlaybackSessionState, clearEntryWhenIdle: Bool = false) {
+        let previousPhase = session?.phase
         if state != session { timelineRevision += 1 }
         session = state
         if state.outputID != outputID { outputID = state.outputID }
-        // A reported current entry wins; "nothing current" arrives as a `playback.transitioned` with no entry.
-        if let entry = state.currentEntryID { currentEntryID = entry }
+        // A reported current entry wins; in stopped phase, when transitioning back to idle, or when
+        // resyncing/restoring an idle session with no entry, explicitly clear any stale `currentEntryID`.
+        if let entry = state.currentEntryID {
+            currentEntryID = entry
+        } else if state.phase == .stopped || (state.phase == .idle && (clearEntryWhenIdle || (previousPhase != nil && previousPhase != .idle))) {
+            currentEntryID = nil
+        }
         // The slider keeps what the user is dragging or sending; otherwise the volume is Go's.
         if let level = state.volume, !volumeHeld, level != volume { volume = level }
         let playing = state.phase == .playing || state.phase == .preparing
@@ -455,7 +461,7 @@ final class PlayerStore {
         case .resync:
             onOutputsChanged?() // an outputs.changed may have been missed while the stream was down
             guard session != nil else { return }
-            await refreshSession()
+            await refreshSession(clearEntryWhenIdle: true)
             try? await reloadEntries()
         }
     }

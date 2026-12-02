@@ -32,6 +32,9 @@ final class LibraryStore {
     @ObservationIgnored var order: (any LibraryOrderAPI)?
     /// Go's order for each album (by the library's album key), read when the album page opens.
     @ObservationIgnored private var albumOrders: [String: [String]] = [:]
+    /// Bumped only by full library reloads so in-flight album-order reads from an earlier library
+    /// snapshot are dropped without interfering with concurrent reads for other albums.
+    @ObservationIgnored private var libraryRevision = 0
     @ObservationIgnored private var contractWatch: Task<Void, Never>?
     /// The read in progress, if any; later `reload()` calls wait for it instead of starting a second read.
     @ObservationIgnored private var reading: Task<Void, Never>?
@@ -68,6 +71,7 @@ final class LibraryStore {
             let model = try await reader.read()
             index = LibraryIndex(songs: model.songs, collections: model.collections, playlists: model.playlists)
             albumOrders = [:]
+            libraryRevision += 1
             orderedSongs = model.songs
             playCounts = model.playCounts
             generation += 1
@@ -123,8 +127,10 @@ final class LibraryStore {
     }
 
     func loadAlbumOrder(_ album: LibraryAlbum) async {
+        let mine = libraryRevision
         guard albumOrders[album.key] == nil, let first = album.songIds.first, let order,
               let ids = try? await order.albumTrackOrder(containingTrackID: first) else { return }
+        guard mine == libraryRevision else { return }
         albumOrders[album.key] = ids
         generation += 1
     }

@@ -72,6 +72,7 @@ final class SyncStore {
     @ObservationIgnored private weak var settings: SettingsStore?
     @ObservationIgnored private var lastPairingSessions: [PairingSessionSnapshot] = []
     @ObservationIgnored private var pairingSessionBoard = PairingSessionBoard()
+    @ObservationIgnored private var pairingGeneration = 0
     @ObservationIgnored var onLibraryChanged: (@MainActor () async -> Void)?
     @ObservationIgnored var notify: (@MainActor (String) -> Void)?
 
@@ -116,6 +117,8 @@ final class SyncStore {
     /// (`refreshRemotePairingQR`). A QR is drawn from the `pairingUri` Go returns; Go omits it while the LAN is off.
     /// A code invitation shows the `code` and the `verificationPhrase` from the same result.
     func refreshPairing(mode: PairingMode = .qr) async {
+        pairingGeneration += 1
+        let mine = pairingGeneration
         qrError = nil
         if mode == .code { resetPairingSessions() }
         let label = mode == .qr ? "QR" : "コード"
@@ -124,6 +127,7 @@ final class SyncStore {
             let invitation = try await contract.createPairingInvitation(
                 .init(body: .json(body))
             ).ok.body.json.result
+            guard mine == pairingGeneration, pairingMode == mode else { return }
             verificationPhrase = invitation.verificationPhrase
             if mode == .code {
                 pairingCode = PairingCodePresentation(code: invitation.code, verificationPhrase: invitation.verificationPhrase)
@@ -142,12 +146,15 @@ final class SyncStore {
                 }
             }
         } catch {
+            guard mine == pairingGeneration, pairingMode == mode else { return }
             qrImage = nil
             pairingCode = nil
             pairingURI = nil
             qrError = "\(label)の生成に失敗しました: \(error.localizedDescription)"
         }
-        lanStatus = try? await readLANServerStatus()
+        let status = try? await readLANServerStatus()
+        guard mine == pairingGeneration, pairingMode == mode else { return }
+        lanStatus = status
         fillAddressIfEmpty()
     }
 
@@ -165,24 +172,30 @@ final class SyncStore {
     /// every few seconds while code mode is selected.
     func refreshPairingSessions() async {
         guard pairingMode == .code else { return }
+        let mine = pairingGeneration
         do {
             let page = try await contract.listPairingSessions(.init()).ok.body.json.result
+            guard mine == pairingGeneration, pairingMode == .code else { return }
             lastPairingSessions = page.items.map(Self.snapshot)
             pairingSessionStatus = ""
             publishPairingSessionRows()
         } catch {
+            guard mine == pairingGeneration, pairingMode == .code else { return }
             pairingSessionStatus = "承認待ちの一覧を取得できませんでした: \(error.localizedDescription)"
         }
     }
 
     /// Approves a session shown in the code-mode list (`approvePairingSession`).
     func approvePairingSession(_ id: String) async {
+        let mine = pairingGeneration
         do {
             let session = try await contract.approvePairingSession(.init(path: .init(id: id))).ok.body.json.result
+            guard mine == pairingGeneration, pairingMode == .code else { return }
             lastPairingSessions.removeAll { $0.sessionId == id }
             pairingSessionBoard.approve(Self.snapshot(session))
             pairingSessionStatus = ""
         } catch {
+            guard mine == pairingGeneration, pairingMode == .code else { return }
             pairingSessionStatus = "承認できませんでした: \(error.localizedDescription)"
         }
         publishPairingSessionRows()
@@ -190,11 +203,14 @@ final class SyncStore {
 
     /// Rejects a session shown in the code-mode list (`rejectPairingSession`).
     func rejectPairingSession(_ id: String) async {
+        let mine = pairingGeneration
         do {
             _ = try await contract.rejectPairingSession(.init(path: .init(id: id))).ok.body.json.result
+            guard mine == pairingGeneration, pairingMode == .code else { return }
             lastPairingSessions.removeAll { $0.sessionId == id }
             pairingSessionStatus = ""
         } catch {
+            guard mine == pairingGeneration, pairingMode == .code else { return }
             pairingSessionStatus = "拒否できませんでした: \(error.localizedDescription)"
         }
         publishPairingSessionRows()

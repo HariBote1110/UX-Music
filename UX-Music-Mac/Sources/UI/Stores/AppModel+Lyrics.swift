@@ -68,9 +68,13 @@ extension AppModel {
                 }
                 return nil
             }
-            toasts.show("和訳を保存し、再読み込みしました")
             modals.closeTranslationPaste()
-            lyrics.reload()
+            if lyrics.songID == target.songID {
+                toasts.show("和訳を保存し、再読み込みしました")
+                lyrics.reload()
+            } else {
+                toasts.show("和訳を保存しました")
+            }
             return nil
         }
     }

@@ -20,6 +20,7 @@ final class LyricsStore {
     private(set) var revision = 0
     @ObservationIgnored private var item: QueueItem?
     @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private var loadGeneration = 0
     @ObservationIgnored private let backend: any LyricsBackend
 
     init(backend: any LyricsBackend = ContractLyricsBackend(transport: UXCore.shared.transport)) {
@@ -46,21 +47,26 @@ final class LyricsStore {
     /// belong together again.
     func saveTranslation(text: String, format: String) async throws {
         guard phase == .loaded, let songID, let current else { throw ContractError.malformed("no lyrics are loaded") }
+        let mine = loadGeneration
         let saved = try await backend.save(LyricsSave(trackID: songID,
                                                       expectedRevision: current.revision,
                                                       format: current.format ?? "plain",
                                                       text: nil,
                                                       translation: text,
                                                       translationFormat: format))
+        // The song may have switched or reloaded while the save was in flight; never overwrite the newer state.
+        guard mine == loadGeneration, self.songID == songID else { return }
         // The save moved the revision on; quoting the read one again would be refused as stale.
         self.current = saved
         document = LyricsDocument(saved)
         context = LyricsContext(lyrics: saved)
+        revision += 1
     }
 
     @discardableResult
     private func start(_ item: QueueItem?) -> Task<Void, Never>? {
         task?.cancel()
+        loadGeneration += 1
         self.item = item
         songID = item?.id
         guard let item else {
