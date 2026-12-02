@@ -36,9 +36,9 @@ struct RemoteArtworkPreviewCache: Sendable {
         let fm = FileManager.default
         try fm.createDirectory(at: rootURL, withIntermediateDirectories: true)
         let dest = rootURL.appendingPathComponent(Self.storageFileName(for: artworkId))
-        if fm.fileExists(atPath: dest.path) {
-            try fm.removeItem(at: dest)
-        }
+        // `.atomic` writes to a temp file and renames over the destination, which is already
+        // an atomic replacement — deleting the old file first would only open a window where
+        // the artwork is missing entirely if the write then fails.
         try data.write(to: dest, options: .atomic)
     }
 }

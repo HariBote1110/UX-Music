@@ -116,6 +116,42 @@ final class AppModelDownloadTests: XCTestCase {
         try? FileManager.default.removeItem(atPath: onDisk)
     }
 
+    func testFinalizeDownloadedPartTwiceKeepsLatestBytes() throws {
+        let dm = DownloadManager()
+        let id = "unit-fin2-\(UUID().uuidString)"
+        let s = song(id: id)
+
+        let first = dm.temporaryDownloadURL(songId: id)
+        try (Data("fLaC".utf8) + Data(repeating: 1, count: 40)).write(to: first, options: .atomic)
+        try dm.finalizeDownloadedPart(at: first, song: s)
+
+        let second = dm.temporaryDownloadURL(songId: id)
+        let latest = Data("fLaC".utf8) + Data(repeating: 2, count: 40)
+        try latest.write(to: second, options: .atomic)
+        try dm.finalizeDownloadedPart(at: second, song: s)
+
+        let onDisk = dm.localPathString(songId: id)
+        XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: onDisk)), latest)
+        dm.remove(songId: id)
+    }
+
+    func testFinalizeAACVariantReplacesExistingVariant() throws {
+        let dm = DownloadManager()
+        let id = "unit-aacfin-\(UUID().uuidString)"
+
+        let first = dm.temporaryDownloadURL(songId: id)
+        try Data("aac-first".utf8).write(to: first, options: .atomic)
+        try dm.finalizeAACVariant(at: first, songId: id)
+
+        let second = dm.temporaryDownloadURL(songId: id)
+        try Data("aac-second".utf8).write(to: second, options: .atomic)
+        try dm.finalizeAACVariant(at: second, songId: id)
+
+        let variant = try XCTUnwrap(dm.localAACVariantURLIfPresent(songId: id))
+        XCTAssertEqual(try Data(contentsOf: variant), Data("aac-second".utf8))
+        dm.remove(songId: id)
+    }
+
     // MARK: - AAC variant (DownloadAudioQuality: .aac / .both)
 
     private func song(id: String) -> Song {

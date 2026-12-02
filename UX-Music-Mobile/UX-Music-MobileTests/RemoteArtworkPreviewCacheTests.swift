@@ -29,6 +29,21 @@ final class RemoteArtworkPreviewCacheTests: XCTestCase {
         XCTAssertEqual(roundtrip, payload)
     }
 
+    func testStore_replacesExistingArtwork() throws {
+        let tmp = FileManager.default.temporaryDirectory
+            .appendingPathComponent("RemoteArtworkPreviewTests-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tmp) }
+
+        let cache = RemoteArtworkPreviewCache(rootURL: tmp)
+        let id = "artwork-replace-id"
+
+        try cache.store(data: Data("first-version".utf8), artworkId: id)
+        try cache.store(data: Data("second-version".utf8), artworkId: id)
+
+        let u = try XCTUnwrap(cache.fileURLIfPresent(artworkId: id))
+        XCTAssertEqual(try Data(contentsOf: u), Data("second-version".utf8))
+    }
+
     func testFileURLIfPresent_emptyId_returnsNil() {
         let tmp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         let cache = RemoteArtworkPreviewCache(rootURL: tmp)
