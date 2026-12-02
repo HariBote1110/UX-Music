@@ -1654,8 +1654,16 @@ final class MusicPlayerService {
     }
 
     private func handleRouteChange(reason: AVAudioSession.RouteChangeReason) async {
+        if reason == .oldDeviceUnavailable {
+            // The output we were playing to went away (headphones unplugged, Bluetooth
+            // dropped): pause where we are instead of rescheduling onto whatever route
+            // remains and continuing through the speakers.
+            pauseAfterOutputDeviceUnavailable()
+            return
+        }
+
         switch reason {
-        case .newDeviceAvailable, .oldDeviceUnavailable, .routeConfigurationChange, .categoryChange, .override:
+        case .newDeviceAvailable, .routeConfigurationChange, .categoryChange, .override:
             break
         default:
             return
@@ -1672,6 +1680,24 @@ final class MusicPlayerService {
         } else {
             ensureEngineRunning()
         }
+    }
+
+    /// Pauses playback because the previous output device became unavailable — the same
+    /// freeze-and-stop sequence as an explicit pause, per backend.
+    private func pauseAfterOutputDeviceUnavailable() {
+        #if !os(tvOS)
+        if let song = currentSong, song.isYouTube {
+            guard isPlaying else { return }
+            pauseYouTubeAndClearResumePending()
+            return
+        }
+        #endif
+        guard currentAudioFile != nil, currentSong != nil, playerNode.isPlaying else { return }
+        frozenPositionWhilePaused = currentTimelineSeconds()
+        playerNode.pause()
+        engine.stop()
+        syncIsPlayingFromNode()
+        updateNowPlayingCentre()
     }
 
     /// Re-builds the scheduled buffer from the current timeline position so playback survives `AVAudioEngine` / route resets.
