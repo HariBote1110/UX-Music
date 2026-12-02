@@ -136,8 +136,12 @@ final class TVRelayStreamPlayerLifecycleTests: XCTestCase {
         ChunkedFixtureURLProtocol.fixtureURL = fixtureURL
 
         weak var weakPlayer: TVRelayStreamPlayer?
+        var sessionInvalidationCount = 0
         autoreleasepool {
             let player = TVRelayStreamPlayer(sessionConfiguration: config, muteOutput: true)
+            player.onSessionInvalidatedForTesting = {
+                sessionInvalidationCount += 1
+            }
             weakPlayer = player
             let recorder = RenderRecorder()
             player.delegate = recorder
@@ -153,6 +157,39 @@ final class TVRelayStreamPlayerLifecycleTests: XCTestCase {
             RunLoop.current.run(until: Date().addingTimeInterval(0.05))
         }
         XCTAssertNil(weakPlayer, "TVRelayStreamPlayer must deallocate after stop() without retain cycles")
+        XCTAssertEqual(sessionInvalidationCount, 1, "deinit must invalidate the URLSession once")
+    }
+
+    func testInvalidateInvalidatesSessionOnceAndIgnoresSubsequentStart() throws {
+        let fixtureURL = try Self.fixtureURL()
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [ChunkedFixtureURLProtocol.self]
+        ChunkedFixtureURLProtocol.fixtureURL = fixtureURL
+
+        var sessionInvalidationCount = 0
+        autoreleasepool {
+            let player = TVRelayStreamPlayer(sessionConfiguration: config, muteOutput: true)
+            player.onSessionInvalidatedForTesting = {
+                sessionInvalidationCount += 1
+            }
+            let recorder = RenderRecorder()
+            player.delegate = recorder
+            let request = URLRequest(url: URL(string: "https://mock.invalid/v1/remote/file?id=invalidate&stream=aac")!)
+
+            recorder.expectRendering(count: 1)
+            player.start(request: request)
+            recorder.wait(timeout: 10)
+
+            player.invalidate()
+            XCTAssertEqual(sessionInvalidationCount, 1)
+
+            // Calling start() after invalidate() must be a safe no-op rather than throwing an
+            // invalidated-URLSession exception.
+            player.start(request: request)
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+            XCTAssertEqual(recorder.renderCount, 1)
+        }
+        XCTAssertEqual(sessionInvalidationCount, 1, "deinit must not double-invalidate an already invalidated session")
     }
 
     private static func fixtureURL() throws -> URL {
