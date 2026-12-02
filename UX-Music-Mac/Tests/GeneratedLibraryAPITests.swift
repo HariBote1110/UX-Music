@@ -914,3 +914,79 @@ struct LibraryReloadCoalescingTests {
         #expect(store.phase == .loaded)
     }
 }
+
+private final class GatedOrderAPI: LibraryOrderAPI, @unchecked Sendable {
+    private let lock = NSLock()
+    private var parked: [CheckedContinuation<[String], Never>] = []
+    private var calls = 0
+
+    var callCount: Int { lock.withLock { calls } }
+
+    func trackOrder() async throws -> [String] { [] }
+
+    func albumTrackOrder(containingTrackID trackID: String) async throws -> [String] {
+        await withCheckedContinuation { continuation in
+            lock.withLock {
+                calls += 1
+                parked.append(continuation)
+            }
+        }
+    }
+
+    func release(with ids: [String]) {
+        let waiting = lock.withLock { () -> [CheckedContinuation<[String], Never>] in
+            let current = parked
+            parked = []
+            return current
+        }
+        waiting.forEach { $0.resume(returning: ids) }
+    }
+}
+
+@MainActor
+struct LibraryAlbumOrderGenerationTests {
+    private func song(_ id: String) -> Song {
+        Song(id: id, path: "/\(id).flac", title: id, artist: "A", album: "Alb", albumArtist: "A",
+             year: nil, genre: "", duration: 100, trackNumber: nil, discNumber: nil,
+             fileSize: 0, fileType: "flac", sampleRate: nil, bitDepth: nil, artworkId: "",
+             sourceType: .local, sourceURL: nil, hasLocalAudio: true, customOrder: nil, isHiRes: nil)
+    }
+
+    /// N-11: an album order read that started before a library reload must not be cached into the new generation.
+    @Test func aStaleAlbumOrderReadFinishingAfterReloadIsDropped() async {
+        let s1 = song("s1")
+        let s2 = song("s2")
+        let album = LibraryAlbum(key: "alb", title: "Alb", artist: "A", artworkId: "", songIds: ["s1", "s2"])
+        let readSource = StaticReadSource(model: LibraryReadModel(
+            songs: [s1, s2],
+            collections: LibraryCollections(albums: [album], artists: []),
+            playlists: [],
+            playCounts: [:]
+        ))
+        let orderAPI = GatedOrderAPI()
+        let store = LibraryStore()
+        store.reader = readSource
+        store.order = orderAPI
+        await store.reload()
+
+        let loadingOrder = Task { await store.loadAlbumOrder(album) }
+        for _ in 0..<400 where orderAPI.callCount == 0 { try? await Task.sleep(for: .milliseconds(2)) }
+
+        // A full reload happens while `albumTrackOrder` is in flight.
+        await store.reload()
+        let generationAfterReload = store.generation
+
+        // The stale order ["s2", "s1"] arrives late and must be ignored.
+        orderAPI.release(with: ["s2", "s1"])
+        await loadingOrder.value
+
+        #expect(store.generation == generationAfterReload)
+        #expect(store.albumSongs(album).map(\.id) == ["s1", "s2"])
+    }
+}
+
+private struct StaticReadSource: LibraryReadSource, Sendable {
+    let model: LibraryReadModel
+    func read() async throws -> LibraryReadModel { model }
+    func readPlayCounts() async throws -> [String: Int] { model.playCounts }
+}

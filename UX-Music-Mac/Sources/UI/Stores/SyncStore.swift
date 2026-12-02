@@ -66,14 +66,22 @@ final class SyncStore {
     /// Remote songs being downloaded for playback.
     private(set) var downloads = SyncDownloadTracker()
 
-    @ObservationIgnored private let client = CoreClient()
-    @ObservationIgnored private let api = ContractSyncAPI(transport: UXCore.shared.transport)
-    @ObservationIgnored private let contract = ContractClient.make(transport: UXCore.shared.transport)
+    @ObservationIgnored private let api: ContractSyncAPI
+    @ObservationIgnored private let contract: Client
+    @ObservationIgnored private let readLANServerStatus: @MainActor () async throws -> LANServerStatus
     @ObservationIgnored private weak var settings: SettingsStore?
     @ObservationIgnored private var lastPairingSessions: [PairingSessionSnapshot] = []
     @ObservationIgnored private var pairingSessionBoard = PairingSessionBoard()
     @ObservationIgnored var onLibraryChanged: (@MainActor () async -> Void)?
     @ObservationIgnored var notify: (@MainActor (String) -> Void)?
+
+    init(transport: ContractTransport = UXCore.shared.transport,
+         lanStatusReader: (@MainActor () async throws -> LANServerStatus)? = nil) {
+        self.api = ContractSyncAPI(transport: transport)
+        self.contract = ContractClient.make(transport: transport)
+        let client = CoreClient()
+        self.readLANServerStatus = lanStatusReader ?? { try await client.getLANServerStatus() }
+    }
 
     func attach(settings: SettingsStore) { self.settings = settings }
 
@@ -139,7 +147,7 @@ final class SyncStore {
             pairingURI = nil
             qrError = "\(label)の生成に失敗しました: \(error.localizedDescription)"
         }
-        lanStatus = try? await client.getLANServerStatus()
+        lanStatus = try? await readLANServerStatus()
         fillAddressIfEmpty()
     }
 

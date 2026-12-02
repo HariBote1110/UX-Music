@@ -903,4 +903,24 @@ struct OutputsChangedTests {
         for _ in 0..<400 where seen == 0 { try? await Task.sleep(for: .milliseconds(5)) }
         #expect(seen == 1)
     }
+
+    /// N-11: when Go moves to idle/stopped with no current entry and the store adopts via resync,
+    /// the stale `currentEntryID` must be cleared.
+    @Test func resyncToStoppedWithNoCurrentEntryClearsCurrentEntry() async {
+        let h = Harness()
+        h.store.play(songIDs: ["a", "b"], startIndex: 0)
+        await h.store.settle()
+        await h.api.script(currentEntryID: "e0", volume: nil)
+        await h.api.script(phase: .playing)
+        h.events.yield(.resync)
+        for _ in 0..<400 where h.store.currentPlay == nil { try? await Task.sleep(for: .milliseconds(5)) }
+        #expect(h.store.currentPlay?.entryID == "e0")
+
+        await h.api.script(currentEntryID: nil, volume: nil)
+        await h.api.script(phase: .stopped)
+        h.events.yield(.resync)
+        for _ in 0..<400 where h.store.isPlaying { try? await Task.sleep(for: .milliseconds(5)) }
+        #expect(h.store.currentPlay == nil)
+        #expect(h.store.currentItem == nil)
+    }
 }

@@ -367,6 +367,46 @@ struct LyricsContractDisplayTests {
         #expect(store.document == .none)
         #expect(store.context == .none)
     }
+
+    /// N-03: a translation save that finishes after the playing song changed must not overwrite
+    /// the new song's lyrics state.
+    @Test func aTranslationSaveFinishingAfterSongChangeDoesNotOverwriteTheNewSong() async throws {
+        let backend = FakeLyricsBackend()
+        backend.stored["t1"] = SongLyrics(revision: "7", found: true, type: "txt", format: "plain", content: "One")
+        backend.stored["t2"] = SongLyrics(revision: "3", found: true, type: "txt", format: "plain", content: "Two")
+        let gate = AsyncGate()
+        backend.saveGate = { await gate.wait() }
+        let store = LyricsStore(backend: backend)
+        await store.load(queueItem("t1"))
+
+        let saving = Task { try await store.saveTranslation(text: "いち", format: "plain") }
+        for _ in 0..<400 where backend.saves.isEmpty { try? await Task.sleep(for: .milliseconds(2)) }
+        #expect(backend.saves.count == 1)
+
+        await store.load(queueItem("t2"))
+        #expect(store.songID == "t2")
+        #expect(store.current?.revision == "3")
+        let revisionAfterT2 = store.revision
+
+        gate.open()
+        try await saving.value
+
+        #expect(store.songID == "t2")
+        #expect(store.current?.revision == "3")
+        #expect(store.current?.content == "Two")
+        #expect(store.revision == revisionAfterT2)
+    }
+
+    /// N-03: a translation save for the current song advances `revision` so views refresh.
+    @Test func aTranslationSaveBumpsRevisionForTheSameSong() async throws {
+        let backend = FakeLyricsBackend()
+        backend.stored["t1"] = SongLyrics(revision: "7", found: true, type: "txt", format: "plain", content: "One")
+        let store = LyricsStore(backend: backend)
+        await store.load(queueItem("t1"))
+        let before = store.revision
+        try await store.saveTranslation(text: "いち", format: "plain")
+        #expect(store.revision == before + 1)
+    }
 }
 
 @MainActor

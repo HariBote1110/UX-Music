@@ -24,6 +24,9 @@ private final class FakeCDBackend: CDRipBackend {
     var duringRip: (@MainActor () -> Void)?
     /// Runs inside `applyMetadata`, awaited before it returns: the place to change the disc mid-apply.
     var duringApply: (@MainActor () async -> Void)?
+    /// Runs inside `searchText` / `searchVocaDB`, awaited before returning the result.
+    var duringTextSearch: (@MainActor (String) async throws -> [CDCandidate])?
+    var duringVocaSearch: (@MainActor (String) async throws -> [CDCandidate])?
 
     private(set) var scanCount = 0
     private(set) var appliedTracks: [[CDTrack]] = []
@@ -41,8 +44,16 @@ private final class FakeCDBackend: CDRipBackend {
         return try scanResult.get()
     }
     func searchTOC(_ tracks: [CDTrack]) async throws -> [CDCandidate] { try tocResult.get() }
-    func searchText(_ query: String) async throws -> [CDCandidate] { queries.append(query); return try textResult.get() }
-    func searchVocaDB(_ query: String) async throws -> [CDCandidate] { queries.append("voca:" + query); return try vocaResult.get() }
+    func searchText(_ query: String) async throws -> [CDCandidate] {
+        queries.append(query)
+        if let duringTextSearch { return try await duringTextSearch(query) }
+        return try textResult.get()
+    }
+    func searchVocaDB(_ query: String) async throws -> [CDCandidate] {
+        queries.append("voca:" + query)
+        if let duringVocaSearch { return try await duringVocaSearch(query) }
+        return try vocaResult.get()
+    }
     func applyMetadata(tracks: [CDTrack], releaseID: String) async throws -> CDMetadataResult {
         appliedTracks.append(tracks); appliedIDs.append(releaseID)
         await duringApply?()
@@ -241,6 +252,59 @@ struct CDRipStoreMetadataTests {
         #expect(store.tocSearch == .idle)
         #expect(store.sheet == nil)
         #expect(store.metadataError == nil)
+    }
+
+    /// N-08: a text search that finishes after a rescan must not overwrite the new disc's empty state.
+    @Test func aTextSearchFinishingAfterRescanIsDropped() async {
+        let (store, backend, _) = await readyStore()
+        var resumeSearch: CheckedContinuation<Void, Never>?
+        backend.duringTextSearch = { _ in
+            await withCheckedContinuation { resumeSearch = $0 }
+            return [candidate("stale")]
+        }
+        let searching = Task { await store.searchText("古い曲") }
+        for _ in 0..<400 where resumeSearch == nil { try? await Task.sleep(for: .milliseconds(2)) }
+        await store.scanDisc()
+        #expect(store.textSearch == .idle)
+        resumeSearch?.resume()
+        await searching.value
+        #expect(store.textSearch == .idle)
+    }
+
+    /// N-08: a newer text search supersedes a slower earlier search.
+    @Test func aNewerTextSearchWinsOverASlowerEarlierSearch() async {
+        let (store, backend, _) = await readyStore()
+        var resumeFirst: CheckedContinuation<Void, Never>?
+        backend.duringTextSearch = { query in
+            if query == "first" {
+                await withCheckedContinuation { resumeFirst = $0 }
+                return [candidate("old")]
+            }
+            return [candidate("new")]
+        }
+        let first = Task { await store.searchText("first") }
+        for _ in 0..<400 where resumeFirst == nil { try? await Task.sleep(for: .milliseconds(2)) }
+        await store.searchText("second")
+        #expect(store.textSearch == .results([candidate("new")]))
+        resumeFirst?.resume()
+        await first.value
+        #expect(store.textSearch == .results([candidate("new")]))
+    }
+
+    /// N-08: a VocaDB search returning after the disc disappears must not repopulate candidates.
+    @Test func aVocaDBSearchFinishingAfterDiscDisappearsIsDropped() async {
+        let (store, backend, _) = await readyStore()
+        var resumeSearch: CheckedContinuation<Void, Never>?
+        backend.duringVocaSearch = { _ in
+            await withCheckedContinuation { resumeSearch = $0 }
+            return [candidate("v-stale")]
+        }
+        let searching = Task { await store.searchVocaDB("ミク") }
+        for _ in 0..<400 where resumeSearch == nil { try? await Task.sleep(for: .milliseconds(2)) }
+        store.discDidDisappear()
+        resumeSearch?.resume()
+        await searching.value
+        #expect(store.vocaSearch == .idle)
     }
 
     /// F097: a candidate applied for a disc that was replaced while Go answered is dropped, not merged
