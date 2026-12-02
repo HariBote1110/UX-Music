@@ -201,6 +201,49 @@ enum WatchFileReceiveResult: Equatable {
     case failed(String)
 }
 
+/// Failure modes of `WatchReceivedFileStaging.install` that are not plain Foundation errors.
+enum WatchReceivedFileStagingError: Error, Equatable {
+    /// The staged copy's size differs from the source's — the copy is incomplete, so the
+    /// destination must be left untouched.
+    case sizeMismatch(expected: Int, actual: Int)
+}
+
+/// Atomic "install a received file" primitive for the WatchConnectivity receive paths.
+///
+/// The previous implementation deleted the destination and *then* copied, so any failure
+/// (or a crash) between the two steps destroyed the previously-good file and left nothing —
+/// and the artwork path swallowed even that failure with `try?`. Here the copy is staged
+/// next to the destination (same volume), size-verified against the source, and only then
+/// swapped in with `replaceItemAt`, so the old file survives until the new one is fully on
+/// disk. Kept in this shared file (next to `WatchFileReceiveHandling`) so the behaviour is
+/// unit-testable from the iOS test target.
+enum WatchReceivedFileStaging {
+    static func install(from source: URL, to destination: URL, fileManager: FileManager = .default) throws {
+        let staging = destination.deletingLastPathComponent()
+            .appendingPathComponent(".incoming-\(UUID().uuidString)")
+        do {
+            try fileManager.copyItem(at: source, to: staging)
+            if let expected = fileSize(at: source, fileManager: fileManager),
+               let actual = fileSize(at: staging, fileManager: fileManager),
+               expected != actual {
+                throw WatchReceivedFileStagingError.sizeMismatch(expected: expected, actual: actual)
+            }
+            if fileManager.fileExists(atPath: destination.path) {
+                _ = try fileManager.replaceItemAt(destination, withItemAt: staging)
+            } else {
+                try fileManager.moveItem(at: staging, to: destination)
+            }
+        } catch {
+            try? fileManager.removeItem(at: staging)
+            throw error
+        }
+    }
+
+    private static func fileSize(at url: URL, fileManager: FileManager) -> Int? {
+        (try? fileManager.attributesOfItem(atPath: url.path))?[.size] as? Int
+    }
+}
+
 enum WatchFileReceiveHandling {
     /// Whether the library index should be updated (`addSong`) for this result. Only a successful
     /// copy should ever reach the index — a failed copy must not register a song whose audio file

@@ -177,15 +177,22 @@ final class WatchLocalLibrary: ObservableObject {
         deleteAudioFile(for: id, meta: meta)
     }
 
-    /// Deletes a received audio asset without making the main actor perform filesystem work.
-    /// Both the current (hashed) and legacy file names are removed — a song received before
-    /// the hashing change may still live under its legacy name. When a removal arrives during
-    /// the initial index load, the full metadata may not be in memory yet, so fall back to
-    /// matching either stem against the directory contents and remove any audio extension.
+    /// Deletes a received song's assets — audio *and* artwork — without making the main
+    /// actor perform filesystem work. (This used to delete only the audio file, orphaning
+    /// the artwork JPEG of every removed song.) Both the current (hashed) and legacy file
+    /// names are removed — a song received before the hashing change may still live under
+    /// its legacy name. When a removal arrives during the initial index load, the full
+    /// metadata may not be in memory yet, so fall back to matching either stem against the
+    /// directory contents of both asset directories.
     private func deleteAudioFile(for id: String, meta: WatchTransferMeta?) {
-        let knownURLs: [URL] = meta.map {
-            [WatchAudioStorage.audioFileURL(for: $0), WatchAudioStorage.legacyAudioFileURL(for: $0)]
-        } ?? []
+        var knownURLs: [URL] = [
+            WatchAudioStorage.artworkFileURL(forId: id),
+            WatchAudioStorage.legacyArtworkFileURL(forId: id)
+        ]
+        if let meta {
+            knownURLs.append(WatchAudioStorage.audioFileURL(for: meta))
+            knownURLs.append(WatchAudioStorage.legacyAudioFileURL(for: meta))
+        }
         let stems: Set<String> = [
             WatchTransferMeta.storageStem(for: id),
             WatchTransferMeta.legacyStorageStem(for: id)
@@ -197,13 +204,16 @@ final class WatchLocalLibrary: ObservableObject {
             for url in knownURLs {
                 try? FileManager.default.removeItem(at: url)
             }
-            if meta == nil, let urls = try? FileManager.default.contentsOfDirectory(
-                at: WatchAudioStorage.audioDirectory,
-                includingPropertiesForKeys: nil,
-                options: [.skipsHiddenFiles]
-            ) {
-                for url in urls where stems.contains(url.deletingPathExtension().lastPathComponent) {
-                    try? FileManager.default.removeItem(at: url)
+            if meta == nil {
+                for directory in [WatchAudioStorage.audioDirectory, WatchAudioStorage.artworkDirectory] {
+                    guard let urls = try? FileManager.default.contentsOfDirectory(
+                        at: directory,
+                        includingPropertiesForKeys: nil,
+                        options: [.skipsHiddenFiles]
+                    ) else { continue }
+                    for url in urls where stems.contains(url.deletingPathExtension().lastPathComponent) {
+                        try? FileManager.default.removeItem(at: url)
+                    }
                 }
             }
             #if DEBUG
@@ -275,10 +285,21 @@ final class WatchLocalLibrary: ObservableObject {
         WatchPerfBreadcrumb.mark("library.readDisk.begin")
         #endif
         WatchAudioStorage.ensureDirectories()
-        guard
-            let data = try? Data(contentsOf: WatchAudioStorage.indexFileURL),
-            let decoded = try? JSONDecoder().decode([WatchTransferMeta].self, from: data)
-        else {
+        guard let data = try? Data(contentsOf: WatchAudioStorage.indexFileURL) else {
+            // No index on disk yet (first launch, or the file was quarantined below) —
+            // starting empty is correct here.
+            #if DEBUG
+            WatchPerfBreadcrumb.mark("library.readDisk.end")
+            #endif
+            return .empty
+        }
+        guard let decoded = try? JSONDecoder().decode([WatchTransferMeta].self, from: data) else {
+            // The index exists but cannot be decoded (truncated write, schema break).
+            // Silently returning .empty makes the whole library look deleted — and the
+            // next saveToDisk() would overwrite the only copy. Move the corrupt file aside
+            // first: the audio files stay on disk for a future repair/re-index, and the
+            // failure leaves visible evidence instead of vanishing.
+            quarantineCorruptIndexFile()
             #if DEBUG
             WatchPerfBreadcrumb.mark("library.readDisk.end")
             #endif
@@ -300,6 +321,22 @@ final class WatchLocalLibrary: ObservableObject {
         WatchPerfBreadcrumb.mark("library.readDisk.end")
         #endif
         return snapshot
+    }
+
+    /// Moves an undecodable `library.json` aside to `library-corrupt-<unix-time>.json`
+    /// (same directory), so starting from an empty index never destroys the evidence — or
+    /// the only copy of the user's song list.
+    nonisolated private static func quarantineCorruptIndexFile() {
+        let fileManager = FileManager.default
+        let source = WatchAudioStorage.indexFileURL
+        let quarantine = source.deletingLastPathComponent()
+            .appendingPathComponent("library-corrupt-\(Int(Date().timeIntervalSince1970)).json")
+        do {
+            try fileManager.moveItem(at: source, to: quarantine)
+            print("[WatchLocalLibrary] Quarantined undecodable library index to \(quarantine.lastPathComponent)")
+        } catch {
+            print("[WatchLocalLibrary] Failed to quarantine corrupt library index: \(error)")
+        }
     }
 
     /// Single choke point for updating `songs`: also refreshes the derived `flatOrder`/`albums`

@@ -305,6 +305,61 @@ final class WatchTransferTests: XCTestCase {
         XCTAssertTrue(name.hasSuffix(".jpg"))
     }
 
+    // MARK: - WatchReceivedFileStaging (M-08)
+    //
+    // The WatchConnectivity receive paths used to delete the destination and then copy, so
+    // a failed copy destroyed the previously-good file. `install` must stage, verify, and
+    // only then swap.
+
+    private func makeStagingFixture() throws -> (directory: URL, source: URL, destination: URL) {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("WatchReceivedFileStagingTests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        addTeardownBlock {
+            try? FileManager.default.removeItem(at: directory)
+        }
+        return (
+            directory,
+            directory.appendingPathComponent("incoming.bin"),
+            directory.appendingPathComponent("stored.bin")
+        )
+    }
+
+    func testStagingInstallCreatesDestinationWithSourceContents() throws {
+        let fixture = try makeStagingFixture()
+        try Data("hello".utf8).write(to: fixture.source)
+
+        try WatchReceivedFileStaging.install(from: fixture.source, to: fixture.destination)
+
+        XCTAssertEqual(try Data(contentsOf: fixture.destination), Data("hello".utf8))
+        // No staging residue is left behind.
+        let names = try FileManager.default.contentsOfDirectory(atPath: fixture.directory.path)
+        XCTAssertEqual(Set(names), ["incoming.bin", "stored.bin"])
+    }
+
+    func testStagingInstallReplacesExistingDestination() throws {
+        let fixture = try makeStagingFixture()
+        try Data("old-contents".utf8).write(to: fixture.destination)
+        try Data("new".utf8).write(to: fixture.source)
+
+        try WatchReceivedFileStaging.install(from: fixture.source, to: fixture.destination)
+
+        XCTAssertEqual(try Data(contentsOf: fixture.destination), Data("new".utf8))
+    }
+
+    func testStagingInstallFailureLeavesExistingDestinationUntouched() throws {
+        let fixture = try makeStagingFixture()
+        try Data("previous-good".utf8).write(to: fixture.destination)
+        // Source intentionally never written — the copy must fail.
+
+        XCTAssertThrowsError(
+            try WatchReceivedFileStaging.install(from: fixture.source, to: fixture.destination)
+        )
+        XCTAssertEqual(try Data(contentsOf: fixture.destination), Data("previous-good".utf8))
+        let names = try FileManager.default.contentsOfDirectory(atPath: fixture.directory.path)
+        XCTAssertEqual(names, ["stored.bin"])
+    }
+
     // MARK: - WatchTransferDownloadOutcome
     //
     // Pure phase-transition logic for `WatchTransferBridge.send`'s "download an undownloaded song,
