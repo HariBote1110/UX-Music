@@ -50,6 +50,7 @@ var v2HostClock atomic.Pointer[nativebridge.Clock]
 var v2HostFFT atomic.Pointer[nativebridge.FFT]
 
 var startNativeGUI = startV2GUI
+var closeV2Runtime = func(r *server.APIRuntime) { r.Close() }
 
 func startV2GUI(dialogs platformservice.DialogPresenter) (*server.APIRuntime, int32) {
 	// Opt in here, in Go: a C setenv made by the Swift caller is not seen by Go's
@@ -373,7 +374,7 @@ func uxm_v2_shutdown(ms C.uint32_t) (result C.int32_t) {
 	rc := c.Shutdown(time.Duration(ms) * time.Millisecond)
 	v2.Lock()
 	if v2.core == c {
-		runtime.Close()
+		closeV2Runtime(runtime)
 		if err := store.Instance.Close(); err != nil && rc == nativebridge.OK {
 			rc = nativebridge.Failed
 		}
