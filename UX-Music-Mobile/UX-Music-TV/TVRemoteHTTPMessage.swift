@@ -4,6 +4,14 @@ import Foundation
 /// a pure function over raw bytes (no `Network.framework` involved) so the request-line/header/
 /// body framing can be unit tested without a live socket.
 struct TVRemoteHTTPRequest: Equatable {
+    enum BufferEvaluation: Equatable {
+        case incomplete
+        case complete(TVRemoteHTTPRequest)
+        case payloadTooLarge
+    }
+
+    static let defaultMaxRequestBytes = 65_536
+
     let method: String
     let path: String
     let headers: [String: String]
@@ -11,6 +19,18 @@ struct TVRemoteHTTPRequest: Equatable {
 
     func header(_ name: String) -> String? {
         headers[name.lowercased()]
+    }
+
+    /// Evaluates accumulated request bytes against `maxBytes` before attempting HTTP parsing so
+    /// oversized requests are rejected deterministically with 413 Payload Too Large.
+    static func evaluateBuffer(_ buffer: Data, maxBytes: Int = defaultMaxRequestBytes) -> BufferEvaluation {
+        if buffer.count > maxBytes {
+            return .payloadTooLarge
+        }
+        if let request = parse(buffer) {
+            return .complete(request)
+        }
+        return .incomplete
     }
 
     /// Parses `buffer` as a complete HTTP/1.1 request. Returns `nil` if the buffer doesn't yet
@@ -66,12 +86,17 @@ enum TVRemoteHTTPResponse {
         json(["error": "not found"], status: 404)
     }
 
+    static func payloadTooLarge() -> Data {
+        json(["error": "payload too large"], status: 413)
+    }
+
     private static func statusText(_ status: Int) -> String {
         switch status {
         case 200: return "OK"
         case 400: return "Bad Request"
         case 401: return "Unauthorized"
         case 404: return "Not Found"
+        case 413: return "Payload Too Large"
         default: return "Unknown"
         }
     }
