@@ -1424,6 +1424,20 @@ final class MusicPlayerService {
         sequencer.replaceSong(song)
     }
 
+    /// Settles the local engine into a consistent stopped state after `loadAndPlay` fails to
+    /// load the (already current) song: without this, a failed load leaves the previous track's
+    /// audio scheduled under the new `currentSong`, or a half-rewired graph with `isPlaying`
+    /// still claiming playback. `stopLocalPlaybackEngineOnly` also bumps the completion
+    /// generation, so the previous track's buffer completion cannot advance the sequence
+    /// against the new song afterwards.
+    private func settleStoppedAfterFailedLoad() {
+        stopLocalPlaybackEngineOnly()
+        positionSeconds = 0
+        durationSeconds = 0
+        syncIsPlayingFromNode()
+        updateNowPlayingCentre()
+    }
+
     private func loadAndPlay(_ song: Song, generation: UInt64) async {
         await preparePlaybackSessionIfNeeded()
         guard playGeneration.isCurrent(generation) else { return }
@@ -1436,6 +1450,7 @@ final class MusicPlayerService {
                 #if DEBUG
                 NSLog("UXMusic: missing local file at %@", song.path)
                 #endif
+                settleStoppedAfterFailedLoad()
                 return
             }
             guard playGeneration.isCurrent(generation) else { return }
@@ -1443,6 +1458,7 @@ final class MusicPlayerService {
                 #if DEBUG
                 NSLog("UXMusic: resolver returned unreadable path for %@: %@", song.id, resolved.path)
                 #endif
+                settleStoppedAfterFailedLoad()
                 return
             }
             song = resolved
@@ -1459,6 +1475,7 @@ final class MusicPlayerService {
             #if DEBUG
             NSLog("UXMusic: AVAudioFile open failed: %@ — %@", path, String(describing: error))
             #endif
+            settleStoppedAfterFailedLoad()
             return
         }
 
@@ -1468,6 +1485,7 @@ final class MusicPlayerService {
             #if DEBUG
             NSLog("UXMusic: prepareGraph failed: %@", String(describing: error))
             #endif
+            settleStoppedAfterFailedLoad()
             return
         }
 
