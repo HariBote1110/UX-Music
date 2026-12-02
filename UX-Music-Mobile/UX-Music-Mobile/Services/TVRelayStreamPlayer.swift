@@ -88,7 +88,12 @@ class TVRelayStreamPlayer: NSObject {
     private let session: URLSession
     /// Pin of the desktop the relay stream comes from; a challenge is judged against it.
     private let spkiFingerprint: String?
+    private let taskLock = NSLock()
     private var task: URLSessionDataTask?
+    private let sessionInvalidationLock = NSLock()
+    private var hasInvalidatedSession = false
+    /// Test-only hook invoked once when `session.invalidateAndCancel()` executes.
+    var onSessionInvalidatedForTesting: (() -> Void)?
     private var parser = ADTSFrameParser()
     private var decoder: TVAACDecoder?
     private let engine = AVAudioEngine()
@@ -230,6 +235,33 @@ class TVRelayStreamPlayer: NSObject {
         super.init()
     }
 
+    deinit {
+        invalidateSessionOnce()
+    }
+
+    /// Permanently tears down playback and invalidates the underlying `URLSession`. Unlike
+    /// `stop()`, an invalidated instance cannot be restarted via `start(request:)`.
+    func invalidate() {
+        stop()
+        invalidateSessionOnce()
+    }
+
+    private func invalidateSessionOnce() {
+        sessionInvalidationLock.lock()
+        let shouldInvalidate = !hasInvalidatedSession
+        hasInvalidatedSession = true
+        sessionInvalidationLock.unlock()
+        guard shouldInvalidate else { return }
+        session.invalidateAndCancel()
+        onSessionInvalidatedForTesting?()
+    }
+
+    private var isSessionInvalidated: Bool {
+        sessionInvalidationLock.lock()
+        defer { sessionInvalidationLock.unlock() }
+        return hasInvalidatedSession
+    }
+
     private static var isRunningUnderPreviewOrTestHarness: Bool {
         let env = ProcessInfo.processInfo.environment
         return env["UXTV_PREVIEW"] != nil || env["XCTestConfigurationFilePath"] != nil
@@ -248,8 +280,10 @@ class TVRelayStreamPlayer: NSObject {
     /// is deferred onto the queue, and the serial queue's FIFO ordering (this player's own,
     /// per-instance) still totally orders it against any `stop()` issued just before.
     func start(request: URLRequest) {
-        bumpGeneration()
+        guard !isSessionInvalidated else { return }
+        let startedGeneration = bumpGeneration()
         engineQueue.async { [self] in
+            guard startedGeneration == generation else { return }
             parser = ADTSFrameParser()
             decoder = nil
             didStartRendering = false
@@ -272,9 +306,21 @@ class TVRelayStreamPlayer: NSObject {
             // once the real decoded format is known (from the ADTS header, so it never changes after).
         }
 
-        task = session.dataTask(with: request)
-        task?.delegate = self
-        task?.resume()
+        let newTask = session.dataTask(with: request)
+        newTask.delegate = self
+        taskLock.lock()
+        let taskToCancel: URLSessionDataTask?
+        if startedGeneration == generation {
+            taskToCancel = task
+            task = newTask
+        } else {
+            taskToCancel = newTask
+        }
+        taskLock.unlock()
+        taskToCancel?.cancel()
+        if startedGeneration == generation {
+            newTask.resume()
+        }
     }
 
     /// Tears down the network task and the dedicated audio engine. Safe to call repeatedly.
@@ -292,9 +338,12 @@ class TVRelayStreamPlayer: NSObject {
     /// without needing to wait for this block to actually run.
     func stop() {
         silenceImmediately() // instant, off-queue — see its doc comment
-        task?.cancel()
-        task = nil
         bumpGeneration()
+        taskLock.lock()
+        let activeTask = task
+        task = nil
+        taskLock.unlock()
+        activeTask?.cancel()
         engineQueue.async { [self] in
             playerNode.stop()
             if engine.isRunning {
@@ -376,7 +425,7 @@ class TVRelayStreamPlayer: NSObject {
             do {
                 decoder = try TVAACDecoder(header: frames[0].header)
             } catch {
-                fail(reason: String(localized: "tv.relay.error.unknown"))
+                fail(reason: String(localized: "tv.relay.error.unknown"), expectedGeneration: expectedGeneration)
                 return
             }
         }
@@ -391,14 +440,14 @@ class TVRelayStreamPlayer: NSObject {
                 continue // drop the bad frame; ADTS streams tolerate occasional frame loss
             }
             guard !pcm.isEmpty else { continue }
-            schedule(pcm, format: decoder.outputFormat, channelCount: Int(decoder.channelCount))
+            schedule(pcm, format: decoder.outputFormat, channelCount: Int(decoder.channelCount), expectedGeneration: expectedGeneration)
         }
     }
 
     /// Always invoked on `engineQueue`, with `generation` already re-checked by the caller
     /// (`handle`) immediately before each call — never touches `engine`/`playerNode` for a
     /// session that `stop()` has since torn down.
-    private func schedule(_ interleaved: [Float], format: AVAudioFormat, channelCount: Int) {
+    private func schedule(_ interleaved: [Float], format: AVAudioFormat, channelCount: Int, expectedGeneration: Int) {
         let frameCount = interleaved.count / channelCount
         guard frameCount > 0,
               let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(frameCount))
@@ -429,7 +478,7 @@ class TVRelayStreamPlayer: NSObject {
         // after scheduling — it would make `buffersAwaitingPlayback` hit 0 seconds into the track
         // and reintroduce the exact premature-advance bug this counter exists to fix.
         buffersAwaitingPlayback += 1
-        let scheduledGeneration = generation
+        let scheduledGeneration = expectedGeneration
         playerNode.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in
             // Delivered on an internal AVAudioEngine thread — hop onto `engineQueue` before touching
             // any per-session state, same as every other mutation in this type.
@@ -441,7 +490,7 @@ class TVRelayStreamPlayer: NSObject {
 
         logRMSIfDue(interleaved)
 
-        beginRenderingIfNeeded()
+        beginRenderingIfNeeded(expectedGeneration: scheduledGeneration)
         refreshCachedElapsedSeconds()
     }
 
@@ -453,7 +502,7 @@ class TVRelayStreamPlayer: NSObject {
     ///   node would never be told to play — no audio, no `.dataPlayedBack` callbacks, and therefore
     ///   a drain that never completes and a queue that never advances. Nothing more is coming at
     ///   that point, so there is nothing left to buffer against.
-    private func beginRenderingIfNeeded(force: Bool = false) {
+    private func beginRenderingIfNeeded(force: Bool = false, expectedGeneration: Int) {
         guard !didStartRendering, bufferedSeconds > 0 else { return }
         guard force || bufferedSeconds >= jitterBufferSeconds else { return }
         guard isEngineConnected, engine.attachedNodes.contains(playerNode) else { return }
@@ -466,6 +515,7 @@ class TVRelayStreamPlayer: NSObject {
         playerNode.play()
         let player = self
         DispatchQueue.main.async {
+            guard expectedGeneration == player.generation else { return }
             player.delegate?.relayStreamPlayerDidStartRendering(player)
         }
     }
@@ -515,11 +565,21 @@ class TVRelayStreamPlayer: NSObject {
     private func logRMSIfDue(_ samples: [Float]) {}
     #endif
 
-    private func fail(reason: String) {
-        task?.cancel()
-        task = nil
+    private func fail(reason: String, expectedGeneration: Int) {
+        guard expectedGeneration == generation else { return }
+        taskLock.lock()
+        let activeTask: URLSessionDataTask?
+        if expectedGeneration == generation {
+            activeTask = task
+            task = nil
+        } else {
+            activeTask = nil
+        }
+        taskLock.unlock()
+        activeTask?.cancel()
         let player = self
         DispatchQueue.main.async {
+            guard expectedGeneration == player.generation else { return }
             player.delegate?.relayStreamPlayer(player, didFailWith: reason)
         }
     }
@@ -542,8 +602,9 @@ extension TVRelayStreamPlayer: URLSessionDataDelegate {
         didReceive response: URLResponse,
         completionHandler: @escaping (URLSession.ResponseDisposition) -> Void
     ) {
+        let capturedGeneration = generation
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            fail(reason: String(localized: "tv.relay.error.unknown"))
+            fail(reason: String(localized: "tv.relay.error.unknown"), expectedGeneration: capturedGeneration)
             completionHandler(.cancel)
             return
         }
@@ -610,13 +671,13 @@ extension TVRelayStreamPlayer: URLSessionDataDelegate {
             engineQueue.async { [self] in
                 guard capturedGeneration == generation else { return }
                 didReceiveEntireBody = true
-                beginRenderingIfNeeded(force: true)
+                beginRenderingIfNeeded(force: true, expectedGeneration: capturedGeneration)
                 reportEndOfStreamIfDrained(expectedGeneration: capturedGeneration)
             }
             return
         }
         guard (error as NSError).code != NSURLErrorCancelled else { return }
         guard capturedGeneration == generation else { return }
-        fail(reason: error.localizedDescription)
+        fail(reason: error.localizedDescription, expectedGeneration: capturedGeneration)
     }
 }
