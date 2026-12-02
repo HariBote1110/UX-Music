@@ -140,6 +140,24 @@ final class WatchPlaybackLogicTests: XCTestCase {
         XCTAssertEqual(result.map(\.id), ["C", "A", "B"])
     }
 
+    func testApplyShuffleReturnsUnchangedQueueWhenIndicesContainDuplicates() {
+        let queue = makeSongs(["A", "B", "C"])
+        let result = WatchShuffleLogic.applyShuffle(queue: queue, shuffledIndices: [0, 0, 1], currentId: "B")
+        XCTAssertEqual(result.map(\.id), ["A", "B", "C"])
+    }
+
+    func testApplyShuffleReturnsUnchangedQueueWhenIndicesContainOutOfBounds() {
+        let queue = makeSongs(["A", "B", "C"])
+        let result = WatchShuffleLogic.applyShuffle(queue: queue, shuffledIndices: [0, 1, 3], currentId: "A")
+        XCTAssertEqual(result.map(\.id), ["A", "B", "C"])
+    }
+
+    func testApplyShuffleReturnsUnchangedQueueWhenIndicesContainNegative() {
+        let queue = makeSongs(["A", "B", "C"])
+        let result = WatchShuffleLogic.applyShuffle(queue: queue, shuffledIndices: [-1, 0, 1], currentId: "A")
+        XCTAssertEqual(result.map(\.id), ["A", "B", "C"])
+    }
+
     // MARK: - WatchResumeLogic
 
     func testResolveSongsPreservesOrderAndDropsMissing() {
