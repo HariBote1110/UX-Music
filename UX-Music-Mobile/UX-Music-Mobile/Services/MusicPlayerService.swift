@@ -172,6 +172,10 @@ final class MusicPlayerService {
     private var positionTimer: Timer?
     private var interruptionObserver: NSObjectProtocol?
     private var routeChangeObserver: NSObjectProtocol?
+    /// Whether playback was active when the current audio interruption began. The `.ended`
+    /// handler may only resume when this is set — an interruption that arrives while already
+    /// paused must not start playback by itself when it ends.
+    private var wasPlayingBeforeInterruption = false
 
     private(set) var currentSong: Song? {
         didSet { applyGain() }
@@ -1424,6 +1428,20 @@ final class MusicPlayerService {
         sequencer.replaceSong(song)
     }
 
+    /// Settles the local engine into a consistent stopped state after `loadAndPlay` fails to
+    /// load the (already current) song: without this, a failed load leaves the previous track's
+    /// audio scheduled under the new `currentSong`, or a half-rewired graph with `isPlaying`
+    /// still claiming playback. `stopLocalPlaybackEngineOnly` also bumps the completion
+    /// generation, so the previous track's buffer completion cannot advance the sequence
+    /// against the new song afterwards.
+    private func settleStoppedAfterFailedLoad() {
+        stopLocalPlaybackEngineOnly()
+        positionSeconds = 0
+        durationSeconds = 0
+        syncIsPlayingFromNode()
+        updateNowPlayingCentre()
+    }
+
     private func loadAndPlay(_ song: Song, generation: UInt64) async {
         await preparePlaybackSessionIfNeeded()
         guard playGeneration.isCurrent(generation) else { return }
@@ -1436,6 +1454,7 @@ final class MusicPlayerService {
                 #if DEBUG
                 NSLog("UXMusic: missing local file at %@", song.path)
                 #endif
+                settleStoppedAfterFailedLoad()
                 return
             }
             guard playGeneration.isCurrent(generation) else { return }
@@ -1443,6 +1462,7 @@ final class MusicPlayerService {
                 #if DEBUG
                 NSLog("UXMusic: resolver returned unreadable path for %@: %@", song.id, resolved.path)
                 #endif
+                settleStoppedAfterFailedLoad()
                 return
             }
             song = resolved
@@ -1459,6 +1479,7 @@ final class MusicPlayerService {
             #if DEBUG
             NSLog("UXMusic: AVAudioFile open failed: %@ — %@", path, String(describing: error))
             #endif
+            settleStoppedAfterFailedLoad()
             return
         }
 
@@ -1468,6 +1489,7 @@ final class MusicPlayerService {
             #if DEBUG
             NSLog("UXMusic: prepareGraph failed: %@", String(describing: error))
             #endif
+            settleStoppedAfterFailedLoad()
             return
         }
 
@@ -1632,8 +1654,16 @@ final class MusicPlayerService {
     }
 
     private func handleRouteChange(reason: AVAudioSession.RouteChangeReason) async {
+        if reason == .oldDeviceUnavailable {
+            // The output we were playing to went away (headphones unplugged, Bluetooth
+            // dropped): pause where we are instead of rescheduling onto whatever route
+            // remains and continuing through the speakers.
+            pauseAfterOutputDeviceUnavailable()
+            return
+        }
+
         switch reason {
-        case .newDeviceAvailable, .oldDeviceUnavailable, .routeConfigurationChange, .categoryChange, .override:
+        case .newDeviceAvailable, .routeConfigurationChange, .categoryChange, .override:
             break
         default:
             return
@@ -1650,6 +1680,24 @@ final class MusicPlayerService {
         } else {
             ensureEngineRunning()
         }
+    }
+
+    /// Pauses playback because the previous output device became unavailable — the same
+    /// freeze-and-stop sequence as an explicit pause, per backend.
+    private func pauseAfterOutputDeviceUnavailable() {
+        #if !os(tvOS)
+        if let song = currentSong, song.isYouTube {
+            guard isPlaying else { return }
+            pauseYouTubeAndClearResumePending()
+            return
+        }
+        #endif
+        guard currentAudioFile != nil, currentSong != nil, playerNode.isPlaying else { return }
+        frozenPositionWhilePaused = currentTimelineSeconds()
+        playerNode.pause()
+        engine.stop()
+        syncIsPlayingFromNode()
+        updateNowPlayingCentre()
     }
 
     /// Re-builds the scheduled buffer from the current timeline position so playback survives `AVAudioEngine` / route resets.
@@ -1785,39 +1833,22 @@ final class MusicPlayerService {
 
         c.nextTrackCommand.addTarget { [weak self] _ in
             guard let self else { return .commandFailed }
-            if Thread.isMainThread {
-                Task { @MainActor [weak self] in
-                    guard let self else { return }
-                    await self.next()
-                }
-                return .success
-            }
-            let sem = DispatchSemaphore(value: 0)
+            // Fire-and-forget like the other async command paths (e.g. togglePlayPause's
+            // loadAndPlay): blocking the caller on a semaphore until the skip finishes can
+            // stall the main thread, and the command contract does not require completion.
             Task { @MainActor [weak self] in
-                defer { sem.signal() }
                 guard let self else { return }
                 await self.next()
             }
-            sem.wait()
             return .success
         }
 
         c.previousTrackCommand.addTarget { [weak self] _ in
             guard let self else { return .commandFailed }
-            if Thread.isMainThread {
-                Task { @MainActor [weak self] in
-                    guard let self else { return }
-                    await self.previous()
-                }
-                return .success
-            }
-            let sem = DispatchSemaphore(value: 0)
             Task { @MainActor [weak self] in
-                defer { sem.signal() }
                 guard let self else { return }
                 await self.previous()
             }
-            sem.wait()
             return .success
         }
 
@@ -1968,6 +1999,16 @@ final class MusicPlayerService {
         }
     }
 
+    /// Resumes the local engine after an interruption that began during playback. No-op when
+    /// nothing is loaded (e.g. playback was stopped while the interruption was in flight).
+    private func resumeLocalPlaybackAfterInterruption() {
+        guard currentAudioFile != nil else { return }
+        frozenPositionWhilePaused = nil
+        ensureEngineRunning()
+        playerNode.play()
+        syncIsPlayingFromNode()
+    }
+
     private func addAudioInterruptionObserver() {
         interruptionObserver = NotificationCenter.default.addObserver(
             forName: AVAudioSession.interruptionNotification,
@@ -1984,21 +2025,36 @@ final class MusicPlayerService {
             Task { @MainActor in
                 switch type {
                 case .began:
+                    self.wasPlayingBeforeInterruption = self.isPlaying
                     self.frozenPositionWhilePaused = self.currentTimelineSeconds()
                     self.playerNode.pause()
                     self.engine.stop()
+                    #if !os(tvOS)
+                    if self.currentSong?.isYouTube == true {
+                        self.youtubePlaybackHost.send(.pause)
+                    }
+                    #endif
                     self.syncIsPlayingFromNode()
                 case .ended:
-                    if let optRaw = info[AVAudioSessionInterruptionOptionKey] as? UInt {
-                        let opts = AVAudioSession.InterruptionOptions(rawValue: optRaw)
-                        if opts.contains(.shouldResume) {
-                            try? AVAudioSession.sharedInstance().setActive(true)
-                            self.frozenPositionWhilePaused = nil
-                            self.ensureEngineRunning()
-                            self.playerNode.play()
-                            self.syncIsPlayingFromNode()
-                        }
+                    let wasPlaying = self.wasPlayingBeforeInterruption
+                    self.wasPlayingBeforeInterruption = false
+                    guard wasPlaying, self.currentSong != nil,
+                          let optRaw = info[AVAudioSessionInterruptionOptionKey] as? UInt,
+                          AVAudioSession.InterruptionOptions(rawValue: optRaw).contains(.shouldResume)
+                    else { break }
+                    try? AVAudioSession.sharedInstance().setActive(true)
+                    #if !os(tvOS)
+                    if self.currentSong?.isYouTube == true {
+                        // The embed is its own backend: resume it through the usual play
+                        // request (which defers to foreground when WebKit cannot resume in
+                        // the background) instead of starting the local engine.
+                        self.requestYouTubePlay()
+                    } else {
+                        self.resumeLocalPlaybackAfterInterruption()
                     }
+                    #else
+                    self.resumeLocalPlaybackAfterInterruption()
+                    #endif
                 @unknown default:
                     break
                 }

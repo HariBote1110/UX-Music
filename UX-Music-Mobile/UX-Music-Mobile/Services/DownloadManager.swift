@@ -56,9 +56,13 @@ final class DownloadManager {
         removeFinalisedTrackFiles(forStem: stem)
         let dest = tracksDirectory.appendingPathComponent("\(stem).\(ext)")
         if fm.fileExists(atPath: dest.path) {
-            try fm.removeItem(at: dest)
+            // The purge above normally removes the previous file; if one is still there,
+            // swap atomically rather than deleting first and risking a failed move leaving
+            // no track file at all.
+            _ = try fm.replaceItemAt(dest, withItemAt: tempURL)
+        } else {
+            try fm.moveItem(at: tempURL, to: dest)
         }
-        try fm.moveItem(at: tempURL, to: dest)
         resolvedFileURLByStem[stem] = dest
     }
 
@@ -75,8 +79,11 @@ final class DownloadManager {
         let fm = FileManager.default
         guard fm.fileExists(atPath: tempURL.path) else { throw CocoaError(.fileNoSuchFile) }
         let dest = aacVariantDestinationURL(songId: songId)
-        if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
-        try fm.moveItem(at: tempURL, to: dest)
+        if fm.fileExists(atPath: dest.path) {
+            _ = try fm.replaceItemAt(dest, withItemAt: tempURL)
+        } else {
+            try fm.moveItem(at: tempURL, to: dest)
+        }
     }
 
     /// The AAC variant file if one was downloaded and stored, `nil` otherwise.

@@ -597,9 +597,9 @@ struct RemoteAPIClient: Sendable {
         let data = try await artworkData(artworkId: artworkId)
         let fm = FileManager.default
         try fm.createDirectory(at: destinationURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        if fm.fileExists(atPath: destinationURL.path) {
-            try fm.removeItem(at: destinationURL)
-        }
+        // `.atomic` writes to a temp file and renames over the destination, which is already
+        // an atomic replacement — deleting the old file first would only open a window where
+        // the artwork is missing entirely if the write then fails.
         try data.write(to: destinationURL, options: .atomic)
     }
 
@@ -1161,14 +1161,28 @@ private final class ProgressDownloadSession: NSObject, URLSessionDownloadDelegat
             let dest = state.destination
             try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
             if fm.fileExists(atPath: dest.path) {
-                try fm.removeItem(at: dest)
-            }
-            do {
-                try fm.moveItem(at: location, to: dest)
-            } catch {
-                // Temp file may live on a different volume than the Documents container.
-                try fm.copyItem(at: location, to: dest)
-                try? fm.removeItem(at: location)
+                // Atomic swap: the previous file stays in place until the new one replaces
+                // it (removeItem-then-move would lose the old file if the move failed).
+                do {
+                    _ = try fm.replaceItemAt(dest, withItemAt: location)
+                } catch {
+                    // replaceItemAt cannot cross volumes: stage the bytes beside the
+                    // destination and swap from there so the replacement stays atomic.
+                    let staged = dest.deletingLastPathComponent()
+                        .appendingPathComponent(".progress-download-\(UUID().uuidString)")
+                    try fm.copyItem(at: location, to: staged)
+                    defer { try? fm.removeItem(at: staged) }
+                    _ = try fm.replaceItemAt(dest, withItemAt: staged)
+                    try? fm.removeItem(at: location)
+                }
+            } else {
+                do {
+                    try fm.moveItem(at: location, to: dest)
+                } catch {
+                    // Temp file may live on a different volume than the Documents container.
+                    try fm.copyItem(at: location, to: dest)
+                    try? fm.removeItem(at: location)
+                }
             }
             state.continuation.resume()
         } catch {

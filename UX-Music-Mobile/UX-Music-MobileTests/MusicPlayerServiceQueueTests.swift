@@ -1,3 +1,4 @@
+import AVFoundation
 import XCTest
 @testable import UX_Music_Mobile
 
@@ -271,6 +272,40 @@ final class MusicPlayerServiceQueueTests: XCTestCase {
         XCTAssertEqual(player.currentSong?.path, existingURL.path)
 
         try? FileManager.default.removeItem(at: existingURL)
+    }
+
+    // MARK: - Failed loads settle into a stopped state
+
+    /// Writes a real, decodable WAV (2 s of silence) so `loadAndPlay` can open it, wire the
+    /// graph and set `currentAudioFile`/`durationSeconds` — exactly the state a failed
+    /// subsequent load must not leave behind under the new song.
+    private func makePlayableWavFile() throws -> URL {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("playable-\(UUID().uuidString).wav")
+        let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1)!
+        let file = try AVAudioFile(forWriting: url, settings: format.settings)
+        let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 88_200)!
+        buffer.frameLength = 88_200
+        try file.write(from: buffer)
+        return url
+    }
+
+    func testFailedLoadAfterSuccessfulLoadSettlesStopped() async throws {
+        let wavURL = try makePlayableWavFile()
+        defer { try? FileManager.default.removeItem(at: wavURL) }
+
+        let player = MusicPlayerService()
+        await player.playSingle(Song(id: "good", path: wavURL.path, title: "good"))
+        XCTAssertTrue(player.hasActiveLocalAudioFileForTesting)
+        XCTAssertGreaterThan(player.durationSeconds, 0)
+
+        await player.playSingle(song("missing"))
+
+        XCTAssertEqual(player.currentSong?.id, "missing")
+        XCTAssertFalse(player.isPlaying)
+        XCTAssertFalse(player.hasActiveLocalAudioFileForTesting)
+        XCTAssertEqual(player.durationSeconds, 0)
+        XCTAssertEqual(player.lastNowPlayingPublicationIsPlayingForTesting, false)
     }
 }
 
