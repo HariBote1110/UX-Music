@@ -169,9 +169,62 @@ final class MusicPlayerService {
         await loadActive(item.song, generation: generation)
     }
 
-    private var positionTimer: Timer?
-    private var interruptionObserver: NSObjectProtocol?
-    private var routeChangeObserver: NSObjectProtocol?
+    private final class LifecycleResources: @unchecked Sendable {
+        var positionTimer: Timer?
+        var interruptionObserver: NSObjectProtocol?
+        var routeChangeObserver: NSObjectProtocol?
+        #if !os(tvOS)
+        var applicationDidEnterBackgroundObserver: NSObjectProtocol?
+        var applicationWillEnterForegroundObserver: NSObjectProtocol?
+        #endif
+
+        func cleanup() {
+            if let timer = positionTimer {
+                positionTimer = nil
+                if Thread.isMainThread {
+                    timer.invalidate()
+                } else {
+                    DispatchQueue.main.async {
+                        timer.invalidate()
+                    }
+                }
+            }
+            let center = NotificationCenter.default
+            if let observer = interruptionObserver {
+                interruptionObserver = nil
+                center.removeObserver(observer)
+            }
+            if let observer = routeChangeObserver {
+                routeChangeObserver = nil
+                center.removeObserver(observer)
+            }
+            #if !os(tvOS)
+            if let observer = applicationDidEnterBackgroundObserver {
+                applicationDidEnterBackgroundObserver = nil
+                center.removeObserver(observer)
+            }
+            if let observer = applicationWillEnterForegroundObserver {
+                applicationWillEnterForegroundObserver = nil
+                center.removeObserver(observer)
+            }
+            #endif
+        }
+    }
+
+    private let lifecycleResources = LifecycleResources()
+
+    private var positionTimer: Timer? {
+        get { lifecycleResources.positionTimer }
+        set { lifecycleResources.positionTimer = newValue }
+    }
+    private var interruptionObserver: NSObjectProtocol? {
+        get { lifecycleResources.interruptionObserver }
+        set { lifecycleResources.interruptionObserver = newValue }
+    }
+    private var routeChangeObserver: NSObjectProtocol? {
+        get { lifecycleResources.routeChangeObserver }
+        set { lifecycleResources.routeChangeObserver = newValue }
+    }
     /// Whether playback was active when the current audio interruption began. The `.ended`
     /// handler may only resume when this is set — an interruption that arrives while already
     /// paused must not start playback by itself when it ends.
@@ -271,8 +324,14 @@ final class MusicPlayerService {
     /// via `AVAudioEngine`. SwiftUI only ever borrows `youtubePlaybackHost.webView` for display
     /// (see `YouTubeEmbedHostContainerView`).
     let youtubePlaybackHost = YouTubePlaybackHost()
-    private var applicationDidEnterBackgroundObserver: NSObjectProtocol?
-    private var applicationWillEnterForegroundObserver: NSObjectProtocol?
+    private var applicationDidEnterBackgroundObserver: NSObjectProtocol? {
+        get { lifecycleResources.applicationDidEnterBackgroundObserver }
+        set { lifecycleResources.applicationDidEnterBackgroundObserver = newValue }
+    }
+    private var applicationWillEnterForegroundObserver: NSObjectProtocol? {
+        get { lifecycleResources.applicationWillEnterForegroundObserver }
+        set { lifecycleResources.applicationWillEnterForegroundObserver = newValue }
+    }
     let networkCostMonitor = NetworkCostMonitor()
     /// Whether the user has enabled low-quality YouTube playback on cellular data.
     var youtubeLowQualityOnCellular = true {
@@ -542,6 +601,10 @@ final class MusicPlayerService {
         addYouTubeAppLifecycleObservers()
         updateYouTubeLowQuality()
         #endif
+    }
+
+    deinit {
+        lifecycleResources.cleanup()
     }
 
     /// Invalidates pending `scheduleFile` / `scheduleSegment` completion callbacks before the next `playerNode.stop()`.
@@ -1638,6 +1701,7 @@ final class MusicPlayerService {
                 guard let self else { return }
                 await self.loadAndPlay(song, generation: generation)
             }
+            return .success
         }
         return .commandFailed
     }

@@ -401,7 +401,7 @@ final class WatchAudioPlayerService: NSObject, ObservableObject {
             // Only touches `progress.position`, not any `@Published` property on `self` — see the
             // doc comment on `WatchPlaybackProgress` for why that split matters.
             MainActor.assumeIsolated {
-                self?.progress.position = time.seconds
+                self?.progress.position = WatchResumeLogic.finitePosition(time.seconds)
             }
         }
 
@@ -748,7 +748,7 @@ final class WatchAudioPlayerService: NSObject, ObservableObject {
         guard let currentSong else { return }
         let state = WatchPlaybackResumeState(
             songId: currentSong.id,
-            position: position,
+            position: WatchResumeLogic.finitePosition(position),
             queueSongIds: queue.map(\.id),
             originalQueueSongIds: originalQueue.map(\.id),
             currentIndex: currentIndex,
@@ -774,6 +774,7 @@ final class WatchAudioPlayerService: NSObject, ObservableObject {
             player.pause()
             self.isPlaying = false
             self.updateNowPlayingInfo()
+            self.saveResumeState()
             return .success
         }
 

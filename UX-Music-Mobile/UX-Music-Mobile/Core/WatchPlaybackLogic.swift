@@ -168,7 +168,8 @@ enum WatchResumeLogic {
     /// Ensures playback positions persisted to `WatchPlaybackResumeState` are finite and
     /// non-negative so `JSONEncoder` never fails on `NaN` or `Infinity`.
     static func finitePosition(_ raw: Double) -> Double {
-        raw
+        guard raw.isFinite else { return 0 }
+        return max(0, raw)
     }
 }
 
