@@ -1063,13 +1063,22 @@ final class PlayObservationLedger: @unchecked Sendable {
 
 // MARK: - Progress download
 
-private final class ProgressDownloadSession: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+final class ProgressDownloadSession: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
     static let shared = ProgressDownloadSession()
 
+    private let configuration: URLSessionConfiguration
     private lazy var session: URLSession = {
-        let c = RemoteLANURLSession.makeConfiguration(requestTimeout: 30, resourceTimeout: 300)
-        return URLSession(configuration: c, delegate: self, delegateQueue: nil)
+        URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
     }()
+
+    init(configuration: URLSessionConfiguration = RemoteLANURLSession.makeConfiguration(requestTimeout: 30, resourceTimeout: 300)) {
+        self.configuration = configuration
+        super.init()
+    }
+
+    func invalidate() {
+        session.invalidateAndCancel()
+    }
 
     private var tasks: [Int: DownloadState] = [:]
     private let lock = NSLock()
