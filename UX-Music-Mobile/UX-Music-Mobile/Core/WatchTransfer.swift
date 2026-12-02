@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// Lightweight song metadata transferred between iPhone and Apple Watch over WatchConnectivity.
@@ -111,24 +112,48 @@ struct WatchTransferMeta: Codable, Equatable, Hashable, Identifiable, Sendable {
         metadata?[metadataKindKey] as? String == kindArtwork
     }
 
-    /// Filesystem-safe stem derived from `id` (song ids may be full desktop paths containing `/`).
+    /// Filesystem-safe, collision-free stem derived from `id`: the lowercase hex SHA-256 of
+    /// the id's UTF-8 bytes — the same scheme the iOS side uses for downloaded tracks (see
+    /// `DownloadManager.storedStem`). Song ids may be full desktop paths containing `/`, so
+    /// the name must be sanitised; the previous scheme (replace every non-alphanumeric scalar
+    /// with `_`) was sanitised but *not* unique — `a-b` and `a_b` both became `a_b`, so two
+    /// different songs shared one file and silently overwrote each other on the Watch.
     static func storageStem(for id: String) -> String {
+        let digest = SHA256.hash(data: Data(id.utf8))
+        return digest.map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// The pre-hash stem scheme, retained **only** so files already stored on a user's Watch
+    /// under the old name can still be found — fallback resolution and one-way migration in
+    /// `WatchAudioStorage`. Never use it to name a new file.
+    static func legacyStorageStem(for id: String) -> String {
         let allowed = CharacterSet.alphanumerics
         let sanitised = id.unicodeScalars.map { allowed.contains($0) ? Character($0) : "_" }
         let stem = String(sanitised)
         return stem.isEmpty ? "untitled" : stem
     }
 
-    /// Stored filename for the transferred audio asset on the Watch (`<sanitised-id>.<fileType>`).
+    /// Stored filename for the transferred audio asset on the Watch (`<sha256-hex>.<fileType>`).
     var storedFileName: String {
         "\(Self.storageStem(for: id)).\(fileType)"
     }
 
-    /// Stored filename for the transferred artwork JPEG on the Watch (`<sanitised-id>.jpg`),
+    /// Stored filename under the legacy (pre-hash) naming scheme — see `legacyStorageStem`.
+    var legacyStoredFileName: String {
+        "\(Self.legacyStorageStem(for: id)).\(fileType)"
+    }
+
+    /// Stored filename for the transferred artwork JPEG on the Watch (`<sha256-hex>.jpg`),
     /// independent of `artworkFileName` (which merely records that one was sent) so the receiver
     /// can resolve it from `id` alone.
     static func storedArtworkFileName(forId id: String) -> String {
         "\(storageStem(for: id)).jpg"
+    }
+
+    /// Stored artwork filename under the legacy (pre-hash) naming scheme — see
+    /// `legacyStorageStem`.
+    static func legacyStoredArtworkFileName(forId id: String) -> String {
+        "\(legacyStorageStem(for: id)).jpg"
     }
 }
 

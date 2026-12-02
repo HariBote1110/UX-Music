@@ -32,8 +32,27 @@ enum WatchAudioStorage {
 
     /// Destination URL for a song's audio asset (used by the receiver to move the transferred file
     /// into place, and by the player to load it). Pure given `meta` — safe to call from any thread.
+    /// This is the canonical (current, hashed) name; use `existingAudioFileURL(for:)` when
+    /// *reading* a file that may have been stored before the hashing change.
     static func audioFileURL(for meta: WatchTransferMeta) -> URL {
         audioDirectory.appendingPathComponent(meta.storedFileName)
+    }
+
+    /// URL of a song's audio file under the legacy (pre-hash) naming scheme — see
+    /// `WatchTransferMeta.legacyStorageStem`.
+    static func legacyAudioFileURL(for meta: WatchTransferMeta) -> URL {
+        audioDirectory.appendingPathComponent(meta.legacyStoredFileName)
+    }
+
+    /// URL of the audio file actually on disk for `meta`: the current (hashed) name when
+    /// present, otherwise the legacy name, otherwise the current name (so an existence check
+    /// against the result simply reports "not there").
+    static func existingAudioFileURL(for meta: WatchTransferMeta) -> URL {
+        let current = audioFileURL(for: meta)
+        if FileManager.default.fileExists(atPath: current.path) { return current }
+        let legacy = legacyAudioFileURL(for: meta)
+        if FileManager.default.fileExists(atPath: legacy.path) { return legacy }
+        return current
     }
 
     /// Destination URL for a song's downscaled artwork JPEG, resolved from `id` alone (not from
@@ -41,6 +60,43 @@ enum WatchAudioStorage {
     /// song metadata — see `WatchTransferMeta.storedArtworkFileName(forId:)`.
     static func artworkFileURL(forId id: String) -> URL {
         artworkDirectory.appendingPathComponent(WatchTransferMeta.storedArtworkFileName(forId: id))
+    }
+
+    /// URL of a song's artwork file under the legacy (pre-hash) naming scheme.
+    static func legacyArtworkFileURL(forId id: String) -> URL {
+        artworkDirectory.appendingPathComponent(WatchTransferMeta.legacyStoredArtworkFileName(forId: id))
+    }
+
+    /// URL of the artwork file actually on disk for `id`, with the same current-then-legacy
+    /// fallback as `existingAudioFileURL(for:)`.
+    static func existingArtworkFileURL(forId id: String) -> URL {
+        let current = artworkFileURL(forId: id)
+        if FileManager.default.fileExists(atPath: current.path) { return current }
+        let legacy = legacyArtworkFileURL(forId: id)
+        if FileManager.default.fileExists(atPath: legacy.path) { return legacy }
+        return current
+    }
+
+    /// One-way migration: renames any legacy-named audio/artwork files for `songs` to their
+    /// current hashed names. A legacy file is moved only while the current name is still free.
+    /// When two legacy ids had already collided onto a single file, the first song processed
+    /// claims it and the other is left with no file (its index entry is then dropped by the
+    /// existence filter in `WatchLocalLibrary.readFromDisk`) — the collision's damage cannot
+    /// be undone after the fact, only stopped from growing.
+    static func migrateLegacyFileNames(for songs: [WatchTransferMeta]) {
+        let fileManager = FileManager.default
+        for meta in songs {
+            moveIfLegacyOnly(from: legacyAudioFileURL(for: meta), to: audioFileURL(for: meta), fileManager: fileManager)
+            moveIfLegacyOnly(from: legacyArtworkFileURL(forId: meta.id), to: artworkFileURL(forId: meta.id), fileManager: fileManager)
+        }
+    }
+
+    private static func moveIfLegacyOnly(from legacy: URL, to current: URL, fileManager: FileManager) {
+        guard legacy != current,
+              fileManager.fileExists(atPath: legacy.path),
+              !fileManager.fileExists(atPath: current.path)
+        else { return }
+        try? fileManager.moveItem(at: legacy, to: current)
     }
 }
 
@@ -76,17 +132,18 @@ final class WatchLocalLibrary: ObservableObject {
         _ = fileManager
     }
 
-    /// Destination URL for a song's audio asset (used by the receiver to move the transferred file
-    /// into place, and by the player to load it).
+    /// URL of a song's audio asset for *reading* (playback): resolves the file actually on
+    /// disk, falling back to the legacy file name for songs received before the hashing
+    /// change. (Writes always go to the canonical name — see `WatchAudioStorage`.)
     func audioFileURL(for meta: WatchTransferMeta) -> URL {
-        WatchAudioStorage.audioFileURL(for: meta)
+        WatchAudioStorage.existingAudioFileURL(for: meta)
     }
 
     /// URL for a song's cached artwork JPEG, if one has been received — `nil` if no artwork has
     /// been transferred for this song yet (e.g. it was sent before artwork support existed;
     /// re-sending from the iPhone will fill it in).
     func artworkFileURLIfPresent(for meta: WatchTransferMeta) -> URL? {
-        let url = WatchAudioStorage.artworkFileURL(forId: meta.id)
+        let url = WatchAudioStorage.existingArtworkFileURL(forId: meta.id)
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
 
@@ -120,24 +177,32 @@ final class WatchLocalLibrary: ObservableObject {
         deleteAudioFile(for: id, meta: meta)
     }
 
-    /// Deletes a received audio asset without making the main actor perform filesystem work. When
-    /// a removal arrives during the initial index load, the full metadata may not be in memory yet,
-    /// so fall back to the filesystem-safe id stem and remove any matching audio extension.
+    /// Deletes a received audio asset without making the main actor perform filesystem work.
+    /// Both the current (hashed) and legacy file names are removed — a song received before
+    /// the hashing change may still live under its legacy name. When a removal arrives during
+    /// the initial index load, the full metadata may not be in memory yet, so fall back to
+    /// matching either stem against the directory contents and remove any audio extension.
     private func deleteAudioFile(for id: String, meta: WatchTransferMeta?) {
-        let knownURL = meta.map(audioFileURL(for:))
-        let storageStem = WatchTransferMeta.storageStem(for: id)
+        let knownURLs: [URL] = meta.map {
+            [WatchAudioStorage.audioFileURL(for: $0), WatchAudioStorage.legacyAudioFileURL(for: $0)]
+        } ?? []
+        let stems: Set<String> = [
+            WatchTransferMeta.storageStem(for: id),
+            WatchTransferMeta.legacyStorageStem(for: id)
+        ]
         DispatchQueue(label: "UXMusicWatch.libraryAssetDeletion", qos: .utility).async {
             #if DEBUG
             WatchPerfBreadcrumb.mark("library.removeAudioFile.begin")
             #endif
-            if let knownURL {
-                try? FileManager.default.removeItem(at: knownURL)
-            } else if let urls = try? FileManager.default.contentsOfDirectory(
+            for url in knownURLs {
+                try? FileManager.default.removeItem(at: url)
+            }
+            if meta == nil, let urls = try? FileManager.default.contentsOfDirectory(
                 at: WatchAudioStorage.audioDirectory,
                 includingPropertiesForKeys: nil,
                 options: [.skipsHiddenFiles]
             ) {
-                for url in urls where url.deletingPathExtension().lastPathComponent == storageStem {
+                for url in urls where stems.contains(url.deletingPathExtension().lastPathComponent) {
                     try? FileManager.default.removeItem(at: url)
                 }
             }
@@ -219,8 +284,11 @@ final class WatchLocalLibrary: ObservableObject {
             #endif
             return .empty
         }
+        // Converge any pre-hash file names to the current scheme before filtering, so the
+        // existence check below (and every later read) only has to consider one name.
+        WatchAudioStorage.migrateLegacyFileNames(for: decoded)
         let songs = WatchLibraryIndex.retainingExistingFiles(decoded) { meta in
-            let url = WatchAudioStorage.audioFileURL(for: meta)
+            let url = WatchAudioStorage.existingAudioFileURL(for: meta)
             return FileManager.default.fileExists(atPath: url.path)
         }
         let snapshot = WatchLibraryDiskSnapshot(

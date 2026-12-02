@@ -1,3 +1,4 @@
+import CryptoKit
 import XCTest
 @testable import UX_Music_Mobile
 
@@ -53,7 +54,41 @@ final class WatchTransferTests: XCTestCase {
     }
 
     func testStorageStemFallsBackForEmptyID() {
-        XCTAssertEqual(WatchTransferMeta.storageStem(for: ""), "untitled")
+        // The *legacy* scheme keeps its historical "untitled" fallback; the current scheme
+        // hashes even the empty id (SHA-256 of zero bytes is a perfectly good unique stem).
+        XCTAssertEqual(WatchTransferMeta.legacyStorageStem(for: ""), "untitled")
+        XCTAssertEqual(WatchTransferMeta.storageStem(for: "").count, 64)
+    }
+
+    /// The current stem is the lowercase hex SHA-256 of the id's UTF-8 bytes — the same
+    /// scheme `DownloadManager.storedStem` uses on the iOS side, so the two never diverge.
+    func testStorageStemIsSHA256HexOfID() {
+        let id = "Artist/Album/Song"
+        let expected = SHA256.hash(data: Data(id.utf8)).map { String(format: "%02x", $0) }.joined()
+        XCTAssertEqual(WatchTransferMeta.storageStem(for: id), expected)
+    }
+
+    /// Regression (M-07): the legacy sanitising scheme collapsed distinct ids onto one stem
+    /// (`a-b` and `a_b` both became `a_b`), so the two songs shared a single file on the
+    /// Watch and overwrote each other. The hashed scheme must keep them distinct, while the
+    /// legacy scheme intentionally still produces the colliding name — it exists only to
+    /// find files stored before the fix.
+    func testStorageStemDistinguishesIDsThatCollidedUnderLegacyScheme() {
+        XCTAssertEqual(WatchTransferMeta.legacyStorageStem(for: "a-b"), "a_b")
+        XCTAssertEqual(WatchTransferMeta.legacyStorageStem(for: "a_b"), "a_b")
+        XCTAssertNotEqual(WatchTransferMeta.storageStem(for: "a-b"), WatchTransferMeta.storageStem(for: "a_b"))
+
+        let hyphen = WatchTransferMeta(id: "a-b", title: "T", artist: "A", album: "Al", duration: 1, fileType: "mp3")
+        let underscore = WatchTransferMeta(id: "a_b", title: "T", artist: "A", album: "Al", duration: 1, fileType: "mp3")
+        XCTAssertNotEqual(hyphen.storedFileName, underscore.storedFileName)
+        XCTAssertEqual(hyphen.legacyStoredFileName, underscore.legacyStoredFileName)
+    }
+
+    func testLegacyStoredArtworkFileNameUsesLegacyStem() {
+        XCTAssertEqual(
+            WatchTransferMeta.legacyStoredArtworkFileName(forId: "Artist/Album/Song"),
+            "Artist_Album_Song.jpg"
+        )
     }
 
     // MARK: - Display helpers
