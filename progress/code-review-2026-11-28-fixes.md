@@ -89,3 +89,18 @@
 * **watchOS / tvOS（SDK 制約下の検証）:**
   * Xcode 26.5 環境に watchOS 26.5 / tvOS 26.5 ランタイム未導入のため実スキームの `xcodebuild test` は未実行。
   * 代替として `watchsimulator` / `appletvsimulator` / `iphonesimulator` 向け `swiftc -typecheck`（エラー 0）および macOS 実行バイナリでの TV 単体テスト（M-06: 6本 / M-13: 4本 / M-15: 19本、計 29 本すべて Red→Green 確認）を実施。
+
+---
+
+## 追補（2026-12-03）: main 統合後の監査と最終残件
+
+main（ビジュアライザー再設計・バグ一覧 2026-11-15 修正）統合（497be2ce）後に、27 件すべての修正方針が現行コードに残っているかを静的監査した。統合で失われた修正はなかった。残っていた 2 点を対応した（版 1.0.0-Beta-102c）。
+
+* **M-14 残件（再読込の合流）:** `WatchReloadCoalescer`（`UX-Music-Mobile/Core/WatchPlaybackLogic.swift`、iOS テスト対象に含まれるためここに置いた）を追加し、`WatchLocalLibrary.reloadAndWait()` を合流経由にした。重なった呼び出しは進行中の再読込を待つだけで、2 本目の読み込みが 1 本目の完了処理（保留変更のクリア）と競合して変更を取りこぼすことがなくなった。テスト 53ca86d4 → 実装 f8505fd9。
+* **N-10 のテスト追従:** 行数上限を主歌詞の行数にした N-10 の決定に、Mac の `LyricsContextTests.plainLyricsWithATranslationUseTheMergedRows` の期待値が追従していなかったため修正（aa0da5ca）。
+
+検証: Mac フルスイート 1167/1167 通過。iOS は Watch 埋め込み除外コピーで `WatchPlaybackLogicTests` 通過（新規 3 件含む）。Watch ターゲットは watchOS ランタイム未導入のため `swiftc -typecheck` で新規エラーなしを確認したのみ。
+
+監査で見つかったがレビュー対象外として据え置いたもの:
+* `pkg/audio/processtap_darwin.go` の `uxGoProcessTapSamples`（C から呼ばれる Go コールバック）に `recover` がない。
+* `DownloadManager` の `replaceItemAt` にはボリュームをまたぐ場合のフォールバックがない（`RemoteAPIClient` にはある）。iOS のダウンロード一時ファイルは同一ボリュームなので実害は低い。
