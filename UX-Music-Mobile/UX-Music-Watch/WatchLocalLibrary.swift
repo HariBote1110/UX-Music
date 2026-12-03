@@ -125,6 +125,8 @@ final class WatchLocalLibrary: ObservableObject {
     private var mutationRevision = 0
     private var pendingSongChanges: [String: WatchTransferMeta] = [:]
     private var pendingRemovedSongIDs: Set<String> = []
+    /// Ensures overlapping reloads join the in-flight run instead of racing it (M-14).
+    private let reloadCoalescer = WatchReloadCoalescer()
 
     static let shared = WatchLocalLibrary()
 
@@ -236,6 +238,12 @@ final class WatchLocalLibrary: ObservableObject {
     /// Loads the index and all derived collections off the main actor, then publishes one coherent
     /// snapshot. Callers that need the songs (notably resume restoration) await this method.
     func reloadAndWait() async {
+        await reloadCoalescer.run { [weak self] in
+            await self?.performReload()
+        }
+    }
+
+    private func performReload() async {
         isLoading = true
         let startingRevision = mutationRevision
         #if DEBUG

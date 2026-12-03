@@ -147,6 +147,33 @@ struct WatchPlaybackResumeState: Codable, Equatable, Sendable {
 // queue-navigation/repeat/shuffle logic above is shared with `MusicPlayerService` on tvOS, so it
 // is excluded there rather than pulling the whole Watch transfer-metadata type graph into the TV
 // target for no reason.
+/// Runs at most one reload at a time (M-14). A caller arriving while a run is in flight awaits that
+/// same run instead of starting an overlapping one, so the first run's completion cannot clear state
+/// that a second, still-loading run depends on.
+@MainActor
+final class WatchReloadCoalescer {
+    private var inFlight: Task<Void, Never>?
+
+    init() {}
+
+    var isRunning: Bool { inFlight != nil }
+
+    func run(_ work: @escaping @MainActor () async -> Void) async {
+        if let inFlight {
+            await inFlight.value
+            return
+        }
+        let task = Task { @MainActor in
+            await work()
+        }
+        inFlight = task
+        await task.value
+        if inFlight == task {
+            inFlight = nil
+        }
+    }
+}
+
 #if !os(tvOS)
 
 /// Pure helpers for turning a `WatchPlaybackResumeState` back into a live queue against whatever
