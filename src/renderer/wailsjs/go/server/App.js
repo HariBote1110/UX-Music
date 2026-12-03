@@ -26,10 +26,6 @@ export function AudioGetDuration() {
   return window['go']['server']['App']['AudioGetDuration']();
 }
 
-export function AudioGetFrequencyData() {
-  return window['go']['server']['App']['AudioGetFrequencyData']();
-}
-
 export function AudioGetPosition() {
   return window['go']['server']['App']['AudioGetPosition']();
 }
@@ -92,6 +88,10 @@ export function AudioSetNowPlayingMetadata(arg1) {
 
 export function AudioSetVolume(arg1) {
   return window['go']['server']['App']['AudioSetVolume'](arg1);
+}
+
+export function AudioSetWaveformEnabled(arg1) {
+  return window['go']['server']['App']['AudioSetWaveformEnabled'](arg1);
 }
 
 export function AudioStartLiveLoudnessCorrection(arg1) {

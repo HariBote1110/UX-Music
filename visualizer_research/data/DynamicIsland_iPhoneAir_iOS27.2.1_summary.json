@@ -1,0 +1,65 @@
+{
+  "video": "../recordings/DynamicIsland.mov",
+  "sample_rate": 48000,
+  "fps": 46.48937392961524,
+  "frame_count": 9182,
+  "roi": [
+    811,
+    80,
+    74,
+    70
+  ],
+  "threshold": {
+    "mode": "auto",
+    "value": 55,
+    "invert": false,
+    "projection": "temporal max"
+  },
+  "bars_detected": 6,
+  "bar_x_ranges": [
+    [
+      817,
+      823
+    ],
+    [
+      828,
+      834
+    ],
+    [
+      839,
+      845
+    ],
+    [
+      850,
+      856
+    ],
+    [
+      861,
+      867
+    ],
+    [
+      872,
+      878
+    ]
+  ],
+  "alignment": "manual",
+  "offset_s": 4.14,
+  "frame_interval_ms": {
+    "median": 16.66666666666572,
+    "p05": 16.66666666665151,
+    "p95": 50.0333333333316,
+    "max": 100.04999999998176
+  },
+  "offsets": {
+    "start_s": 4.14,
+    "start_peak": null,
+    "end_s": null,
+    "end_peak": null,
+    "drift_s": null,
+    "mapping": "constant"
+  },
+  "timestamp_source": "CAP_PROP_POS_MSEC",
+  "warnings": [],
+  "out_dir": "../out/di",
+  "plots": true
+}

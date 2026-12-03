@@ -225,6 +225,7 @@ func (a *App) initialiseGUIAudio() {
 			// takes over auto-advance entirely in Go once something has called
 			// QueueSet — see its doc comment for the double-count rationale.
 			setGUIAudioOnFinished(a.audioPlayer, a.handlePlaybackFinished)
+			a.audioPlayer.SetOnWaveform(a.handleWaveformLevels)
 
 			// Apply the saved master volume up front (see resolveInitialVolume's
 			// doc comment). The player otherwise boots at volume 1.0, and since

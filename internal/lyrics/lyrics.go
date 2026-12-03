@@ -35,6 +35,11 @@ func FindLyrics(targetName string) (map[string]string, error) {
 		bases = append(bases, alt)
 	}
 
+	// readErr remembers the first read failure on an existing file. A failed
+	// .lrc still falls through to .txt, but if nothing else is readable the
+	// failure is reported instead of being mistaken for "no lyrics".
+	var readErr error
+
 	for _, ext := range []string{"lrc", "txt"} {
 		for _, base := range bases {
 			path := filepath.Join(lyricsDir, base+"."+ext)
@@ -44,12 +49,18 @@ func FindLyrics(targetName string) (map[string]string, error) {
 			}
 			content, err := os.ReadFile(path)
 			if err != nil {
+				if readErr == nil {
+					readErr = fmt.Errorf("failed to read lyrics file %q: %w", path, err)
+				}
 				continue
 			}
 			return attachJaTranslation(lyricsDir, base, ext, string(content))
 		}
 	}
 
+	if readErr != nil {
+		return nil, readErr
+	}
 	return nil, nil // Not found
 }
 
@@ -60,6 +71,8 @@ func attachJaTranslation(lyricsDir, sanitizedBase, mainType, mainContent string)
 		"content":        mainContent,
 		"lyricsFileBase": sanitizedBase,
 	}
+	// A translation that cannot be read never fails the call: an unreadable
+	// .ja.lrc falls through to .ja.txt, and main lyrics are still returned.
 	jaLrc := filepath.Join(lyricsDir, sanitizedBase+".ja.lrc")
 	if st, err := os.Stat(jaLrc); err == nil && !st.IsDir() {
 		if b, err := os.ReadFile(jaLrc); err == nil {
@@ -121,11 +134,27 @@ func sameFile(a, b string) bool {
 	return errA == nil && errB == nil && os.SameFile(infoA, infoB)
 }
 
+// CopyLyricsFiles imports lyrics files into the Lyrics directory. Only regular
+// files whose name ends in .lrc or .txt (case-insensitive, covering .ja.lrc and
+// .ja.txt) are copied; anything else is skipped and not counted. The destination
+// uses the same sanitised name SaveLrcFile uses. A file with the same name is
+// overwritten atomically: the content is written to a temp file in the Lyrics
+// directory and renamed over the destination, so a failed copy leaves an existing
+// file untouched. A source that is already the destination is counted, not copied.
 func CopyLyricsFiles(srcPaths []string) (int, error) {
 	lyricsDir := GetLyricsDir()
 	count := 0
 
 	for _, srcPath := range srcPaths {
+		lower := strings.ToLower(filepath.Base(srcPath))
+		if !strings.HasSuffix(lower, ".lrc") && !strings.HasSuffix(lower, ".txt") {
+			continue
+		}
+		info, err := os.Stat(srcPath)
+		if err != nil || !info.Mode().IsRegular() {
+			continue
+		}
+
 		// Store under the same sanitised name SaveLrcFile uses, so a copied
 		// file can be found again by FindLyrics.
 		fileName := SanitizeFileName(filepath.Base(srcPath))
@@ -136,32 +165,44 @@ func CopyLyricsFiles(srcPaths []string) (int, error) {
 			count++
 			continue
 		}
-
-		srcFile, err := os.Open(srcPath)
-		if err != nil {
-			continue
-		}
-
-		// Copy via a temporary file and rename, so a failed copy never
-		// truncates an existing destination file.
-		tmpFile, err := os.CreateTemp(lyricsDir, ".copy-*")
-		if err != nil {
-			srcFile.Close()
-			continue
-		}
-		_, copyErr := io.Copy(tmpFile, srcFile)
-		srcFile.Close()
-		closeErr := tmpFile.Close()
-		if copyErr != nil || closeErr != nil {
-			os.Remove(tmpFile.Name())
-			continue
-		}
-		if err := os.Rename(tmpFile.Name(), destPath); err != nil {
-			os.Remove(tmpFile.Name())
+		if err := copyLyricsFileAtomic(srcPath, destPath); err != nil {
 			continue
 		}
 		count++
 	}
 
 	return count, nil
+}
+
+func copyLyricsFileAtomic(srcPath, destPath string) error {
+	srcFile, err := os.Open(srcPath)
+	if err != nil {
+		return err
+	}
+	defer srcFile.Close()
+
+	tmpFile, err := os.CreateTemp(filepath.Dir(destPath), ".lyrics-copy-*.tmp")
+	if err != nil {
+		return err
+	}
+	tmpPath := tmpFile.Name()
+	success := false
+	defer func() {
+		if !success {
+			_ = tmpFile.Close()
+			_ = os.Remove(tmpPath)
+		}
+	}()
+
+	if _, err := io.Copy(tmpFile, srcFile); err != nil {
+		return err
+	}
+	if err := tmpFile.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(tmpPath, destPath); err != nil {
+		return err
+	}
+	success = true
+	return nil
 }

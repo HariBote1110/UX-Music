@@ -21,6 +21,7 @@ AudioSetEqualizer
 AudioSetNormalisationGain
 AudioSetNowPlayingMetadata
 AudioSetVolume
+AudioSetWaveformEnabled
 AudioStartLiveLoudnessCorrection
 AudioStartWebViewTap
 AudioStop

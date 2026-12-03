@@ -1,0 +1,5 @@
+out/
+recordings/
+*_analysis/
+__pycache__/
+external/

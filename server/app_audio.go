@@ -61,6 +61,9 @@ var (
 	systemOutputDeviceNames         = audio.SystemOutputDeviceNames
 )
 
+// waveformEventName is the Wails event carrying six waveform bar levels (0..1).
+const waveformEventName = "audio:waveform"
+
 type AudioEqualizerSettings struct {
 	Active bool      `json:"active"`
 	Preamp float64   `json:"preamp"`
@@ -740,4 +743,19 @@ func (a *App) StopDeviceWatcher() {
 	if stop != nil {
 		close(stop)
 	}
+}
+
+// handleWaveformLevels forwards one waveform snapshot to the frontend.
+func (a *App) handleWaveformLevels(levels [audio.WaveformBandCount]float32) {
+	payload := make([]float32, audio.WaveformBandCount)
+	copy(payload, levels[:])
+	a.emit(waveformEventName, payload)
+}
+
+// AudioSetWaveformEnabled switches the waveform level stream on or off.
+func (a *App) AudioSetWaveformEnabled(enabled bool) {
+	if a.audioPlayer == nil {
+		return
+	}
+	a.audioPlayer.SetWaveformEnabled(enabled)
 }

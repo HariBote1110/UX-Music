@@ -19,8 +19,6 @@ export function AudioGetCurrentDevice():Promise<string>;
 
 export function AudioGetDuration():Promise<number>;
 
-export function AudioGetFrequencyData():Promise<Array<number>>;
-
 export function AudioGetPosition():Promise<number>;
 
 export function AudioGetStatus():Promise<Record<string, any>>;
@@ -52,6 +50,8 @@ export function AudioSetNormalisationGain(arg1:number):Promise<void>;
 export function AudioSetNowPlayingMetadata(arg1:Record<string, any>):Promise<void>;
 
 export function AudioSetVolume(arg1:number):Promise<void>;
+
+export function AudioSetWaveformEnabled(arg1:boolean):Promise<void>;
 
 export function AudioStartLiveLoudnessCorrection(arg1:number):Promise<void>;
 

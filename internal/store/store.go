@@ -97,6 +97,11 @@ func (s *Store) Close() error {
 func (s *Store) Load(name string) (interface{}, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return s.loadLocked(name)
+}
+
+// loadLocked is Load for callers that already hold s.mu.
+func (s *Store) loadLocked(name string) (interface{}, error) {
 	if err := s.open(); err != nil {
 		return nil, err
 	}
@@ -166,6 +171,12 @@ func (s *Store) Save(name string, data interface{}) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return s.saveLocked(name, data)
+}
+
+// saveLocked is Save for callers that already hold s.mu. The name must already
+// have been validated by the caller.
+func (s *Store) saveLocked(name string, data interface{}) error {
 	bytes, err := json.MarshalIndent(data, "", "  ")
 	if err != nil {
 		return fmt.Errorf("failed to marshal json: %w", err)
@@ -215,4 +226,43 @@ func writeLegacyMirror(path string, bytes []byte) error {
 	}
 	defer directory.Close()
 	return directory.Sync()
+}
+
+// UpdateMap performs a read-modify-write on the map stored under `name` while
+// holding the store lock for the whole sequence, so concurrent updates cannot
+// lose each other's changes. mutate receives a shallow copy of the stored map
+// (an empty map when the store is missing or empty). The copy is saved only
+// when mutate returns changed == true and a nil error; otherwise nothing is
+// written. A failed save leaves the repository and the legacy mirror untouched.
+func (s *Store) UpdateMap(name string, mutate func(m map[string]interface{}) (changed bool, err error)) error {
+	if !validStoreName(name) {
+		return fmt.Errorf("invalid store name: %q", name)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	raw, err := s.loadLocked(name)
+	if err != nil {
+		return err
+	}
+	current := map[string]interface{}{}
+	if raw != nil {
+		m, ok := raw.(map[string]interface{})
+		if !ok {
+			return fmt.Errorf("store %q: expected map[string]interface{}, got %T", name, raw)
+		}
+		current = m
+	}
+	working := make(map[string]interface{}, len(current))
+	for k, v := range current {
+		working[k] = v
+	}
+	changed, err := mutate(working)
+	if err != nil {
+		return err
+	}
+	if !changed {
+		return nil
+	}
+	return s.saveLocked(name, working)
 }

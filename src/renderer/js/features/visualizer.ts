@@ -1,35 +1,110 @@
 // src/renderer/js/visualizer.js
 
 import { elements, state } from '../core/state.js';
-import { analyser, dataArray, resumeAudioContext } from './audio-graph.js';
 import { isPlaying } from './player.js';
 import { getWailsApp } from '../core/bridge.js';
-import { computeBarHeights, createVisualizerState } from './visualizer-mapping.js';
+import {
+    createAnimatorState,
+    isSettled,
+    resetAnimator,
+    sampleLevels,
+    setTargets,
+} from './visualizer-animator.js';
+import {
+    BAR_MIN_HEIGHT_PX,
+    levelToHeightPx,
+    shouldEnableWaveform,
+} from './visualizer-geometry.js';
+
+const WAVEFORM_EVENT = 'audio:waveform';
 
 let visualizerFrameId = null;
 let currentVisualizerBars = null;
 let observedTarget = null;
-let visualizerState = createVisualizerState();
 let lastFrameTime = 0;
-let lastDrawTimestamp = 0;
 let visualizerObserver = null;
 let isVisualizerVisible = false;
 let isEcoModeEnabled = true;
-const GO_VISUALIZER_FETCH_INTERVAL_MS = 40;
+
+const animatorState = createAnimatorState();
+/** draw で使い回すレベルの一時配列（毎フレームの配列生成を避ける） */
+const levelScratch = [];
+/** 直前のフレームで描画が静止（全バーが目標に到達）して書き込み済みなら true */
+let framesSettled = false;
+let waveformSubscribed = false;
+/** 最後にバックエンドへ送った有効/無効。バックエンドは起動直後は無効なので false から始める */
+let lastSentWaveformEnabled = false;
+
+/**
+ * 解析器の有効判定に必要な現在の状態を集める
+ */
+function waveformInputs() {
+    return {
+        playing: isPlaying(),
+        mode: state.visualizerMode,
+        ecoMode: isEcoModeEnabled,
+        visible: isVisualizerVisible,
+        hasBars: currentVisualizerBars != null && currentVisualizerBars.length > 0,
+    };
+}
+
+/**
+ * バックエンドの波形解析の有効/無効を、前回送った値と異なる場合のみ同期する
+ */
+function syncWaveformEnabled() {
+    const desired = shouldEnableWaveform(waveformInputs());
+    if (desired === lastSentWaveformEnabled) return;
+    const app = getWailsApp();
+    if (!app?.AudioSetWaveformEnabled) return;
+    lastSentWaveformEnabled = desired;
+    void app.AudioSetWaveformEnabled(desired);
+}
+
+/**
+ * バックエンドからの "audio:waveform"（6本のレベル 0..1）を受け取り、アニメーターの目標値にする
+ */
+function onWaveformEvent(payload) {
+    const levels = payload;
+    if (!levels || typeof levels.length !== 'number' || levels.length < 1) return;
+    if (!shouldEnableWaveform(waveformInputs())) return;
+    setTargets(animatorState, levels, performance.now());
+    framesSettled = false;
+}
+
+/**
+ * "audio:waveform" の購読を一度だけ行う（Wails ランタイムがある場合のみ）
+ */
+function subscribeWaveform() {
+    if (waveformSubscribed) return;
+    const runtime = window.runtime;
+    if (!runtime?.EventsOn) return;
+    runtime.EventsOn(WAVEFORM_EVENT, onWaveformEvent);
+    waveformSubscribed = true;
+}
+
+/**
+ * 全バーを静止高さへ戻し、アニメーターも静止状態にする
+ */
+function resetBarsToRest() {
+    resetAnimator(animatorState, performance.now());
+    framesSettled = false;
+    if (currentVisualizerBars) {
+        const restPx = `${BAR_MIN_HEIGHT_PX}px`;
+        currentVisualizerBars.forEach(bar => {
+            if (bar.style.height !== restPx) bar.style.height = restPx;
+        });
+    }
+}
 
 /**
  * ビジュアライザーの描画ループを開始する
  */
 export function startVisualizerLoop() {
-    visualizerState = createVisualizerState();
-    lastDrawTimestamp = 0;
+    resetAnimator(animatorState, performance.now());
+    framesSettled = false;
 
-    if (window.go && goFetchIntervalId == null) {
-        goFetchIntervalId = setInterval(() => {
-            void fetchGoData();
-        }, GO_VISUALIZER_FETCH_INTERVAL_MS);
-        void fetchGoData();
-    }
+    subscribeWaveform();
+    syncWaveformEnabled();
 
     if (!visualizerFrameId && isPlaying()) {
         visualizerFrameId = requestAnimationFrame(draw);
@@ -40,20 +115,12 @@ export function startVisualizerLoop() {
  * ビジュアライザーの描画ループを停止する
  */
 export function stopVisualizerLoop() {
-    if (goFetchIntervalId != null) {
-        clearInterval(goFetchIntervalId);
-        goFetchIntervalId = null;
-    }
     if (visualizerFrameId) {
         cancelAnimationFrame(visualizerFrameId);
         visualizerFrameId = null;
     }
-    if (currentVisualizerBars) {
-        visualizerState = createVisualizerState();
-        currentVisualizerBars.forEach(bar => {
-            if (bar.style.height !== '4px') bar.style.height = '4px';
-        });
-    }
+    resetBarsToRest();
+    syncWaveformEnabled();
 }
 
 /**
@@ -71,6 +138,7 @@ export function toggleVisualizerEcoMode(enabled) {
             startVisualizerLoop();
         }
     }
+    syncWaveformEnabled();
 }
 
 /**
@@ -95,14 +163,10 @@ function setupVisualizerObserver(targetElement) {
                     startVisualizerLoop();
                 }
             } else {
-                if (currentVisualizerBars) {
-                    visualizerState = createVisualizerState();
-                    currentVisualizerBars.forEach(bar => {
-                        if (bar.style.height !== '4px') bar.style.height = '4px';
-                    });
-                }
+                resetBarsToRest();
             }
         });
+        syncWaveformEnabled();
     }, options);
 
     if (visualizerObserver) {
@@ -137,65 +201,6 @@ export function setVisualizerFpsLimit(fps) {
 /**
  * ビジュアライザーの描画関数 (requestAnimationFrameでループ)
  */
-// Go path: double-buffer decoded frequency data (no per-fetch Uint8Array allocation)
-let goFreqBufA = null;
-let goFreqBufB = null;
-let goFreqWriteToA = true;
-/** @type {Uint8Array | null} */
-let goPublishedFreq = null;
-let goPublishedFreqLen = 0;
-let isFetchingGoData = false;
-/** @type {ReturnType<typeof setInterval> | null} */
-let goFetchIntervalId = null;
-
-async function fetchGoData() {
-    if (isFetchingGoData || !getWailsApp()) return;
-    if (state.visualizerMode === 'static') return;
-    if (isEcoModeEnabled && !isVisualizerVisible) return;
-
-    isFetchingGoData = true;
-    try {
-        const data = await getWailsApp()?.AudioGetFrequencyData?.();
-
-        if (data) {
-            if (typeof data === 'string') {
-                const binaryString = atob(data);
-                const len = binaryString.length;
-                if (len > 0) {
-                    let target = goFreqWriteToA ? goFreqBufA : goFreqBufB;
-                    if (!target || target.length < len) {
-                        target = new Uint8Array(len);
-                        if (goFreqWriteToA) {
-                            goFreqBufA = target;
-                        } else {
-                            goFreqBufB = target;
-                        }
-                    }
-                    for (let i = 0; i < len; i++) {
-                        target[i] = binaryString.charCodeAt(i);
-                    }
-                    goPublishedFreq = target;
-                    goPublishedFreqLen = len;
-                    goFreqWriteToA = !goFreqWriteToA;
-                }
-            } else if (data instanceof Uint8Array && data.length > 0) {
-                goPublishedFreq = data;
-                goPublishedFreqLen = data.length;
-            } else if (Array.isArray(data) && data.length > 0) {
-                goPublishedFreq = new Uint8Array(data);
-                goPublishedFreqLen = goPublishedFreq.length;
-            }
-        }
-    } catch (e) {
-        // エラー無視
-    } finally {
-        isFetchingGoData = false;
-    }
-}
-
-/**
- * ビジュアライザーの描画関数 (requestAnimationFrameでループ)
- */
 function draw(timestamp) {
     if (!isPlaying()) {
         visualizerFrameId = null;
@@ -203,9 +208,7 @@ function draw(timestamp) {
     }
     visualizerFrameId = requestAnimationFrame(draw);
 
-    if (resumeAudioContext) {
-        resumeAudioContext();
-    }
+    syncWaveformEnabled();
 
     if (isEcoModeEnabled && !isVisualizerVisible) return;
     if (state.visualizerMode === 'static') return;
@@ -217,53 +220,30 @@ function draw(timestamp) {
         lastFrameTime = timestamp - (elapsed % frameInterval);
     }
 
-    let sourceData = null;
-    let fftSize = 256; // Default
-    let sampleRate = 48000; // Default
+    if (!currentVisualizerBars) return;
+    // 目標到達済みで書き込み済みなら、次の波形イベントまで DOM 操作は不要
+    if (framesSettled) return;
 
-    if (window.go) {
-        if (goPublishedFreq && goPublishedFreqLen > 0) {
-            sourceData = goPublishedFreq.subarray(0, goPublishedFreqLen);
-            fftSize = goPublishedFreqLen * 2; // FFT size is usually 2x result stats
-            // Go側のサンプルレートが不明だが、ここでは44100か48000と仮定
-            // bin幅の計算に影響する
-            sampleRate = 44100;
+    const now = performance.now();
+    sampleLevels(animatorState, now, levelScratch);
+    currentVisualizerBars.forEach((bar, index) => {
+        const newHeightPx = `${levelToHeightPx(levelScratch[index])}px`;
+        if (bar.style.height !== newHeightPx) {
+            bar.style.height = newHeightPx;
         }
-    } else if (analyser && dataArray) {
-        analyser.getByteFrequencyData(dataArray);
-        sourceData = dataArray;
-        fftSize = analyser.fftSize;
-        sampleRate = analyser.context.sampleRate;
-    }
-
-    if (currentVisualizerBars && sourceData) {
-        // 聴覚特性ベースのマッピング（対数バンドのエネルギー平均 → ノイズゲート →
-        // 等ラウドネス補正 → アタック/リリース非対称スムージング）は
-        // visualizer-mapping.js に切り出し、単体テスト可能にしている。
-        const dtMs = lastDrawTimestamp === 0 ? 16.7 : timestamp - lastDrawTimestamp;
-        lastDrawTimestamp = timestamp;
-
-        const heights = computeBarHeights(sourceData, sampleRate, fftSize, visualizerState, dtMs);
-
-        currentVisualizerBars.forEach((bar, index) => {
-            const newHeightPx = `${heights[index]}px`;
-            if (bar.style.height !== newHeightPx) {
-                bar.style.height = newHeightPx;
-            }
-        });
-    }
+    });
+    framesSettled = isSettled(animatorState, now);
 }
 
 /**
  * ビジュアライザーの描画対象となる要素（インジケーター）を設定する
  */
 export function setVisualizerTarget(targetElement) {
-    // ▼▼▼ 修正箇所 ▼▼▼
-    // ターゲットが既に同じ要素なら、何もしない
+    // ターゲットが既に同じ要素なら、描画対象は変わらないので同期だけ行う
     if (observedTarget === targetElement) {
+        syncWaveformEnabled();
         return;
     }
-    // ▲▲▲ 修正箇所 ▲▲▲
 
     document.querySelectorAll('.indicator-ready').forEach(item => {
         item.classList.remove('indicator-ready');
@@ -285,4 +265,5 @@ export function setVisualizerTarget(targetElement) {
         currentVisualizerBars = null;
         disconnectVisualizerObserver(); // Observerを停止
     }
+    syncWaveformEnabled();
 }
