@@ -40,8 +40,8 @@ struct LyricsContextTests {
 
     @Test func plainLyricsWithATranslationUseTheMergedRows() {
         let context = LyricsContext(lyrics: lyrics(type: "txt", content: "One\n\nThree", translation: "いち\nに\nさん\nよん", format: "plain"))
-        #expect(context.promptLines == ["One", " ", "Three", " "])
-        #expect(context.expectedTranslationCount == 4)
+        #expect(context.promptLines == ["One", " ", "Three"])
+        #expect(context.expectedTranslationCount == 3)
     }
 
     @Test func menuForSyncedLyricsOffersEditPromptAndPaste() {
