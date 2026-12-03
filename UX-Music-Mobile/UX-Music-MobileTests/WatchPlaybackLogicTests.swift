@@ -382,4 +382,88 @@ final class WatchPlaybackLogicTests: XCTestCase {
         ]
         XCTAssertEqual(WatchFlatSongOrder.computed(from: songs), WatchFlatSongOrder.computed(from: songs))
     }
+
+    // MARK: - WatchReloadCoalescer (M-14)
+
+    /// Suspends its work until the test releases it, so overlap can be arranged deterministically.
+    @MainActor
+    private final class ReloadGate {
+        private var continuation: CheckedContinuation<Void, Never>?
+        private(set) var runCount = 0
+        private(set) var didFinish = false
+        private var released = false
+
+        func work() async {
+            runCount += 1
+            if !released {
+                await withCheckedContinuation { continuation = $0 }
+            }
+            didFinish = true
+        }
+
+        var isWaiting: Bool { continuation != nil }
+
+        func release() {
+            released = true
+            continuation?.resume()
+            continuation = nil
+        }
+    }
+
+    @MainActor
+    func testReloadCoalescerOverlappingRunsExecuteWorkOnce() async {
+        let coalescer = WatchReloadCoalescer()
+        let gate = ReloadGate()
+
+        let first = Task { @MainActor in
+            await coalescer.run { await gate.work() }
+            return gate.didFinish
+        }
+        while !gate.isWaiting { await Task.yield() }
+        XCTAssertTrue(coalescer.isRunning)
+
+        let second = Task { @MainActor in
+            await coalescer.run { await gate.work() }
+            return gate.didFinish
+        }
+        for _ in 0..<50 { await Task.yield() }
+        XCTAssertEqual(gate.runCount, 1, "A second overlapping run must join the in-flight reload, not start one")
+
+        gate.release()
+        let firstFinished = await first.value
+        let secondFinished = await second.value
+
+        XCTAssertTrue(firstFinished, "First caller must return only after the work finished")
+        XCTAssertTrue(secondFinished, "Joining caller must return only after the work finished")
+        XCTAssertEqual(gate.runCount, 1)
+    }
+
+    @MainActor
+    func testReloadCoalescerSequentialRunsExecuteWorkEachTime() async {
+        let coalescer = WatchReloadCoalescer()
+        let gate = ReloadGate()
+        gate.release()
+
+        await coalescer.run { await gate.work() }
+        await coalescer.run { await gate.work() }
+
+        XCTAssertEqual(gate.runCount, 2)
+    }
+
+    @MainActor
+    func testReloadCoalescerIsNotRunningAfterCompletion() async {
+        let coalescer = WatchReloadCoalescer()
+        let gate = ReloadGate()
+        XCTAssertFalse(coalescer.isRunning)
+
+        let task = Task { @MainActor in
+            await coalescer.run { await gate.work() }
+        }
+        while !gate.isWaiting { await Task.yield() }
+        XCTAssertTrue(coalescer.isRunning)
+
+        gate.release()
+        await task.value
+        XCTAssertFalse(coalescer.isRunning)
+    }
 }
